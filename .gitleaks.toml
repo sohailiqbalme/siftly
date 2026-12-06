@@ -1,0 +1,10 @@
+title = "siftly gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positive: fake test password in M11 security test, commit cafc3d9"
+commits = [
+  "cafc3d95169469504a0b2b35b5398817dcefae28",
+]
