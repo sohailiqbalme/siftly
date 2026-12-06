@@ -61,6 +61,14 @@ DEFAULT_MESSAGES: dict[str, tuple[str, str]] = {
         "Explicit confirmation is required to delete your account.",
         "اپنا اکاؤنٹ حذف کرنے کے لیے واضح تصدیق ضروری ہے۔",
     ),
+    "provider_unavailable": (
+        "The external data provider is temporarily unavailable. Please try again later.",
+        "بیرونی ڈیٹا فراہم کنندہ عارضی طور پر دستیاب نہیں ہے۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
+    ),
+    "acquisition_failed": (
+        "Company data could not be loaded cleanly.",
+        "کمپنی کا ڈیٹا درست طریقے سے لوڈ نہیں ہو سکا۔",
+    ),
 }
 
 

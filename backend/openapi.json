@@ -51,6 +51,158 @@
         }
       }
     },
+    "/api/v1/acquisition/companies/search": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "Search Companies Endpoint",
+        "description": "Search supported companies by name or ticker (FR-1).",
+        "operationId": "search_companies_endpoint_api_v1_acquisition_companies_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanySearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/acquisition/companies/candidates": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "List Candidate Companies Endpoint",
+        "description": "Return proposed 30-company / 5-sector candidate configuration (ADR-0010).",
+        "operationId": "list_candidate_companies_endpoint_api_v1_acquisition_companies_candidates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/acquisition/ingest": {
+      "post": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "Ingest Company Endpoint",
+        "description": "Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).",
+        "operationId": "ingest_company_endpoint_api_v1_acquisition_ingest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/acquisition/companies/{company_id}/statements": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "List Company Statements Endpoint",
+        "description": "List normalized FinancialStatements stored for a canonical company.",
+        "operationId": "list_company_statements_endpoint_api_v1_acquisition_companies__company_id__statements_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyStatementsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -527,6 +679,179 @@
         "title": "AuthUserResponse",
         "description": "Response carrying a single sanitized User contract (no password_hash)."
       },
+      "CandidateListResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "prototype_test_set": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prototype Test Set"
+          },
+          "sectors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Sectors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "prototype_test_set",
+          "sectors"
+        ],
+        "title": "CandidateListResponse",
+        "description": "Proposed O2 candidate companies from config/companies.yaml (ADR-0010)."
+      },
+      "Company": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sector": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sector"
+          },
+          "market_code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Market Code"
+          },
+          "fiscal_year_end_month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Fiscal Year End Month"
+          },
+          "external_ids": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "External Ids",
+            "description": "Adapter-supplied identifiers, e.g. {'sec_cik': '0000000000'}."
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "sector",
+          "market_code",
+          "fiscal_year_end_month"
+        ],
+        "title": "Company",
+        "description": "Canonical listed company entity supporting any market, sector, and fiscal year-end."
+      },
+      "CompanySearchResponse": {
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/Company"
+            },
+            "type": "array",
+            "title": "Companies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "companies"
+        ],
+        "title": "CompanySearchResponse",
+        "description": "Search result list using canonical Company contracts (FR-1)."
+      },
+      "CompanyStatementsResponse": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "title": "Company Id"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/FinancialStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "statements"
+        ],
+        "title": "CompanyStatementsResponse",
+        "description": "Stored canonical financial statements for a company."
+      },
+      "DataQualityReport": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/QualityFlag"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "missing_inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Inputs"
+          },
+          "stale_inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stale Inputs"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "passed"
+        ],
+        "title": "DataQualityReport",
+        "description": "Data-quality and availability summary attached to an analysis (FR-3)."
+      },
       "DeleteAccountRequest": {
         "properties": {
           "confirm": {
@@ -540,6 +865,92 @@
         "title": "DeleteAccountRequest",
         "description": "Account deletion confirmation payload (FR-19.7)."
       },
+      "FinancialStatement": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Statement Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "filing_type": {
+            "type": "string",
+            "enum": [
+              "10-K",
+              "10-Q",
+              "8-K",
+              "annual",
+              "quarterly"
+            ],
+            "title": "Filing Type"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "period_type": {
+            "type": "string",
+            "enum": [
+              "annual",
+              "quarterly"
+            ],
+            "title": "Period Type"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "filing_reference": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Reference"
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Filed At"
+          },
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Items"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "company_id",
+          "filing_type",
+          "period_end",
+          "period_type",
+          "currency",
+          "provider",
+          "filing_reference",
+          "filed_at"
+        ],
+        "title": "FinancialStatement",
+        "description": "Normalized periodic financial statement line items (Decimal amounts, UTC filed_at)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -552,6 +963,158 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "IngestionRequest": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Ticker"
+          },
+          "cik": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cik"
+          },
+          "market_code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Market Code",
+            "default": "US"
+          },
+          "market_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Market Name",
+            "default": "United States"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "exchange_mic": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Exchange Mic",
+            "default": "XNAS"
+          },
+          "exchange_name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Exchange Name",
+            "default": "NASDAQ"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ticker"
+        ],
+        "title": "IngestionRequest",
+        "description": "Trigger idempotent filing + price ingestion for a company (FR-2, FR-3)."
+      },
+      "IngestionResponse": {
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/Company"
+          },
+          "instrument": {
+            "$ref": "#/components/schemas/Instrument"
+          },
+          "statements_ingested": {
+            "type": "integer",
+            "title": "Statements Ingested"
+          },
+          "statements_skipped_duplicate": {
+            "type": "integer",
+            "title": "Statements Skipped Duplicate"
+          },
+          "price_bars_ingested": {
+            "type": "integer",
+            "title": "Price Bars Ingested"
+          },
+          "price_bars_skipped_duplicate": {
+            "type": "integer",
+            "title": "Price Bars Skipped Duplicate"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQualityReport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company",
+          "instrument",
+          "statements_ingested",
+          "statements_skipped_duplicate",
+          "price_bars_ingested",
+          "price_bars_skipped_duplicate",
+          "data_quality"
+        ],
+        "title": "IngestionResponse",
+        "description": "Summary of one idempotent ingestion run and its DataQualityReport (FR-3)."
+      },
+      "Instrument": {
+        "properties": {
+          "instrument_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Instrument Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "ticker": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ticker"
+          },
+          "exchange_mic": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Exchange Mic"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "instrument_id",
+          "company_id",
+          "ticker",
+          "exchange_mic",
+          "currency"
+        ],
+        "title": "Instrument",
+        "description": "Tradable equity instrument linked to a canonical company and exchange (FR-3)."
       },
       "LoginRequest": {
         "properties": {
@@ -641,6 +1204,42 @@
         ],
         "title": "PasswordResetRequest",
         "description": "Password reset request payload (FR-19.5)."
+      },
+      "QualityFlag": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "error"
+            ],
+            "title": "Severity"
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Field"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "field",
+          "reason"
+        ],
+        "title": "QualityFlag",
+        "description": "Validation issue or data-quality warning raised during M2 normalization (FR-3)."
       },
       "RegisterRequest": {
         "properties": {

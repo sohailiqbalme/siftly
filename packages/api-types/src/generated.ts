@@ -44,6 +44,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acquisition/companies/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Companies Endpoint
+         * @description Search supported companies by name or ticker (FR-1).
+         */
+        get: operations["search_companies_endpoint_api_v1_acquisition_companies_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acquisition/companies/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Candidate Companies Endpoint
+         * @description Return proposed 30-company / 5-sector candidate configuration (ADR-0010).
+         */
+        get: operations["list_candidate_companies_endpoint_api_v1_acquisition_companies_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acquisition/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Company Endpoint
+         * @description Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).
+         */
+        post: operations["ingest_company_endpoint_api_v1_acquisition_ingest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acquisition/companies/{company_id}/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Company Statements Endpoint
+         * @description List normalized FinancialStatements stored for a canonical company.
+         */
+        get: operations["list_company_statements_endpoint_api_v1_acquisition_companies__company_id__statements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -274,6 +354,87 @@ export interface components {
             user: components["schemas"]["User"];
         };
         /**
+         * CandidateListResponse
+         * @description Proposed O2 candidate companies from config/companies.yaml (ADR-0010).
+         */
+        CandidateListResponse: {
+            /** Status */
+            status: string;
+            /** Prototype Test Set */
+            prototype_test_set: string[];
+            /** Sectors */
+            sectors: {
+                [key: string]: string[];
+            };
+        };
+        /**
+         * Company
+         * @description Canonical listed company entity supporting any market, sector, and fiscal year-end.
+         */
+        Company: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string;
+            /** Market Code */
+            market_code: string;
+            /** Fiscal Year End Month */
+            fiscal_year_end_month: number;
+            /**
+             * External Ids
+             * @description Adapter-supplied identifiers, e.g. {'sec_cik': '0000000000'}.
+             */
+            external_ids?: {
+                [key: string]: string;
+            };
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * CompanySearchResponse
+         * @description Search result list using canonical Company contracts (FR-1).
+         */
+        CompanySearchResponse: {
+            /** Companies */
+            companies: components["schemas"]["Company"][];
+        };
+        /**
+         * CompanyStatementsResponse
+         * @description Stored canonical financial statements for a company.
+         */
+        CompanyStatementsResponse: {
+            /** Company Id */
+            company_id: string;
+            /** Statements */
+            statements: components["schemas"]["FinancialStatement"][];
+        };
+        /**
+         * DataQualityReport
+         * @description Data-quality and availability summary attached to an analysis (FR-3).
+         */
+        DataQualityReport: {
+            /** Company Id */
+            company_id: string;
+            /** Passed */
+            passed: boolean;
+            /** Flags */
+            flags?: components["schemas"]["QualityFlag"][];
+            /** Missing Inputs */
+            missing_inputs?: string[];
+            /** Stale Inputs */
+            stale_inputs?: string[];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
          * DeleteAccountRequest
          * @description Account deletion confirmation payload (FR-19.7).
          */
@@ -284,10 +445,128 @@ export interface components {
              */
             confirm: boolean;
         };
+        /**
+         * FinancialStatement
+         * @description Normalized periodic financial statement line items (Decimal amounts, UTC filed_at).
+         */
+        FinancialStatement: {
+            /** Statement Id */
+            statement_id: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Filing Type
+             * @enum {string}
+             */
+            filing_type: "10-K" | "10-Q" | "8-K" | "annual" | "quarterly";
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "annual" | "quarterly";
+            /** Currency */
+            currency: string;
+            /** Provider */
+            provider: string;
+            /** Filing Reference */
+            filing_reference: string;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /** Items */
+            items?: {
+                [key: string]: string;
+            };
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * IngestionRequest
+         * @description Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).
+         */
+        IngestionRequest: {
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik?: string | null;
+            /**
+             * Market Code
+             * @default US
+             */
+            market_code: string;
+            /**
+             * Market Name
+             * @default United States
+             */
+            market_name: string;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Exchange Mic
+             * @default XNAS
+             */
+            exchange_mic: string;
+            /**
+             * Exchange Name
+             * @default NASDAQ
+             */
+            exchange_name: string;
+        };
+        /**
+         * IngestionResponse
+         * @description Summary of one idempotent ingestion run and its DataQualityReport (FR-3).
+         */
+        IngestionResponse: {
+            company: components["schemas"]["Company"];
+            instrument: components["schemas"]["Instrument"];
+            /** Statements Ingested */
+            statements_ingested: number;
+            /** Statements Skipped Duplicate */
+            statements_skipped_duplicate: number;
+            /** Price Bars Ingested */
+            price_bars_ingested: number;
+            /** Price Bars Skipped Duplicate */
+            price_bars_skipped_duplicate: number;
+            data_quality: components["schemas"]["DataQualityReport"];
+        };
+        /**
+         * Instrument
+         * @description Tradable equity instrument linked to a canonical company and exchange (FR-3).
+         */
+        Instrument: {
+            /** Instrument Id */
+            instrument_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Ticker */
+            ticker: string;
+            /** Exchange Mic */
+            exchange_mic: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * LoginRequest
@@ -326,6 +605,23 @@ export interface components {
         PasswordResetRequest: {
             /** Email */
             email: string;
+        };
+        /**
+         * QualityFlag
+         * @description Validation issue or data-quality warning raised during M2 normalization (FR-3).
+         */
+        QualityFlag: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warning" | "error";
+            /** Field */
+            field: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * RegisterRequest
@@ -473,6 +769,121 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    search_companies_endpoint_api_v1_acquisition_companies_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_candidate_companies_endpoint_api_v1_acquisition_companies_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateListResponse"];
+                };
+            };
+        };
+    };
+    ingest_company_endpoint_api_v1_acquisition_ingest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_company_statements_endpoint_api_v1_acquisition_companies__company_id__statements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyStatementsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
