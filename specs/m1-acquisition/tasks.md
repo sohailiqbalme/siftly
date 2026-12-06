@@ -1,6 +1,10 @@
-# Tasks: Company search and data acquisition
-- [ ] T001 Write the full spec for this module (requirements with IDs, acceptance criteria as GIVEN / WHEN / THEN) and get approval.  (FR-1, FR-2)
-- [ ] T002 Write the full plan for this module and get approval.  (FR-1, FR-2)
-- [ ] T003 Write the task list for this module, each task linked to a requirement ID and a test.  (FR-1, FR-2)
-- [ ] T004 Implement the module one task at a time, with tests first or together.  (FR-1, FR-2)
-- [ ] T005 Run `make check` and fix every failure. Update docs, RTM, CHANGELOG.md and STATUS.md.  (FR-1, FR-2)
+# Tasks: Company Search and Data Acquisition (Step 3 — M1)
+
+- [x] T001 Verify baseline (GATE 0), verify SEC EDGAR 10 req/s rate limit, and complete `spec.md`, `plan.md`, `tasks.md`.  (FR-1, FR-2, FR-3, NFR-8, TC-M1-001)
+- [x] T002 Create `config/companies.yaml` with proposed 30-company / 5-sector candidate list (`status: proposed`).  (O2, ADR-0010, TC-M1-002)
+- [x] T003 Implement `SecEdgarClient` (`adapters/sec_edgar_client.py`) with `User-Agent`, ≤10 req/s rate limit, retries, timeouts, and bilingual fail-closed error codes.  (FR-2, FR-24.3, NFR-8, TC-M1-003)
+- [x] T004 Implement `FakeMarketDataSource` (`adapters/fake_market_data_source.py`) behind `MarketDataSource` port (no real provider, no Yahoo).  (FR-2, ADR-0007, TC-M1-004)
+- [x] T005 Implement `domain/edgar_parser.py` and `domain/data_quality.py` (`Decimal` items, UTC timestamps, `DataQualityReport`).  (FR-2, FR-3, TC-M1-005)
+- [x] T006 Implement idempotent `repository.py` and `domain/acquisition_service.py` (search, ingest, quality report).  (FR-1, FR-2, FR-3, TC-M1-006)
+- [x] T007 Implement `api.py`, `schemas.py`, `router.py` (`/api/v1/acquisition/*`), mount in `main.py`, and run `make openapi types`.  (FR-1, FR-2, FR-22, TC-M1-007)
+- [x] T008 Add offline unit & integration tests (recorded synthetic fixtures, idempotency, multi-sector/fiscal-end, quality flags, Decimal/UTC) and update docs/RTM/STATUS/CHANGELOG.  (FR-1, FR-2, FR-3, NFR-8, TC-M1-008)

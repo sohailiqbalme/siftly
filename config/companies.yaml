@@ -1,0 +1,51 @@
+# Proposed candidate company set for O2 (ADR-0010).
+# Status: proposed — UNAPPROVED, awaiting team/supervisor confirmation.
+status: proposed
+market_default: US
+description: >
+  30 candidate companies across 5 sectors (6 per sector) for peer medians/ranges,
+  bank 'not applicable' metric coverage, and mismatched fiscal year-end handling.
+
+prototype_test_set:
+  - AAPL # Technology, fiscal year-end September
+  - MSFT # Technology, fiscal year-end June
+  - NVDA # Technology, fiscal year-end January
+  - JPM  # Financials, fiscal year-end December (tests 'not applicable' metrics)
+  - CAT  # Industrials, fiscal year-end December
+
+sectors:
+  Technology:
+    - AAPL
+    - MSFT
+    - NVDA
+    - GOOGL
+    - META
+    - AVGO
+  Health Care:
+    - JNJ
+    - UNH
+    - LLY
+    - ABBV
+    - MRK
+    - PFE
+  Financials:
+    - JPM
+    - BAC
+    - GS
+    - MS
+    - WFC
+    - V
+  Consumer Discretionary:
+    - AMZN
+    - TSLA
+    - HD
+    - MCD
+    - NKE
+    - SBUX
+  Industrials:
+    - CAT
+    - GE
+    - HON
+    - RTX
+    - UPS
+    - BA

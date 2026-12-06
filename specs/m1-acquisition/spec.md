@@ -1,23 +1,82 @@
-# Spec: Company search and data acquisition
-Objective: O2   Module: M1   Status: draft
+# Spec: Company Search and Data Acquisition (Step 3 — M1)
+Objective: O2   Module: M1   Status: proposed (Sohail review at end of Step 3)
 
 ## Purpose
-Search for and select a company, then load its filings and prices through adapters.
+Allow a user or downstream module to search and select a company by name or ticker (FR-1),
+retrieve financial filings from SEC EDGAR and market prices through the replaceable
+`MarketDataSource` adapter (FR-2), store normalized canonical records idempotently in the
+Step 1 tables, and produce a `DataQualityReport` for every ingestion (FR-3).
 
-## Requirements
-- FR-1, FR-2: see `docs/01-requirements/srs.md` for the full wording (status: proposed).
+## Scope
 
-## Acceptance criteria
-- GIVEN the module spec is approved WHEN the module is built THEN it meets its
-  requirements and `make check` passes. (Detailed GIVEN / WHEN / THEN criteria: TODO,
-  to be written when the module is specified in full.)
+### In scope
+1. **Company search (FR-1):** Search by name or ticker using the EDGAR company directory
+   (CIK lookup) and/or locally persisted canonical `companies` + `instruments`, returning
+   canonical `Company` contracts.
+2. **SEC EDGAR adapter (FR-2, NFR-8):** Official `data.sec.gov` submissions & XBRL
+   company-facts client + `www.sec.gov/files/company_tickers.json` directory lookup.
+   - Sends declared `User-Agent` from `settings.sec_user_agent`.
+   - Enforces verified SEC EDGAR rate limit of **≤ 10 requests per second** (NFR-8, verified
+     from `sec.gov` EDGAR APIs guidance; configured in `config/rate_limits.yaml`).
+   - Uses explicit timeouts, bounded retries with pause, and fails closed on errors (FR-24.3).
+3. **Price adapter (FR-2, ADR-0007):** Implements the finalized `MarketDataSource` Protocol
+   from `backend/app/contracts/canonical.py` via a clearly-labelled **`FakeMarketDataSource`**
+   test/local adapter. Primary licensed price provider remains `TBD`. Yahoo Finance is
+   explicitly rejected and never used.
+4. **Idempotent canonical ingestion (FR-2, FR-3):** Persists `markets`, `exchanges`,
+   `companies`, `instruments`, `financial_statements`, and `price_bars` using `Decimal`
+   (never `float`) and UTC-aware timestamps. Re-running the same filing/period/provider
+   creates zero duplicate rows.
+5. **Data-quality report (FR-3):** Every ingestion emits a `DataQualityReport` listing
+   missing, stale, or inconsistent inputs via `QualityFlag` records (stores what arrived,
+   flags issues, never guesses values).
+6. **30-company / 5-sector candidate config (O2, ADR-0010):** Stored in
+   `config/companies.yaml` and explicitly marked `proposed` (awaiting approval).
+7. **M1 public API & HTTP endpoints (FR-22):** `m1_acquisition/api.py` and `/api/v1/acquisition/*`
+   routes, plus OpenAPI + shared TypeScript type regeneration.
 
-## Inputs and outputs (link to contracts)
-Inputs: company name or ticker; market-data provider settings. Outputs: selected company; raw filings and price data. TODO: exact contract shapes.
+### Out of scope (do not build in Step 3)
+- Validation rules engine beyond ingestion flags (Step 4 / M2), metric calculations
+  (Step 5 / M3), risk rules (Step 6 / M4), peer comparisons (Step 7 / M5), reports/snapshots
+  (Step 8 / M6), LLM verifier/assistant (Steps 9–10 / M7–M8), web/mobile UI screens
+  (Step 11 / M9), evaluation suite (Step 12 / M10), real price provider integration (TBD),
+  or any LLM call.
 
-## Out of scope
-Everything outside the requirements listed above. No feature code beyond the module's
-own requirements. No invented facts.
+## Decisions Recorded (D0–D3)
+- **D0 (Filings source):** SEC EDGAR (`data.sec.gov`, official, free, no API key).
+- **D1 (Price adapter):** `FakeMarketDataSource` behind `MarketDataSource`; primary provider
+  remains `TBD` (`ADR-0007`). Swapping a real provider later touches only the adapter.
+- **D2 (30-company list):** Proposed candidate set in `config/companies.yaml` (`status: proposed`,
+  `ADR-0010`); ingestion works for any company and supports a small prototype test set first.
+- **D3 (SEC rate limit):** Verified from `sec.gov` as **10 requests per second** per IP with
+  declared `User-Agent` (`AppName ContactEmail@domain.com`), stored in `config/rate_limits.yaml`.
 
-## Open questions
-See `docs/01-requirements/srs.md` section 5 and `docs/00-charter/understanding.md`.
+## Acceptance Criteria (GIVEN / WHEN / THEN)
+
+- **FR-1 / Company Search:**
+  - GIVEN an EDGAR directory fixture containing companies across multiple sectors WHEN
+    `search_companies(query)` or `GET /api/v1/acquisition/companies/search?q=...` is called
+    with a partial name or ticker THEN matching canonical `Company` records are returned.
+- **FR-2 / EDGAR & Price Adapters:**
+  - GIVEN a recorded/synthetic EDGAR submissions + XBRL company-facts response WHEN
+    `SecEdgarClient` fetches a company's filings THEN it sends the declared `User-Agent`,
+    paces requests within the `10 req/s` limit, parses `10-K`/`10-Q`/`8-K` periods into
+    `Decimal` items and UTC `filed_at`, and fails closed with `AcquisitionDomainError` after
+    bounded retries on HTTP 5xx/timeout.
+  - GIVEN `FakeMarketDataSource` implementing `MarketDataSource` WHEN daily bars are
+    requested THEN `Decimal` `PriceBar` records are returned without network calls or Yahoo.
+- **FR-3 / Idempotency, Multi-Sector, Fiscal Year-Ends & Data Quality:**
+  - GIVEN the same filing and price bars ingested twice WHEN `ingest_company` runs a second
+    time THEN the database row counts in `companies`, `instruments`, `financial_statements`,
+    and `price_bars` remain unchanged (zero duplicates).
+  - GIVEN companies with differing fiscal year-ends (e.g., Sep, Jun, Jan, Dec) or
+    sector-specific blank line items (e.g., a bank with no inventory/COGS) WHEN ingested THEN
+    each statement retains its filing `period_end` and `fiscal_year_end_month`, stores
+    available values as-is, and reports missing/stale/inconsistent inputs in `DataQualityReport`.
+- **FR-22 / Public API:**
+  - GIVEN M1 routes mounted under `/api/v1/acquisition/` WHEN `make openapi types` runs THEN
+    all endpoints expose typed Pydantic schemas and `ErrorResponse` on failures.
+
+## Open questions (`TODO(supervisor)`)
+- Primary licensed price provider (`ADR-0007`), approval/swap of the 30-company list in
+  `config/companies.yaml` (`ADR-0010`), and Step 1 visual check of SRS Fig 3.6/3.7 (`A1`).
