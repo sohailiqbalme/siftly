@@ -64,3 +64,21 @@ def test_frontend_and_mobile_contain_no_ai_icon_identifiers() -> None:
             if hit:
                 matches.append(f"{file_path.relative_to(REPO_ROOT)}: {hit.group(0)}")
     assert not matches, "Forbidden AI icon references found:\n" + "\n".join(matches)
+
+
+def test_frontend_and_mobile_never_use_local_storage() -> None:
+    """Tokens must never be stored in browser localStorage (FR-19.10, FR-23.2)."""
+    ui_roots = [
+        REPO_ROOT / "frontend" / "src",
+        REPO_ROOT / "mobile" / "src",
+        REPO_ROOT / "mobile" / "App.tsx",
+    ]
+    hits: list[str] = []
+    for root in ui_roots:
+        files = [root] if root.is_file() else sorted(root.rglob("*.ts*"))
+        for file_path in files:
+            if "test" in file_path.name.lower():
+                continue
+            if "localStorage" in file_path.read_text(encoding="utf-8"):
+                hits.append(str(file_path.relative_to(REPO_ROOT)))
+    assert not hits, f"Forbidden localStorage usage found in: {hits}"
