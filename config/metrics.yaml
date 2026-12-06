@@ -1,0 +1,108 @@
+# Metric registry and applicability rules (SSOT matching docs/04-specs/formulas.md and SRS section 3.9).
+version: "0.1.0"
+
+metrics:
+  - id: MET-001
+    name: Revenue growth
+    group: growth
+    exclude_sectors: []
+  - id: MET-002
+    name: Net income growth
+    group: growth
+    exclude_sectors: []
+  - id: MET-003
+    name: Gross margin
+    group: profitability
+    exclude_sectors: []
+  - id: MET-004
+    name: Operating margin
+    group: profitability
+    exclude_sectors: []
+  - id: MET-005
+    name: Net margin
+    group: profitability
+    exclude_sectors: []
+  - id: MET-006
+    name: Return on equity (ROE)
+    group: profitability
+    exclude_sectors: []
+  - id: MET-007
+    name: Return on assets (ROA)
+    group: profitability
+    exclude_sectors: []
+  - id: MET-008
+    name: Return on invested capital (ROIC)
+    group: profitability
+    exclude_sectors: []
+  - id: MET-009
+    name: Current ratio
+    group: liquidity
+    exclude_sectors: []
+  - id: MET-010
+    name: Quick ratio
+    group: liquidity
+    exclude_sectors: []
+  - id: MET-011
+    name: Debt-to-equity
+    group: leverage
+    exclude_sectors: []
+  - id: MET-012
+    name: Debt-to-assets
+    group: leverage
+    exclude_sectors: []
+  - id: MET-013
+    name: Interest coverage
+    group: leverage
+    exclude_sectors: []
+  - id: MET-014
+    name: Operating cash flow
+    group: cash_flow
+    exclude_sectors: []
+  - id: MET-015
+    name: Free cash flow (FCF)
+    group: cash_flow
+    exclude_sectors: []
+  - id: MET-016
+    name: Free cash flow margin
+    group: cash_flow
+    exclude_sectors: []
+  - id: MET-017
+    name: Asset turnover
+    group: efficiency
+    exclude_sectors: []
+  - id: MET-018
+    name: Inventory turnover
+    group: efficiency
+    exclude_sectors: []
+  - id: MET-019
+    name: Receivables turnover
+    group: efficiency
+    exclude_sectors: []
+  - id: MET-020
+    name: Price-to-earnings (P/E)
+    group: valuation
+    exclude_sectors: []
+  - id: MET-021
+    name: Price-to-book (P/B)
+    group: valuation
+    exclude_sectors: []
+  - id: MET-022
+    name: EV/EBITDA
+    group: valuation
+    exclude_sectors: []
+  - id: MET-023
+    name: Dividend yield
+    group: valuation
+    exclude_sectors: []
+  - id: MET-024
+    name: Piotroski F-Score
+    group: named_models
+    exclude_sectors: []
+  - id: MET-025
+    name: Altman Z-Score
+    group: named_models
+    exclude_sectors: ["Financials"]
+  - id: MET-026
+    name: Sloan accrual ratio
+    group: named_models
+    exclude_sectors: []

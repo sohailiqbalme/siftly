@@ -1,0 +1,44 @@
+# Risk rule thresholds (FR-6, docs/04-specs/risk-rules.md).
+# Provisional thresholds are null until confirmed with supervisor; no threshold is invented.
+threshold_version: "0.1.0-provisional"
+
+rules:
+  - id: RULE-001
+    name: Liquidity risk
+    thresholds:
+      min_current_ratio: null # TODO(supervisor)
+      min_quick_ratio: null # TODO(supervisor)
+    status: provisional_tbd
+  - id: RULE-002
+    name: Profitability risk
+    thresholds:
+      min_net_margin: null # TODO(supervisor)
+    status: provisional_tbd
+  - id: RULE-003
+    name: Leverage risk
+    thresholds:
+      max_debt_to_equity: null # TODO(supervisor)
+      min_interest_coverage: null # TODO(supervisor)
+    status: provisional_tbd
+  - id: RULE-004
+    name: Free cash flow risk
+    thresholds:
+      min_fcf_margin: null # TODO(supervisor)
+    status: provisional_tbd
+  - id: RULE-005
+    name: Margin pressure
+    thresholds:
+      consecutive_declining_periods: null # TODO(supervisor)
+    status: provisional_tbd
+  - id: RULE-006
+    name: Divergence - profit up, cash down
+    thresholds: {}
+    status: directional_rule
+  - id: RULE-007
+    name: Divergence - sales up, cash down
+    thresholds: {}
+    status: directional_rule
+  - id: RULE-008
+    name: Data quality
+    thresholds: {}
+    status: validation_rule

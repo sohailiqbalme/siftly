@@ -1,12 +1,9 @@
-"""Template module API. Other modules import only this file.
+"""Template module public Python facade. Other modules import only this file."""
 
-Copy this folder to start a new module. Keep the same layout: api.py, models.py,
-README.md, one test.
-"""
-
-from app.modules._template.models import TemplateResult
+from app.modules._template.domain.example_check import build_template_message
+from app.modules._template.schemas import TemplateResult
 
 
 def get_template_result() -> TemplateResult:
-    """Return the template result. Example only — replace with real work."""
-    return TemplateResult(message="template ok")
+    """Return the template result via pure domain logic."""
+    return TemplateResult(message=build_template_message())

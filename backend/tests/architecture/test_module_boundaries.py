@@ -1,4 +1,4 @@
-"""Architecture boundary tests: cross-module api.py-only imports and forbidden file names."""
+"""Architecture boundary tests: cross-module api.py-only imports, layout, and forbidden names."""
 
 import ast
 from pathlib import Path
@@ -11,6 +11,17 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MODULES_DIR = REPO_ROOT / "backend" / "app" / "modules"
 BACKEND_APP_DIR = REPO_ROOT / "backend" / "app"
 FORBIDDEN_NAMES = {"utils", "helpers", "misc", "common", "other"}
+TEMPLATE_REQUIRED_ENTRIES = (
+    "__init__.py",
+    "api.py",
+    "router.py",
+    "schemas.py",
+    "models.py",
+    "repository.py",
+    "domain",
+    "adapters",
+    "README.md",
+)
 
 
 def _module_name_for_file(file_path: Path, modules_root: Path) -> str:
@@ -29,7 +40,6 @@ def _dotted_package_for_file(file_path: Path, modules_root: Path) -> list[str]:
 def _resolve_import_from(node: ast.ImportFrom, current_pkg: list[str]) -> list[str]:
     if node.level == 0:
         return node.module.split(".") if node.module else []
-    # level=1 means current package, level=2 means parent package, etc.
     trim = node.level - 1
     if trim > len(current_pkg):
         return []
@@ -40,7 +50,7 @@ def _resolve_import_from(node: ast.ImportFrom, current_pkg: list[str]) -> list[s
 
 
 def find_cross_module_violations(modules_root: Path) -> list[str]:
-    """Return human-readable violations where a module imports another module's internals."""
+    """Return violations where a module imports another module's internals."""
     violations: list[str] = []
     if not modules_root.exists():
         return violations
@@ -68,7 +78,6 @@ def find_cross_module_violations(modules_root: Path) -> list[str]:
                     target_mod = parts[2]
                     if target_mod == source_mod:
                         continue
-                    # Cross-module imports must target app.modules.<target>.api only.
                     if len(parts) != 4 or parts[3] != "api":
                         rel_path = py_file.relative_to(modules_root)
                         imported = ".".join(parts)
@@ -79,18 +88,18 @@ def find_cross_module_violations(modules_root: Path) -> list[str]:
     return violations
 
 
-def find_forbidden_names(app_root: Path) -> list[str]:
-    """Return paths inside app_root that use forbidden vague names (utils, helpers, misc, etc.)."""
+def find_forbidden_names(root_dir: Path) -> list[str]:
+    """Return paths inside root_dir that use forbidden vague names (utils, helpers, misc, etc.)."""
     violations: list[str] = []
-    if not app_root.exists():
+    if not root_dir.exists():
         return violations
 
-    for path in sorted(app_root.rglob("*")):
-        if "__pycache__" in path.parts:
+    for path in sorted(root_dir.rglob("*")):
+        if "__pycache__" in path.parts or "node_modules" in path.parts:
             continue
         stem = path.stem if path.is_file() else path.name
         if stem.lower() in FORBIDDEN_NAMES:
-            violations.append(str(path.relative_to(app_root)))
+            violations.append(str(path.relative_to(root_dir)))
     return violations
 
 
@@ -100,10 +109,26 @@ def test_modules_import_only_api() -> None:
     assert not violations, "Cross-module boundary violations:\n" + "\n".join(violations)
 
 
-def test_no_forbidden_vague_filenames() -> None:
-    """No utils/helpers/misc/common/other files or folders exist in backend/app."""
-    violations = find_forbidden_names(BACKEND_APP_DIR)
+def test_no_forbidden_vague_filenames_across_repo_sources() -> None:
+    """No utils/helpers/misc/common/other files or folders exist in source roots."""
+    source_roots = [
+        BACKEND_APP_DIR,
+        REPO_ROOT / "frontend" / "src",
+        REPO_ROOT / "mobile" / "src",
+        REPO_ROOT / "packages",
+    ]
+    violations: list[str] = []
+    for root in source_roots:
+        for rel in find_forbidden_names(root):
+            violations.append(f"{root.relative_to(REPO_ROOT)}/{rel}")
     assert not violations, "Forbidden file/folder names found:\n" + "\n".join(violations)
+
+
+def test_template_follows_vertical_slice_layout() -> None:
+    """_template exposes the full vertical-slice layout."""
+    template_dir = MODULES_DIR / "_template"
+    missing = [entry for entry in TEMPLATE_REQUIRED_ENTRIES if not (template_dir / entry).exists()]
+    assert not missing, f"Missing vertical-slice entries in _template: {missing}"
 
 
 def test_boundary_checker_allows_valid_api_import(tmp_path: Path) -> None:
@@ -113,7 +138,8 @@ def test_boundary_checker_allows_valid_api_import(tmp_path: Path) -> None:
     m1.mkdir()
     m2.mkdir()
     (m1 / "api.py").write_text("def fetch() -> None: pass\n", encoding="utf-8")
-    (m2 / "service.py").write_text(
+    (m2 / "domain").mkdir()
+    (m2 / "domain" / "validate.py").write_text(
         "from app.modules.m1_acquisition.api import fetch\n", encoding="utf-8"
     )
     assert find_cross_module_violations(tmp_path) == []

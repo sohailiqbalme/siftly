@@ -1,0 +1,9 @@
+# LLM configuration (ADR-0006, NFR-9). Provider, model, and budget are TBD.
+provider: null # TODO(team/supervisor): ADR-0006
+model: null # TODO(team/supervisor): ADR-0006
+cost_budget_usd: null # TODO(team/supervisor): NFR-9
+timeout_seconds: 15
+max_retries: 1
+fallback_mode: deterministic
+byok_enabled: false # Deferred per ADR-0009
+ 

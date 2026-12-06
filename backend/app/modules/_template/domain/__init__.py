@@ -1,0 +1,1 @@
+"""Template module domain package."""

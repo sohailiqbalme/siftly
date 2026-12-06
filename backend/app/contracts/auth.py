@@ -1,12 +1,15 @@
-"""DRAFT: Auth models. Needs team approval.
+"""DRAFT: Auth models (FR-19, M11). Needs team approval.
 
 User, session/token and audit log event shapes for FR-19 (M11). Do not build on these
 models until a human approves them.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+Role = Literal["User", "Admin"]
 
 
 class User(BaseModel):
@@ -15,9 +18,9 @@ class User(BaseModel):
     id: str
     name: str
     email: str
-    role: str = Field(description="'User' or 'Admin'. Exactly two roles.")
+    role: Role = Field(description="'User' or 'Admin'. Exactly two roles.")
     bio: str = ""
-    language_preference: str = "en"
+    language_preference: Literal["en", "ur"] = "en"
     email_verified: bool = False
     created_at: datetime
 
@@ -31,10 +34,12 @@ class SessionToken(BaseModel):
 
 
 class AuditLogEvent(BaseModel):
-    """One login event, written to the audit log. DRAFT: needs team approval."""
+    """One sensitive security/auth event written to the audit log (FR-23.6). DRAFT."""
 
     id: str
     user_id: str
-    event: str = Field(description="e.g. login, logout, login_failed, password_reset.")
+    event: str = Field(
+        description="e.g. login, logout, login_failed, password_reset, api_key_create."
+    )
     time: datetime
     result: str = Field(description="e.g. success, failed.")

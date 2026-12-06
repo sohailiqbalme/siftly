@@ -1,0 +1,12 @@
+# Rate-limit and lockout configuration (FR-23.7, NFR-8).
+# Auth and public API numbers are TBD pending supervisor confirmation.
+sec_edgar:
+  requests_per_second: 10 # SRS NFR-8 (verify current SEC limit)
+
+auth_login:
+  max_failed_attempts: null # TODO(supervisor)
+  lockout_minutes: null # TODO(supervisor)
+  requests_per_minute: null # TODO(supervisor)
+
+public_api:
+  requests_per_minute: null # TODO(supervisor)
