@@ -1,0 +1,26 @@
+---
+id: DOC-TEST-PLAN
+title: Test Plan
+version: 0.1
+status: draft
+owner: TODO
+last_updated: 2026-12-06
+---
+
+# Test Plan
+
+## Levels
+Unit, integration, golden, invariant, slow (pytest markers: `unit`, `integration`,
+`golden`, `invariant`, `slow`).
+
+## Rules
+- Each formula and each rule has automatic tests, with edge cases and missing-data cases.
+- Statement coverage of the analysis, risk and peer engines is at least 80% (NFR-7).
+- Golden tests compare formulas with hand-calculated values. Expected files change only
+  with an approved reason.
+- Tests never call a real LLM or the internet. A fake LLM client fixture returns fixed text.
+- Invariant tests (Phase 7, skipped with reasons): an LLM number with no Evidence record
+  is blocked (M7); every risk rule returns its evidence (M4); a metric with missing input
+  returns "not available", never a guess (M3); a saved analysis or assistant history
+  request without login is rejected (M11); a peer comparison never returns a ranking or
+  a "best company" (M5).

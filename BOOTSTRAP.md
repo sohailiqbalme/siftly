@@ -17,7 +17,7 @@
 5. The panel's 4 items (mobile, voice, English + Urdu, no AI icons) are accepted as full features, not open questions.
 6. Mobile platform is React Native (proposed, confirm with team/supervisor).
 7. Languages are English + Urdu, Urdu right-to-left, English default.
-8. Requirement numbering is FR-1 to FR-19, not FR-001.
+8. Requirement numbering is FR-1 to FR-20, not FR-001.
 9. The SRS already exists as a Word file — the agent must not write a new SRS from the proposal alone.
 10. A mobile app folder and Urdu i18n are added to the repo structure.
 11. The 30-company / 5-sector list is added as a proposed candidate set, unapproved.
@@ -100,31 +100,32 @@
 
 O1 (requirements, literature review, architecture, database design) is covered by the docs.
 
-**Requirements.** FR-1 to FR-14 are the original proposal requirements. FR-15 to FR-18 are the panel items. FR-19 is user accounts and login, added after approval. The full list lives in the SRS Word file and in `docs/01-requirements/srs.md`. Use FR-1 to FR-19 everywhere. Never use FR-001.
+**Requirements.** FR-1 to FR-14 are the original proposal requirements. FR-15 to FR-18 are the panel items. FR-19 is user accounts and login, added after approval. The full list lives in the SRS Word file and in `docs/01-requirements/srs.md`. Use FR-1 to FR-20 everywhere. Never use FR-001.
 
 | Requirement | Short name |
 |---|---|
 | FR-1 | Company search and data acquisition |
-| FR-2 | Data validation and canonical model |
-| FR-3 | Financial metrics (deterministic) |
-| FR-4 | Risk and divergence detection |
-| FR-5 | Peer comparison (median/range, no ranking) |
-| FR-6 | Evidence, provenance and reporting |
-| FR-7 | Explanation and verification layer |
-| FR-8 | Fundamental Analyst Assistant |
-| FR-9 | Web interface |
-| FR-10 | Testing and evaluation |
-| FR-11 | Assistant: cited answers |
-| FR-12 | Assistant: scope guard and no-advice rules |
-| FR-13 | Assistant: deterministic fallback |
-| FR-14 | System, data and deployment requirements |
+| FR-2 | Data retrieval (SEC EDGAR + price adapter) |
+| FR-3 | Data validation and canonical model |
+| FR-4 | Financial metrics (deterministic) |
+| FR-5 | Risk rules and divergence detection |
+| FR-6 | Configurable rule thresholds |
+| FR-7 | Peer selection and suggestion |
+| FR-8 | Peer comparison (median/range, no ranking) |
+| FR-9 | Evidence, provenance and immutable snapshots |
+| FR-10 | Report with tables, charts and evidence views |
+| FR-11 | Explanation and verification layer |
+| FR-12 | Fundamental Analyst Assistant (cited answers) |
+| FR-13 | Assistant: scope guard and no-advice rules |
+| FR-14 | Not-advice notice on report and assistant screens |
 | FR-15 | Mobile app (Must) |
 | FR-16 | Voice in the assistant (Must) |
 | FR-17 | English + Urdu, Urdu right-to-left (Must) |
 | FR-18 | No AI icons anywhere (Must) |
 | FR-19 | User accounts and login (Must) |
+| FR-20 | Public cover page, built later (Must) |
 
-Note: the exact wording of FR-1 to FR-14 comes from the SRS Word file, not from memory. If this table and the SRS disagree, the SRS wins.
+Note: the exact wording of FR-1 to FR-20 comes from the SRS Word file, not from memory. If this table and the SRS disagree, the SRS wins. (Table corrected 2026-12-06 to match SRS Table 3.1; the earlier version was shifted by one.)
 
 **30 companies / 5 sectors for O2 (proposed candidate set, UNAPPROVED, awaiting approve/swap).** Do not treat this list as final. Phased plan: start with companies from different sectors for the prototype, adopt all of these in the final year.
 - Technology: AAPL, MSFT, NVDA, GOOGL, META, AVGO
