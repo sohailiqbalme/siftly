@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
+import { AuthWorkspace } from "./features/auth/AuthWorkspace";
 
 export default function App() {
   const { t, i18n } = useTranslation();
@@ -20,11 +21,14 @@ export default function App() {
 
   return (
     <main>
-      <h1>{t("app.title")}</h1>
-      <p>{t("app.subtitle")}</p>
-      <button type="button" onClick={switchLanguage}>
-        {t("app.switchLanguage")}
-      </button>
+      <header>
+        <h1>{t("app.title")}</h1>
+        <p>{t("app.subtitle")}</p>
+        <button type="button" onClick={switchLanguage}>
+          {t("app.switchLanguage")}
+        </button>
+      </header>
+      <AuthWorkspace />
     </main>
   );
 }

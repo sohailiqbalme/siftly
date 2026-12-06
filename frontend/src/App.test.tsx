@@ -1,11 +1,37 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
 import App from "./App";
 import "./i18n";
+import i18n from "./i18n";
+
+function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+  return Object.entries(obj)
+    .flatMap(([key, value]) => {
+      const fullKey = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        return flattenKeys(value as Record<string, unknown>, fullKey);
+      }
+      return [fullKey];
+    })
+    .sort();
+}
 
 describe("App", () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+        status: 401,
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    void i18n.changeLanguage("en");
+  });
+
   test("shows universal subtitle in English with ltr direction by default", () => {
     const healthPath: keyof paths = "/health";
     expect(healthPath).toBe("/health");
@@ -30,6 +56,6 @@ describe("App", () => {
   });
 
   test("en and ur translation bundles have identical keys", () => {
-    expect(Object.keys(en.app).sort()).toEqual(Object.keys(ur.app).sort());
+    expect(flattenKeys(en)).toEqual(flattenKeys(ur));
   });
 });
