@@ -1,16 +1,24 @@
 ---
 id: DOC-DATABASE
 title: Database Design
-version: 0.2
+version: 0.3
 status: draft
-owner: TODO
+owner: team
 last_updated: 2026-12-06
 ---
 
 # Database Design
 
 ## Database
-PostgreSQL 18 on Supabase (SQLAlchemy 2 + Alembic in `backend/alembic/`).
+PostgreSQL 18 on Supabase (SQLAlchemy 2.x typed `Mapped[...]` + Alembic in `backend/alembic/`).
+
+## Precision, Timezones & Relationship Loading (D1)
+- **Monetary amounts** (`price_bars.open`, `high`, `low`, `close`, statement amounts): `NUMERIC(20, 4)` (`Decimal`, never `float`).
+- **Ratios, metrics & peer statistics** (`metric_results.value`, `peer_comparisons.peer_median`/`peer_min`/`peer_max`): `NUMERIC(20, 6)` (`Decimal`, never `float`).
+- **Volume:** `BIGINT` non-negative integer.
+- **Timestamps:** All `datetime` columns use `DateTime(timezone=True)` storing UTC.
+- **ORM loading behavior:** Relationships use `lazy="raise"` to prevent hidden N+1 queries.
+- **Immutability:** `analysis_snapshots`, `evidence_records`, and `metric_results` block in-place `UPDATE` via SQLAlchemy `before_update` listener (`ImmutabilityError`).
 
 ## Implemented Tables (M11 — `0001_m11_accounts.py`)
 - **`users`**: `id` (PK), `name`, `email` (UNIQUE), `password_hash` (Argon2id), `role` (`User` | `Admin`), `bio`, `language_preference` (`en` | `ur`), `email_verified`, `is_active` (D3 — flag for SRS table update), `failed_login_count`, `locked_until`, `created_at`.
@@ -18,11 +26,17 @@ PostgreSQL 18 on Supabase (SQLAlchemy 2 + Alembic in `backend/alembic/`).
 - **`one_time_tokens`**: `id` (PK), `token_hash` (SHA-256, UNIQUE), `user_id` (FK → `users.id` ON DELETE CASCADE), `purpose` (`password_reset` | `email_verify`), `expires_at`, `used_at`, `created_at`.
 - **`login_audit`**: `id` (PK), `user_id` (indexed, retained on account deletion with no personal data), `event`, `time`, `result`.
 
-## Planned Tables (M1–M8)
-- `Company`, `Exchange`, `Market`, `Instrument`, `FinancialStatement`, `PriceBar`, `MetricResult`, `RiskFinding`, `PeerComparison`, `AnalysisSnapshot`, `EvidenceRecord`.
-- `TODO`: full schema for M1–M8 tables in Step 1/Step 3+.
+## Implemented Tables (Step 1 / M2 — `0002_m2_canonical_model.py`)
+- **`markets`**: `code` (PK), `name`, `currency`, `created_at`.
+- **`exchanges`**: `mic` (PK), `name`, `market_code` (FK → `markets.code`), `created_at`.
+- **`companies`**: `id` (PK), `name`, `sector`, `market_code` (FK → `markets.code`), `fiscal_year_end_month` (`1..12`), `external_ids` (JSON), `created_at`.
+- **`instruments`**: `id` (PK), `company_id` (FK → `companies.id`), `ticker`, `exchange_mic` (FK → `exchanges.mic`), `currency`, `created_at`; `UNIQUE(ticker, exchange_mic)`.
+- **`financial_statements`**: `id` (PK), `company_id` (FK → `companies.id`), `filing_type`, `period_end`, `period_type`, `currency`, `provider`, `filing_reference`, `filed_at`, `items` (JSON Decimal strings), `created_at`; `UNIQUE(company_id, filing_type, period_end, provider)`.
+- **`price_bars`**: `id` (PK), `instrument_id` (FK → `instruments.id`), `company_id` (FK → `companies.id`), `trade_date`, `currency`, `open`/`high`/`low`/`close` (`NUMERIC(20, 4)`), `volume` (`BIGINT`), `provider`, `created_at`; `UNIQUE(instrument_id, trade_date, provider)`.
+- **`analysis_snapshots`**: `id` (PK), `company_id` (FK → `companies.id`), `created_by_user_id` (indexed nullable string), `schema_version`, `contract_version`, `created_at` (immutable).
+- **`evidence_records`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `source`, `filing_or_field`, `formula`, `inputs` (JSON), `timestamp`, `version`, `result`, `output_label`, `contract_version`, `created_at` (immutable).
+- **`metric_results`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `evidence_id` (FK → `evidence_records.id`), `metric_id`, `name`, `period_end`, `status`, `value` (`NUMERIC(20, 6)` nullable), `unit`, `reason`, `version`, `created_at` (immutable); `UNIQUE(snapshot_id, metric_id, period_end, version)`.
+- **`risk_findings`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `evidence_id` (FK → `evidence_records.id`), `rule_id`, `name`, `period_end`, `label`, `triggered`, `threshold_version`, `affected_periods` (JSON), `reason`, `created_at`.
+- **`peer_comparisons`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `target_company_id` (FK → `companies.id`), `evidence_id` (FK → `evidence_records.id`), `metric_id`, `name`, `target_position`, `peer_median`/`peer_min`/`peer_max` (`NUMERIC(20, 6)` nullable), `status`, `reason`, `fiscal_year_mismatch_flagged`, `peer_company_ids` (JSON), `peer_values` (JSON), `created_at`.
 
-## Rules
-- Analysis snapshots are immutable.
-- Every figure has provenance (`EvidenceRecord`).
-- Passwords are stored as Argon2id hashes; session and one-time tokens are stored as SHA-256 hashes only.
+> **Human verification note:** Visual field-list cross-check against binary Fig 3.6 (class diagram) and Fig 3.7 (ERD) in the external Google Drive SRS Word file (`15OKkJGtAsU7qRi57VGucTQ4caPXgLFOz`) is still required before Step 3 builds on these tables.

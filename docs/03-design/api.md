@@ -19,6 +19,9 @@ marketplace are NOT built now (FR-22.5) — the design only makes them possible 
 FastAPI backend. Versioned: v1, version in the URL (`/api/v1/...`).
 One standard bilingual error response shape (`error`, `message`, `message_ur`, `request_id`) for the whole API. Structured logs (JSON) with a unified request ID (`X-Request-Id` matches log `request_id`). OpenAPI is generated from the app (`make openapi`). Shared TypeScript API types are generated into `packages/api-types/src/generated.ts` (`make types`) for both web and mobile, never edited by hand.
 
+## Contract Versioning (`backend/app/contracts/`)
+Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/04-specs/contracts.md`). Any breaking field removal or semantic change bumps the version and is recorded in `CHANGELOG.md`.
+
 ## Module APIs (FR-22.1, FR-22.2)
 - Every module has one public interface: `api.py` only. No module reaches into
   another module's internals. Import-linter checks the direction
