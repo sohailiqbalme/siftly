@@ -134,7 +134,12 @@ def test_all_modules_follow_vertical_slice_layout() -> None:
     assert module_dirs, "Expected module directories under backend/app/modules"
     failures: list[str] = []
     for mod_dir in module_dirs:
-        missing = [entry for entry in TEMPLATE_REQUIRED_ENTRIES if not (mod_dir / entry).exists()]
+        missing = [
+            entry
+            for entry in TEMPLATE_REQUIRED_ENTRIES
+            if not (mod_dir / entry).exists()
+            and not (entry == "models.py" and (mod_dir / "models" / "__init__.py").exists())
+        ]
         if missing:
             failures.append(f"{mod_dir.name}: missing {missing}")
     assert not failures, "Vertical-slice layout violations:\n" + "\n".join(failures)
