@@ -1,7 +1,7 @@
 """Typed settings from environment variables and YAML domain config loader."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,9 +30,15 @@ class Settings(BaseSettings):
     llm_api_key: str = "fake_api_key_replace_me"
     llm_cost_budget_tbd: str = "fake-budget-tbd"
     jwt_secret: str = "fake_jwt_secret_replace_me"
-    session_expire_minutes: int = 60
-    password_reset_expire_minutes: int = 30
+    session_expire_minutes: int = 60  # TODO(supervisor): provisional default
+    password_reset_expire_minutes: int = 30  # TODO(supervisor): provisional default
+    email_verification_expire_minutes: int = 30  # TODO(supervisor): provisional default
     password_reset_from_email: str = "no-reply-fake@example.com"
+    auth_cookie_name: str = "siftly_session"
+    auth_cookie_secure: bool = False  # Set True in production over HTTPS
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    auth_require_verified_email: bool = False  # TODO(supervisor): D4 default OFF
+    auth_dev_log_links: bool = False  # Explicit local dev opt-in only; never enable in prod
     frontend_url: str = "http://localhost:5173"
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000

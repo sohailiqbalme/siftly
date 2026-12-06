@@ -14,17 +14,14 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Database URL comes from the app settings (DATABASE_URL in .env), not from
-# alembic.ini. No tables yet: target_metadata stays None (Phase 6).
+# Database URL comes from the app settings (DATABASE_URL in .env).
 from app.core.config import settings  # noqa: E402
+from app.core.db import Base  # noqa: E402
+from app.modules.m11_accounts import models as _m11_models  # noqa: E402, F401
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

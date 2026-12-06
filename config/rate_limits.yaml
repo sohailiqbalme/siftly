@@ -1,12 +1,25 @@
-# Rate-limit and lockout configuration (FR-23.7, NFR-8).
-# Auth and public API numbers are TBD pending supervisor confirmation.
+# Rate-limit, lockout, and provisional auth numbers (FR-19.10, FR-23.7, NFR-8).
+# All auth/API numbers below are provisional defaults — TODO(supervisor) before production.
 sec_edgar:
   requests_per_second: 10 # SRS NFR-8 (verify current SEC limit)
 
 auth_login:
-  max_failed_attempts: null # TODO(supervisor)
-  lockout_minutes: null # TODO(supervisor)
-  requests_per_minute: null # TODO(supervisor)
+  max_requests: 10 # TODO(supervisor): provisional (10 requests per 15 min per IP + email)
+  window_minutes: 15 # TODO(supervisor)
+  max_failed_attempts: 5 # TODO(supervisor): provisional lockout threshold
+  lockout_minutes: 15 # TODO(supervisor): provisional lockout duration
+
+password_reset_request:
+  max_requests: 5 # TODO(supervisor): provisional (5 requests per hour per email)
+  window_minutes: 60 # TODO(supervisor)
+
+password_policy:
+  min_length: 8 # TODO(supervisor): provisional minimum length; complexity rules TBD
+
+token_expiry:
+  session_minutes: 60 # TODO(supervisor)
+  password_reset_minutes: 30 # TODO(supervisor)
+  email_verification_minutes: 30 # TODO(supervisor)
 
 public_api:
   requests_per_minute: null # TODO(supervisor)

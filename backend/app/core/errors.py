@@ -29,6 +29,38 @@ DEFAULT_MESSAGES: dict[str, tuple[str, str]] = {
         "Something went wrong. Please try again.",
         "کچھ غلط ہو گیا ہے۔ براہ کرم دوبارہ کوشش کریں۔",
     ),
+    "unauthorized": (
+        "Login is required to access this resource.",
+        "اس ریسورس تک رسائی کے لیے لاگ ان ضروری ہے۔",
+    ),
+    "forbidden": (
+        "You do not have permission to perform this action.",
+        "آپ کو یہ عمل کرنے کی اجازت نہیں ہے۔",
+    ),
+    "invalid_credentials": (
+        "Invalid email or password.",
+        "ای میل یا پاس ورڈ درست نہیں ہے۔",
+    ),
+    "email_exists": (
+        "An account with this email already exists.",
+        "اس ای میل کے ساتھ اکاؤنٹ پہلے سے موجود ہے۔",
+    ),
+    "rate_limited": (
+        "Too many attempts. Please wait and try again later.",
+        "بہت زیادہ کوششیں کی گئیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
+    ),
+    "invalid_token": (
+        "The verification or reset link is invalid or has expired.",
+        "تصدیق یا ری سیٹ لنک غلط ہے یا اس کی مدت ختم ہو چکی ہے۔",
+    ),
+    "invalid_password": (
+        "The current password is incorrect or the new password does not meet requirements.",
+        "موجودہ پاس ورڈ غلط ہے یا نیا پاس ورڈ شرائط پر پورا نہیں اترتا۔",
+    ),
+    "confirmation_required": (
+        "Explicit confirmation is required to delete your account.",
+        "اپنا اکاؤنٹ حذف کرنے کے لیے واضح تصدیق ضروری ہے۔",
+    ),
 }
 
 
