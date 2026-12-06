@@ -10,6 +10,8 @@ from app.core.config import settings
 from app.core.errors import standard_error_for_code
 from app.core.logging import configure_logging, new_request_id, request_id_var
 from app.core.security import build_security_headers
+from app.modules.m11_accounts.api import AuthDomainError
+from app.modules.m11_accounts.router import router as auth_router
 
 
 def _resolve_request_id(request: Request) -> str:
@@ -58,7 +60,22 @@ def create_app() -> FastAPI:
         """Versioned health endpoint under /api/v1."""
         return {"status": "ok"}
 
+    api_v1_router.include_router(auth_router)
     application.include_router(api_v1_router)
+
+    @application.exception_handler(AuthDomainError)
+    async def auth_error_handler(
+        request: Request,
+        exc: AuthDomainError,
+    ) -> JSONResponse:
+        """Convert M11 domain errors into the standard bilingual error shape."""
+        rid = _resolve_request_id(request)
+        body = standard_error_for_code(exc.code, request_id=rid)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
 
     @application.exception_handler(StarletteHTTPException)
     async def http_error_handler(
