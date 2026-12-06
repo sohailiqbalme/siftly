@@ -61,14 +61,14 @@ root_package = "app"
 name = "feature-flow"
 type = "layers"
 layers = [
-    "app.modules.m1_acquisition",
-    "app.modules.m2_validation",
-    "app.modules.m3_analysis",
+    "app.modules.m8_assistant",
+    "app.modules.m7_explain_verify",
+    "app.modules.m6_evidence",
     "app.modules.m4_risk",
     "app.modules.m5_peers",
-    "app.modules.m6_evidence",
-    "app.modules.m7_explain_verify",
-    "app.modules.m8_assistant",
+    "app.modules.m3_analysis",
+    "app.modules.m2_validation",
+    "app.modules.m1_acquisition",
 ]
 
 [[tool.importlinter.contracts]]
