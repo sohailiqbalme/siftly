@@ -44,7 +44,7 @@ The system is universal and market-independent: it is built for any country's ma
 
 ## 0. How to use this file
 
-1. Put this file in an empty Git repository. Put the three source files in `docs/source/`: the SRS Word file (`fyp-srs-ai-investment-analysis.docx`), the proposal Word file (`IIUI_FYP_Proposal_AI_Investment Analysis.docx`), and the defence slides (`FYP_Proposal_Defense_IIUI.pptx`). The same files are in the Google Drive folder "BSCS FYP DOC".
+1. Put this file in an empty Git repository. The three source files live in the Google Drive folder "BSCS FYP DOC" (and in `~/workspace/your_files/`): the SRS Word file (`fyp-srs-ai-investment-analysis.docx`), the proposal Word file (`IIUI_FYP_Proposal_AI_Investment Analysis.docx`), and the defence slides (`FYP_Proposal_Defense_IIUI.pptx`). They are NOT in this repo — read them from Drive. See `docs/README.md`.
 2. Give this file to the coding agent as its **first and only task** for bootstrap. Bootstrap is Phases 0 to 8.
 3. The agent works **phase by phase**, in order. It stops at every **GATE** and waits for a human to say "approved".
 4. Bootstrap is **setup only**. The agent writes **no feature code** in Phases 0 to 8. Coding starts after the final gate, using the workflow in Section 5 and the full build plan in Section 7.
@@ -55,14 +55,14 @@ The system is universal and market-independent: it is built for any country's ma
 ## 1. Rules for you (the agent)
 
 1. **Setup only in bootstrap.** No real data fetching, no financial formulas, no risk rules, no LLM calls in Phases 0 to 8. Write only skeletons, config, docs, tooling, and one health endpoint.
-2. **Do not invent facts.** If a fact is not in this file or in `docs/source/`, write `TODO(owner): <question>` and add it to the final report.
+2. **Do not invent facts.** If a fact is not in this file or in the SRS Word file (Google Drive folder "BSCS FYP DOC"), write `TODO(owner): <question>` and add it to the final report.
 3. **Pin versions.** Look up the current stable version of every tool when you set up. Write exact versions in lock files. Do not trust memory.
 4. **No secrets in Git.** Only `.env.example` with fake values.
 5. **Small files, one job each.** Short sentences. Simple English in all docs.
 6. **One commit per phase.** Message format: `bootstrap(phase-N): <what>`. After bootstrap, one commit per task, message format: `feat(mN): <what>` or `fix(mN): <what>`.
 7. **Check after every phase.** Run the phase check. If it fails, fix it before you continue.
 8. **When sources disagree, do not pick silently.** Use this order, and report the conflict:
-   SRS Word file in `docs/source/` > supervisor ruling > `constitution.md` > `AGENTS.md` > `specs/` > `docs/` > code comments.
+   SRS Word file (Google Drive folder "BSCS FYP DOC") > supervisor ruling > `constitution.md` > `AGENTS.md` > `specs/` > `docs/` > code comments.
 9. **Keep `AGENTS.md` short** (under 100 lines). Put rules in tools (linters, tests), not in long text.
 10. **Do not do human-only actions** (see Section 6). List them in the final report.
 11. **Do not build what is marked deferred or TBD.** BYOK is deferred. The primary price provider is TBD. Do not pick them yourself.
@@ -195,7 +195,7 @@ Note: the exact wording of FR-1 to FR-14 comes from the SRS Word file, not from 
 
 ### Phase 0: Read and confirm
 
-- Read everything in `docs/source/`: the SRS Word file first, then the proposal, then the defence slides.
+- Read everything in the source files (Google Drive folder "BSCS FYP DOC"): the SRS Word file first, then the proposal, then the defence slides.
 - The SRS Word file is the source of truth for requirements (FR-1 to FR-24), Chapters 1–3, and the senior thesis format. Do **not** write a new SRS from the proposal alone.
 - Known defect in the SRS Word file: the candidate company section sits unnumbered after 3.7 instead of as 3.8. Do not fix it silently. Note it in the report as `TODO(owner): fix heading to 3.8 in the SRS Word file, or confirm with supervisor.`
 - Write `docs/00-charter/understanding.md` (one page max): goal, scope, modules, objectives, stack, and a list of **open questions**.
@@ -222,8 +222,7 @@ Create this structure. Put a `README.md` (3 to 5 lines: purpose, inputs, outputs
 │   ├── 04-specs/      formulas.md, risk-rules.md, evidence.md,
 │   │                  llm-verification.md, data-sources.md, auth.md
 │   ├── 05-quality/    test-plan.md, evaluation-plan.md, security-privacy.md
-│   ├── 06-management/ project-plan.md, raci.md, risk-register.md,
-│   │                  meetings/, weekly/, bootstrap-report.md
+│   ├── 06-management/ project-plan.md, raci.md, risk-register.md
 │   └── 07-delivery/   user-manual.md, deployment.md, demo-script.md
 ├── specs/
 │   ├── _templates/    spec.md, plan.md, tasks.md
@@ -400,7 +399,7 @@ Create only these things:
 - `.github/CODEOWNERS`: placeholders per module (`TODO(team)`).
 - Issue templates: bug, task (task template = Appendix E).
 - From a fresh clone, run: `make setup`, `make check`, `docker compose up`. Record the results.
-- Write `docs/06-management/bootstrap-report.md`: what was created, commands and results, pinned versions, open questions, human actions needed.
+- Write the bootstrap report and keep it outside the repo (project archive — see `docs/README.md`): what was created, commands and results, pinned versions, open questions, human actions needed.
 - Update `STATUS.md`.
 
 **GATE 2:** a human reviews the report. Bootstrap is done only after approval.
@@ -604,7 +603,7 @@ Always run `make check` before you finish. Fix failures. Never skip or weaken te
 
 ## Do not touch without asking
 Applied migrations. Expected files in backend/tests/golden/. Generated files
-(frontend/src/api/generated/). constitution.md. The SRS Word file in docs/source/.
+(frontend/src/api/generated/). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
 
 ## Known mistakes (add a line whenever an agent gets something wrong)
 - (none yet)

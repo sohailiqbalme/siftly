@@ -9,8 +9,8 @@ last_updated: 2026-12-06
 
 # Software Requirements Specification (living copy)
 
-> This file is a living copy of the SRS Word file in `docs/source/`
-> (`fyp-srs-ai-investment-analysis.docx`, Chapters 1–3). If this file and the Word file
+> This file is a living copy of the SRS Word file (Google Drive folder "BSCS FYP DOC";
+> local copy `~/workspace/your_files/fyp-srs-ai-investment-analysis/fyp-srs-ai-investment-analysis.docx`, Chapters 1–3). If this file and the Word file
 > disagree, the Word file wins — report the conflict. Requirement numbering follows the
 > SRS Word file, Table 3.1. Status of every item below: proposed.
 
@@ -217,6 +217,7 @@ M10 testing and evaluation (O9), M11 accounts and login (O8).
 - FR-20 approval and build order (later, after the backend works).
 - FR-21 wording (added 2026-12-06, after discussion with the user): show to the supervisor with FR-19 and FR-20.
 - FR-22 wording (added 2026-12-06, after discussion with the user): show to the supervisor with FR-19, FR-20 and FR-21. API design lives in `docs/03-design/api.md`.
+- Section 3.11 wording (added 2026-12-06, after discussion with the user): development method, architecture style, folder structure and file rules — show to the supervisor with FR-19 to FR-24. Correction 2026-12-06: there is NO line-count rule. The 300-line limit was a suggestion, not a rule, and was removed. The rule is one file, one function: a file does exactly the one job its name says, and is split only when it starts a second job.
 - SRS Word file heading defect: candidate company section as 3.8.
   Fixed in SRS v2 (2026-12-06): the section is now a numbered Heading 2, "3.8 Candidate Company Set for the First Version".
 
@@ -229,3 +230,30 @@ Cash flow 3, Efficiency 3, Valuation 4, Named models 3) and 8 risk rules
 Sources: [3] SEC beginners' guide; [4] Sloan (1996); [5] Piotroski (2000);
 [24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934). Worked
 examples use one made-up company and are labelled illustrative, not a real company.
+
+## 7. Development method, architecture and code organisation (SRS section 3.11)
+
+Added 2026-12-06, after discussion with the user. Status: proposed by the team, to
+confirm with supervisor. The senior CoWorkConnect thesis names no SDLC model and no
+architecture style, so none of this is taken from the seniors — it is the team's own
+proposal, and the SRS section says so plainly.
+
+- **SDLC: iterative and incremental** (SRS 3.11.1, ADR-0013). Build in small rounds;
+  each round adds one working piece, it is tested, shown, and fixed before the next
+  round. Bootstrap Phases 0–8 and the build steps are the rounds; Gates 0/1/2 are the
+  checks. Waterfall is not used (testing only at the end does not fit late supervisor
+  decisions, an undecided price provider, or a prototype needed this semester).
+- **Architecture: modular monolith** (SRS 3.11.2, ADR-0014). One backend, one
+  database, strict modules M1–M11, each with its own public API (FR-22). No
+  microservices (eleven services and databases are more than a four-student team can
+  carry; a module can split out later through its API if ever needed).
+- **Folders: by feature, by module** (SRS 3.11.3, ADR-0014). Top level by platform
+  (backend, frontend, mobile, docs, specs, infra). Backend by module, one folder per
+  module; shared things only in `core/` and `contracts/`; tests by type. Frontend and
+  mobile organise by feature when screens grow.
+- **Files: one file, one job** (SRS 3.11.4, `docs/03-design/coding-standards.md`).
+  Meaningful names; one file, one function — no limit on lines, a file splits only
+  when it starts a second job;
+  no `utils/` or `misc/` folders; every file starts with a short comment saying what
+  it does. The exact naming cases and the per-module file list live in
+  `docs/03-design/coding-standards.md`, not in the SRS.

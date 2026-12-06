@@ -24,6 +24,13 @@ The LLM only explains validated results. A claim verifier checks every statement
 11. Peer comparison shows median and range only. No ranking, no "best company".
 12. Every figure has provenance. Analysis snapshots are immutable.
 13. Login is required for saved analyses and assistant history. Auth data is stored securely.
+14. API-first (FR-22): every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints), versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting. API keys are hashed, never logged, revocable, header only. The API never exposes advice, prediction, trading, or raw data the source licence forbids sharing. No payment, billing, or API marketplace is built now.
+15. Security (FR-23): written threat model, reviewed before each release. No SQL injection (ORM / parameterised queries only), no XSS (no raw HTML), safe sessions (httpOnly cookies or an equally safe method with a recorded reason, never localStorage), HTTPS only in production, security headers on. Prompt injection is blocked: the assistant only ever receives verified numbers and the user's question. No secret in code, Git, logs or the browser; keys rotate on a leak or when a person leaves; dependency scanning runs on every build. No personal data to the LLM. Audit log for sensitive actions. 2FA is NOT built now.
+16. Error handling and recovery (FR-24): one standard error shape (code, plain message in English and Urdu, request ID); never a stack trace, database error or secret to the user. Fail closed — a failed check shows "not available", never a guessed number. Every outside call has a timeout, a retry with a pause, and a safe fallback; one dead provider never kills the whole system. Backups are tested by restore; a broken release rolls back in minutes; changes go to staging first, never straight to production.
+17. Development method (SRS 3.11.1, proposed, to confirm with supervisor): iterative and incremental. Build in small rounds, test each round, check it at a gate, then start the next round. No Waterfall.
+18. Architecture (SRS 3.11.2, proposed, to confirm with supervisor): modular monolith. One backend, one database, strict modules M1–M11, each with its own public API. No microservices.
+19. Folder structure (SRS 3.11.3, proposed, to confirm with supervisor): folders by feature, by module. Top level by platform (backend, frontend, mobile, docs, specs, infra). Backend by module, one folder per module. Shared things only in core/ and contracts/. Frontend and mobile organise by feature when screens grow.
+20. File rules (SRS 3.11.4, proposed, to confirm with supervisor): one file, one function — a file does exactly the one job its name says, nothing else. There is no limit on lines: a file is split only when it starts doing a second job, not when it reaches a number. No utils/ or misc/ folders or files. Full detail in docs/03-design/coding-standards.md.
 
 ## Stack (exact versions, resolved 2026-12-06 — see uv.lock / package-lock.json)
 | Layer | Tool | Version |
@@ -83,10 +90,10 @@ Always run `make check` before you finish. Fix failures. Never skip or weaken te
 
 ## Do not touch without asking
 Applied migrations. Expected files in backend/tests/golden/. Generated files
-(frontend/src/api/generated/). constitution.md. The SRS Word file in docs/source/.
+(frontend/src/api/generated/). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
 
 ## Known mistakes (add a line whenever an agent gets something wrong)
 - (none yet)
 
 ## More detail
-docs/02-architecture/architecture.md · docs/01-requirements/srs.md · docs/04-specs/ · specs/
+docs/02-architecture/architecture.md · docs/01-requirements/srs.md · docs/04-specs/ · specs/ · docs/03-design/coding-standards.md (file, folder and naming rules)

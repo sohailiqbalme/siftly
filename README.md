@@ -12,8 +12,8 @@ FYP F-23-020, IIUI BSCS. Evidence-grounded fundamental analysis for US-listed co
 
 ## Docs
 
-- Start here: `docs/00-charter/understanding.md`
-- Requirements: `docs/01-requirements/srs.md` (the SRS Word file in `docs/source/` is the source of truth)
+- Start here: `docs/README.md` — the map of the whole project
+- Requirements: `docs/01-requirements/srs.md` (the SRS Word file — Google Drive folder "BSCS FYP DOC" — is the source of truth)
 - Architecture: `docs/02-architecture/architecture.md`
 - Decisions: `docs/02-architecture/decisions/`
 - Rules for agents: `AGENTS.md`

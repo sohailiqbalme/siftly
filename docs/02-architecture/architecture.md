@@ -60,3 +60,42 @@ M10 testing and evaluation (O9), M11 accounts and login (O8).
 `TODO`: price provider, LLM provider/model, charting library, E2E test tools, token storage
 choice (httpOnly cookies or another safe method, with a reason), token expiry and lockout
 numbers, email verification required or optional.
+
+## Development method (SDLC): iterative and incremental
+See ADR-0013 and SRS section 3.11.1. The system is built in small rounds. Each round
+adds one working piece, the piece is tested, it is shown, and it is fixed before the
+next round starts. The bootstrap phases (Phases 0 to 8) and the build steps after them
+are the rounds; the gates (Gate 0, Gate 1, Gate 2) are the checks at the end of a round.
+Waterfall is not used: it would put testing at the end only, which does not fit late
+supervisor decisions, an undecided price provider, or a prototype needed this semester.
+Status: proposed by the team, to confirm with the supervisor. The senior CoWorkConnect
+thesis names no SDLC model, so this is not taken from it.
+
+## Architecture style: modular monolith
+See ADR-0014 and SRS section 3.11.2. One backend, one database, split into strict
+modules (M1 to M11). Each module has its own public API (FR-22) and its own files;
+other modules reach it only through that API. The web app and the mobile app share the
+same backend and the same verified results. Microservices are not used: eleven separate
+services and eleven databases are more than a team of four students can carry. If one
+module ever needs to become its own service later, its public API already makes that
+possible. Status: proposed by the team, to confirm with the supervisor. The senior
+thesis names no architecture style; it used Django with MySQL and its chapters disagree
+about the frontend and the deployment, which is not copied here.
+
+## Folder structure: by feature, by module
+See ADR-0014 and SRS section 3.11.3. Top level is split by platform: `backend/`,
+`frontend/`, `mobile/`, `docs/`, `specs/`, `infra/`. Inside the backend, folders are
+split by module: `backend/app/modules/m1_acquisition/`, `m2_validation/`,
+`m3_analysis/`, and so on to `m11_accounts/`. Shared things live in two shared folders
+only: `backend/app/core/` (settings, logging, errors) and `backend/app/contracts/`
+(the data shapes shared between modules, so no module copies them). Tests are split by
+type: `backend/tests/unit/`, `integration/`, `golden/`, `invariants/`, `fixtures/`.
+Database changes live in `backend/migrations/`. The frontend and the mobile app follow
+the same by-feature rule when screens grow: one folder per screen or feature
+(`features/search/`, `features/metrics/`, and so on), instead of piling every screen
+into one folder. At present they are flat (main screen, API types, language files)
+because there is only one screen. The senior thesis states no folder-structure rule.
+
+## File rules
+See SRS section 3.11.4 and `docs/03-design/coding-standards.md` for the full detail.
+One file, one function: a file does exactly the one job its name says — it fetches data, or calculates, or talks to the database, or shows a screen, never two of those in one file. A file has a meaningful name that says what it does. There is no limit on lines: a file is split only when it starts doing a second job, not when it reaches a number. There are no `utils/` or `misc/` folders: if a file cannot be named clearly, its job is not clear yet. Every file starts with a short comment that says what it does.
