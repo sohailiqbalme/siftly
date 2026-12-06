@@ -1,39 +1,109 @@
-"""FastAPI app. One health endpoint only (bootstrap skeleton)."""
+"""FastAPI app factory, request ID + security middleware, standard error handlers, and /api/v1."""
 
-import uuid
-
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app.core.config import settings
-from app.core.errors import ErrorResponse
-from app.core.logging import configure_logging, new_request_id
-
-configure_logging(settings.log_level)
-
-app = FastAPI(title="AI-Based Investment Analysis", version="0.1.0")
+from app.core.errors import standard_error_for_code
+from app.core.logging import configure_logging, new_request_id, request_id_var
+from app.core.security import build_security_headers
 
 
-@app.middleware("http")
-async def add_request_id(request: Request, call_next):  # type: ignore[no-untyped-def]
-    """Give every request an ID, for the logs."""
-    new_request_id()
-    response = await call_next(request)
-    response.headers["X-Request-Id"] = str(uuid.uuid4())
-    return response
+def _resolve_request_id(request: Request) -> str:
+    """Return the active request ID from request state or logging context."""
+    state_rid = getattr(request.state, "request_id", None)
+    if isinstance(state_rid, str) and state_rid and state_rid != "-":
+        return state_rid
+    ctx_rid = request_id_var.get()
+    if ctx_rid and ctx_rid != "-":
+        return ctx_rid
+    return new_request_id()
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    """Health check. Returns OK when the app runs."""
-    return {"status": "ok"}
+def create_app() -> FastAPI:
+    """Build and configure the FastAPI application."""
+    configure_logging(settings.log_level)
 
-
-@app.exception_handler(Exception)
-async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
-    """Any unhandled error becomes the standard error shape, never a stack trace."""
-    body = ErrorResponse(
-        error="internal_error",
-        message="Something went wrong. Please try again.",
+    application = FastAPI(
+        title="AI-Based Investment Analysis",
+        version="0.1.0",
     )
-    return JSONResponse(status_code=500, content=body.model_dump())
+
+    @application.middleware("http")
+    async def attach_request_context(
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        """Bind a single request ID to logs and response headers, plus security headers."""
+        rid = new_request_id()
+        request.state.request_id = rid
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = rid
+        for header_name, header_value in build_security_headers().items():
+            response.headers.setdefault(header_name, header_value)
+        return response
+
+    @application.get("/health")
+    def health() -> dict[str, str]:
+        """Health check. Returns OK when the app runs."""
+        return {"status": "ok"}
+
+    api_v1_router = APIRouter(prefix="/api/v1")
+
+    @api_v1_router.get("/health")
+    def api_v1_health() -> dict[str, str]:
+        """Versioned health endpoint under /api/v1."""
+        return {"status": "ok"}
+
+    application.include_router(api_v1_router)
+
+    @application.exception_handler(StarletteHTTPException)
+    async def http_error_handler(
+        request: Request,
+        exc: StarletteHTTPException,
+    ) -> JSONResponse:
+        """Convert HTTP errors (404, 401, etc.) to the standard bilingual error shape."""
+        rid = _resolve_request_id(request)
+        code = "not_found" if exc.status_code == 404 else "http_error"
+        body = standard_error_for_code(code, request_id=rid)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        """Convert FastAPI 422 validation errors to the standard bilingual error shape."""
+        rid = _resolve_request_id(request)
+        body = standard_error_for_code("validation_error", request_id=rid)
+        return JSONResponse(
+            status_code=422,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
+
+    @application.exception_handler(Exception)
+    async def unhandled_error(
+        request: Request,
+        exc: Exception,
+    ) -> JSONResponse:
+        """Any unhandled error becomes the standard bilingual error shape, never a stack trace."""
+        rid = _resolve_request_id(request)
+        body = standard_error_for_code("internal_error", request_id=rid)
+        return JSONResponse(
+            status_code=500,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
+
+    return application
+
+
+app = create_app()

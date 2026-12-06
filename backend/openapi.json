@@ -27,6 +27,29 @@
           }
         }
       }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Api V1 Health",
+        "description": "Versioned health endpoint under /api/v1.",
+        "operationId": "api_v1_health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Api V1 Health Api V1 Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

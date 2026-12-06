@@ -1,18 +1,25 @@
-"""Typed settings, from environment variables. One place, validated at start.
+"""Typed settings from environment variables and YAML domain config loader."""
 
-No secrets here. Real values live in `.env` (never committed). See `.env.example`.
-"""
+from pathlib import Path
+from typing import Any
 
+import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_CONFIG_DIR = REPO_ROOT / "config"
 
 
 class Settings(BaseSettings):
-    """All settings for the backend. Every field has a fake default so the app can
-    start without a `.env` file. Real values are supplied in `.env` only."""
+    """Backend settings. Fake defaults allow startup without `.env`; real values live in `.env`."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
-    database_url: str = "postgresql://fyp:fyp@localhost:5432/fyp"
+    database_url: str = "postgresql://fyp_user:fake_password@localhost:5432/fyp_db"
     supabase_url: str = "https://fake-project.supabase.co"
     supabase_anon_key: str = "fake_anon_key_replace_me"
     log_level: str = "INFO"
@@ -29,6 +36,21 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000
+    config_dir: Path = DEFAULT_CONFIG_DIR
+
+
+def load_domain_config(filename: str, config_dir: Path | None = None) -> dict[str, Any]:
+    """Load a YAML config file from `config/` as a dictionary."""
+    base_dir = config_dir if config_dir is not None else settings.config_dir
+    target = base_dir / filename
+    if not target.exists():
+        raise FileNotFoundError(f"Domain config file not found: {target}")
+    loaded = yaml.safe_load(target.read_text(encoding="utf-8"))
+    if loaded is None:
+        return {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"Domain config {filename} must be a YAML mapping")
+    return dict(loaded)
 
 
 settings = Settings()
