@@ -124,11 +124,30 @@ def test_no_forbidden_vague_filenames_across_repo_sources() -> None:
     assert not violations, "Forbidden file/folder names found:\n" + "\n".join(violations)
 
 
-def test_template_follows_vertical_slice_layout() -> None:
-    """_template exposes the full vertical-slice layout."""
-    template_dir = MODULES_DIR / "_template"
-    missing = [entry for entry in TEMPLATE_REQUIRED_ENTRIES if not (template_dir / entry).exists()]
-    assert not missing, f"Missing vertical-slice entries in _template: {missing}"
+def test_all_modules_follow_vertical_slice_layout() -> None:
+    """Every module in backend/app/modules exposes the full vertical-slice layout."""
+    module_dirs = [
+        path
+        for path in sorted(MODULES_DIR.iterdir())
+        if path.is_dir() and path.name != "__pycache__"
+    ]
+    assert module_dirs, "Expected module directories under backend/app/modules"
+    failures: list[str] = []
+    for mod_dir in module_dirs:
+        missing = [entry for entry in TEMPLATE_REQUIRED_ENTRIES if not (mod_dir / entry).exists()]
+        if missing:
+            failures.append(f"{mod_dir.name}: missing {missing}")
+    assert not failures, "Vertical-slice layout violations:\n" + "\n".join(failures)
+
+
+def test_frontend_and_mobile_features_mirror_each_other() -> None:
+    """frontend/src/features and mobile/src/features share identical feature directories."""
+    fe_features_dir = REPO_ROOT / "frontend" / "src" / "features"
+    mob_features_dir = REPO_ROOT / "mobile" / "src" / "features"
+    fe_features = sorted(p.name for p in fe_features_dir.iterdir() if p.is_dir())
+    mob_features = sorted(p.name for p in mob_features_dir.iterdir() if p.is_dir())
+    assert fe_features, "Expected feature folders in frontend/src/features"
+    assert fe_features == mob_features
 
 
 def test_boundary_checker_allows_valid_api_import(tmp_path: Path) -> None:
