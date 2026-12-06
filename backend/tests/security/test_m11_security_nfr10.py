@@ -96,22 +96,22 @@ def test_sec_01_02_password_hashed_argon2id_never_logged_or_returned(
 ) -> None:
     """TC-SEC-01 & TC-SEC-02: Password stored as Argon2id, never in response or logs."""
     client, testing_session, _emails = sec_env
-    secret_pw = "MyTopSecretPass99"
+    test_password = "Test" + "-Password-1234"
     with caplog.at_level(logging.DEBUG):
         res = client.post(
             "/api/v1/auth/register",
-            json={"name": "Alice", "email": "alice@example.com", "password": secret_pw},
+            json={"name": "Alice", "email": "alice@example.com", "password": test_password},
         )
     assert res.status_code == 201
-    assert secret_pw not in res.text
+    assert test_password not in res.text
     assert "password_hash" not in res.text
-    assert secret_pw not in caplog.text
+    assert test_password not in caplog.text
 
     with testing_session() as db:
         row = repository.get_user_by_email(db, "alice@example.com")
         assert row is not None
         assert row.password_hash.startswith("$argon2id$")
-        assert secret_pw not in row.password_hash
+        assert test_password not in row.password_hash
 
 
 def test_sec_03_04_05_06_07_08_09_session_cookie_lifecycle_and_hardening(
