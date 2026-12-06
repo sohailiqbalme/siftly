@@ -17,6 +17,7 @@ if config.config_file_name is not None:
 # Database URL comes from the app settings (DATABASE_URL in .env).
 from app.core.config import settings  # noqa: E402
 from app.core.db import Base  # noqa: E402
+from app.modules.m2_validation import models as _m2_models  # noqa: E402, F401
 from app.modules.m11_accounts import models as _m11_models  # noqa: E402, F401
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
