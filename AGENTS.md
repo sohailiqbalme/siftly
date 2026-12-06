@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## What this is
-Web-based and mobile, evidence-grounded investment analysis support for US-listed companies.
+Web-based and mobile, evidence-grounded investment analysis support for companies in any market (first version: US companies).
 Educational only. No investment advice. University final year project (IIUI), F-23-020.
 Pipeline is deterministic: data → validation → metrics → risk and peers → evidence.
 The LLM only explains validated results. A claim verifier checks every statement before display.
@@ -11,7 +11,7 @@ The LLM only explains validated results. A claim verifier checks every statement
 2. The LLM never extracts, calculates or invents numbers. It only explains validated results.
 3. Every LLM statement passes the claim verifier. Unsupported claims are blocked.
 4. No buy/sell/hold advice, no price prediction, no trading features, no personalised advice.
-5. US market only for now. Other markets come later through a data adapter.
+5. Universal and market-independent. The system is built for any country's market. Any market is added through a data adapter, never through hard-coded market logic. The first version uses US companies; that is a starting point, not a limit.
 6. Respect data-source terms and rate limits. Do not scrape sources that do not allow it.
    SEC EDGAR gives filings, not prices. Yahoo Finance is rejected — do not use it.
    Primary price provider is TBD; Tiingo is backup only, never primary.
@@ -25,29 +25,29 @@ The LLM only explains validated results. A claim verifier checks every statement
 12. Every figure has provenance. Analysis snapshots are immutable.
 13. Login is required for saved analyses and assistant history. Auth data is stored securely.
 
-## Stack (exact versions)
+## Stack (exact versions, resolved 2026-12-06 — see uv.lock / package-lock.json)
 | Layer | Tool | Version |
 |---|---|---|
 | Backend language | Python | 3.12.3 |
 | Backend package manager | uv | 0.13.13 |
-| Backend framework | FastAPI | 0.124.0 |
-| Backend validation | Pydantic v2 / pydantic-settings | 2.12.5 / 2.12.0 |
-| Backend migrations | Alembic | 1.18.0 |
-| Backend lint/format | Ruff | 0.14.7 |
-| Backend types | mypy (strict) | 1.19.0 |
-| Backend tests | pytest (+ coverage) | 9.0.2 / 7.13.4 |
-| Backend module checks | import-linter | 2.1 |
+| Backend framework | FastAPI | 0.165.2 |
+| Backend validation | Pydantic v2 / pydantic-settings | 2.14.4 / 2.16.4 |
+| Backend DB | SQLAlchemy / psycopg / Alembic | 2.1.10 / 3.3.9 / 1.20.1 |
+| Backend server / HTTP | uvicorn / httpx | 0.55.0 / 0.29.0 |
+| Backend lint/format | Ruff | 0.17.6 |
+| Backend types | mypy (strict) | 2.4.1 |
+| Backend tests | pytest / pytest-cov / pytest-asyncio | 9.2.0 / 7.1.0 / 1.5.0 |
+| Backend module checks | import-linter | 2.17 |
 | Frontend language | TypeScript | 5.9.3 |
-| Frontend build | Vite | 7.2.7 |
-| Frontend UI | React | 19.2.1 |
-| Frontend lint/format | ESLint / Prettier | 9.39.2 / 3.7.0 |
-| Frontend tests | Vitest | 4.0.18 |
-| Frontend i18n | react-i18next | 16.5.0 |
-| Frontend API types | openapi-typescript | 7.10.1 |
-| Mobile | React Native (proposed) | 0.83.0 |
+| Frontend build / UI | Vite / React | 7.3.8 / 19.3.1 |
+| Frontend lint/format | ESLint / Prettier | 10.16.0 / 3.10.2 |
+| Frontend tests | Vitest / jsdom / Testing Library | 4.1.12 / 27.4.0 / 16.3.3 |
+| Frontend i18n | react-i18next / i18next | 16.6.6 / 25.10.10 |
+| Frontend API types | openapi-typescript | 7.13.0 |
+| Mobile | React Native (proposed) | 0.88.1 |
 | Database | PostgreSQL | 18 |
-| Containers | Docker Compose | 2.x |
-| Secret scan (pre-commit) | gitleaks | 8.30.0 |
+| Containers | Docker Compose | 2.x (verify on a machine with Docker) |
+| Secret scan (pre-commit) | gitleaks | 8.30.1 |
 
 ## Commands
 make setup | dev | fmt | lint | typecheck | test | test-golden | openapi | types | db-migrate | check

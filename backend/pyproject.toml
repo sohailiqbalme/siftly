@@ -1,0 +1,94 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fyp-ai-investment-analysis"
+version = "0.1.0"
+description = "AI-Based Investment Analysis and Decision Support System (FYP F-23-020, IIUI)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "alembic",
+    "sqlalchemy>=2",
+    "psycopg[binary]",
+    "uvicorn",
+    "httpx",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+    "import-linter",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+show_error_codes = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: fast unit tests",
+    "integration: tests that need a service (database or API)",
+    "golden: tests against hand-calculated expected values",
+    "invariant: tests of rules that must always hold",
+    "slow: slow tests",
+]
+
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "feature-flow"
+type = "layers"
+layers = [
+    "app.modules.m1_acquisition",
+    "app.modules.m2_validation",
+    "app.modules.m3_analysis",
+    "app.modules.m4_risk",
+    "app.modules.m5_peers",
+    "app.modules.m6_evidence",
+    "app.modules.m7_explain_verify",
+    "app.modules.m8_assistant",
+]
+
+[[tool.importlinter.contracts]]
+name = "m4-m5-independence"
+type = "independence"
+modules = [
+    "app.modules.m4_risk",
+    "app.modules.m5_peers",
+]
+
+[[tool.importlinter.contracts]]
+name = "m11-never-imports-feature-modules"
+type = "forbidden"
+source_modules = ["app.modules.m11_accounts"]
+forbidden_modules = [
+    "app.modules.m1_acquisition",
+    "app.modules.m2_validation",
+    "app.modules.m3_analysis",
+    "app.modules.m4_risk",
+    "app.modules.m5_peers",
+    "app.modules.m6_evidence",
+    "app.modules.m7_explain_verify",
+    "app.modules.m8_assistant",
+]

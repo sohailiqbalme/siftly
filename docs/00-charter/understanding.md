@@ -4,11 +4,11 @@ FYP F-23-020, IIUI, BSCS. Supervisor: Dr. Jibran Mir. Group: Sohail Iqbal (5039-
 
 ## Goal
 
-A web and mobile, evidence-grounded decision-support system for US-listed companies. Filings come from SEC EDGAR. Prices come through a separate licensed provider adapter. Data is validated, stored in one market-independent canonical model, and analysed by fixed formulas and written risk rules. Peer comparison shows median and range only, no ranking, no "best company". Every important number has an Evidence record (source, period, formula, inputs). An LLM only explains validated results in plain words; a claim verifier checks every statement before display, with a deterministic fallback. No buy/sell/hold advice, no price prediction, no trading, no personalised advice. Educational tool only.
+A web and mobile, evidence-grounded decision-support system for companies in any market. The first version uses US companies. Filings come from SEC EDGAR. Prices come through a separate licensed provider adapter. Data is validated, stored in one market-independent canonical model, and analysed by fixed formulas and written risk rules. Peer comparison shows median and range only, no ranking, no "best company". Every important number has an Evidence record (source, period, formula, inputs). An LLM only explains validated results in plain words; a claim verifier checks every statement before display, with a deterministic fallback. No buy/sell/hold advice, no price prediction, no trading, no personalised advice. Educational tool only.
 
 ## Scope
 
-In: US equities, deterministic analysis, risk rules, peer comparison, evidence-based assistant, web app and mobile app, voice in the assistant, English and Urdu (Urdu right-to-left), user accounts and login (FR-19, added in BOOTSTRAP v2 — see Differences). Out: trading, price prediction, advice, other markets for now, personalised advice, BYOK (deferred). PSX later, only through a new data adapter, once licensed data exists.
+In: companies in any market (first version: US companies), deterministic analysis, risk rules, peer comparison, evidence-based assistant, web app and mobile app, voice in the assistant, English and Urdu (Urdu right-to-left), user accounts and login (FR-19, added in BOOTSTRAP v2 — see Differences). Out: trading, price prediction, advice, personalised advice, BYOK (deferred). Any other market is added later through a data adapter, once licensed data exists; PSX is one example, not the only one.
 
 ## Modules and objectives
 

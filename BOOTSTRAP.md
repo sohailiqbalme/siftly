@@ -61,11 +61,11 @@
 
 ## 2. Project facts (source of truth for this setup)
 
-**Goal.** A web-based and mobile, evidence-grounded decision-support system for US-listed companies. Pipeline: data, validation, metrics, risk and peer analysis, evidence. The LLM only explains validated results. Every statement is verified before display. It is an educational tool and gives no investment advice.
+**Goal.** A web-based and mobile, evidence-grounded decision-support system for companies in any market. The first version uses US-listed companies (SEC EDGAR filings + a licensed price provider). Pipeline: data, validation, metrics, risk and peer analysis, evidence. The LLM only explains validated results. Every statement is verified before display. It is an educational tool and gives no investment advice.
 
-**Scope.** In: US equities, deterministic analysis, risk rules, peer comparison, evidence-based assistant, user accounts and login, web app and mobile app, voice in the assistant, English and Urdu. Out: trading, price prediction, buy/sell/hold advice, other markets for now, personalised advice, BYOK (deferred).
+**Scope.** In: companies in any market (first version: US companies), deterministic analysis, risk rules, peer comparison, evidence-based assistant, user accounts and login, web app and mobile app, voice in the assistant, English and Urdu. Out: trading, price prediction, buy/sell/hold advice, personalised advice, BYOK (deferred).
 
-**Market decision.** US market first because Pakistan Stock Exchange (PSX) data is limited and needs a proper licence. PSX can be added later through a new data adapter. The system is market-independent: every market comes in through a data adapter, never through hard-coded market logic.
+**Market decision.** The system is universal and market-independent: it is built for any country's market, and any market is added through a data adapter. The first market is the US, because SEC EDGAR data is openly available; PSX is one example of a later market, and its data needs a proper licence. That is a starting point, not a limit. The system is market-independent: every market comes in through a data adapter, never through hard-coded market logic.
 
 **Data sources.**
 - SEC EDGAR APIs: official, free, no key. Gives filings and fundamentals (10-K, 10-Q, 8-K, XBRL). SEC does **not** provide market prices.
@@ -159,7 +159,7 @@ Note: the exact wording of FR-1 to FR-14 comes from the SRS Word file, not from 
 2. The LLM never extracts, calculates or invents numbers. It only explains validated results.
 3. Every LLM statement passes the claim verifier. Unsupported claims are blocked.
 4. No buy/sell/hold advice, no price prediction, no trading features, no personalised advice.
-5. US market only for now. Other markets come later through a data adapter.
+5. Universal and market-independent. The system is built for any country's market. Any market is added through a data adapter, never through hard-coded market logic. The first version uses US companies; that is a starting point, not a limit.
 6. Respect data-source terms and rate limits. For SEC EDGAR: send a declared User-Agent with contact details and stay under the SEC request limit (verify the current limit). Do not republish raw prices from a free-tier provider.
 7. No secrets in Git.
 8. No "AI" icon or AI branding in the user interface, web or mobile, including the assistant screen. Neutral finance icons only.
@@ -318,7 +318,7 @@ last_updated: 2026-12-06
 - `docs/04-specs/auth.md`: login and accounts spec (FR-19, M11). Mark it `status: draft`.
 - `docs/04-specs/data-sources.md`: SEC EDGAR for filings, price provider TBD, Tiingo backup only, Twelve Data backup alternative, Yahoo rejected. No other price source.
 - `decisions/` (ADRs, format in Appendix D):
-  - `ADR-0001`: US market first, PSX later through an adapter. **Accepted.**
+  - `ADR-0001`: The system is universal and market-independent; the US is the first market, any other market later through an adapter. **Accepted.**
   - `ADR-0002`: Deterministic pipeline; the LLM only explains; claim verifier checks output. **Accepted.**
   - `ADR-0003`: Mobile app, React Native, same backend and same verified results as web. **Accepted** (panel item, non-negotiable). Platform is proposed, confirm with team/supervisor.
   - `ADR-0004`: Voice in the assistant, input/output only, same evidence, verification, scope guard, and no-advice rules. **Accepted** (panel item, non-negotiable).
@@ -518,7 +518,7 @@ Build in this order. Do not skip a step. Each module follows the Section 5 workf
 # AGENTS.md
 
 ## What this is
-Web-based and mobile, evidence-grounded investment analysis support for US-listed companies.
+Web-based and mobile, evidence-grounded investment analysis support for companies in any market (first version: US companies).
 Educational only. No investment advice. University final year project (IIUI), F-23-020.
 Pipeline is deterministic: data → validation → metrics → risk and peers → evidence.
 The LLM only explains validated results. A claim verifier checks every statement before display.
@@ -528,7 +528,7 @@ The LLM only explains validated results. A claim verifier checks every statement
 2. The LLM never extracts, calculates or invents numbers. It only explains validated results.
 3. Every LLM statement passes the claim verifier. Unsupported claims are blocked.
 4. No buy/sell/hold advice, no price prediction, no trading features, no personalised advice.
-5. US market only for now. Other markets come later through a data adapter.
+5. Universal and market-independent. The system is built for any country's market. Any market is added through a data adapter, never through hard-coded market logic. The first version uses US companies; that is a starting point, not a limit.
 6. Respect data-source terms and rate limits. Do not scrape sources that do not allow it.
    SEC EDGAR gives filings, not prices. Yahoo Finance is rejected — do not use it.
    Primary price provider is TBD; Tiingo is backup only, never primary.

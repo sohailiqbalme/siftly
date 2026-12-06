@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:18
+    container_name: fyp-db
+    environment:
+      POSTGRES_USER: fyp_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fake_password}
+      POSTGRES_DB: fyp_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - fyp-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fyp_user -d fyp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../infra/Dockerfile.backend
+    container_name: fyp-backend
+    environment:
+      DATABASE_URL: postgresql://fyp_user:${POSTGRES_PASSWORD:-fake_password}@db:5432/fyp_db
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infra/Dockerfile.frontend
+    container_name: fyp-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  fyp-db-data:

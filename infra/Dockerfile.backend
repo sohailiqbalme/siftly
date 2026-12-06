@@ -1,0 +1,15 @@
+# Backend image: Python 3.12, uv, FastAPI app.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# uv is the package manager (pinned version in AGENTS.md).
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uv
+
+COPY pyproject.toml uv.lock ./
+RUN /uv sync --frozen --no-dev
+
+COPY . ./
+
+EXPOSE 8000
+CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

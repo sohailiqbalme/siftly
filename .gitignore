@@ -39,3 +39,6 @@ frontend/src/api/generated/
 
 # Local logs
 *.log
+
+# TypeScript build info (generated)
+*.tsbuildinfo
