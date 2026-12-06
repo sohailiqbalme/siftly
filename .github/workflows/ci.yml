@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: cd backend && uv sync --all-extras
+      - name: Lint and format check
+        run: cd backend && uv run ruff check app tests && uv run ruff format --check app tests
+      - name: Typecheck
+        run: cd backend && uv run mypy app tests/architecture tests/unit tests/security
+      - name: Module contracts
+        run: cd backend && uv run lint-imports
+      - name: Tests
+        run: cd backend && uv run pytest -q
+      - name: Dependency vulnerability scan
+        run: cd backend && uvx pip-audit
+
+  frontend-and-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install workspace dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check packages, web, and mobile
+        run: |
+          npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
+          npm run lint --workspace=frontend --workspace=mobile
+          npm run typecheck --workspace=frontend --workspace=mobile
+          npm test --workspace=frontend --workspace=mobile
+          npm run build --workspace=frontend
+      - name: Dependency vulnerability scan
+        run: npm audit --audit-level=high
+
+  generated-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Regenerate OpenAPI and shared API types
+        run: |
+          cd backend && uv sync --all-extras
+          cd .. && npm ci --no-audit --no-fund
+          make openapi && make types
+      - name: Check nothing changed
+        run: git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
