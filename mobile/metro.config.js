@@ -1,3 +1,9 @@
+const path = require("path");
 const { getDefaultConfig } = require("@react-native/metro-config");
 
-module.exports = getDefaultConfig(__dirname);
+const defaultConfig = getDefaultConfig(__dirname);
+
+module.exports = {
+  ...defaultConfig,
+  watchFolders: [path.resolve(__dirname, "../packages")],
+};

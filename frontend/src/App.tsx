@@ -1,10 +1,23 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 
 export default function App() {
   const { t, i18n } = useTranslation();
+  const activeLanguage = normalizeLanguage(i18n.language);
+
+  useEffect(() => {
+    document.documentElement.dir = getTextDirection(activeLanguage);
+    document.documentElement.lang = activeLanguage;
+  }, [activeLanguage]);
+
   const switchLanguage = () => {
-    void i18n.changeLanguage(i18n.language === "en" ? "ur" : "en");
+    const nextLanguage = activeLanguage === "en" ? "ur" : "en";
+    document.documentElement.dir = getTextDirection(nextLanguage);
+    document.documentElement.lang = nextLanguage;
+    void i18n.changeLanguage(nextLanguage);
   };
+
   return (
     <main>
       <h1>{t("app.title")}</h1>

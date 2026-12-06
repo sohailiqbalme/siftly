@@ -1,0 +1,9 @@
+{
+  "name": "siftly-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "frontend",
+    "mobile"
+  ]
+}

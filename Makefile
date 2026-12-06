@@ -1,4 +1,4 @@
-.PHONY: setup dev fmt lint typecheck test test-golden openapi types db-migrate check clean
+.PHONY: setup dev fmt fmt-check lint typecheck import-linter test test-golden openapi types db-migrate check clean
 
 # uv lives in ~/.local/bin (installed by its official installer); make it visible.
 export PATH := $(HOME)/.local/bin:$(PATH)
@@ -6,8 +6,7 @@ export PATH := $(HOME)/.local/bin:$(PATH)
 # One command to set up a fresh clone. Must work before anything else.
 setup:
 	cd backend && uv sync --all-extras
-	cd frontend && npm ci --no-audit --no-fund
-	cd mobile && npm ci --no-audit --no-fund
+	npm ci --no-audit --no-fund
 	@if command -v pre-commit >/dev/null 2>&1; then pre-commit install; else echo "pre-commit is not installed; run 'pip install pre-commit && pre-commit install' to enable git hooks."; fi
 
 # Run the whole system locally (needs Docker).
@@ -17,36 +16,38 @@ dev:
 
 fmt:
 	cd backend && uv run ruff format app tests
-	cd frontend && npm run fmt
-	cd mobile && npm run fmt
+	npm run fmt --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
+
+fmt-check:
+	cd backend && uv run ruff format --check app tests
+	npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
 
 lint:
 	cd backend && uv run ruff check app tests
-	cd frontend && npm run lint
-	cd mobile && npm run lint
+	npm run lint --workspace=frontend --workspace=mobile
 
 typecheck:
-	cd backend && uv run mypy app
-	cd frontend && npm run typecheck
-	cd mobile && npm run typecheck
+	cd backend && uv run mypy app tests/architecture tests/unit tests/security
+	npm run typecheck --workspace=frontend --workspace=mobile
 
-# Backend tests. pytest exits 5 when no tests exist yet (Phase 7 adds them).
-# That is reported, not hidden, and does not fail the build.
+import-linter:
+	cd backend && uv run lint-imports
+
 test:
 	cd backend && (uv run pytest -q; rc=$$?; if [ $$rc -eq 5 ]; then echo "no backend tests yet (added in Phase 7)"; exit 0; fi; exit $$rc)
-	cd frontend && npm test
+	npm test --workspace=frontend --workspace=mobile
 
 test-golden:
 	cd backend && (uv run pytest -q -m golden; rc=$$?; if [ $$rc -eq 5 ]; then echo "no golden tests yet (added in Phase 7)"; exit 0; fi; exit $$rc)
 
-# Write the OpenAPI file from the FastAPI app (script is created in Phase 6).
+# Write the OpenAPI file from the FastAPI app.
 openapi:
-	@if [ ! -f backend/scripts/write_openapi.py ]; then echo "openapi: backend/scripts/write_openapi.py does not exist yet (created in Phase 6)."; exit 1; fi
+	@if [ ! -f backend/scripts/write_openapi.py ]; then echo "openapi: backend/scripts/write_openapi.py does not exist yet."; exit 1; fi
 	cd backend && uv run python scripts/write_openapi.py
 
-# Generate frontend API types from the OpenAPI file (needs Phase 6).
+# Generate shared API types from the OpenAPI file for web and mobile.
 types: openapi
-	cd frontend && npx openapi-typescript ../backend/openapi.json -o src/api/generated/types.ts
+	npx openapi-typescript backend/openapi.json -o packages/api-types/src/generated.ts
 
 # Apply database migrations (Alembic is initialised in Phase 6).
 db-migrate:
@@ -56,16 +57,8 @@ db-migrate:
 # Everything, in one command. Must pass on a fresh clone.
 check: fmt-check lint typecheck import-linter test
 
-fmt-check:
-	cd backend && uv run ruff format --check app tests
-	cd frontend && npm run fmt:check
-	cd mobile && npm run fmt:check
-
-import-linter:
-	cd backend && uv run lint-imports
-
 clean:
 	rm -rf backend/.venv backend/.pytest_cache backend/.mypy_cache backend/.ruff_cache backend/htmlcov
-	rm -rf frontend/node_modules frontend/dist mobile/node_modules
+	rm -rf node_modules frontend/node_modules frontend/dist mobile/node_modules
 	find . -name "__pycache__" -type d -prune -exec rm -rf {} +
 	find . -name "*.pyc" -delete
