@@ -64,6 +64,14 @@ last_updated: 2026-12-06
 
 - **FR-20** (Must (later), status: proposed): The system shall have a public cover page that needs no login and gives complete information about the project. Deep analysis needs login. The cover page is built later, after the backend works. Detail in FR-20.1 to FR-20.4 below.
 
+- **FR-21** (Must, status: proposed): The system shall have a documentation section in the web app and the mobile app, open to everyone with no login, that gives the full formula catalogue, the risk rules, how the system works and its limits. Detail in FR-21.1 to FR-21.7 below. (Added after discussion with the user on 2026-12-06.)
+
+- **FR-22** (Must, status: proposed): The system shall be API-first: every module (M1 to M11) shall have its own public API, and the same services shall serve the web app, the mobile app, and later outside users. Detail in FR-22.1 to FR-22.6 below. (Added after discussion with the user on 2026-12-06.)
+
+- **FR-23** (Must, status: proposed): The system shall protect user accounts, API keys, the database, the LLM and the data feed against common attacks, and shall keep a written threat model. Detail in FR-23.1 to FR-23.8 below. (Added after discussion with the user on 2026-12-06.)
+
+- **FR-24** (Must, status: proposed): The system shall fail safely, with one standard error shape, backups, rollback and staging before production. Detail in FR-24.1 to FR-24.7 below. (Added after discussion with the user on 2026-12-06.)
+
 ### FR-19 detail (from the SRS Word file)
 
 - **FR-19.1** (status: proposed): Registration: a new user registers with a name, an email address and a password. The email address must be unique. A missing or invalid field is rejected with a clear message, and no account is created.
@@ -98,6 +106,78 @@ last_updated: 2026-12-06
 
 - **FR-20.4** (status: proposed): The cover page shall be built LATER, after the backend and the initial modules work. It is not part of the first build steps.
 
+### FR-21 detail (from the SRS Word file)
+
+- **FR-21** (status: proposed): Documentation section: the system shall have a documentation section in the web app and the mobile app, open to everyone with no login, that gives the full formula catalogue, the risk rules, how the system works and its limits.
+
+- **FR-21.1** (status: proposed): In-app documentation section: the system shall have a documentation section in the web app and in the mobile app. It shall be open to everyone with no login needed. It shall be in English and Urdu, with the same language switch as the rest of the system (FR-17), and it shall use neutral finance icons only, with no AI icons (FR-18).
+
+- **FR-21.2** (status: proposed): Formula catalogue: for every metric and rule the system calculates, the documentation shall give: the name; what it measures, in plain words; the formula; what each input means and where it comes from in the filing; the source (book, paper or standard, with a full reference); and one small worked example. The full catalogue is given in Section 3.9 of the SRS Word file and in `docs/04-specs/formulas.md`.
+
+- **FR-21.3** (status: proposed): Risk rules documented: each of the 8 risk rules shall be documented the same way: what it checks, its threshold and where the threshold lives in config, and its source. The rules are listed in Section 3.9 of the SRS Word file and in `docs/04-specs/risk-rules.md`. A threshold number that is not final is marked provisional and confirmed with the supervisor; no threshold number is invented.
+
+- **FR-21.4** (status: proposed): How it works: the section shall explain the pipeline step by step (data, then validation, then metrics, then risk and peers, then evidence, then verified explanation), what peer comparison shows (median and range, no ranking, no best company), and the limits (an educational tool, no buy, sell or hold advice, no price prediction, no trading).
+
+- **FR-21.5** (status: proposed): References: the section shall link to the full reference list, and every formula entry shall cite its reference number.
+
+- **FR-21.6** (status: proposed): The documentation shall match the code exactly: if a formula changes, the documentation changes in the same change, and the golden test for that formula is updated too. A formula with no documentation entry is not finished.
+
+- **FR-21.7** (status: proposed): The documentation section shall be built with the interface (M9), after the backend and the first modules work, not before.
+
+### FR-22 detail (from the SRS Word file)
+
+- **FR-22** (status: proposed): Module APIs and public API: the system shall be API-first: every module has its own public API, and the same services can be used by the web app, the mobile app, and later by outside users.
+
+- **FR-22.1** (status: proposed): Every module (M1–M11) shall have its own public API: a clear public interface (api.py only, per the existing module rule) and its own HTTP endpoints, so any module can be used on its own and no module reaches into another module's internals.
+
+- **FR-22.2** (status: proposed): All universal things shall have their own API: the metrics, risk rules, peer comparison, evidence, report, assistant, accounts and documentation services are each reachable through their own API, so the same service can be used by the web app, the mobile app, and later by outside users.
+
+- **FR-22.3** (status: proposed): The public API shall be industry standard and production ready: versioned (v1, version in the URL), OpenAPI documentation generated from the code, standard error shape, request IDs, structured logs, rate limiting, and API keys for access.
+
+- **FR-22.4** (status: proposed): API keys shall be properly integrated and secure: keys are created per user/account, stored hashed (never in plain text), never logged, can be revoked and re-created, and are sent only in a header (never in a URL). This extends NFR-5.
+
+- **FR-22.5** (status: proposed): Selling/sharing the API is a future possibility, not FYP-I scope: the design shall make it possible to share or sell API access later (keys, limits, usage logging per NFR-9), but no payment, billing, or public API marketplace is built now.
+
+- **FR-22.6** (status: proposed): The API shall never expose anything the rules forbid: no advice, no prediction, no trading, and no raw data that the source licence forbids sharing — only calculated metrics, reports and verified explanations, with provenance.
+
+### FR-23 detail (from the SRS Word file)
+
+- **FR-23** (status: proposed): Security: the system shall protect user accounts, API keys, the database, the LLM and the data feed against common attacks, and shall keep a written threat model.
+
+- **FR-23.1** (status: proposed): Threat model: the system shall document who may attack it and what they want: user accounts, API keys, the database, the LLM and the data feed. The threat list lives in the security document (`docs/05-quality/security-privacy.md`) and is reviewed before each release.
+
+- **FR-23.2** (status: proposed): Common attacks (OWASP basics): no SQL injection (queries only through the ORM or parameterised queries, never built from user text); no cross-site scripting (no raw HTML shown to users); safe sessions (tokens in httpOnly cookies or another equally safe method with the choice and the reason recorded, never in browser localStorage); HTTPS only in production; security headers on.
+
+- **FR-23.3** (status: proposed): Prompt injection: a user must never be able to trick the assistant into ignoring its rules, leaking data, or giving advice. The assistant only ever receives verified numbers and the user's question, never secrets, never raw filings, and never another user's data.
+
+- **FR-23.4** (status: proposed): Secrets and libraries: no secret is stored in code, Git, logs or the browser. A key is rotated when a person leaves the team or when a key leaks. Dependency scanning runs on every build, and a known hole in a library blocks the build until it is fixed.
+
+- **FR-23.5** (status: proposed): No personal data to the LLM: no personal user data is ever sent to the LLM. No password, token, API key or secret is ever logged.
+
+- **FR-23.6** (status: proposed): Audit log: sensitive actions are written to an audit log (login, logout, password change, account disable, API key create, API key revoke), with who, what, when and the result. This links to the `login_audit` table in FR-19.
+
+- **FR-23.7** (status: proposed): Rate limiting and lockout: login and the public API are rate-limited, and repeated failed logins lock the account. The numbers are provisional and will be confirmed with the supervisor.
+
+- **FR-23.8** (status: proposed): Security testing: the login and security test set in NFR-10 covers the OWASP basics in FR-23.2 and FR-23.3, and the set is run before each release. Two-factor authentication (2FA) is not built now; it may be added later.
+
+### FR-24 detail (from the SRS Word file)
+
+- **FR-24** (status: proposed): Error handling, reliability and recovery: the system shall fail safely, with one standard error shape, backups, rollback and staging before production.
+
+- **FR-24.1** (status: proposed): One standard error shape: every error has the same shape — a code, a plain message in English and in Urdu, and a request ID. A stack trace, a database error or a secret is never shown to the user.
+
+- **FR-24.2** (status: proposed): Fail closed: if data is bad or a check fails, the system shows "not available" for that part, with a reason, and never shows a guessed number.
+
+- **FR-24.3** (status: proposed): Outside services: every call to an outside service (SEC EDGAR, the price provider, the LLM) has a timeout, a retry with a pause, and a safe fallback. One dead provider never kills the whole system; the failed part shows "not available" and the rest keeps working (fault isolation).
+
+- **FR-24.4** (status: proposed): Backups: the database is backed up, and a restore is tested, so the team knows the backup really works. The exact backup schedule is marked TODO(supervisor) and will be fixed with the supervisor.
+
+- **FR-24.5** (status: proposed): Rollback: a new version that breaks must be reversible in minutes. The deployment document shall state the rollback steps before the release goes out.
+
+- **FR-24.6** (status: proposed): Health check and logs: the system has a health endpoint and structured logs with request IDs. An alert is raised when the system breaks, so the team knows before a user reports it.
+
+- **FR-24.7** (status: proposed): Staging before production: changes go to staging first, pass the checks, and only then go to production. No change is made directly to production.
+
 ## 3. Non-functional requirements (provisional — to confirm with supervisor)
 
 - **NFR-1 — Calculation accuracy** (status: proposed): Each metric formula matches a hand-calculated value from an official filing, within a written rounding limit, for a reference set of at least 10 companies. 100% of the reference cases pass before release.
@@ -106,19 +186,19 @@ last_updated: 2026-12-06
 
 - **NFR-3 — AI faithfulness** (status: proposed): On a fixed set of at least 50 questions, at least 95% of the numbers shown in assistant answers match the saved evidence. The verifier catches at least 90% of wrong figures placed in answers on purpose. The rate of unsupported claims is at least 50% lower than that of an open LLM on the same questions.
 
-- **NFR-4 — Reliability and error handling** (status: proposed): If a provider is down, if data is invalid, or if an answer fails verification, the system shows a clear message or a fixed fallback answer. No half-finished or unchecked analysis is saved. This holds in 100% of the fault tests.
+- **NFR-4 — Reliability and error handling** (status: proposed): If a provider is down, if data is invalid, or if an answer fails verification, the system shows a clear message or a fixed fallback answer. No half-finished or unchecked analysis is saved. This holds in 100% of the fault tests. Every call to an outside service has a timeout, a retry with a pause, and a safe fallback. Backups are tested by restore, and a broken release can be rolled back. Changes go to staging first, never straight to production (FR-24).
 
-- **NFR-5 — Security** (status: proposed): Provider and LLM keys stay in server settings only. They are never sent to the browser or the mobile app. All outside traffic uses HTTPS. Each API input is checked against a typed schema. No personal user data is sent to the LLM. User passwords are stored as hashes with a pinned modern library, never as plain text. Tokens expire after a fixed time. Login attempts are rate-limited. Login events are written to an audit log.
+- **NFR-5 — Security** (status: proposed): Provider and LLM keys stay in server settings only. They are never sent to the browser or the mobile app. All outside traffic uses HTTPS. Each API input is checked against a typed schema. No personal user data is sent to the LLM. User passwords are stored as hashes with a pinned modern library, never as plain text. Tokens expire after a fixed time. Login attempts are rate-limited. Login events are written to an audit log. API keys follow the same rules as passwords and tokens: they are stored hashed, never in plain text, never logged, and can be revoked. The threat model is written down and checked before each release. Dependency scanning runs on every build. No secret is ever logged. Two-factor authentication is not built now (FR-23).
 
 - **NFR-6 — Usability** (status: proposed): In the user study with 10 to 15 target users, at least 80% of the set tasks are finished with no help. Ease of use and trust are recorded with a questionnaire. The time for a first look at a company is recorded and compared with the time for the same work done by hand.
 
-- **NFR-7 — Maintainability and testability** (status: proposed): Each formula and each rule has automatic tests, with edge cases and missing-data cases. Statement coverage of the analysis, risk and peer engines is at least 80%. The system starts from the container setup with written commands.
+- **NFR-7 — Maintainability and testability** (status: proposed): Each formula and each rule has automatic tests, with edge cases and missing-data cases. Statement coverage of the analysis, risk and peer engines is at least 80%. The system starts from the container setup with written commands. The security test set in NFR-10 covers the OWASP basics in FR-23.
 
 - **NFR-8 — Data-provider compliance** (status: proposed): Data loading follows the terms of each provider. For SEC EDGAR the system stays within the published limit of 10 requests per second and follows the SEC rules for automatic access.
 
 - **NFR-9 — Cost and observability** (status: proposed): Model name and version, token use, response time and estimated cost are logged for each LLM call. Cost per analysis and cost per question are reported in the evaluation. A cost budget is fixed in FYP-I. The provider, model and budget are TBD at the time of writing.
 
-- **NFR-10 — Account security (proposed)** (status: proposed): On a fixed set of at least 20 login/security test cases (valid and invalid login, wrong password, expired token, non-admin access, rate limit, lockout, reset link expiry), 100% pass before release. Provisional — to confirm with the supervisor.
+- **NFR-10 — Account security (proposed)** (status: proposed): On a fixed set of at least 20 login/security test cases (valid and invalid login, wrong password, expired token, non-admin access, rate limit, lockout, reset link expiry), 100% pass before release. The set also covers the OWASP basics in FR-23 (injection, scripting, session safety). Provisional — to confirm with the supervisor.
 
 ## 4. Modules
 M1 acquisition (O2), M2 validation and canonical model (O2), M3 metrics (O3),
@@ -135,5 +215,17 @@ M10 testing and evaluation (O9), M11 accounts and login (O8).
 - FR-19 open numbers: token expiry, lockout, rate limits, email verification required or
   optional, delete remove or anonymise, who creates the first Admin, hashing library pin.
 - FR-20 approval and build order (later, after the backend works).
+- FR-21 wording (added 2026-12-06, after discussion with the user): show to the supervisor with FR-19 and FR-20.
+- FR-22 wording (added 2026-12-06, after discussion with the user): show to the supervisor with FR-19, FR-20 and FR-21. API design lives in `docs/03-design/api.md`.
 - SRS Word file heading defect: candidate company section as 3.8.
-  `TODO(owner): fix heading to 3.8 in the SRS Word file, or confirm with supervisor.`
+  Fixed in SRS v2 (2026-12-06): the section is now a numbered Heading 2, "3.8 Candidate Company Set for the First Version".
+
+## 6. Formula catalogue (SRS section 3.9)
+
+26 formulas in 8 groups (Growth 2, Profitability 6, Liquidity 2, Leverage 3,
+Cash flow 3, Efficiency 3, Valuation 4, Named models 3) and 8 risk rules
+(RULE-001 to RULE-008). Full detail is in `docs/04-specs/formulas.md` and
+`docs/04-specs/risk-rules.md`; the SRS Word file section 3.9 says the same thing.
+Sources: [3] SEC beginners' guide; [4] Sloan (1996); [5] Piotroski (2000);
+[24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934). Worked
+examples use one made-up company and are labelled illustrative, not a real company.

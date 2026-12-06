@@ -17,7 +17,7 @@
 5. The panel's 4 items (mobile, voice, English + Urdu, no AI icons) are accepted as full features, not open questions.
 6. Mobile platform is React Native (proposed, confirm with team/supervisor).
 7. Languages are English + Urdu, Urdu right-to-left, English default.
-8. Requirement numbering is FR-1 to FR-20, not FR-001.
+8. Requirement numbering is FR-1 to FR-24, not FR-001.
 9. The SRS already exists as a Word file — the agent must not write a new SRS from the proposal alone.
 10. A mobile app folder and Urdu i18n are added to the repo structure.
 11. The 30-company / 5-sector list is added as a proposed candidate set, unapproved.
@@ -29,6 +29,16 @@
 17. NEW M11: Accounts and login module.
 18. The goal is now a 100% complete production-ready system, not bootstrap only — a full build plan and a "Definition of done for 100%" are added.
 19. The 4-member workload split is kept as a discussion draft only, not approved, with no member names.
+20. NEW FR-21 (2026-12-06): documentation section — in-app docs with the full formula catalogue (SRS section 3.9, docs/04-specs/formulas.md), risk rules (docs/04-specs/risk-rules.md), how the system works and its limits. Built with the interface (M9), after the backend and first modules work. A formula with no documentation entry is not finished.
+21. NEW FR-22 (2026-12-06): module APIs and public API — API-first design. Every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints). Versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting, API keys (hashed, never logged, revocable, header only). Selling/sharing the API, payment, billing and a marketplace are NOT built now — design only makes them possible later.
+22. NEW FR-23 (2026-12-06): security — written threat model, OWASP basics (no SQL injection, no XSS, safe sessions, HTTPS only), prompt-injection guard, no secrets in code/Git/logs/browser, dependency scanning on every build, audit log for sensitive actions, rate limiting and lockout (numbers provisional, supervisor). Two-factor authentication (2FA) is NOT built now.
+23. NEW FR-24 (2026-12-06): error handling, reliability and recovery — one standard error shape (code, plain message in English and Urdu, request ID), never a stack trace to the user, fail closed, timeout + retry + safe fallback for every outside call, backups tested by restore, rollback in minutes, health endpoint and structured logs with alerts, staging before production. New SRS section 3.10 risk register (Table 3.19 top 5 risks; full register in docs/06-management/risk-register.md, 12 risks).
+
+---
+
+## Correction 2026-12-06: universal, not US-only
+
+The system is universal and market-independent: it is built for any country's market, and any market is added through a data adapter. The first version uses US companies, because SEC EDGAR data is openly available — that is a starting point, not a limit. The application must never present itself as limited to one market. The old scope-limit wording must never be used again. PSX is one example of a later market, not the only later market.
 
 ---
 
@@ -100,32 +110,36 @@
 
 O1 (requirements, literature review, architecture, database design) is covered by the docs.
 
-**Requirements.** FR-1 to FR-14 are the original proposal requirements. FR-15 to FR-18 are the panel items. FR-19 is user accounts and login, added after approval. The full list lives in the SRS Word file and in `docs/01-requirements/srs.md`. Use FR-1 to FR-20 everywhere. Never use FR-001.
+**Requirements.** FR-1 to FR-14 are the original proposal requirements. FR-15 to FR-18 are the panel items. FR-19 is user accounts and login, added after approval. FR-20 is the public cover page, built later. FR-21 is the documentation section, added 2026-12-06 after discussion with the user. FR-22 is the module APIs and public API (API-first), added 2026-12-06 after discussion with the user. FR-23 is security and FR-24 is error handling, reliability and recovery, both added 2026-12-06 after discussion with the user. The full list lives in the SRS Word file and in `docs/01-requirements/srs.md`. Use FR-1 to FR-24 everywhere. Never use FR-001.
 
 | Requirement | Short name |
 |---|---|
 | FR-1 | Company search and data acquisition |
-| FR-2 | Data retrieval (SEC EDGAR + price adapter) |
-| FR-3 | Data validation and canonical model |
-| FR-4 | Financial metrics (deterministic) |
-| FR-5 | Risk rules and divergence detection |
-| FR-6 | Configurable rule thresholds |
-| FR-7 | Peer selection and suggestion |
-| FR-8 | Peer comparison (median/range, no ranking) |
-| FR-9 | Evidence, provenance and immutable snapshots |
-| FR-10 | Report with tables, charts and evidence views |
-| FR-11 | Explanation and verification layer |
-| FR-12 | Fundamental Analyst Assistant (cited answers) |
-| FR-13 | Assistant: scope guard and no-advice rules |
-| FR-14 | Not-advice notice on report and assistant screens |
+| FR-2 | Data validation and canonical model |
+| FR-3 | Financial metrics (deterministic) |
+| FR-4 | Risk and divergence detection |
+| FR-5 | Peer comparison (median/range, no ranking) |
+| FR-6 | Evidence, provenance and reporting |
+| FR-7 | Explanation and verification layer |
+| FR-8 | Fundamental Analyst Assistant |
+| FR-9 | Web interface |
+| FR-10 | Testing and evaluation |
+| FR-11 | Assistant: cited answers |
+| FR-12 | Assistant: scope guard and no-advice rules |
+| FR-13 | Assistant: deterministic fallback |
+| FR-14 | System, data and deployment requirements |
 | FR-15 | Mobile app (Must) |
 | FR-16 | Voice in the assistant (Must) |
 | FR-17 | English + Urdu, Urdu right-to-left (Must) |
 | FR-18 | No AI icons anywhere (Must) |
 | FR-19 | User accounts and login (Must) |
-| FR-20 | Public cover page, built later (Must) |
+| FR-20 | Public cover page (Must, built later) |
+| FR-21 | Documentation section (Must) |
+| FR-22 | Module APIs and public API (Must) |
+| FR-23 | Security (Must) |
+| FR-24 | Error handling, reliability and recovery (Must) |
 
-Note: the exact wording of FR-1 to FR-20 comes from the SRS Word file, not from memory. If this table and the SRS disagree, the SRS wins. (Table corrected 2026-12-06 to match SRS Table 3.1; the earlier version was shifted by one.)
+Note: the exact wording of FR-1 to FR-14 comes from the SRS Word file, not from memory. If this table and the SRS disagree, the SRS wins.
 
 **30 companies / 5 sectors for O2 (proposed candidate set, UNAPPROVED, awaiting approve/swap).** Do not treat this list as final. Phased plan: start with companies from different sectors for the prototype, adopt all of these in the final year.
 - Technology: AAPL, MSFT, NVDA, GOOGL, META, AVGO
@@ -169,6 +183,9 @@ Note: the exact wording of FR-1 to FR-20 comes from the SRS Word file, not from 
 11. Peer comparison shows median and range only. No ranking, no "best company".
 12. Every figure has provenance. Analysis snapshots are immutable.
 13. Login is required for saved analyses and assistant history. Auth data is stored securely, keys and tokens encrypted at rest.
+14. API-first (FR-22): every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints), versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting. API keys are hashed, never logged, revocable, header only. The API never exposes advice, prediction, trading, or raw data the source licence forbids sharing. No payment, billing, or API marketplace is built now.
+15. Security (FR-23): written threat model, reviewed before each release. No SQL injection (ORM / parameterised queries only), no XSS (no raw HTML), safe sessions (httpOnly cookies or an equally safe method with a recorded reason, never localStorage), HTTPS only in production, security headers on. Prompt injection is blocked: the assistant only ever receives verified numbers and the user's question. No secret in code, Git, logs or the browser; keys rotate on a leak or when a person leaves; dependency scanning runs on every build. No personal data to the LLM. Audit log for sensitive actions. 2FA is NOT built now.
+16. Error handling and recovery (FR-24): one standard error shape (code, plain message in English and Urdu, request ID); never a stack trace, database error or secret to the user. Fail closed — a failed check shows "not available", never a guessed number. Every outside call has a timeout, a retry with a pause, and a safe fallback; one dead provider never kills the whole system. Backups are tested by restore; a broken release rolls back in minutes; changes go to staging first, never straight to production.
 
 **Team.** 4 members, roles only, no names in this file. Module ownership: `TODO(team): fill in docs/06-management/raci.md`. Discussion draft only, not approved: Member 1 — Data In; Member 2 — Analysis; Member 3 — Comparison and Screens, including mobile; Member 4 — Assistant, including voice and multilingual. Login (M11) ownership: Member 4 or a shared owner, to be decided — `TODO(team): decide login owner.` Do not assign a member name in code or docs until the team confirms.
 
@@ -179,7 +196,7 @@ Note: the exact wording of FR-1 to FR-20 comes from the SRS Word file, not from 
 ### Phase 0: Read and confirm
 
 - Read everything in `docs/source/`: the SRS Word file first, then the proposal, then the defence slides.
-- The SRS Word file is the source of truth for requirements (FR-1 to FR-19), Chapters 1–3, and the senior thesis format. Do **not** write a new SRS from the proposal alone.
+- The SRS Word file is the source of truth for requirements (FR-1 to FR-24), Chapters 1–3, and the senior thesis format. Do **not** write a new SRS from the proposal alone.
 - Known defect in the SRS Word file: the candidate company section sits unnumbered after 3.7 instead of as 3.8. Do not fix it silently. Note it in the report as `TODO(owner): fix heading to 3.8 in the SRS Word file, or confirm with supervisor.`
 - Write `docs/00-charter/understanding.md` (one page max): goal, scope, modules, objectives, stack, and a list of **open questions**.
 - Compare it with Section 2. Report any difference.
@@ -304,8 +321,8 @@ last_updated: 2026-12-06
 |---|---|
 | Objective | O1 to O9 |
 | Module | M1 to M11 |
-| Functional requirement | FR-1 to FR-19 |
-| Non-functional requirement | NFR-1 to NFR-9 |
+| Functional requirement | FR-1 to FR-24 |
+| Non-functional requirement | NFR-1 to NFR-10 |
 | Metric | MET-001 |
 | Risk rule | RULE-001 |
 | Test case | TC-001 |
@@ -313,8 +330,8 @@ last_updated: 2026-12-06
 | Project risk | RISK-001 |
 
 **Pre-fill only from the SRS Word file and the proposal. Mark each item `status: proposed`.**
-- `srs.md`: a living copy that **matches the SRS Word file** (FR-1 to FR-19, Chapters 1–3). Do not write a new SRS from the proposal alone. If `srs.md` and the SRS Word file disagree, the Word file wins — report the conflict.
-- `rtm.md`: a table with columns `Objective | Requirement | Module | Spec | Code | Test | Status`. One row per requirement, FR-1 to FR-19.
+- `srs.md`: a living copy that **matches the SRS Word file** (FR-1 to FR-24, Chapters 1–3). Do not write a new SRS from the proposal alone. If `srs.md` and the SRS Word file disagree, the Word file wins — report the conflict.
+- `rtm.md`: a table with columns `Objective | Requirement | Module | Spec | Code | Test | Status`. One row per requirement, FR-1 to FR-24.
 - `architecture.md`: a Mermaid diagram of M1 to M11 and the data flow, including the price adapter, the mobile app, and M11 accounts. Mark unknown details `TODO`.
 - `docs/04-specs/auth.md`: login and accounts spec (FR-19, M11). Mark it `status: draft`.
 - `docs/04-specs/data-sources.md`: SEC EDGAR for filings, price provider TBD, Tiingo backup only, Twelve Data backup alternative, Yahoo rejected. No other price source.
@@ -398,7 +415,7 @@ Create only these things:
 - [ ] `docker compose up` starts db, backend, frontend. `/health` works.
 - [ ] `AGENTS.md` is under 100 lines and has pinned versions.
 - [ ] `constitution.md`, `STATUS.md`, `CONTRIBUTING.md` exist.
-- [ ] All docs have a header, and IDs follow the format (FR-1 to FR-19, M1 to M11).
+- [ ] All docs have a header, and IDs follow the format (FR-1 to FR-24, M1 to M11).
 - [ ] 11 module spec folders exist. Open ADRs are marked OPEN. Panel ADRs are marked Accepted.
 - [ ] `import-linter` contracts are active.
 - [ ] No feature code exists. No secrets exist.
@@ -409,7 +426,7 @@ Create only these things:
 The project is 100% done only when **every** box below is checked. Nothing is left out.
 
 **Scope**
-- [ ] All requirements FR-1 to FR-19 are built, tested, and linked in the RTM.
+- [ ] All requirements FR-1 to FR-24 are built, tested, and linked in the RTM.
 - [ ] All modules M1 to M11 are built, including M11 accounts and login.
 - [ ] All NFRs are met or, if a target is provisional, confirmed with the supervisor and then met.
 - [ ] Web app and mobile app both work, with the same backend and the same verified results.
@@ -492,18 +509,20 @@ Build in this order. Do not skip a step. Each module follows the Section 5 workf
 | 2 | Accounts and login (M11) | FR-19: registration, login, logout, password reset, change password, profile, delete account, sessions/tokens, rate limiting, lockout, admin role, audit log | Step 1 |
 | 3 | Data acquisition (M1) | Company search, SEC EDGAR ingestion, price adapter (provider TBD), 30 companies / 5 sectors, data-quality report | Steps 1–2 |
 | 4 | Validation (M2) | Validation rules, canonical model, seeded invalid/duplicate/mis-scaled records flagged (100%) | Step 3 |
-| 5 | Metrics (M3) | Deterministic metrics library, trends, golden tests vs hand-calculated values for 10 companies | Step 4 |
-| 6 | Risk rules (M4) | At least 8 risk rules, divergence detection, each rule returns its evidence | Step 5 |
+| 5 | Metrics (M3) | Deterministic metrics library, trends, golden tests vs hand-calculated values for 10 companies; formula catalogue in docs/04-specs/formulas.md and SRS section 3.9 | Step 4 |
+| 6 | Risk rules (M4) | At least 8 risk rules, divergence detection, each rule returns its evidence; rules documented in docs/04-specs/risk-rules.md and SRS section 3.9 | Step 5 |
 | 7 | Peers (M5) | Peer comparison (median/range only, no ranking), mismatched year-end handling | Steps 5–6 |
 | 8 | Evidence and reports (M6) | Provenance for every figure, immutable snapshots, structured report | Steps 5–7 |
 | 9 | Explanation and verifier (M7) | Claim verifier, deterministic fallback, blocked unsupported claims | Steps 6, 8 |
 | 10 | Assistant (M8) | Cited answers, scope guard, no-advice rules, voice input/output, English + Urdu answers | Steps 9, 2 |
-| 11 | Interface (M9) | Web dashboard, mobile app (React Native), wireframes, no AI icons, Urdu RTL, voice screens | Steps 5–10 |
+| 11 | Interface (M9) | Web dashboard, mobile app (React Native), wireframes, no AI icons, Urdu RTL, voice screens, documentation section (FR-21) | Steps 5–10 |
 | 12 | Evaluation (M10) | 50-question set, verifier injection tests, Urdu interface tests, golden tests, final evaluation report | Steps 1–11 |
 
 **Why M11 is early:** saved analyses and assistant history need login. Building login after the assistant would force a rewrite. Build it in Step 2.
 
 **Why M9 is late:** the interface shows verified results. It cannot be finished before metrics, risk, peers, evidence, and the verifier exist. Wireframes can be drafted early, but the working interface comes last.
+
+**API-first (FR-22):** every module exposes its own versioned public API as it is built (api.py + its own `/api/v1/` endpoints, OpenAPI generated from code). The web app and mobile app use the same API. API design lives in `docs/03-design/api.md`. No payment, billing, or API marketplace is built.
 
 **Semester plan.** This semester (FYP-I): Steps 1–6 plus Chapters 1–3 and the 30–40% prototype — 50% of the project. FYP-II: Steps 7–12, mobile + voice + Urdu polish, evaluation, production deployment — the remaining 50%, to 100%.
 
@@ -542,6 +561,9 @@ The LLM only explains validated results. A claim verifier checks every statement
 11. Peer comparison shows median and range only. No ranking, no "best company".
 12. Every figure has provenance. Analysis snapshots are immutable.
 13. Login is required for saved analyses and assistant history. Auth data is stored securely.
+14. API-first (FR-22): every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints), versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting. API keys are hashed, never logged, revocable, header only. The API never exposes advice, prediction, trading, or raw data the source licence forbids sharing. No payment, billing, or API marketplace is built now.
+15. Security (FR-23): written threat model, reviewed before each release. No SQL injection (ORM / parameterised queries only), no XSS (no raw HTML), safe sessions (httpOnly cookies or an equally safe method with a recorded reason, never localStorage), HTTPS only in production, security headers on. Prompt injection is blocked: the assistant only ever receives verified numbers and the user's question. No secret in code, Git, logs or the browser; keys rotate on a leak or when a person leaves; dependency scanning runs on every build. No personal data to the LLM. Audit log for sensitive actions. 2FA is NOT built now.
+16. Error handling and recovery (FR-24): one standard error shape (code, plain message in English and Urdu, request ID); never a stack trace, database error or secret to the user. Fail closed — a failed check shows "not available", never a guessed number. Every outside call has a timeout, a retry with a pause, and a safe fallback; one dead provider never kills the whole system. Backups are tested by restore; a broken release rolls back in minutes; changes go to staging first, never straight to production.
 
 ## Stack (exact versions)
 | Layer | Tool | Version |
@@ -571,9 +593,10 @@ Always run `make check` before you finish. Fix failures. Never skip or weaken te
 ## If you change X, also update Y
 | Change | Also update |
 |---|---|
-| Formula | docs/04-specs/formulas.md, golden tests, RTM |
-| Risk rule | docs/04-specs/risk-rules.md, rule tests |
+| Formula | docs/04-specs/formulas.md, SRS section 3.9, golden tests, RTM |
+| Risk rule | docs/04-specs/risk-rules.md, SRS section 3.9, rule tests |
 | API endpoint | run `make openapi types`, API tests, docs/03-design/api.md |
+| API design | docs/03-design/api.md, OpenAPI + generated types, API tests, RTM (FR-22) |
 | Database table | migration, docs/03-design/database.md, Pydantic model |
 | Auth or login | docs/04-specs/auth.md, auth tests, RTM (FR-19) |
 | Big decision | new ADR in docs/02-architecture/decisions/ |

@@ -31,5 +31,9 @@ last_updated: 2026-12-06
 | O8 | FR-18 | M9 | specs/m9-interface/ | — | — | proposed |
 | O8 | FR-19 | M11 | specs/m11-accounts/ | — | — | proposed |
 | O8 | FR-20 | M9 | specs/m9-interface/ | — | — | proposed |
+| O8 | FR-21 | M9 | specs/m9-interface/ | — | — | proposed |
+| O8 | FR-22 | M1–M11 | specs/ (per module) | — | — | proposed |
+| O8 | FR-23 | M1–M11 (cross-cutting) | docs/05-quality/security-privacy.md | — | — | proposed |
+| O8 | FR-24 | M1–M11 (cross-cutting) | docs/02-architecture/ + docs/07-delivery/deployment.md | — | — | proposed |
 
 Code and Test columns are empty until the build. They are filled as each module is built.
