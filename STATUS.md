@@ -3,7 +3,7 @@
 Last updated: 2026-12-06 by engineering-agent
 
 ## Current phase
-Step 1 Contracts & Canonical Model (M2) and Step 2 Accounts & Login (M11) complete and verified locally. Next: visual Fig 3.6/3.7 cross-check against the Google Drive SRS Word file, then build Step 3 Data Acquisition (M1).
+Step 1 (M2 contracts + schema), Step 2 (M11 login), and Step 3 (M1 data acquisition) complete and verified locally. Next: Step 4 Validation Rules (M2), after supervisor review of pending items (price provider, 30-company list, SRS Fig 3.6/3.7 check).
 
 ## Done
 - Phase 0: sources read, understanding written (docs/00-charter/understanding.md)
@@ -23,6 +23,7 @@ Step 1 Contracts & Canonical Model (M2) and Step 2 Accounts & Login (M11) comple
 - Foundation Hardening 2026-12-06: Fixed `import-linter` layer direction and added AST/architecture/API/registry/security test suites; unified `X-Request-Id` across logs and responses with bilingual `ErrorResponse` and 404/422/500 handlers; added `core/{db,http_client,security}.py`, `config/*.yaml` skeletons, complete DRAFT `contracts/*.py`, and vertical-slice `_template`; set up `packages/i18n` and `packages/api-types` npm workspaces, universal subtitle, RTL switching on web & mobile, and mobile Vitest suite; fixed `Dockerfile.frontend`, added `.dockerignore` files, and restored `.github/workflows/ci.yml` locally (still needs push with `workflow` scope); cleaned doc duplication across `BOOTSTRAP.md`, `charter.md`, `prd.md`, `formulas.md`, and `coding-standards.md`; renamed `backend/migrations/` to `backend/alembic/` and aligned all modules to vertical-slice skeletons.
 - M11 Accounts & Login 2026-12-06: Implemented FR-19.1–19.11 end to end (`backend/app/modules/m11_accounts/`, `0001_m11_accounts` Alembic migration, `ADR-0015` Argon2id, `create_admin` CLI, `/api/v1/auth/*` endpoints, reusable login/admin gates, bilingual EN/UR RTL web auth screens in `frontend/src/features/auth/`, unit + integration + un-skipped M11 invariant + NFR-10 security tests). Flagged `users.is_active` for SRS table sync and marked all provisional auth numbers `TODO(supervisor)`.
 - Step 1 Contracts & Canonical Model 2026-12-06: Finalized all 6 approved contracts (`evidence.py`, `canonical.py`, `metrics.py`, `risk.py`, `peers.py`, `assistant.py`) with `StrictDecimal`, `UtcDatetime`, `MarketDataSource` port, and `contract_version="1.0.0"`; verified `auth.py` unchanged; implemented typed ORM models (`m2_validation/models/`) with `ImmutabilityError` guard and reversible Alembic migration `0002_m2_canonical_model`; added contract/schema/migration/immutability/Decimal-UTC tests and `docs/04-specs/contracts.md`. Flagged visual cross-check against binary SRS Fig 3.6 & Fig 3.7 (in Google Drive).
+- Step 3 Data Acquisition 2026-12-06: Verified SEC EDGAR 10 req/s limit; implemented `SecEdgarClient`, `FakeMarketDataSource` (`MarketDataSource`), `edgar_parser.py`, `data_quality.py` (`DataQualityReport`), idempotent canonical persistence, `config/companies.yaml` (proposed 30-company / 5-sector list), `/api/v1/acquisition/*` endpoints, and offline synthetic unit/integration tests.
 
 ## In progress
 - (empty)

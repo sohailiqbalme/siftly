@@ -44,7 +44,12 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/auth/verify-email` (public) — confirm single-use verification token
   - `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `DELETE /api/v1/auth/me` (user) — own profile & deletion
   - `GET /api/v1/auth/users`, `POST /api/v1/auth/users/{id}/disable` (Admin only) — list users and disable account
-- Analysis, peers, evidence, assistant (M1–M8): `TODO`, built in Steps 3–10.
+- **Acquisition (FR-1, FR-2, FR-3, M1 — implemented under `/api/v1/acquisition`):**
+  - `GET /api/v1/acquisition/companies/search?q=...` — search companies by name or ticker (`Company` contracts)
+  - `GET /api/v1/acquisition/companies/candidates` — list proposed 30-company / 5-sector config (`status: proposed`)
+  - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport`
+  - `GET /api/v1/acquisition/companies/{company_id}/statements` — list stored canonical `FinancialStatement`s
+- Analysis, peers, evidence, assistant (M2–M8): `TODO`, built in Steps 4–10.
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),
