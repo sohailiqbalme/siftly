@@ -1,6 +1,11 @@
-# Tasks: Accounts and login
-- [ ] T001 Write the full spec for this module (requirements with IDs, acceptance criteria as GIVEN / WHEN / THEN) and get approval.  (FR-19)
-- [ ] T002 Write the full plan for this module and get approval.  (FR-19)
-- [ ] T003 Write the task list for this module, each task linked to a requirement ID and a test.  (FR-19)
-- [ ] T004 Implement the module one task at a time, with tests first or together.  (FR-19)
-- [ ] T005 Run `make check` and fix every failure. Update docs, RTM, CHANGELOG.md and STATUS.md.  (FR-19)
+# Tasks: Accounts and login (M11, FR-19)
+
+- [x] T001 Complete `spec.md`, `plan.md`, `tasks.md`, and `ADR-0015` (Argon2id).  (FR-19, TC-M11-001)
+- [x] T002 Add `argon2-cffi` and provisional auth/lockout/cookie config in `config/rate_limits.yaml` and `core/config.py`.  (FR-19.10, TC-M11-002)
+- [x] T003 Finalize `backend/app/contracts/auth.py` and build SQLAlchemy models + Alembic migration `0001_m11_accounts`.  (FR-19.1, FR-19.8, TC-M11-003)
+- [x] T004 Implement `domain/password_hasher.py` (Argon2id), `domain/token_service.py`, `domain/rate_limiter.py`, and `adapters/email_sender.py`.  (FR-19.2, FR-19.5, FR-19.10, FR-19.11, TC-M11-004)
+- [x] T005 Implement `repository.py` and `domain/auth_service.py` (register, login, logout, change password, reset, verify, profile, delete, admin list/disable, audit log).  (FR-19.1–19.11, TC-M11-005)
+- [x] T006 Implement `api.py` (login gate & admin gate dependencies), `schemas.py`, `router.py` (`/api/v1/auth/*`), and `create_admin.py` CLI, and mount in `main.py` + `make openapi types`.  (FR-19.1–19.11, FR-22, TC-M11-006)
+- [x] T007 Build bilingual EN/UR RTL web auth screens in `frontend/src/features/auth/` and shared `@siftly/i18n`.  (FR-17, FR-18, FR-19, TC-M11-007)
+- [x] T008 Add unit, integration, NFR-10 security (≥20 cases), and frontend tests; un-skip M11 invariant test.  (FR-19, NFR-10, TC-M11-008)
+- [x] T009 Update `docs/04-specs/auth.md`, `docs/03-design/database.md`, `docs/03-design/api.md`, `docs/01-requirements/rtm.md`, `STATUS.md`, `CHANGELOG.md`, and pass `make check`.  (FR-19, TC-M11-009)
