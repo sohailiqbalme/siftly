@@ -29,13 +29,19 @@ One standard bilingual error response shape (`error`, `message`, `message_ur`, `
 - A module can be used on its own. If one module is broken or missing, the rest
   still work (fault isolation).
 
-## Endpoints (planned)
-- `GET /health` — returns OK. (Built in Phase 6.)
-- Auth (FR-19, M11): register, login, logout, profile, password change, password reset.
-  `TODO`: exact paths, once `docs/04-specs/auth.md` is approved.
-- Analysis, peers, evidence, assistant: `TODO`, once the module specs exist.
-- All endpoints live under `/api/v1/`. `TODO`: exact paths per module, once the
-  module specs exist.
+## Endpoints
+- `GET /health` and `GET /api/v1/health` — returns OK.
+- **Auth (FR-19, M11 — implemented under `/api/v1/auth`):**
+  - `POST /api/v1/auth/register` (public) — create account + send verification token
+  - `POST /api/v1/auth/login` (public, rate-limited) — verify credentials, set `HttpOnly` cookie
+  - `POST /api/v1/auth/logout` (user) — revoke session server-side, clear cookie
+  - `POST /api/v1/auth/password/change` (user) — verify old password, update hash
+  - `POST /api/v1/auth/password/reset-request` (public, rate-limited) — request reset link (identical response either way)
+  - `POST /api/v1/auth/password/reset-confirm` (public) — confirm single-use token, set new password
+  - `POST /api/v1/auth/verify-email` (public) — confirm single-use verification token
+  - `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `DELETE /api/v1/auth/me` (user) — own profile & deletion
+  - `GET /api/v1/auth/users`, `POST /api/v1/auth/users/{id}/disable` (Admin only) — list users and disable account
+- Analysis, peers, evidence, assistant (M1–M8): `TODO`, built in Steps 3–10.
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),

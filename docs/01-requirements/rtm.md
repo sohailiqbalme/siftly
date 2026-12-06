@@ -29,7 +29,7 @@ last_updated: 2026-12-06
 | O7 | FR-16 | M8 | specs/m8-assistant/ | — | — | proposed |
 | O8 | FR-17 | M9 | specs/m9-interface/ | — | — | proposed |
 | O8 | FR-18 | M9 | specs/m9-interface/ | — | — | proposed |
-| O8 | FR-19 | M11 | specs/m11-accounts/ | — | — | proposed |
+| O8 | FR-19 | M11 | specs/m11-accounts/ | backend/app/modules/m11_accounts/, frontend/src/features/auth/ | test_auth_unit.py, test_m11_auth_flow.py, test_m11_security_nfr10.py, test_invariants.py, AuthWorkspace.test.tsx | implemented (provisional numbers TODO(supervisor)) |
 | O8 | FR-20 | M9 | specs/m9-interface/ | — | — | proposed |
 | O8 | FR-21 | M9 | specs/m9-interface/ | — | — | proposed |
 | O8 | FR-22 | M1–M11 | specs/ (per module) | — | — | proposed |

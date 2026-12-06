@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Vertical-slice `_template` module layout (`api.py`, `router.py`, `schemas.py`, `models.py`, `repository.py`, `domain/`, `adapters/`).
 - Automated architecture and security test suites (`backend/tests/architecture/`, `backend/tests/security/`).
 - Shared npm workspaces (`packages/i18n`, `packages/api-types`), mobile Vitest suite, `.dockerignore` files, and `.github/workflows/ci.yml` (local, ready to push).
+- M11 Accounts and Login (FR-19.1–19.11): Argon2id password hashing (`ADR-0015`), server-side sessions in `HttpOnly` cookies, lockout & rate limits, password reset, email verification, own-profile management, account deletion retaining audit log, `User`/`Admin` RBAC (`create_admin` CLI, list & disable), reusable login/admin gate dependencies, Alembic migration `0001_m11_accounts`, bilingual EN/UR RTL web auth screens, and NFR-10 security test suite (23 cases).
 
 ### Fixed
 - Reversed `import-linter` `feature-flow` layers so downstream modules sit above upstream modules, plus AST `api.py`-only boundary enforcement.
