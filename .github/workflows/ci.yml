@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: cd backend && uv sync --all-extras
+      - name: Lint
+        run: cd backend && uv run ruff check app tests && uv run ruff format --check app tests
+      - name: Typecheck
+        run: cd backend && uv run mypy app
+      - name: Module contracts
+        run: cd backend && uv run lint-imports
+      - name: Tests
+        run: cd backend && uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - name: Install and check web app
+        run: |
+          cd frontend && npm ci --no-audit --no-fund
+          npm run lint && npm run typecheck && npm test && npm run build
+      - name: Install and check mobile app
+        run: |
+          cd mobile && npm ci --no-audit --no-fund
+          npm run lint && npm run typecheck
+
+  generated-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Regenerate OpenAPI and frontend types
+        run: |
+          cd backend && uv sync --all-extras
+          cd .. && make openapi && make types
+      - name: Check nothing changed
+        run: git diff --exit-code -- backend/openapi.json frontend/src/api/generated/types.ts
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2

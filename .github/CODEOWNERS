@@ -1,0 +1,16 @@
+# Placeholders per module. TODO(team): fill in real owners.
+# No member names until the team confirms.
+
+* @TODO-team
+/backend/app/modules/m1_acquisition/ @TODO-team
+/backend/app/modules/m2_validation/ @TODO-team
+/backend/app/modules/m3_analysis/ @TODO-team
+/backend/app/modules/m4_risk/ @TODO-team
+/backend/app/modules/m5_peers/ @TODO-team
+/backend/app/modules/m6_evidence/ @TODO-team
+/backend/app/modules/m7_explain_verify/ @TODO-team
+/backend/app/modules/m8_assistant/ @TODO-team
+/backend/app/modules/m11_accounts/ @TODO-team
+/frontend/ @TODO-team
+/mobile/ @TODO-team
+/docs/ @TODO-team
