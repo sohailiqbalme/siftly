@@ -1,92 +1,157 @@
-"""DRAFT: Universal market-independent canonical contracts (FR-3, M2).
+"""Universal market-independent canonical contracts and MarketDataSource port (FR-2, FR-3, M2)."""
 
-Needs team approval before Step 1 database schema generation.
-"""
+from datetime import date
+from typing import Literal, Protocol, runtime_checkable
 
-from datetime import date, datetime
-from decimal import Decimal
-from typing import Literal
+from pydantic import BaseModel, Field, model_validator
 
-from pydantic import BaseModel, Field
+from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal, UtcDatetime
 
 
 class Market(BaseModel):
-    """A country or regional market (e.g. US, PSX), independent of data provider."""
+    """Country or regional securities market, independent of data provider (FR-3, ADR-0001)."""
 
-    code: str = Field(description="ISO/market identifier, e.g. US, PK.")
-    name: str
-    currency: str = Field(description="Primary reporting/trading currency ISO code.")
+    model_config = STRICT_FROZEN_CONFIG
+
+    code: str = Field(min_length=1, description="Market code, e.g. US, PK.")
+    name: str = Field(min_length=1)
+    currency: str = Field(min_length=3, max_length=3, description="ISO 4217 currency code.")
+    contract_version: str = Field(default="1.0.0", min_length=1)
 
 
 class Exchange(BaseModel):
-    """A stock exchange within a market."""
+    """Stock exchange within a market (FR-3)."""
 
-    mic: str = Field(description="ISO 10383 Market Identifier Code.")
-    name: str
-    market_code: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    mic: str = Field(min_length=1, description="ISO 10383 Market Identifier Code.")
+    name: str = Field(min_length=1)
+    market_code: str = Field(min_length=1)
+    contract_version: str = Field(default="1.0.0", min_length=1)
 
 
 class Company(BaseModel):
-    """Canonical listed company entity, market-independent."""
+    """Canonical listed company entity supporting any market, sector, and fiscal year-end."""
 
-    company_id: str
-    name: str
-    sector: str
-    market_code: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    company_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    sector: str = Field(min_length=1)
+    market_code: str = Field(min_length=1)
     fiscal_year_end_month: int = Field(ge=1, le=12)
     external_ids: dict[str, str] = Field(
         default_factory=dict,
-        description="Provider-specific IDs, e.g. {'sec_cik': '0000320193'}.",
+        description="Adapter-supplied identifiers, e.g. {'sec_cik': '0000000000'}.",
     )
+    contract_version: str = Field(default="1.0.0", min_length=1)
 
 
 class Instrument(BaseModel):
-    """Tradable equity instrument for a canonical company."""
+    """Tradable equity instrument linked to a canonical company and exchange (FR-3)."""
 
-    instrument_id: str
-    company_id: str
-    ticker: str
-    exchange_mic: str
-    currency: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    instrument_id: str = Field(min_length=1)
+    company_id: str = Field(min_length=1)
+    ticker: str = Field(min_length=1)
+    exchange_mic: str = Field(min_length=1)
+    currency: str = Field(min_length=3, max_length=3)
+    contract_version: str = Field(default="1.0.0", min_length=1)
 
 
 class FinancialStatement(BaseModel):
-    """Normalized periodic financial statement line items (income, balance sheet, cash flow)."""
+    """Normalized periodic financial statement line items (Decimal amounts, UTC filed_at)."""
 
-    company_id: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    statement_id: str = Field(min_length=1)
+    company_id: str = Field(min_length=1)
+    filing_type: Literal["10-K", "10-Q", "8-K", "annual", "quarterly"]
     period_end: date
     period_type: Literal["annual", "quarterly"]
-    currency: str
-    provider: str
-    filing_reference: str
-    filed_at: datetime
-    items: dict[str, Decimal] = Field(default_factory=dict)
+    currency: str = Field(min_length=3, max_length=3)
+    provider: str = Field(min_length=1)
+    filing_reference: str = Field(min_length=1)
+    filed_at: UtcDatetime
+    items: dict[str, StrictDecimal] = Field(default_factory=dict)
+    contract_version: str = Field(default="1.0.0", min_length=1)
 
 
 class PriceBar(BaseModel):
-    """Normalized market price observation for an instrument."""
+    """Normalized daily market price observation (OHLC as Decimal, non-negative volume)."""
 
-    instrument_id: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    instrument_id: str = Field(min_length=1)
+    company_id: str = Field(min_length=1)
     trade_date: date
-    currency: str
-    close: Decimal
-    provider: str
+    currency: str = Field(min_length=3, max_length=3)
+    open: StrictDecimal
+    high: StrictDecimal
+    low: StrictDecimal
+    close: StrictDecimal
+    volume: int = Field(ge=0)
+    provider: str = Field(min_length=1)
+    contract_version: str = Field(default="1.0.0", min_length=1)
+
+    @model_validator(mode="after")
+    def validate_price_bounds(self) -> "PriceBar":
+        """Ensure OHLC prices are non-negative and high >= low."""
+        if min(self.open, self.high, self.low, self.close) < 0:
+            raise ValueError("PriceBar OHLC values must be non-negative")
+        if self.high < self.low:
+            raise ValueError("PriceBar high must be >= low")
+        return self
 
 
 class QualityFlag(BaseModel):
-    """Validation issue or data-quality warning raised by M2 (FR-3)."""
+    """Validation issue or data-quality warning raised during M2 normalization (FR-3)."""
 
-    code: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    code: str = Field(min_length=1)
     severity: Literal["warning", "error"]
-    field: str
-    reason: str
+    field: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
 
 
 class DataQualityReport(BaseModel):
     """Data-quality and availability summary attached to an analysis (FR-3)."""
 
-    company_id: str
+    model_config = STRICT_FROZEN_CONFIG
+
+    company_id: str = Field(min_length=1)
     passed: bool
     flags: list[QualityFlag] = Field(default_factory=list)
     missing_inputs: list[str] = Field(default_factory=list)
     stale_inputs: list[str] = Field(default_factory=list)
+    contract_version: str = Field(default="1.0.0", min_length=1)
+
+
+@runtime_checkable
+class MarketDataSource(Protocol):
+    """Replaceable market-price adapter interface (FR-2, ADR-0007).
+
+    Provider selection is TBD; implementations arrive in Step 3 (M1).
+    """
+
+    @property
+    def provider_name(self) -> str:
+        """Stable identifier of the licensed market-data provider."""
+
+    @property
+    def licence_tier_note(self) -> str:
+        """Licence constraint summary (e.g. internal-use only; never republish raw prices)."""
+
+    def fetch_daily_prices(
+        self,
+        symbol: str,
+        market_code: str,
+        start_date: date,
+        end_date: date,
+    ) -> list[PriceBar]:
+        """Retrieve normalized daily PriceBars for `symbol` in `market_code` over date range."""
+
+    def health_check(self) -> bool:
+        """Return True if the provider endpoint is reachable and healthy."""
