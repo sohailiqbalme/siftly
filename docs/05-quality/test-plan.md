@@ -10,8 +10,9 @@ last_updated: 2026-12-06
 # Test Plan
 
 ## Levels
-Unit, integration, golden, invariant, slow (pytest markers: `unit`, `integration`,
-`golden`, `invariant`, `slow`).
+Architecture, unit, integration, golden, invariant, security, slow (pytest markers: `unit`, `integration`, `golden`, `invariant`, `slow`).
+- `backend/tests/architecture/`: AST module boundary enforcement (`api.py`-only, no `utils`/`helpers`/`misc`), `/api/v1/` route & no-ranking contract invariants, `config/*.yaml` ↔ docs sync, and i18n/no-AI-icon UI invariants.
+- `backend/tests/security/`: API key hashing, rate limiter, and OWASP security headers baseline.
 
 ## Rules
 - Each formula and each rule has automatic tests, with edge cases and missing-data cases.

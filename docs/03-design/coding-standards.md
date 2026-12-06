@@ -64,32 +64,33 @@ silently edit either file.
 - No file called `utils.ts`, `helpers.ts` or `misc.ts`. A helper that cannot be named
   clearly belongs in the feature folder of the feature it serves, with a clear name.
 
-## 6. Folder layout inside one backend module
-Every module folder follows the same layout, so any member can find anything:
+## 6. Folder layout inside one backend module (vertical slice)
+Every module folder follows the same vertical-slice layout, so any member can find anything:
 ```
 backend/app/modules/m3_analysis/
   __init__.py        # only re-exports what api.py makes public
-  api.py             # the public door ONLY: the functions other modules may call
-  routes.py          # the HTTP endpoints for this module (thin: call the service)
-  service.py         # the logic of this module (formulas, rules, checks)
-  repository.py      # the database reads and writes for this module only
-  models.py          # the data shapes of this module (Pydantic models)
+  api.py             # the public Python door ONLY: functions other modules may call
+  router.py          # the FastAPI APIRouter (/api/v1/...) for this module
+  schemas.py         # HTTP request and response Pydantic schemas for this module
+  models.py          # SQLAlchemy ORM models (module-owned database tables)
+  repository.py      # database reads and writes for this module only
+  domain/            # pure deterministic logic: one file = one job/formula/rule
+    return_on_equity.py
+  adapters/          # external I/O adapters owned by this module (e.g. sec_edgar.py)
   README.md          # what this module does, in plain words
 ```
-- `api.py` holds the public functions only. No logic, no database code, no HTTP code.
-- `service.py` holds the logic. It never talks to the database directly and never
-  handles HTTP.
+- `api.py` holds the public Python facade only. No database queries, no HTTP code.
+- `domain/` holds pure deterministic logic, split one file per job/formula/rule (no monolithic `service.py`). It never talks to the database or HTTP directly.
 - `repository.py` holds the database code. It never holds business logic.
-- `routes.py` holds the HTTP endpoints. Each endpoint is thin: it checks the request,
-  calls the service, and returns the result.
-- A module that does not need a file (for example, a module with no database writes
-  has no `repository.py`) leaves that file out. No empty placeholder files.
-- New modules are copied from `backend/app/modules/_template/` and then given the
-  files above as they are needed.
+- `router.py` holds the `/api/v1/` endpoints. Each endpoint is thin: it validates `schemas.py`, calls `api.py` / domain, and returns typed schemas.
+- A module that does not need a file (for example, a module with no external adapters leaves `adapters/` empty or omitted) has no empty logic placeholders.
+- New modules are copied from `backend/app/modules/_template/` and then populated as needed.
 
-## 7. Folder layout — frontend and mobile
-- Flat at present (`App.tsx`, `main.tsx`, `api/generated/`, `i18n/`), because there is
-  only one screen. When a second screen is added, organise by feature:
+## 7. Folder layout — frontend, mobile, and shared packages
+- Shared packages live in `packages/` (npm workspaces):
+  - `packages/api-types/` — generated from `backend/openapi.json` via `make types` (never edit by hand)
+  - `packages/i18n/` — single source of `en.json`, `ur.json`, and RTL helpers
+- Frontend (`frontend/src/`) and mobile (`mobile/src/`) share the same feature layout as screens grow:
 ```
 frontend/src/
   features/
@@ -102,20 +103,18 @@ frontend/src/
     report/
     assistant/
   components/          # only components used by more than one feature
-  api/                 # generated API types only (never edit by hand)
-  i18n/                # en.json, ur.json
 ```
-- The same layout applies to `mobile/src/`. Web and mobile share the same feature
-  names, so a feature is easy to find in both apps.
-- A component used by only one feature lives in that feature's folder, not in
-  `components/`.
+- The same layout applies to `mobile/src/`. Web and mobile share the same feature names and import `@siftly/i18n` and `@siftly/api-types`.
+- A component used by only one feature lives in that feature's folder, not in `components/`.
 
 ## 8. Tests mirror the source
 - Every source file has a test file with the same name plus `.test` / `test_`:
-  `service.py` → `test_service.py` (backend), `PeerComparisonTable.tsx` →
+  `domain/return_on_equity.py` → `test_return_on_equity.py` (backend), `PeerComparisonTable.tsx` →
   `PeerComparisonTable.test.tsx` (frontend).
-- Test folders mirror the source folders: a test for `m3_analysis/service.py` lives
-  in `backend/tests/unit/m3_analysis/test_service.py`.
+- Test folders mirror the source folders: a test for `m3_analysis/domain/return_on_equity.py` lives
+  in `backend/tests/unit/m3_analysis/test_return_on_equity.py`.
+- Architecture invariants live in `backend/tests/architecture/` (`test_module_boundaries.py`,
+  `test_api_contracts.py`, `test_registry_sync.py`, `test_ui_invariants.py`).
 - A bug fix needs a new test that fails without the fix and passes with it.
 
 ## 9. What is checked, and when

@@ -1,6 +1,6 @@
 # AI-Based Investment Analysis and Decision Support System
 
-FYP F-23-020, IIUI BSCS. Evidence-grounded fundamental analysis for US-listed companies: SEC EDGAR filings, deterministic metrics, risk rules, peer comparison, and an assistant that only explains verified results. Web and mobile, in English and Urdu. Educational only — no investment advice.
+FYP F-23-020, IIUI BSCS. Evidence-grounded fundamental analysis for companies in any market (first version: US companies): SEC EDGAR filings, deterministic metrics, risk rules, peer comparison, and an assistant that only explains verified results. Web and mobile, in English and Urdu. Educational only — no investment advice.
 
 ## How to run it (5 steps)
 

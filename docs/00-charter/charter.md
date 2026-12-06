@@ -28,7 +28,7 @@ O5 peer comparison. O6 evidence and reporting. O7 explanation and assistant. O8 
 (web, mobile, login). O9 testing and evaluation.
 
 ## Success criteria
-All FR-1 to FR-20 built, tested and linked in the RTM. All NFR targets met or confirmed
+All FR-1 to FR-24 built, tested and linked in the RTM. All NFR targets met or confirmed
 with the supervisor and then met. 100% complete production-ready system by end of FYP-II.
 
 ## Team

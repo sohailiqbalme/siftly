@@ -114,20 +114,20 @@ O1 (requirements, literature review, architecture, database design) is covered b
 
 | Requirement | Short name |
 |---|---|
-| FR-1 | Company search and data acquisition |
-| FR-2 | Data validation and canonical model |
-| FR-3 | Financial metrics (deterministic) |
-| FR-4 | Risk and divergence detection |
-| FR-5 | Peer comparison (median/range, no ranking) |
-| FR-6 | Evidence, provenance and reporting |
-| FR-7 | Explanation and verification layer |
-| FR-8 | Fundamental Analyst Assistant |
-| FR-9 | Web interface |
-| FR-10 | Testing and evaluation |
-| FR-11 | Assistant: cited answers |
-| FR-12 | Assistant: scope guard and no-advice rules |
-| FR-13 | Assistant: deterministic fallback |
-| FR-14 | System, data and deployment requirements |
+| FR-1 | Company search and selection |
+| FR-2 | Financial statement and market data retrieval |
+| FR-3 | Data validation, canonical model, and data-quality indicator |
+| FR-4 | Deterministic financial metrics and trend analysis |
+| FR-5 | Risk rules and divergence detection |
+| FR-6 | Configurable rule thresholds and threshold version tracking |
+| FR-7 | Peer company selection and sector suggestions |
+| FR-8 | Peer comparison (median and range, no ranking) |
+| FR-9 | Provenance recording, output labelling, and immutable snapshots |
+| FR-10 | Tables, charts, structured report, and evidence view |
+| FR-11 | Verified plain-language explanations with deterministic fallback |
+| FR-12 | Fundamental Analyst Assistant (cited natural-language Q&A) |
+| FR-13 | Assistant scope guard (no advice, prediction, or unsupported claims) |
+| FR-14 | Educational decision-support / not-advice notice |
 | FR-15 | Mobile app (Must) |
 | FR-16 | Voice in the assistant (Must) |
 | FR-17 | English + Urdu, Urdu right-to-left (Must) |
@@ -168,24 +168,7 @@ Note: the exact wording of FR-1 to FR-14 comes from the SRS Word file, not from 
 - This semester target: **50% of project work done**, Chapters 1–3 + 30–40% prototype (per Classroom notice) before the final exam, with supervisor internal review.
 - Full target: **100% complete production-ready system by end of FYP-II.** Nothing missing. See Section 7 and the "Definition of done for 100%" in Section 4.
 
-**Hard rules** (copy into `constitution.md` and `AGENTS.md`):
-
-1. Every number shown to a user comes from deterministic code and has an Evidence record.
-2. The LLM never extracts, calculates or invents numbers. It only explains validated results.
-3. Every LLM statement passes the claim verifier. Unsupported claims are blocked.
-4. No buy/sell/hold advice, no price prediction, no trading features, no personalised advice.
-5. Universal and market-independent. The system is built for any country's market. Any market is added through a data adapter, never through hard-coded market logic. The first version uses US companies; that is a starting point, not a limit.
-6. Respect data-source terms and rate limits. For SEC EDGAR: send a declared User-Agent with contact details and stay under the SEC request limit (verify the current limit). Do not republish raw prices from a free-tier provider.
-7. No secrets in Git.
-8. No "AI" icon or AI branding in the user interface, web or mobile, including the assistant screen. Neutral finance icons only.
-9. User-visible text goes through i18n, in English and Urdu. No hard-coded strings. Urdu screens are right-to-left.
-10. Thresholds, weights and model names live in config files, not in code.
-11. Peer comparison shows median and range only. No ranking, no "best company".
-12. Every figure has provenance. Analysis snapshots are immutable.
-13. Login is required for saved analyses and assistant history. Auth data is stored securely, keys and tokens encrypted at rest.
-14. API-first (FR-22): every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints), versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting. API keys are hashed, never logged, revocable, header only. The API never exposes advice, prediction, trading, or raw data the source licence forbids sharing. No payment, billing, or API marketplace is built now.
-15. Security (FR-23): written threat model, reviewed before each release. No SQL injection (ORM / parameterised queries only), no XSS (no raw HTML), safe sessions (httpOnly cookies or an equally safe method with a recorded reason, never localStorage), HTTPS only in production, security headers on. Prompt injection is blocked: the assistant only ever receives verified numbers and the user's question. No secret in code, Git, logs or the browser; keys rotate on a leak or when a person leaves; dependency scanning runs on every build. No personal data to the LLM. Audit log for sensitive actions. 2FA is NOT built now.
-16. Error handling and recovery (FR-24): one standard error shape (code, plain message in English and Urdu, request ID); never a stack trace, database error or secret to the user. Fail closed — a failed check shows "not available", never a guessed number. Every outside call has a timeout, a retry with a pause, and a safe fallback; one dead provider never kills the whole system. Backups are tested by restore; a broken release rolls back in minutes; changes go to staging first, never straight to production.
+**Hard rules and principles:** maintained in [constitution.md](constitution.md) (14 principles) and [AGENTS.md](AGENTS.md) (20 hard rules). Do not duplicate them here.
 
 **Team.** 4 members, roles only, no names in this file. Module ownership: `TODO(team): fill in docs/06-management/raci.md`. Discussion draft only, not approved: Member 1 — Data In; Member 2 — Analysis; Member 3 — Comparison and Screens, including mobile; Member 4 — Assistant, including voice and multilingual. Login (M11) ownership: Member 4 or a shared owner, to be decided — `TODO(team): decide login owner.` Do not assign a member name in code or docs until the team confirms.
 
@@ -531,109 +514,13 @@ Build in this order. Do not skip a step. Each module follows the Section 5 workf
 
 # Appendices
 
-## Appendix A: `AGENTS.md` (copy exactly)
+## Appendix A: `AGENTS.md`
 
-```markdown
-# AGENTS.md
+See [AGENTS.md](AGENTS.md) (single source of truth for agent hard rules, pinned stack, commands, and module rules).
 
-## What this is
-Web-based and mobile, evidence-grounded investment analysis support for companies in any market (first version: US companies).
-Educational only. No investment advice. University final year project (IIUI), F-23-020.
-Pipeline is deterministic: data → validation → metrics → risk and peers → evidence.
-The LLM only explains validated results. A claim verifier checks every statement before display.
+## Appendix B: `constitution.md`
 
-## Hard rules (never break)
-1. Every number shown to a user comes from deterministic code and has an Evidence record.
-2. The LLM never extracts, calculates or invents numbers. It only explains validated results.
-3. Every LLM statement passes the claim verifier. Unsupported claims are blocked.
-4. No buy/sell/hold advice, no price prediction, no trading features, no personalised advice.
-5. Universal and market-independent. The system is built for any country's market. Any market is added through a data adapter, never through hard-coded market logic. The first version uses US companies; that is a starting point, not a limit.
-6. Respect data-source terms and rate limits. Do not scrape sources that do not allow it.
-   SEC EDGAR gives filings, not prices. Yahoo Finance is rejected — do not use it.
-   Primary price provider is TBD; Tiingo is backup only, never primary.
-7. No secrets in Git. Use .env (see .env.example).
-8. No "AI" icon or AI branding in the user interface, web or mobile, including the assistant screen.
-   Neutral finance icons only.
-9. User-visible text goes through i18n, in English and Urdu. No hard-coded strings.
-   Urdu screens are right-to-left.
-10. Thresholds, weights and model names live in config files, not in code.
-11. Peer comparison shows median and range only. No ranking, no "best company".
-12. Every figure has provenance. Analysis snapshots are immutable.
-13. Login is required for saved analyses and assistant history. Auth data is stored securely.
-14. API-first (FR-22): every module (M1–M11) has its own public API (api.py only + its own HTTP endpoints), versioned (v1, version in the URL), OpenAPI generated from code, standard error shape, request IDs, structured logs, rate limiting. API keys are hashed, never logged, revocable, header only. The API never exposes advice, prediction, trading, or raw data the source licence forbids sharing. No payment, billing, or API marketplace is built now.
-15. Security (FR-23): written threat model, reviewed before each release. No SQL injection (ORM / parameterised queries only), no XSS (no raw HTML), safe sessions (httpOnly cookies or an equally safe method with a recorded reason, never localStorage), HTTPS only in production, security headers on. Prompt injection is blocked: the assistant only ever receives verified numbers and the user's question. No secret in code, Git, logs or the browser; keys rotate on a leak or when a person leaves; dependency scanning runs on every build. No personal data to the LLM. Audit log for sensitive actions. 2FA is NOT built now.
-16. Error handling and recovery (FR-24): one standard error shape (code, plain message in English and Urdu, request ID); never a stack trace, database error or secret to the user. Fail closed — a failed check shows "not available", never a guessed number. Every outside call has a timeout, a retry with a pause, and a safe fallback; one dead provider never kills the whole system. Backups are tested by restore; a broken release rolls back in minutes; changes go to staging first, never straight to production.
-
-## Stack (exact versions)
-| Layer | Tool | Version |
-|---|---|---|
-| (filled in Phase 3) | | |
-
-## Commands
-make setup | dev | fmt | lint | typecheck | test | test-golden | openapi | types | db-migrate | check
-Always run `make check` before you finish. Fix failures. Never skip or weaken tests.
-
-## How to work
-1. Read STATUS.md, then the spec in specs/<module>/ for your task.
-2. No spec for the task? Write spec.md, plan.md, tasks.md first. Ask for approval. Do not code without a spec.
-3. Small changes. One idea per pull request.
-4. Add or update tests with every change. A bug fix needs a new test.
-5. Update docs and STATUS.md (see the table below).
-6. If a doc and the code disagree, or a spec is unclear, stop and ask. Do not guess.
-7. If the SRS Word file and a doc disagree, the SRS Word file wins. Report the conflict.
-
-## Module rules
-- Modules live in backend/app/modules/<name>/. Other modules import only <name>/api.py.
-- Shared data shapes live in backend/app/contracts/. Do not copy them.
-- Direction: m1 → m2 → m3 → m4, m5 → m6 → m7 → m8. Never backwards (import-linter checks this).
-- M11 (accounts) is cross-cutting: M8, M9, and mobile may use M11. M11 never imports feature modules.
-- Copy modules/_template/ for a new module.
-
-## If you change X, also update Y
-| Change | Also update |
-|---|---|
-| Formula | docs/04-specs/formulas.md, SRS section 3.9, golden tests, RTM |
-| Risk rule | docs/04-specs/risk-rules.md, SRS section 3.9, rule tests |
-| API endpoint | run `make openapi types`, API tests, docs/03-design/api.md |
-| API design | docs/03-design/api.md, OpenAPI + generated types, API tests, RTM (FR-22) |
-| Database table | migration, docs/03-design/database.md, Pydantic model |
-| Auth or login | docs/04-specs/auth.md, auth tests, RTM (FR-19) |
-| Big decision | new ADR in docs/02-architecture/decisions/ |
-| Any task | STATUS.md, CHANGELOG.md |
-
-## Do not touch without asking
-Applied migrations. Expected files in backend/tests/golden/. Generated files
-(frontend/src/api/generated/). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
-
-## Known mistakes (add a line whenever an agent gets something wrong)
-- (none yet)
-
-## More detail
-docs/02-architecture/architecture.md · docs/01-requirements/srs.md · docs/04-specs/ · specs/
-```
-
-> Humans: read this file and edit it by hand. Keep only lines an agent would get wrong without them.
-
-## Appendix B: `constitution.md` (draft)
-
-```markdown
-# Project Constitution
-
-These principles guide every decision. A change here needs team approval and an ADR.
-
-1. **Evidence first.** No number without a traceable source and calculation.
-2. **Deterministic core.** Data, metrics, risk rules and peer analysis are plain code, not model guesses.
-3. **The LLM explains; it does not decide.** It only explains validated results, and a verifier checks it.
-4. **Honest limits.** Educational tool. No advice, no prediction. Show limits and data gaps clearly.
-5. **Traceability.** Every objective links to requirements, code and tests (see the RTM).
-6. **Small, safe changes.** Spec before code. Tests with every change. `make check` before every merge.
-7. **Reproducible.** Same input gives the same output. Versions are pinned. Setup is one command.
-8. **Respect data rules.** Follow source terms, licences and rate limits. Protect secrets.
-   SEC gives filings, not prices. Yahoo is rejected. Price provider is TBD; Tiingo is backup only.
-9. **Clear for everyone.** Simple English in docs. Decisions are written in the decision log.
-10. **Accounts are part of the system.** Login protects saved work and history. Auth is secure by design.
-11. **One system, two screens.** Web and mobile share one backend and one set of verified results.
-```
+See [constitution.md](constitution.md) (single source of truth for the 14 project principles).
 
 ## Appendix C: `STATUS.md` (template)
 

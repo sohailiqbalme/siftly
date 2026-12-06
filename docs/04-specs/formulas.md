@@ -15,7 +15,7 @@ listed here with its definition, formula, inputs, source and a worked example.
 This file and SRS section 3.9 say the same thing. If they disagree, the SRS Word
 file wins — report the conflict.
 
-## How to read this file
+## Rules and how to read this file
 - All money figures in the worked examples are in $ million, unless a per-share
   figure is stated. They are for ONE made-up example company, and they are
   labelled "Example — illustrative numbers, not a real company". They are not
@@ -27,13 +27,8 @@ file wins — report the conflict.
 - Golden tests compare each formula with a hand-calculated value (NFR-1, NFR-7).
   The golden test for a formula is written when the formula is built (build Step 5),
   and updated in the same change if the formula changes (FR-21.6).
-
-## Rules
-- Each formula is deterministic and documented.
-- A metric with missing inputs, or one that does not apply to the company type, returns
-  "not applicable" or "insufficient data" with a reason, never a guess.
-- Golden tests compare each formula with a hand-calculated value (NFR-1, NFR-7).
 - A formula with no documentation entry is not finished (FR-21.6).
+- Metric IDs and applicability rules are registered in `config/metrics.yaml`.
 - Sources: [3] SEC beginners' guide to financial statements; [4] Sloan (1996);
   [5] Piotroski (2000); [24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934).
   Reference numbers match the SRS Word file.
@@ -202,16 +197,10 @@ file wins — report the conflict.
 **Inputs:** Net income from the income statement; operating cash flow from the cash flow statement; total assets from the balance sheet, this period and last period.
 **Source:** [4] Sloan (1996).
 **Example — illustrative numbers, not a real company:** (120 - 180) / 1,450 = -4.1%. Cash flow is higher than profit, so accruals are negative.
-## Risk rules (summary)
-The 8 risk rules are documented in full in `risk-rules.md` and in SRS section 3.9.
-- **RULE-001 Liquidity risk:** Checks whether the company can pay its short-term bills. Test: Current ratio is below its config value, or quick ratio is below its config value. Threshold: Config value, provisional - confirm with supervisor.
-- **RULE-002 Profitability risk:** Checks whether the company is losing money or its profit is very thin. Test: Net margin is below its config value, or net income is negative. Threshold: Config value, provisional - confirm with supervisor.
-- **RULE-003 Leverage risk:** Checks whether the company owes too much compared with what the owners put in. Test: Debt-to-equity is above its config value, or interest coverage is below its config value. Threshold: Config value, provisional - confirm with supervisor.
-- **RULE-004 Free cash flow risk:** Checks whether the company is left with no free cash after paying for what it needs. Test: Free cash flow is negative, or free cash flow margin is below its config value. Threshold: Config value, provisional - confirm with supervisor.
-- **RULE-005 Margin pressure:** Checks whether margins are falling over recent periods. Test: Gross margin or operating margin falls for a set number of periods in a row (number of periods is a config value). Threshold: Config value, provisional - confirm with supervisor.
-- **RULE-006 Divergence - profit up, cash down:** Checks the opposite signal: net income rises while operating cash flow falls in the same period. Test: Net income rises from last period and operating cash flow falls from last period. Threshold: No threshold. The test is a direction check on two periods.
-- **RULE-007 Divergence - sales up, cash down:** Checks the opposite signal: revenue rises while operating cash flow falls, or receivables grow faster than revenue. Test: Revenue rises from last period and operating cash flow falls, or receivables growth is higher than revenue growth. Threshold: No threshold. The test is a direction check on two periods.
-- **RULE-008 Data quality:** Checks whether the data behind a metric or a rule is missing, stale or inconsistent. Test: A needed input is missing, a filing is stale, or a check in FR-3 fails for that input. Threshold: No threshold. The test is the FR-3 validation result.
+## Risk rules
+The 8 risk rules (`RULE-001` to `RULE-008`) are documented in full in
+[risk-rules.md](risk-rules.md) (and SRS section 3.9), with thresholds registered in
+`config/risk_rules.yaml`.
 
 ## Applicability
 Not every metric fits every company. A bank and a software firm are not judged

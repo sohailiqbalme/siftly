@@ -16,10 +16,8 @@ it later. Selling or sharing API access, payment, billing and a public API
 marketplace are NOT built now (FR-22.5) — the design only makes them possible later.
 
 ## Base
-FastAPI backend. Versioned: v1, version in the URL (for example `/api/v1/...`).
-One standard error response shape for the whole API. Structured logs (JSON)
-with a request ID. OpenAPI is generated from the app (`make openapi`). Frontend types are
-generated from the OpenAPI file (`make types`), never edited by hand.
+FastAPI backend. Versioned: v1, version in the URL (`/api/v1/...`).
+One standard bilingual error response shape (`error`, `message`, `message_ur`, `request_id`) for the whole API. Structured logs (JSON) with a unified request ID (`X-Request-Id` matches log `request_id`). OpenAPI is generated from the app (`make openapi`). Shared TypeScript API types are generated into `packages/api-types/src/generated.ts` (`make types`) for both web and mobile, never edited by hand.
 
 ## Module APIs (FR-22.1, FR-22.2)
 - Every module has one public interface: `api.py` only. No module reaches into

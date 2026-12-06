@@ -83,18 +83,7 @@ thesis names no architecture style; it used Django with MySQL and its chapters d
 about the frontend and the deployment, which is not copied here.
 
 ## Folder structure: by feature, by module
-See ADR-0014 and SRS section 3.11.3. Top level is split by platform: `backend/`,
-`frontend/`, `mobile/`, `docs/`, `specs/`, `infra/`. Inside the backend, folders are
-split by module: `backend/app/modules/m1_acquisition/`, `m2_validation/`,
-`m3_analysis/`, and so on to `m11_accounts/`. Shared things live in two shared folders
-only: `backend/app/core/` (settings, logging, errors) and `backend/app/contracts/`
-(the data shapes shared between modules, so no module copies them). Tests are split by
-type: `backend/tests/unit/`, `integration/`, `golden/`, `invariants/`, `fixtures/`.
-Database changes live in `backend/migrations/`. The frontend and the mobile app follow
-the same by-feature rule when screens grow: one folder per screen or feature
-(`features/search/`, `features/metrics/`, and so on), instead of piling every screen
-into one folder. At present they are flat (main screen, API types, language files)
-because there is only one screen. The senior thesis states no folder-structure rule.
+See ADR-0014 and SRS section 3.11.3. Top level is split by platform and shared config/contracts: `backend/`, `frontend/`, `mobile/`, `packages/` (`packages/api-types/`, `packages/i18n/`), `config/` (`metrics.yaml`, `risk_rules.yaml`, `llm.yaml`, `rate_limits.yaml`), `docs/`, `specs/`, `infra/`. Inside the backend, folders are split by module (`backend/app/modules/m1_acquisition/` … `m11_accounts/`) using the vertical-slice layout (`__init__.py`, `api.py`, `router.py`, `schemas.py`, `models.py`, `repository.py`, `domain/`, `adapters/`). Shared infrastructure lives in `backend/app/core/` (`config.py`, `db.py`, `logging.py`, `errors.py`, `http_client.py`, `security.py`) and shared DTOs in `backend/app/contracts/` (`canonical.py`, `evidence.py`, `metrics.py`, `risk.py`, `peers.py`, `assistant.py`, `auth.py`). Tests are split by type: `backend/tests/architecture/`, `unit/`, `integration/`, `golden/`, `invariants/`, `security/`, `fixtures/`. Database migrations live in `backend/migrations/`. Frontend and mobile import shared `@siftly/i18n` and `@siftly/api-types` and organise by feature when screens grow.
 
 ## File rules
 See SRS section 3.11.4 and `docs/03-design/coding-standards.md` for the full detail.

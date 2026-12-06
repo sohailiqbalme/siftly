@@ -10,3 +10,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Bootstrap Phase 0: sources read, understanding written.
 - Bootstrap Phase 1: repository skeleton (docs, specs, backend, frontend, mobile, infra).
 - Bootstrap Phase 2: root files (AGENTS.md, constitution.md, STATUS.md, README.md, CONTRIBUTING.md, .env.example, .gitignore).
+- Domain config skeletons (`config/metrics.yaml`, `config/risk_rules.yaml`, `config/llm.yaml`, `config/rate_limits.yaml`).
+- Core infrastructure modules (`backend/app/core/db.py`, `http_client.py`, `security.py`) and full `backend/app/contracts/` schemas.
+- Vertical-slice `_template` module layout (`api.py`, `router.py`, `schemas.py`, `models.py`, `repository.py`, `domain/`, `adapters/`).
+- Automated architecture and security test suites (`backend/tests/architecture/`, `backend/tests/security/`).
+- Shared npm workspaces (`packages/i18n`, `packages/api-types`), mobile Vitest suite, `.dockerignore` files, and `.github/workflows/ci.yml` (local, ready to push).
+
+### Fixed
+- Reversed `import-linter` `feature-flow` layers so downstream modules sit above upstream modules, plus AST `api.py`-only boundary enforcement.
+- Unified `X-Request-Id` across JSON logs and HTTP responses, added bilingual `ErrorResponse` (`message_ur`), and added global 404/422/500 handlers.
+- Added `extra="ignore"` to `Settings` and aligned default `database_url` with `.env.example` / `docker-compose.yml`.
+- Updated `infra/Dockerfile.frontend` and `docker-compose.yml` for workspace builds.
+- Replaced US-only subtitle with universal-market copy in English and Urdu, and wired `dir="rtl"` / `I18nManager.forceRTL` switching in web and mobile.
+- Removed doc duplication (`BOOTSTRAP.md` FR table & rule copies, `charter.md`/`prd.md` FR-20 references, `formulas.md` duplicate risk rules, `coding-standards.md` `service.py` contradiction).

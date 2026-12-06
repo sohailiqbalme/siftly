@@ -23,7 +23,7 @@ findings. Peers are compared by median and range only. Every figure has an Evide
 The LLM only explains validated results, with a claim verifier and a deterministic fallback.
 
 ## Requirements
-See `srs.md` (FR-1 to FR-20) and `rtm.md`. Status of each requirement: proposed.
+See `srs.md` (FR-1 to FR-24) and `rtm.md`. Status of each requirement: proposed.
 
 ## Non-goals
 Trading, price prediction, buy/sell/hold advice, personalised advice, BYOK (deferred).

@@ -36,7 +36,7 @@ The LLM only explains validated results. A claim verifier checks every statement
 | Layer | Tool | Version |
 |---|---|---|
 | Backend language | Python | 3.12.3 |
-| Backend package manager | uv | 0.13.13 |
+| Backend package manager / YAML | uv / PyYAML | 0.13.13 / 6.0.4 |
 | Backend framework | FastAPI | 0.165.2 |
 | Backend validation | Pydantic v2 / pydantic-settings | 2.14.4 / 2.16.4 |
 | Backend DB | SQLAlchemy / psycopg / Alembic | 2.1.10 / 3.3.9 / 1.20.1 |
@@ -70,8 +70,8 @@ Always run `make check` before you finish. Fix failures. Never skip or weaken te
 7. If the SRS Word file and a doc disagree, the SRS Word file wins. Report the conflict.
 
 ## Module rules
-- Modules live in backend/app/modules/<name>/. Other modules import only <name>/api.py.
-- Shared data shapes live in backend/app/contracts/. Do not copy them.
+- Modules live in backend/app/modules/<name>/ (vertical slice: `__init__.py`, `api.py`, `router.py`, `schemas.py`, `models.py`, `repository.py`, `domain/`, `adapters/`). Other modules import only `<name>/api.py` (AST + import-linter enforced).
+- Shared data shapes live in backend/app/contracts/; domain configs live in `config/*.yaml`.
 - Direction: m1 → m2 → m3 → m4, m5 → m6 → m7 → m8. Never backwards (import-linter checks this).
 - M11 (accounts) is cross-cutting: M8, M9, and mobile may use M11. M11 never imports feature modules.
 - Copy modules/_template/ for a new module.
@@ -90,7 +90,7 @@ Always run `make check` before you finish. Fix failures. Never skip or weaken te
 
 ## Do not touch without asking
 Applied migrations. Expected files in backend/tests/golden/. Generated files
-(frontend/src/api/generated/). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
+(packages/api-types/src/generated.ts). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
 
 ## Known mistakes (add a line whenever an agent gets something wrong)
 - (none yet)
