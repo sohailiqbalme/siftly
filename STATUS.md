@@ -1,9 +1,9 @@
 # STATUS
 
-Last updated: 2026-12-06 by engineering-agent
+Last updated: 2026-12-07 by engineering-agent
 
 ## Current phase
-Step 1 (M2 contracts + schema), Step 2 (M11 login), and Step 3 (M1 data acquisition) complete and verified locally. Next: Step 4 Validation Rules (M2), after supervisor review of pending items (price provider, 30-company list, SRS Fig 3.6/3.7 check).
+Step 1 (M2 contracts + schema), Step 2 (M11 login), Step 3 (M1 data acquisition), and Step 4 (M2 3-tier validation engine + D1 outcomes) complete and verified. Next: Step 5 Financial Analysis Engine (M3), after supervisor confirmation of open items.
 
 ## Done
 - Phase 0: sources read, understanding written (docs/00-charter/understanding.md)
@@ -24,6 +24,7 @@ Step 1 (M2 contracts + schema), Step 2 (M11 login), and Step 3 (M1 data acquisit
 - M11 Accounts & Login 2026-12-06: Implemented FR-19.1–19.11 end to end (`backend/app/modules/m11_accounts/`, `0001_m11_accounts` Alembic migration, `ADR-0015` Argon2id, `create_admin` CLI, `/api/v1/auth/*` endpoints, reusable login/admin gates, bilingual EN/UR RTL web auth screens in `frontend/src/features/auth/`, unit + integration + un-skipped M11 invariant + NFR-10 security tests). Flagged `users.is_active` for SRS table sync and marked all provisional auth numbers `TODO(supervisor)`.
 - Step 1 Contracts & Canonical Model 2026-12-06: Finalized all 6 approved contracts (`evidence.py`, `canonical.py`, `metrics.py`, `risk.py`, `peers.py`, `assistant.py`) with `StrictDecimal`, `UtcDatetime`, `MarketDataSource` port, and `contract_version="1.0.0"`; verified `auth.py` unchanged; implemented typed ORM models (`m2_validation/models/`) with `ImmutabilityError` guard and reversible Alembic migration `0002_m2_canonical_model`; added contract/schema/migration/immutability/Decimal-UTC tests and `docs/04-specs/contracts.md`. Flagged visual cross-check against binary SRS Fig 3.6 & Fig 3.7 (in Google Drive).
 - Step 3 Data Acquisition 2026-12-06: Verified SEC EDGAR 10 req/s limit; implemented `SecEdgarClient`, `FakeMarketDataSource` (`MarketDataSource`), `edgar_parser.py`, `data_quality.py` (`DataQualityReport`), idempotent canonical persistence, `config/companies.yaml` (proposed 30-company / 5-sector list), `/api/v1/acquisition/*` endpoints, and offline synthetic unit/integration tests.
+- Step 4 Validation Engine 2026-12-07: Implemented 3-tier validation (`VAL-001`..`VAL-015`: shape/linkage, bounds/dates/unsigned/staleness, arithmetic/currencies/D3 duplicates/D4 1,000x mis-scaling) in `m2_validation/domain/`, reversible Alembic migration `0003_m2_validation_outcomes`, fail-closed `is_record_valid` / `validation_runs` + `record_validation_statuses` tables, `/api/v1/validation/*` endpoints, and 100%-detection seeded-invalid + integration tests.
 
 ## In progress
 - (empty)

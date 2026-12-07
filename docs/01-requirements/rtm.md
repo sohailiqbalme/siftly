@@ -4,7 +4,7 @@ title: Requirements Traceability Matrix
 version: 0.1
 status: draft
 owner: TODO
-last_updated: 2026-12-06
+last_updated: 2026-12-07
 ---
 
 # Requirements Traceability Matrix
@@ -13,7 +13,7 @@ last_updated: 2026-12-06
 |---|---|---|---|---|---|---|
 | O2 | FR-1 | M1 | specs/m1-acquisition/ | backend/app/modules/m1_acquisition/ | test_m1_unit.py, test_m1_acquisition_flow.py | implemented (offline-verified; real provider TBD) |
 | O2 | FR-2 | M1 | specs/m1-acquisition/ | backend/app/modules/m1_acquisition/adapters/, config/companies.yaml | test_m1_unit.py, test_m1_acquisition_flow.py | implemented (EDGAR ready; price provider TBD via FakeMarketDataSource) |
-| O2 | FR-3 | M2 | specs/m2-validation/ | backend/app/contracts/, backend/app/modules/m2_validation/models/, backend/app/modules/m1_acquisition/domain/data_quality.py, backend/alembic/versions/0002_m2_canonical_model.py | test_contracts.py, test_m2_schema_and_migrations.py, test_m1_unit.py, test_m1_acquisition_flow.py | partial (ingestion quality report + canonical schema done; Step 4 validation rules pending) |
+| O2 | FR-3 | M2 | specs/m2-validation/, docs/04-specs/validation.md | backend/app/contracts/, backend/app/modules/m2_validation/, backend/app/modules/m1_acquisition/domain/data_quality.py, backend/alembic/versions/0002_m2_canonical_model.py, backend/alembic/versions/0003_m2_validation_outcomes.py | test_contracts.py, test_m2_schema_and_migrations.py, test_validation_rules.py, test_m2_validation_flow.py, test_m1_unit.py, test_m1_acquisition_flow.py | implemented (15 rules across 3 tiers + D1 outcomes + 100% seeded invalid detection verified; open threshold items TODO(supervisor)) |
 | O3 | FR-4 | M3 | specs/m3-analysis/ | — | — | proposed |
 | O4 | FR-5 | M4 | specs/m4-risk/ | — | — | proposed |
 | O4 | FR-6 | M4 | specs/m4-risk/ | — | — | proposed |

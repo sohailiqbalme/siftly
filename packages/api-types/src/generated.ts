@@ -124,6 +124,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/validation/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Company Validation
+         * @description Run all 3 tiers of canonical validation for `company_id` and store D1 outcomes.
+         */
+        post: operations["run_company_validation_api_v1_validation_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Validate All
+         * @description Validate every canonical company stored in the database.
+         */
+        post: operations["run_validate_all_api_v1_validation_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation/companies/{company_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Validation Report
+         * @description Return the latest persisted DataQualityReport for `company_id`.
+         */
+        get: operations["fetch_latest_validation_report_api_v1_validation_companies__company_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -446,6 +506,26 @@ export interface components {
             confirm: boolean;
         };
         /**
+         * ErrorResponse
+         * @description Every error from the API uses this bilingual shape. Never leaks internals.
+         */
+        ErrorResponse: {
+            /** Error */
+            error: string;
+            /** Message */
+            message: string;
+            /**
+             * Message Ur
+             * @default
+             */
+            message_ur: string;
+            /**
+             * Request Id
+             * @default -
+             */
+            request_id: string;
+        };
+        /**
          * FinancialStatement
          * @description Normalized periodic financial statement line items (Decimal amounts, UTC filed_at).
          */
@@ -699,6 +779,14 @@ export interface components {
             /** Users */
             users: components["schemas"]["User"][];
         };
+        /**
+         * ValidationBatchResponse
+         * @description Summary of validating all persisted companies.
+         */
+        ValidationBatchResponse: {
+            /** Reports */
+            reports: components["schemas"]["DataQualityReport"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -875,6 +963,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyStatementsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_company_validation_api_v1_validation_companies__company_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualityReport"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_validate_all_api_v1_validation_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationBatchResponse"];
+                };
+            };
+        };
+    };
+    fetch_latest_validation_report_api_v1_validation_companies__company_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualityReport"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,11 @@
+# Tasks: Canonical Data Validation Engine (Step 4 — M2)
+
+- [x] T001 Verify baseline (`f97f5ad` / clean working tree / `make check` green) and confirm architecture boundary vs §5 Phase 3 (`lint-imports` requires `m2 -> m1`).  (FR-3, TC-M2V-001)
+- [x] T002 Write `spec-validation.md` (rule catalogue `VAL-001`..`VAL-015`, Decisions `D0`–`D4`, GIVEN/WHEN/THEN, `TODO(owner)`), `plan-validation.md`, and `tasks-validation.md`; stop at Gate 0.  (FR-3, FR-22, TC-M2V-002)
+- [x] T003 Phase 1: Build validation engine skeleton (`domain/validation_engine.py`, `domain/errors.py`) and `m2_validation/api.py` facade (`validate_company`, `validate_statement`, `validate_price_bar`, `validate_all`, `is_record_valid`).  (FR-3, FR-22, TC-M2V-003)
+- [x] T004 Phase 2a: Implement Tier 1 shape/schema rules (`VAL-001`..`VAL-004` in `domain/rules_shape.py`) and unit tests.  (FR-3, TC-M2V-004)
+- [x] T005 Phase 2b: Implement Tier 2 business rules (`VAL-005`..`VAL-010` in `domain/rules_business.py`) and unit tests.  (FR-3, TC-M2V-005)
+- [x] T006 Phase 2c: Implement Tier 3 cross-field consistency, duplicate detection (`D3`), and mis-scaling detection (`D4`) (`VAL-011`..`VAL-015` in `domain/rules_consistency.py`) and unit tests.  (FR-3, O2, TC-M2V-006)
+- [x] T007 Phase 3: Create migration `0003_m2_validation_outcomes.py` (`upgrade` + `downgrade`), ORM models (`validation_runs`, `record_validation_statuses`), repository persistence, `/api/v1/validation/*` routes, and run `make types`.  (FR-3, FR-22, TC-M2V-007)
+- [x] T008 Phase 4: Add seeded-invalid suite (100% flagged), end-to-end integration tests (valid untouched, duplicates, mis-scaling, fail-closed `is_record_valid`), and run full `make check` + `gitleaks detect`.  (FR-3, O2, TC-M2V-008)
+- [x] T009 Phase 5: Update `docs/04-specs/validation.md`, `database.md`, `api.md`, `rtm.md`, `STATUS.md`, `CHANGELOG.md`, and stop at Gate 1 before local commits.  (FR-3, FR-22, TC-M2V-009)

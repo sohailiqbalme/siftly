@@ -203,6 +203,134 @@
         }
       }
     },
+    "/api/v1/validation/companies/{company_id}": {
+      "post": {
+        "tags": [
+          "validation"
+        ],
+        "summary": "Run Company Validation",
+        "description": "Run all 3 tiers of canonical validation for `company_id` and store D1 outcomes.",
+        "operationId": "run_company_validation_api_v1_validation_companies__company_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualityReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/validation/all": {
+      "post": {
+        "tags": [
+          "validation"
+        ],
+        "summary": "Run Validate All",
+        "description": "Validate every canonical company stored in the database.",
+        "operationId": "run_validate_all_api_v1_validation_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationBatchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/validation/companies/{company_id}/report": {
+      "get": {
+        "tags": [
+          "validation"
+        ],
+        "summary": "Fetch Latest Validation Report",
+        "description": "Return the latest persisted DataQualityReport for `company_id`.",
+        "operationId": "fetch_latest_validation_report_api_v1_validation_companies__company_id__report_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualityReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -865,6 +993,35 @@
         "title": "DeleteAccountRequest",
         "description": "Account deletion confirmation payload (FR-19.7)."
       },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "message_ur": {
+            "type": "string",
+            "title": "Message Ur",
+            "default": ""
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "default": "-"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error",
+          "message"
+        ],
+        "title": "ErrorResponse",
+        "description": "Every error from the API uses this bilingual shape. Never leaks internals."
+      },
       "FinancialStatement": {
         "properties": {
           "statement_id": {
@@ -1400,6 +1557,23 @@
         ],
         "title": "UserListResponse",
         "description": "Admin-only list of users (FR-19.8)."
+      },
+      "ValidationBatchResponse": {
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/DataQualityReport"
+            },
+            "type": "array",
+            "title": "Reports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reports"
+        ],
+        "title": "ValidationBatchResponse",
+        "description": "Summary of validating all persisted companies."
       },
       "ValidationError": {
         "properties": {
