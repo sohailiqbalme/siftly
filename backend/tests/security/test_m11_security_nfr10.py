@@ -154,18 +154,20 @@ def test_sec_03_04_05_06_07_08_09_session_cookie_lifecycle_and_hardening(
     )
     assert login2.status_code == 200
     raw_token2 = client.cookies.get(settings.auth_cookie_name)
+    assert raw_token2 is not None
     assert raw_token2 != raw_token1
-    assert (
-        client.get("/api/v1/auth/me", cookies={settings.auth_cookie_name: raw_token1}).status_code
-        == 401
-    )
+    client.cookies.clear()
+    client.cookies.set(settings.auth_cookie_name, raw_token1)
+    assert client.get("/api/v1/auth/me").status_code == 401
+    client.cookies.clear()
+    client.cookies.set(settings.auth_cookie_name, raw_token2)
 
     # TC-SEC-07: Logout invalidates session server-side even if old cookie replayed
     assert client.post("/api/v1/auth/logout").status_code == 200
-    assert (
-        client.get("/api/v1/auth/me", cookies={settings.auth_cookie_name: raw_token2}).status_code
-        == 401
-    )
+    client.cookies.clear()
+    client.cookies.set(settings.auth_cookie_name, raw_token2)
+    assert client.get("/api/v1/auth/me").status_code == 401
+    client.cookies.clear()
 
     # TC-SEC-08: Expired session token rejected
     client.post(

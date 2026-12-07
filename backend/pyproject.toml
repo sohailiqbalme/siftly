@@ -29,6 +29,7 @@ dev = [
     "mypy",
     "import-linter",
     "types-PyYAML",
+    "httpx2",
 ]
 
 [tool.uv]
@@ -49,6 +50,7 @@ show_error_codes = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "unit: fast unit tests",
     "integration: tests that need a service (database or API)",
