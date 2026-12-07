@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import i18n from "../../i18n";
@@ -17,9 +17,10 @@ const sampleUser = {
 };
 
 describe("AuthWorkspace", () => {
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
     vi.restoreAllMocks();
-    void i18n.changeLanguage("en");
+    await i18n.changeLanguage("en");
   });
 
   test("registers, verifies, logs in, updates profile, and logs out", async () => {
@@ -61,6 +62,10 @@ describe("AuthWorkspace", () => {
     });
 
     render(<AuthWorkspace />);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
 
     // Register
     fireEvent.click(screen.getByRole("tab", { name: "Register" }));
@@ -96,6 +101,12 @@ describe("AuthWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Sohail Updated" } });
     fireEvent.change(screen.getByLabelText("Bio"), { target: { value: "Analyst" } });
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/auth/me",
+        expect.objectContaining({ method: "PATCH" }),
+      );
+    });
 
     // Logout
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
@@ -113,7 +124,7 @@ describe("AuthWorkspace", () => {
   });
 
   test("renders localized Urdu error message when API rejects login in Urdu mode", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input) === "/api/v1/auth/me") {
         return new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
           status: 401,
@@ -132,6 +143,10 @@ describe("AuthWorkspace", () => {
 
     await i18n.changeLanguage("ur");
     render(<AuthWorkspace />);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+    expect(await screen.findByRole("heading", { name: "لاگ ان کریں" })).toBeDefined();
 
     fireEvent.change(screen.getByLabelText("ای میل"), { target: { value: "a@b.com" } });
     fireEvent.change(screen.getByLabelText("پاس ورڈ"), { target: { value: "wrongpass" } });

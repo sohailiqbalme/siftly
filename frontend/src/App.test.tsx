@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
@@ -19,24 +19,31 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 }
 
 describe("App", () => {
+  let fetchMock: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
         status: 401,
       }),
     );
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
     vi.restoreAllMocks();
-    void i18n.changeLanguage("en");
+    await i18n.changeLanguage("en");
   });
 
-  test("shows universal subtitle in English with ltr direction by default", () => {
+  test("shows universal subtitle in English with ltr direction by default", async () => {
     const healthPath: keyof paths = "/health";
     expect(healthPath).toBe("/health");
 
     render(<App />);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Investment Analysis" })).toBeDefined();
     expect(
       screen.getByText("Evidence-grounded fundamental analysis for companies in any market."),
@@ -47,12 +54,17 @@ describe("App", () => {
 
   test("switches to Urdu with rtl direction and universal subtitle", async () => {
     render(<App />);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+
     fireEvent.click(screen.getByRole("button", { name: "Switch to Urdu" }));
     await waitFor(() => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect(screen.getByText(ur.app.subtitle)).toBeDefined();
+    expect(await screen.findByText(ur.app.subtitle)).toBeDefined();
   });
 
   test("en and ur translation bundles have identical keys", () => {
