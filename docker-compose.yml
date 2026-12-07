@@ -7,9 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fake_password}
       POSTGRES_DB: fyp_db
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
-      - fyp-db-data:/var/lib/postgresql/data
+      - fyp-db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fyp_user -d fyp_db"]
       interval: 5s
@@ -21,10 +21,17 @@ services:
       context: ./backend
       dockerfile: ../infra/Dockerfile.backend
     container_name: fyp-backend
+    command:
+      - sh
+      - -c
+      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
       DATABASE_URL: postgresql://fyp_user:${POSTGRES_PASSWORD:-fake_password}@db:5432/fyp_db
+      CONFIG_DIR: /app/config
     env_file:
       - .env
+    volumes:
+      - ./config:/app/config:ro
     ports:
       - "8000:8000"
     depends_on:
@@ -36,6 +43,8 @@ services:
       context: .
       dockerfile: infra/Dockerfile.frontend
     container_name: fyp-frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "5173:5173"
     depends_on:
