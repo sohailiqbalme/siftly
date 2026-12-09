@@ -237,9 +237,7 @@ def test_report_never_shows_a_figure_without_its_evidence() -> None:
 
     metrics = [
         make_metric("MET-005", Decimal("0.120000")),
-        make_metric(
-            "MET-013", None, status="insufficient_data", reason="no interest expense"
-        ),
+        make_metric("MET-013", None, status="insufficient_data", reason="no interest expense"),
     ]
     findings = [make_finding(), make_finding("RULE-002", triggered=True)]
     comparison = make_comparison()
@@ -256,8 +254,7 @@ def test_report_never_shows_a_figure_without_its_evidence() -> None:
     assert report.data_quality.provenance_complete is True
 
     figure_ids = [
-        metric_figure_id(result.metric_id, result.period_end)
-        for result in report.metrics.results
+        metric_figure_id(result.metric_id, result.period_end) for result in report.metrics.results
     ]
     figure_ids += [finding_figure_id(finding.rule_id) for finding in report.findings.findings]
     assert report.peers.comparison is not None

@@ -1,7 +1,7 @@
 # m6_evidence — provenance completeness check for report figures (FR-9).
 
 from collections.abc import Sequence
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult

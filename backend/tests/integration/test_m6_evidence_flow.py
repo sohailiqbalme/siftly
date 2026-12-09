@@ -120,9 +120,7 @@ def _seed_company(db: Session, company_id: str) -> None:
     db.commit()
 
 
-def _seed_pipeline_company(
-    db: Session, company_id: str, *, with_statements: bool = True
-) -> None:
+def _seed_pipeline_company(db: Session, company_id: str, *, with_statements: bool = True) -> None:
     """Seed one TEST company with annual statements and price bars."""
     db.add(
         CompanyRow(
@@ -393,8 +391,9 @@ def test_interleave_with_m3_m4_m5_runs_hides_nothing(
     assert second["snapshot_id"] != first["snapshot_id"]
     metrics_after = client.get(f"/api/v1/analysis/companies/{TARGET_ID}").json()
     assert metrics_after == metrics, "A report run must not hide the latest metrics"
-    assert client.get(f"/api/v1/evidence/companies/{TARGET_ID}").json()["report_id"] == (
-        second["snapshot_id"]
+    assert (
+        client.get(f"/api/v1/evidence/companies/{TARGET_ID}").json()["report_id"]
+        == (second["snapshot_id"])
     )
 
 
