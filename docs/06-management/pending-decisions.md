@@ -321,3 +321,18 @@ of the documentation catalogue (formulas + risk rules) is drafted in this step, 
 | D56 | Mobile auth screens (Step 11): mobile register / reset / verify / profile screens stay web-only for now; mobile is sign-in only. | Mobile sign-in only. | Open |
 | D57 | Urdu documentation wording (Step 11): the Urdu wording of the documentation catalogue (formulas + risk rules) is drafted in this step. Is it correct? | Drafted wording in `packages/i18n/src/ur.json`, marked `TODO(supervisor)`. | Open |
 | D58 | Mobile API base URL (Step 11): the mobile API base URL dev default `http://127.0.0.1:8000` is a placeholder for the emulator. What is the production value? | Placeholder default in `mobile/src/api/apiClient.ts`, marked `TODO(supervisor)`. | Open |
+
+## 13. Step 12 decisions (D59–D64) — found by the evaluation, open for confirmation
+
+Recorded in `docs/05-quality/evaluation-report.md` and in section D of the handover decisions
+list (D59–D64). Step 12 builds nothing new; it measured the whole system against NFR-1–NFR-10
+and found these gaps. Each one is an open finding, not a hidden TODO.
+
+| # | Decision | Fallback / state | Status |
+|---|----------|------------------|--------|
+| D59 | API-key issue/revoke endpoint (found in Step 12, NFR-5): the API-key hash/verify helpers pass, but no issue/revoke endpoint exists, so FR-22.4 "revocable" has no endpoint. Is an endpoint needed, or is revocation handled another way? | Helpers exist in `app/core/security.py`; no endpoint. | Open |
+| D60 | Open-LLM comparison baseline (Step 12, NFR-3 leg 3): which provider, model + version, decoding settings and budget for the baseline run? The comparison is BLOCKED until this is chosen. | Protocol written in `docs/05-quality/open-llm-comparison-protocol.md`; no baseline run. | Open |
+| D61 | User-study participants (Step 12, NFR-6): who recruits the 10–15 target users, and when does the study run? The study is BLOCKED until this is arranged. | Protocol written in `docs/05-quality/user-study-protocol.md`; no study run. | Open |
+| D62 | Production HTTPS/TLS termination (found in Step 12, NFR-5): production TLS is not configured in the repo (`AUTH_COOKIE_SECURE` defaults false for local HTTP dev). How is TLS provided in production? | Local dev uses HTTP; SEC calls are HTTPS. | Open |
+| D63 | Backup/restore + rollback + staging (Step 12, NFR-4 F08–F10): there is no backup/restore code, no rollback run and no staging environment. What is the backup schedule, how is a broken release rolled back, and where is staging? (The backup schedule is already B13.) | No backup/restore code; no staging environment. | Open |
+| D64 | Docker check on the Mac (Step 12, NFR-7): Docker is not installed on this VM, so the container start was never run. Who runs `docker compose up` on the Mac, and when? | Commands in `docker-compose.yml`; run pending on the Mac. | Open |
