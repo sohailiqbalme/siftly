@@ -133,3 +133,29 @@ with the handover D-number in brackets.
 | D12 [D18] | LICENSE file missing: no licence chosen for the repo. | No LICENSE file. Sohail/supervisor picks one. | Open |
 | M24/T31 [D19] | Deferred M3 items: `list_valid_price_bars` negative test missing; the golden calculator lived only in ephemeral `/tmp`. | — | Done 2026-12-09: negative test added (`test_list_valid_price_bars_refuses_unvalidated_bars`, commit `225464a`); calculator committed to `backend/tests/golden/m3_golden_calc.py` with references updated (commit `c5bce63`). |
 | P10 [D20] | Thresholds to config: the 400-day staleness threshold and duplicated constants now live in one shared constant; moving them to config needs a supervisor decision (rule 10: thresholds belong in config, not code). | Shared constant now; config move later on decision. | Open |
+
+## 8. Step 7 decisions (D0–D6) — settled in the build, open for confirmation
+
+Recorded in `specs/m5-peers/spec.md` and in section D of the handover decisions
+list (D22). What Step 7 settled: the scope is FR-7 + FR-8 as worded in the SRS
+(D0); peers are suggested from the target company's sector as stored on its
+Company record, ordered by company id, and the caller supplies the final peer
+list (D1); the minimum peer count for a meaningful median is 3 (D2); peers
+are compared on the same `period_end` where available, otherwise on the
+latest available period, with `fiscal_year_mismatch_flagged` set whenever a
+peer's fiscal year-end month, matched period end, or market-data date differs
+from the target's (D3); a metric reports `not_comparable` when its M3 status
+is not `computed` for the target or for a peer (D4); persistence is a new
+`PeerComparison` row per run under a new snapshot id, never an edit, with
+EXISTS read-back (D5); the API is `suggest_peers` / `compare_peers` /
+`compare_and_persist_peers` / `list_latest_comparison` plus three
+`/api/v1/peers` endpoints (D6). No new migration was needed (Step 1
+`peer_comparisons` table). The Step 1 `PeerComparison` contract carries no
+target-value or difference field, so both are recorded in the Evidence
+inputs instead.
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D22 | Minimum peer count for a meaningful median (Step 7, D2): is 3 the right minimum, or a different number? | `MIN_PEERS = 3` in `backend/app/modules/m5_peers/domain/comparison.py`, marked `TODO(supervisor)`; below 3 every metric reports `insufficient_peers` with the count named. | Open — provisional value in code |
+| D21 | Gap handling (Step 6 verification, reused by Step 7): peer period matching uses the previous-available reading — a peer with no result at the target period is matched on its latest available period, with the mismatch flagged. Confirm whether a gap must break the match instead. | Built as previous-available; no adjacency check. | Open |
+| D14 | Period matching (Step 6, reused by Step 7): M5 matches metric results by `period_end` only; annual and quarterly filings sharing one period-end date are not distinguished. | Annual 10-K data used; no such collision in the test data. | Open |
