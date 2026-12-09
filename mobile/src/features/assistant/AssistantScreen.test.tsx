@@ -98,7 +98,9 @@ describe("AssistantScreen", () => {
     render(<AssistantScreen company={testCompany} onBack={() => undefined} />);
     expect(await screen.findByText(/TEST earlier question/)).toBeDefined();
     expect(screen.queryByText(/TEST other company question/)).toBeNull();
-    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "What is the gross margin?" } });
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is the gross margin?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("TEST answer with no numbers.")).toBeDefined();
     expect(screen.getByText("TEST claim.")).toBeDefined();
@@ -126,7 +128,9 @@ describe("AssistantScreen", () => {
     });
     render(<AssistantScreen company={testCompany} onBack={() => undefined} />);
     await screen.findByText("No questions yet.");
-    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "What is the gross margin?" } });
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is the gross margin?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Company not found.")).toBeDefined();
   });
