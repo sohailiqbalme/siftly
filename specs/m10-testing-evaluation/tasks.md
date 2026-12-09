@@ -12,7 +12,7 @@
 - [x] T011 Write the NFR-5 checklist tests (keys server-side, HTTPS, typed schemas, no personal data to the LLM — proved from the call path, hashed passwords, token expiry, rate limit, audit log, API-key rules, threat model, dependency scanning, gitleaks). (R-05)
 - [x] T012 Write the NFR-7 measurement: coverage run for the M3/M4/M5 engines against the 80% bar + the test inventory (edge + missing-data tests per formula and per rule). (R-07)
 - [x] T013 Write the NFR-8 measurement test (10 req/s cap, pacing, SEC User-Agent and HTTPS, from the code). (R-08)
-- [ ] T014 Write the NFR-9 measurement test (call-log capture: model, version, tokens, response time, cost per analysis and per question — zero with the fake adapter). (R-09)
+- [x] T014 Write the NFR-9 measurement test (call-log capture: model, version, tokens, response time, cost per analysis and per question — zero with the fake adapter). (R-09)
 - [ ] T015 Write the NFR-10 inventory (`nfr10_cases.py`) + measurement test (≥20 cases mapped to covering M11 tests, 100% pass). (R-10)
 - [ ] T016 Write the harness self-tests (`test_harness.py`): deliberately wrong expected value must FAIL; set-shape checks (50 questions, unique ids, all companies seeded, every probe has a control). (R-03)
 - [ ] T017 Write the user-study protocol (`docs/05-quality/user-study-protocol.md`: tasks, questionnaire, timing sheet, participant bar) + the protocol-exists test; NFR-6 recorded BLOCKED. (R-06)
