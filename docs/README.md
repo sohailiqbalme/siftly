@@ -139,7 +139,7 @@ API, and if one module is empty, broken or missing, the rest of the system still
 
 ### `docs/06-management/` — running the project
 - `pending-decisions.md` — the open decisions for the end-of-project session
-  (per-step D0–D5, D9–D64, review items R01–R12, developer findings D-M01–D-M14).
+  (per-step D0–D5, D9–D64, review items R01–R12, developer findings D-M01–D-M17).
 - `project-plan.md` — project plan and timeline (FYP-I Sep–Dec 2026, FYP-II Jan–May 2027).
 - `raci.md` — roles and responsibilities (Member 1–4, discussion draft, not approved).
 - `risk-register.md` — 12 risks with likelihood, impact, mitigation and owner.
@@ -210,7 +210,7 @@ API, and if one module is empty, broken or missing, the rest of the system still
 
 1. End-of-project session: decide the open items in
    `docs/06-management/pending-decisions.md` (per-step D0–D5, D9–D64, review items
-   R01–R12, developer findings D-M01–D-M14), then make the changes for 100%.
+   R01–R12, developer findings D-M01–D-M17), then make the changes for 100%.
    Do not start building in the discussion-only side chat without Sohail's
    explicit say-so, and do not push without his explicit yes per push.
 2. Verify Docker on a machine with Docker (`docker compose up`, D64).

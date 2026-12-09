@@ -337,12 +337,12 @@ and found these gaps. Each one is an open finding, not a hidden TODO.
 | D63 | Backup/restore + rollback + staging (Step 12, NFR-4 F08–F10): there is no backup/restore code, no rollback run and no staging environment. What is the backup schedule, how is a broken release rolled back, and where is staging? (The backup schedule is already B13.) | No backup/restore code; no staging environment. | Open |
 | D64 | Docker check on the Mac (Step 12, NFR-7): Docker is not installed on this VM, so the container start was never run. Who runs `docker compose up` on the Mac, and when? | Commands in `docker-compose.yml`; run pending on the Mac. | Open |
 
-## 14. Agent Review Team 2026-12-09 (second pass) — developer findings / decisions (D-M01–D-M15)
+## 14. Agent Review Team 2026-12-09 (second pass) — developer findings / decisions (D-M01–D-M17)
 
 From `REVIEW-2026-12-09-TRIAGE-2.md` ("MAJOR — developer finding / decision /
 remaining"). These were not fixed in the review loop because each one changes
 behaviour, needs a supervisor number, or needs a decision outside the loop.
-Each row is keyed by its triage ID (D-M01…D-M15); where an item is already
+Each row is keyed by its triage ID (D-M01…D-M17); where an item is already
 tracked under another ID, that ID is named.
 
 | # | Decision | Fallback / state | Status |
@@ -362,6 +362,8 @@ tracked under another ID, that ID is named.
 | D-M13 | `ingest_company` always fetches SEC submissions + facts + 5y prices, even when already ingested. | Always fetches as built. | Open — conditional/ETag fetching is a freshness design decision |
 | D-M14 | Register returns 409 `email_exists`, revealing registered emails, while reset hides existence. | 409 stays. | Open — same question as R05 (pass-1 M3) |
 | D-M15 | `VoiceAskRequest.audio_base64` (M8, FR-16) has no max-length bound. A 256/1000-char cap would reject real MediaRecorder audio (base64 of even a short recording is far longer). | Unbounded as built (`min_length=1` only). | Open — needs a max-recording-length product/supervisor decision before any bound is set; do not invent one |
+| D-M16 | M01 period-type family (M3/M5/M6): `MetricResult` has no `period_type` field, the `metric_results` table has no such column, and `ChartSeries` has none. M3 trend re-derivation groups by `metric_id` only and orders by `period_end`; M5 peer matching matches by `period_end` only (first result wins on an annual/quarterly collision); M6 chart series sort by `period_end` only. So a quarterly value can become the "previous" for an annual trend, be answered as the annual figure in peer matching, or share a chart line with annuals. The M8 assistant path works around it by recovering period_type from Evidence inputs. The engine already groups by period_type at calc time. | Read-time paths lose period_type as built; M8 workaround covers the assistant path only. | Open — end-of-project session / supervisor. Full fix needs `period_type` on `MetricResult` + a new migration + an M5 tie-break + an M6 chart-series field; a schema/contract change, do not do unilaterally |
+| D-M17 | M05 evidence-input duplication (M3): `_evidence_inputs` copies the full current+prior statement dicts into every `MetricResult`'s Evidence, so the same statement data is stored once per metric. | Duplicated as built. | Open — end-of-project session. Full fix needs per-formula input attribution (a refactor of inputs/engine/outcome + formula modules); recorded, not fixed in the review loop |
 
 ## 15. Agent Review Team 2026-12-09 (Round 2) — QA decisions (R2-01…)
 
