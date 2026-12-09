@@ -184,6 +184,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Metrics
+         * @description Return the latest persisted metric results for `company_id`.
+         */
+        get: operations["fetch_latest_metrics_api_v1_analysis_companies__company_id__get"];
+        put?: never;
+        /**
+         * Run Company Metrics
+         * @description Calculate all 26 metrics for `company_id` and persist them (new snapshot).
+         */
+        post: operations["run_company_metrics_api_v1_analysis_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/companies/{company_id}/metrics/{metric_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Metric
+         * @description Return the latest-period persisted result for one metric.
+         */
+        get: operations["fetch_latest_metric_api_v1_analysis_companies__company_id__metrics__metric_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -526,6 +570,61 @@ export interface components {
             request_id: string;
         };
         /**
+         * Evidence
+         * @description Provenance record attached to every displayed value, finding, or statement (FR-9).
+         */
+        Evidence: {
+            /**
+             * Source
+             * @description Provider or filing source, e.g. SEC EDGAR.
+             */
+            source: string;
+            /**
+             * Filing Or Field
+             * @description Filing ID, table, or field reference.
+             */
+            filing_or_field: string;
+            /**
+             * Formula
+             * @description Formula expression or 'provider value'.
+             */
+            formula: string;
+            /**
+             * Inputs
+             * @description Input names mapped to stringified Decimal/period values.
+             */
+            inputs?: {
+                [key: string]: string;
+            };
+            /**
+             * Timestamp
+             * Format: date-time
+             * @description Timezone-aware UTC time when evidence was built.
+             */
+            timestamp: string;
+            /**
+             * Version
+             * @description Formula, rule, or threshold version.
+             */
+            version: string;
+            /**
+             * Result
+             * @description Result value supported by this evidence.
+             */
+            result: string;
+            /**
+             * Output Label
+             * @description FR-9 classification: provider, calculated, rule, or LLM text.
+             * @enum {string}
+             */
+            output_label: "provider_retrieved" | "system_calculated" | "rule_produced" | "llm_generated";
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
          * FinancialStatement
          * @description Normalized periodic financial statement line items (Decimal amounts, UTC filed_at).
          */
@@ -657,6 +756,66 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MetricCalculationResponse
+         * @description One persisted calculation run: its snapshot id and every metric result.
+         */
+        MetricCalculationResponse: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Results */
+            results: components["schemas"]["MetricResult"][];
+        };
+        /**
+         * MetricResult
+         * @description Calculated metric or explicit fail-closed unavailability for a company/period (FR-4).
+         */
+        MetricResult: {
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "computed" | "not_applicable" | "insufficient_data";
+            /** Value */
+            value?: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Version */
+            version: string;
+            evidence: components["schemas"]["Evidence"];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+            /** Previous Value */
+            previous_value?: string | null;
+            /** Change */
+            change?: string | null;
+            /** Direction */
+            direction?: ("up" | "down" | "flat") | null;
         };
         /**
          * PasswordChangeRequest
@@ -1054,6 +1213,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataQualityReport"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_latest_metrics_api_v1_analysis_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricResult"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_company_metrics_api_v1_analysis_companies__company_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricCalculationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_latest_metric_api_v1_analysis_companies__company_id__metrics__metric_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricResult"];
                 };
             };
             /** @description Not Found */

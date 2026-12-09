@@ -331,6 +331,176 @@
         }
       }
     },
+    "/api/v1/analysis/companies/{company_id}": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Run Company Metrics",
+        "description": "Calculate all 26 metrics for `company_id` and persist them (new snapshot).",
+        "operationId": "run_company_metrics_api_v1_analysis_companies__company_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricCalculationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Fetch Latest Metrics",
+        "description": "Return the latest persisted metric results for `company_id`.",
+        "operationId": "fetch_latest_metrics_api_v1_analysis_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MetricResult"
+                  },
+                  "title": "Response Fetch Latest Metrics Api V1 Analysis Companies  Company Id  Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis/companies/{company_id}/metrics/{metric_id}": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Fetch Latest Metric",
+        "description": "Return the latest-period persisted result for one metric.",
+        "operationId": "fetch_latest_metric_api_v1_analysis_companies__company_id__metrics__metric_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "metric_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Metric Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1022,6 +1192,83 @@
         "title": "ErrorResponse",
         "description": "Every error from the API uses this bilingual shape. Never leaks internals."
       },
+      "Evidence": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source",
+            "description": "Provider or filing source, e.g. SEC EDGAR."
+          },
+          "filing_or_field": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Or Field",
+            "description": "Filing ID, table, or field reference."
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Formula",
+            "description": "Formula expression or 'provider value'."
+          },
+          "inputs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Inputs",
+            "description": "Input names mapped to stringified Decimal/period values."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "Timezone-aware UTC time when evidence was built."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Version",
+            "description": "Formula, rule, or threshold version."
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Result",
+            "description": "Result value supported by this evidence."
+          },
+          "output_label": {
+            "type": "string",
+            "enum": [
+              "provider_retrieved",
+              "system_calculated",
+              "rule_produced",
+              "llm_generated"
+            ],
+            "title": "Output Label",
+            "description": "FR-9 classification: provider, calculated, rule, or LLM text."
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "filing_or_field",
+          "formula",
+          "timestamp",
+          "version",
+          "result",
+          "output_label"
+        ],
+        "title": "Evidence",
+        "description": "Provenance record attached to every displayed value, finding, or statement (FR-9)."
+      },
       "FinancialStatement": {
         "properties": {
           "statement_id": {
@@ -1296,6 +1543,151 @@
         ],
         "title": "LoginRequest",
         "description": "Login payload (FR-19.2)."
+      },
+      "MetricCalculationResponse": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "company_id": {
+            "type": "string",
+            "title": "Company Id"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "company_id",
+          "results"
+        ],
+        "title": "MetricCalculationResponse",
+        "description": "One persisted calculation run: its snapshot id and every metric result."
+      },
+      "MetricResult": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metric Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not_applicable",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Version"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          },
+          "previous_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Value"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id",
+          "name",
+          "company_id",
+          "period_end",
+          "status",
+          "version",
+          "evidence"
+        ],
+        "title": "MetricResult",
+        "description": "Calculated metric or explicit fail-closed unavailability for a company/period (FR-4)."
       },
       "PasswordChangeRequest": {
         "properties": {
