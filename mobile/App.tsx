@@ -16,7 +16,7 @@ import { ReportScreen } from "./src/features/evidence/ReportScreen";
 import { SearchScreen } from "./src/features/search/SearchScreen";
 import "./src/i18n";
 
-type View =
+type AppView =
   | "cover"
   | "docs"
   | "search"
@@ -27,9 +27,9 @@ type View =
   | "voice"
   | "account";
 
-const GATED_VIEWS: View[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
+const GATED_VIEWS: AppView[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
 
-const NAV_VIEWS: { view: View; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
+const NAV_VIEWS: { view: AppView; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
   { view: "cover", icon: "home", labelKey: "nav.cover" },
   { view: "docs", icon: "book", labelKey: "nav.docs" },
   { view: "search", icon: "search", labelKey: "nav.search" },
@@ -75,7 +75,7 @@ export default function App() {
   const activeLanguage = normalizeLanguage(i18n.language);
   const direction = getTextDirection(activeLanguage);
   const [showRestartNotice, setShowRestartNotice] = useState(false);
-  const [view, setView] = useState<View>("cover");
+  const [view, setView] = useState<AppView>("cover");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [company, setCompany] = useState<Company | null>(null);
@@ -119,7 +119,7 @@ export default function App() {
     void i18n.changeLanguage(nextLanguage);
   };
 
-  const goTo = (next: View) => {
+  const goTo = (next: AppView) => {
     if (GATED_VIEWS.includes(next) && !user) {
       setGateShown(true);
       setView("account");
@@ -200,7 +200,7 @@ export default function App() {
             )}
           </View>
         ) : null}
-        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
+        {view === "search" ? <SearchScreen onSelect={selectCompany} /> : null}
         {view === "analysis" && company ? (
           <AnalysisScreen
             key={company.company_id}

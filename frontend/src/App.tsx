@@ -127,7 +127,7 @@ export default function App() {
             <AuthWorkspace onUserChange={handleUserChange} />
           </>
         ) : null}
-        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
+        {view === "search" ? <SearchScreen onSelect={selectCompany} /> : null}
         {view === "analysis" && company ? (
           <AnalysisScreen
             key={company.company_id}

@@ -91,15 +91,43 @@ describe("App", () => {
   });
 
   test("a signed-in user opens search without the gate", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ user: sampleUser }), { status: 200 }),
-    );
+    const testCompany = {
+      company_id: "test-company-1",
+      name: "TEST Company",
+      sector: "TEST sector",
+      market_code: "TEST",
+      fiscal_year_end_month: 12,
+      contract_version: "1.0.0",
+    };
+    fetchMock.mockImplementation((input: unknown) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/me") {
+        return Promise.resolve(new Response(JSON.stringify({ user: sampleUser }), { status: 200 }));
+      }
+      if (url.startsWith("/api/v1/acquisition/companies/search")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: "not_found", message: "Not found." }), {
+          status: 404,
+        }),
+      );
+    });
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Account/ }));
     expect(await screen.findByRole("heading", { name: "Your profile" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Search/ }));
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Company name or ticker"), {
+      target: { value: "TEST" },
+    });
+    fireEvent.click(document.querySelector('form button[type="submit"]') as HTMLElement);
+    expect(await screen.findByText(/TEST Company/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Open analysis" }));
+    expect(await screen.findByText(/TEST Company — TEST sector/)).toBeDefined();
   });
 
   test("opens the public documentation from the navigation", async () => {
