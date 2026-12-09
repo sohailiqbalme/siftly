@@ -56,6 +56,31 @@ def test_divergence_fires_when_receivables_grow_faster_than_revenue() -> None:
     assert "revenue grew by" in finding.reason
 
 
+def test_divergence_growth_rates_are_in_the_evidence_inputs() -> None:
+    """RULE-007: the growth rates the reason shows are carried in the Evidence.
+
+    Found by the Step 12 evaluation (NFR-3 leg 1): the reason text shows
+    "receivables grew by X while revenue grew by Y", so the Evidence
+    record must carry X and Y — an answer shows no number without its
+    cited backing (M8 invariant).
+    """
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("180"), receivables=Decimal("150")
+            ),
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.triggered is True
+    assert finding.evidence.inputs["revenue growth"] == str(Decimal("100") / Decimal("900"))
+    assert finding.evidence.inputs["receivables growth"] == str(Decimal("50") / Decimal("100"))
+    assert finding.evidence.inputs["revenue growth"] in finding.reason
+    assert finding.evidence.inputs["receivables growth"] in finding.reason
+
+
 def test_divergence_does_not_fire_when_nothing_diverges() -> None:
     """RULE-007: revenue and cash both rising, receivables slower, is a clean pass."""
     finding = evaluate_sales_cash_divergence(

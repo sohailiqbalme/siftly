@@ -102,6 +102,12 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
         )
     revenue_growth = _growth(revenue_now, revenue_prior)
     receivables_growth = _growth(receivables_now, receivables_prior)
+    # The reason text shows both growth rates, so the Evidence must carry
+    # them too — an assistant answer shows no number without its cited
+    # backing (M8 invariant; found by the Step 12 evaluation, NFR-3).
+    if revenue_growth is not None and receivables_growth is not None:
+        evidence_inputs["revenue growth"] = str(revenue_growth)
+        evidence_inputs["receivables growth"] = str(receivables_growth)
     if revenue_growth is None or receivables_growth is None:
         not_judged.append(
             "receivables-vs-revenue growth could not be judged (a prior-period value is zero)"
