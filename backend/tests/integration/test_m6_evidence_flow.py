@@ -13,9 +13,9 @@ from alembic import command
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import create_app
+from app.modules.m2_validation.models import CompanyRow, MarketRow
 from app.modules.m6_evidence import repository
 from app.modules.m6_evidence.models import ReportImmutabilityError, ReportRow
-from app.modules.m2_validation.models import CompanyRow, MarketRow
 from tests.unit.m6_evidence.example_inputs import (
     COMPANY_ID,
     make_report,

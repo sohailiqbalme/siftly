@@ -132,9 +132,7 @@ class DataQualitySection(BaseModel):
             if self.report is not None:
                 raise ValueError("An unavailable data-quality section must carry no report")
             if not self.reason.strip():
-                raise ValueError(
-                    "An unavailable data-quality section must explain why in reason"
-                )
+                raise ValueError("An unavailable data-quality section must explain why in reason")
         return self
 
 

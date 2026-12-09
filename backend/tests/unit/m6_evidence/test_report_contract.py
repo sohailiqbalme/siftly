@@ -19,7 +19,6 @@ from tests.unit.m6_evidence.example_inputs import (
     CREATED_AT,
     REPORT_ID,
     make_chart_series,
-    make_comparison,
     make_data_quality_report,
     make_finding,
     make_metric,
@@ -94,7 +93,11 @@ def test_available_section_needs_rows_and_unavailable_needs_a_reason() -> None:
     with pytest.raises(ValidationError, match="must explain why"):
         MetricsSection(status="not_available")
     with pytest.raises(ValidationError, match="must carry no rows"):
-        MetricsSection(status="not_available", reason="none yet", results=[make_metric("MET-005", None, status="insufficient_data", reason="no data")])
+        MetricsSection(
+            status="not_available",
+            reason="none yet",
+            results=[make_metric("MET-005", None, status="insufficient_data", reason="no data")],
+        )
     with pytest.raises(ValidationError, match="must carry findings"):
         FindingsSection(status="available", findings=[])
     with pytest.raises(ValidationError, match="must carry a comparison"):
@@ -134,9 +137,7 @@ def test_every_figure_in_the_report_carries_its_evidence() -> None:
     assert all(result.evidence.result for result in report.metrics.results)
     assert all(finding.evidence.result for finding in report.findings.findings)
     assert report.peers.comparison is not None
-    assert all(
-        comparison.evidence.result for comparison in report.peers.comparison.comparisons
-    )
+    assert all(comparison.evidence.result for comparison in report.peers.comparison.comparisons)
     metric = make_metric("MET-005", None, status="insufficient_data", reason="no revenue")
     assert metric.evidence.result == "insufficient_data"
     finding = make_finding()

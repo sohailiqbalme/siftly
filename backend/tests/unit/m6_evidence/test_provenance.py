@@ -78,9 +78,7 @@ def test_collect_gaps_lists_a_metric_with_a_mismatched_result() -> None:
 
 def test_collect_gaps_accepts_an_unavailable_metric_result() -> None:
     """An unavailable metric's evidence result is its status, not a number."""
-    metric = make_metric(
-        "MET-013", None, status="insufficient_data", reason="no interest expense"
-    )
+    metric = make_metric("MET-013", None, status="insufficient_data", reason="no interest expense")
     assert metric.evidence.result == "insufficient_data"
     assert collect_provenance_gaps([metric], [], None) == []
 

@@ -83,7 +83,7 @@ def save_report(db: Session, report: CompanyReport) -> str:
 
 def _row_to_report(row: RowMapping) -> CompanyReport:
     """Rebuild a CompanyReport from its stored row."""
-    return _report_from_json(row["report_json"])  # type: ignore[arg-type]
+    return _report_from_json(row["report_json"])
 
 
 def list_latest_report(db: Session, company_id: str) -> CompanyReport | None:
@@ -107,9 +107,9 @@ def list_latest_report(db: Session, company_id: str) -> CompanyReport | None:
     )
     if latest_snapshot_id is None:
         return None
-    row = db.execute(
-        sa.select(reports).where(reports.c.id == latest_snapshot_id)
-    ).mappings().first()
+    row = (
+        db.execute(sa.select(reports).where(reports.c.id == latest_snapshot_id)).mappings().first()
+    )
     if row is None:
         return None
     return _row_to_report(row)
@@ -119,11 +119,13 @@ def get_report(db: Session, company_id: str, report_id: str) -> CompanyReport | 
     """Return one persisted report by id for `company_id`, or None."""
     tables = _get_tables(db)
     reports = tables["reports"]
-    row = db.execute(
-        sa.select(reports).where(
-            reports.c.id == report_id, reports.c.company_id == company_id
+    row = (
+        db.execute(
+            sa.select(reports).where(reports.c.id == report_id, reports.c.company_id == company_id)
         )
-    ).mappings().first()
+        .mappings()
+        .first()
+    )
     if row is None:
         return None
     return _row_to_report(row)

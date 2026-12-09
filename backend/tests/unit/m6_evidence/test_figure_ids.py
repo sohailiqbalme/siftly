@@ -30,10 +30,13 @@ def test_peer_figure_id_names_the_metric() -> None:
 
 def test_figure_ids_are_distinct_across_kinds() -> None:
     """Metric, finding and peer ids never collide for the same metric."""
-    assert len(
-        {
-            metric_figure_id("MET-005", date(2024, 9, 30)),
-            finding_figure_id("MET-005"),
-            peer_figure_id("MET-005"),
-        }
-    ) == 3
+    assert (
+        len(
+            {
+                metric_figure_id("MET-005", date(2024, 9, 30)),
+                finding_figure_id("MET-005"),
+                peer_figure_id("MET-005"),
+            }
+        )
+        == 3
+    )

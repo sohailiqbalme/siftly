@@ -75,14 +75,10 @@ def collect_provenance_gaps(
     for finding in sorted(findings, key=lambda row: row.rule_id):
         reason = check_evidence(finding.evidence, expected_result=None)
         if reason is not None:
-            gaps.append(
-                ProvenanceGap(figure_id=finding_figure_id(finding.rule_id), reason=reason)
-            )
+            gaps.append(ProvenanceGap(figure_id=finding_figure_id(finding.rule_id), reason=reason))
     if comparison is not None:
         for metric in sorted(comparison.comparisons, key=lambda row: row.metric_id):
-            reason = check_evidence(
-                metric.evidence, expected_result=_peer_expected_result(metric)
-            )
+            reason = check_evidence(metric.evidence, expected_result=_peer_expected_result(metric))
             if reason is not None:
                 gaps.append(
                     ProvenanceGap(figure_id=peer_figure_id(metric.metric_id), reason=reason)

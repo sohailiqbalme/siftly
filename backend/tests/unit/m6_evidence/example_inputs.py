@@ -202,7 +202,9 @@ def make_chart_series(
 ) -> ChartSeries:
     """Build one synthetic TEST ChartSeries."""
     chosen_periods = periods if periods is not None else [PERIOD_2023, PERIOD_2024]
-    chosen_values = values if values is not None else [Decimal("0.100000"), Decimal("0.120000")]
+    chosen_values: list[Decimal | None] = (
+        values if values is not None else [Decimal("0.100000"), Decimal("0.120000")]
+    )
     return ChartSeries(
         metric_id=metric_id,
         name=f"Test {metric_id}",
