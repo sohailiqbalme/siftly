@@ -256,6 +256,108 @@ def test_metric_result_enforces_not_applicable_and_computed_rules() -> None:
         )
 
 
+def _metric_result_kwargs() -> dict[str, object]:
+    return {
+        "metric_id": "MET-005",
+        "name": "Net margin",
+        "company_id": "comp-test-1",
+        "period_end": date(2026, 9, 30),
+        "version": "1.0.0",
+        "evidence": _sample_evidence(),
+    }
+
+
+def test_metric_result_trend_validator_rejects_inconsistent_trends() -> None:
+    """M21: MetricResult trend fields must be internally consistent (value - previous)."""
+    base = _metric_result_kwargs()
+
+    # Valid trend is accepted (control case).
+    valid = MetricResult(
+        **base,  # type: ignore[arg-type]
+        status="computed",
+        value=Decimal("0.120000"),
+        previous_value=Decimal("0.100000"),
+        change=Decimal("0.020000"),
+        direction="up",
+    )
+    assert valid.change == Decimal("0.020000")
+    assert valid.direction == "up"
+
+    # Flat trend (zero change) is accepted.
+    flat = MetricResult(
+        **base,  # type: ignore[arg-type]
+        status="computed",
+        value=Decimal("0.100000"),
+        previous_value=Decimal("0.100000"),
+        change=Decimal("0"),
+        direction="flat",
+    )
+    assert flat.direction == "flat"
+
+    # change != value - previous_value
+    with pytest.raises(ValidationError):
+        MetricResult(
+            **base,  # type: ignore[arg-type]
+            status="computed",
+            value=Decimal("0.120000"),
+            previous_value=Decimal("0.100000"),
+            change=Decimal("0.050000"),
+            direction="up",
+        )
+
+    # direction does not match the sign of change
+    with pytest.raises(ValidationError):
+        MetricResult(
+            **base,  # type: ignore[arg-type]
+            status="computed",
+            value=Decimal("0.120000"),
+            previous_value=Decimal("0.100000"),
+            change=Decimal("0.020000"),
+            direction="down",
+        )
+
+    # trend fields on an unavailable result
+    with pytest.raises(ValidationError):
+        MetricResult(
+            **base,  # type: ignore[arg-type]
+            status="not_applicable",
+            value=None,
+            reason="Altman Z-Score does not apply to financial companies.",
+            previous_value=Decimal("0.100000"),
+            change=Decimal("0.020000"),
+            direction="up",
+        )
+
+    # change/direction without previous_value
+    with pytest.raises(ValidationError):
+        MetricResult(
+            **base,  # type: ignore[arg-type]
+            status="computed",
+            value=Decimal("0.120000"),
+            change=Decimal("0.020000"),
+            direction="up",
+        )
+
+    # previous_value without change/direction
+    with pytest.raises(ValidationError):
+        MetricResult(
+            **base,  # type: ignore[arg-type]
+            status="computed",
+            value=Decimal("0.120000"),
+            previous_value=Decimal("0.100000"),
+        )
+
+
+def test_strict_decimal_rejects_invalid_json_decimal_string() -> None:
+    """T25: StrictDecimal in JSON mode rejects a non-numeric decimal string."""
+    bad_json = (
+        '{"instrument_id":"i1","company_id":"c1","trade_date":"2026-12-04","currency":"USD",'
+        '"open":"abc","high":"101.0","low":"99.0","close":"100.0","volume":10,"provider":"SYN"}'
+    )
+    with pytest.raises(ValidationError):
+        PriceBar.model_validate_json(bad_json)
+
+
 def test_price_bar_bounds_and_market_data_source_protocol() -> None:
     """PriceBar enforces high >= low; MarketDataSource protocol works as runtime shape."""
     with pytest.raises(ValidationError):

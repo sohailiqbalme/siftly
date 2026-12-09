@@ -612,3 +612,217 @@ def test_val_012_one_dollar_rounding_tolerance() -> None:
         reference_date=date(2027, 2, 1),
     )
     assert "STATEMENT_TOTAL_INCONSISTENCY" in {f.code for f in mismatch_report.flags}
+
+
+def _raw_statement_dict(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "statement_id": "raw-stmt-1",
+        "company_id": "sec:0000000001",
+        "filing_type": "10-K",
+        "period_end": date(2026, 9, 30),
+        "period_type": "annual",
+        "currency": "USD",
+        "provider": "SEC_EDGAR",
+        "filing_reference": "accn-raw-1",
+        "filed_at": UTC_FILED,
+        "items": {"revenue": Decimal("1000.0000"), "net_income": Decimal("150.0000")},
+    }
+    base.update(overrides)
+    return base
+
+
+def _raw_price_bar_dict(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "instrument_id": "us:XNAS:TEST",
+        "company_id": "sec:0000000001",
+        "trade_date": date(2026, 11, 20),
+        "currency": "USD",
+        "open": Decimal("100.0000"),
+        "high": Decimal("105.0000"),
+        "low": Decimal("98.0000"),
+        "close": Decimal("102.0000"),
+        "volume": 1000,
+        "provider": "FAKE",
+    }
+    base.update(overrides)
+    return base
+
+
+def test_val_002_raw_statement_with_unparseable_item_is_invalid_shape() -> None:
+    """T18: raw statement item 'abc' fails Decimal parsing -> INVALID_STATEMENT_SHAPE."""
+    report = validate_statement(
+        _raw_statement_dict(items={"revenue": "abc"}),
+        reference_date=REF_DATE,
+    )
+    assert report.passed is False
+    assert {f.code for f in report.flags} == {"INVALID_STATEMENT_SHAPE"}
+
+
+def test_val_003_raw_price_bar_missing_date_and_bad_bounds() -> None:
+    """T19: missing trade_date -> INVALID_PRICE_BAR_SHAPE; high<low -> INVALID_PRICE_BOUNDS."""
+    missing_date = _raw_price_bar_dict()
+    del missing_date["trade_date"]
+    missing_report = validate_price_bar(missing_date, reference_date=REF_DATE)
+    assert missing_report.passed is False
+    assert {f.code for f in missing_report.flags} == {"INVALID_PRICE_BAR_SHAPE"}
+
+    bad_bounds = validate_price_bar(
+        _raw_price_bar_dict(high=Decimal("98.0000"), low=Decimal("100.0000")),
+        reference_date=REF_DATE,
+    )
+    assert bad_bounds.passed is False
+    assert {f.code for f in bad_bounds.flags} == {"INVALID_PRICE_BOUNDS"}
+
+
+def test_val_004_orphan_branches_for_each_record_type() -> None:
+    """T20: company mismatch on instrument/statement/bar + unknown MIC -> ORPHAN_CANONICAL_LINK."""
+    orphan_instrument = _test_instrument().model_copy(update={"company_id": "sec:other"})
+    unknown_mic_instrument = _test_instrument().model_copy(
+        update={"instrument_id": "us:XXXX:TEST", "exchange_mic": "XXXX"}
+    )
+    orphan_statement = _test_statement().model_copy(update={"company_id": "sec:other"})
+    orphan_bar = _test_price_bar().model_copy(update={"company_id": "sec:other"})
+    outcome = validate_company_bundle(
+        company=_test_company(),
+        instruments=[orphan_instrument, unknown_mic_instrument],
+        statements=[orphan_statement],
+        price_bars=[orphan_bar],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        reference_date=REF_DATE,
+    )
+    assert outcome.report.passed is False
+    orphan_flags = [f for f in outcome.report.flags if f.code == "ORPHAN_CANONICAL_LINK"]
+    assert len(orphan_flags) >= 4
+    assert {
+        "instrument:us:XNAS:TEST",
+        "instrument:us:XXXX:TEST.exchange_mic",
+        "statement:stmt-2026",
+    }.issubset({f.field for f in orphan_flags})
+
+
+def test_bundle_shape_invalid_price_bar_record_is_invalid() -> None:
+    """T21: bundle with a float-close raw price bar marks that record is_valid=False."""
+    outcome = validate_company_bundle(
+        company=_test_company(),
+        instruments=[_test_instrument()],
+        statements=[_test_statement()],
+        price_bars=[_raw_price_bar_dict(close=102.5)],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        reference_date=REF_DATE,
+    )
+    assert outcome.report.passed is False
+    bar_entries = [e for e in outcome.record_statuses if e.record_type == "price_bar"]
+    assert len(bar_entries) == 1
+    assert bar_entries[0].record_id == "raw_bar_0"
+    assert bar_entries[0].is_valid is False
+    assert {f.code for f in bar_entries[0].flags} == {"INVALID_PRICE_BAR_SHAPE"}
+
+
+def test_bundle_bounds_failing_price_bar_record_is_invalid() -> None:
+    """T22: shape-valid bar failing VAL-005 bounds marks that record is_valid=False."""
+    bar_dump = _test_price_bar().model_dump()
+    bar_dump["high"] = Decimal("95.0000")
+    bar_dump["low"] = Decimal("98.0000")
+    bad_bounds_bar = PriceBar.model_construct(**bar_dump)
+    outcome = validate_company_bundle(
+        company=_test_company(),
+        instruments=[_test_instrument()],
+        statements=[_test_statement()],
+        price_bars=[bad_bounds_bar],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        reference_date=REF_DATE,
+    )
+    assert outcome.report.passed is False
+    bar_entries = [e for e in outcome.record_statuses if e.record_type == "price_bar"]
+    assert len(bar_entries) == 1
+    assert bar_entries[0].is_valid is False
+    # VAL-005 flags the bounds breach; VAL-013 also flags the OHLC envelope
+    # (high below open/close) on the same bar, so assert presence, not exclusivity.
+    assert "INVALID_PRICE_BOUNDS" in {f.code for f in bar_entries[0].flags}
+
+
+def test_single_record_orphan_and_currency_checks() -> None:
+    """T23: single-record orphan/currency checks flag the mismatched record."""
+    orphan_stmt = validate_statement(
+        _test_statement(),
+        company=_test_company().model_copy(update={"company_id": "sec:other"}),
+        reference_date=REF_DATE,
+    )
+    assert orphan_stmt.passed is False
+    assert {f.code for f in orphan_stmt.flags} == {"ORPHAN_CANONICAL_LINK"}
+
+    currency_stmt = validate_statement(
+        _test_statement(currency="EUR"),
+        market_currency="USD",
+        reference_date=REF_DATE,
+    )
+    assert {f.code for f in currency_stmt.flags} == {"STATEMENT_CURRENCY_MISMATCH"}
+
+    orphan_bar = validate_price_bar(
+        _test_price_bar(),
+        instrument=_test_instrument().model_copy(update={"instrument_id": "us:XNAS:OTHER"}),
+        reference_date=REF_DATE,
+    )
+    assert orphan_bar.passed is False
+    assert {f.code for f in orphan_bar.flags} == {"ORPHAN_CANONICAL_LINK"}
+
+
+def test_val_010_quarterly_filing_with_annual_period_type() -> None:
+    """T24: 10-Q with period_type annual -> FILING_PERIOD_TYPE_MISMATCH."""
+    report = validate_statement(
+        _test_statement(filing_type="10-Q", period_type="annual"),
+        reference_date=REF_DATE,
+    )
+    assert report.passed is False
+    assert {f.code for f in report.flags} == {"FILING_PERIOD_TYPE_MISMATCH"}
+
+
+def test_val_003_nan_price_bar_is_invalid_shape() -> None:
+    """T32: NaN OHLC value in a PriceBar -> INVALID_PRICE_BAR_SHAPE."""
+    bar_dump = _test_price_bar().model_dump()
+    bar_dump["open"] = Decimal("NaN")
+    nan_bar = PriceBar.model_construct(**bar_dump)
+    report = validate_price_bar(nan_bar, reference_date=REF_DATE)
+    assert report.passed is False
+    assert {f.code for f in report.flags} == {"INVALID_PRICE_BAR_SHAPE"}
+
+
+def test_val_015_zero_magnitude_guard() -> None:
+    """T33: a $0 baseline never triggers the VAL-015 scale flag (zero excluded)."""
+    zero_stmt = _test_statement(
+        statement_id="stmt-zero-2024",
+        period_end=date(2024, 9, 30),
+        filed_at=datetime(2024, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("0")},
+    )
+    huge_stmt = _test_statement(
+        statement_id="stmt-huge-2025",
+        period_end=date(2025, 9, 30),
+        filed_at=datetime(2025, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("1000000.0000")},
+    )
+    outcome = validate_company_bundle(
+        company=_test_company(),
+        instruments=[_test_instrument()],
+        statements=[zero_stmt, huge_stmt],
+        price_bars=[_test_price_bar()],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        statement_record_ids={0: "stmt-zero-2024", 1: "stmt-huge-2025"},
+        reference_date=REF_DATE,
+    )
+    assert "SUSPECTED_SCALE_ERROR" not in {f.code for f in outcome.report.flags}
+    stmt_status = {
+        e.record_id: e.is_valid for e in outcome.record_statuses if e.record_type == "statement"
+    }
+    assert stmt_status == {"stmt-zero-2024": True, "stmt-huge-2025": True}
+
+
+def test_val_002_decimal_items_pass_through_raw_mapping() -> None:
+    """Decimal passthrough (NIT): raw-mapping statement with Decimal items validates cleanly."""
+    report = validate_statement(_raw_statement_dict(), reference_date=REF_DATE)
+    assert report.passed is True
+    assert report.flags == []

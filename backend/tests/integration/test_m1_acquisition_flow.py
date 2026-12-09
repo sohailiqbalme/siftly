@@ -209,3 +209,19 @@ def test_search_candidates_ingest_idempotency_and_multi_sector(
         bar = db.scalars(select(PriceBarRow)).one()
         assert isinstance(bar.close, Decimal)
         assert bar.close == Decimal("51.5000")
+
+
+def test_ingest_unknown_ticker_returns_standard_404_error(
+    m1_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """T27: ingest of an unknown ticker surfaces AcquisitionDomainError as a standard 404 body."""
+    client, _testing_session = m1_env
+
+    response = client.post("/api/v1/acquisition/ingest", json={"ticker": "NOPE"})
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["error"] == "not_found"
+    assert body["message"]
+    assert body["message_ur"]
+    assert body["request_id"] == response.headers["X-Request-Id"]

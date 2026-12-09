@@ -3,6 +3,7 @@
 from collections.abc import Generator
 from pathlib import Path
 from typing import Annotated
+from uuid import uuid4
 
 import pytest
 from alembic.config import Config
@@ -269,3 +270,247 @@ def test_admin_can_list_and_disable_while_non_admin_is_forbidden(
     )
     assert disabled_login.status_code == 401
     assert disabled_login.json()["error"] == "invalid_credentials"
+
+
+def _seed_admin(
+    testing_session: sessionmaker[Session],
+    *,
+    email: str = "admin@example.com",
+) -> None:
+    """Seed one Admin row directly (simulating create_admin CLI)."""
+    from app.modules.m11_accounts import repository
+
+    with testing_session() as db:
+        repository.create_user(
+            db,
+            name="Admin",
+            email=email,
+            password_hash=hash_password("AdminPass123"),
+            role="Admin",
+        )
+        db.commit()
+
+
+def _register_and_login(
+    client: TestClient,
+    *,
+    name: str = "Test User",
+    email: str = "user@example.com",
+    password: str = "Password123",
+    verify: bool = False,
+    email_sender: RecordingEmailSender | None = None,
+) -> str:
+    """Register (optionally verify) and log in; return the user id."""
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"name": name, "email": email, "password": password},
+    )
+    assert reg.status_code == 201
+    user_id = str(reg.json()["user"]["id"])
+    if verify:
+        assert email_sender is not None
+        _, verify_tok = email_sender.verification_tokens[-1]
+        assert (
+            client.post("/api/v1/auth/verify-email", json={"token": verify_tok}).status_code == 200
+        )
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert login.status_code == 200
+    return user_id
+
+
+def test_login_when_unverified_returns_401_and_records_unverified_audit(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """M22: with auth_require_verified_email on, unverified login -> 401 + 'unverified' audit."""
+    client, testing_session, _email_sender, _app = auth_test_env
+    monkeypatch.setattr(settings, "auth_require_verified_email", True)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Unverified", "email": "unv@example.com", "password": "Password123"},
+    )
+    assert reg.status_code == 201
+    user_id = reg.json()["user"]["id"]
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "unv@example.com", "password": "Password123"},
+    )
+    assert login.status_code == 401
+    assert login.json()["error"] == "invalid_credentials"
+
+    with testing_session() as db:
+        audits = list(
+            db.scalars(
+                select(LoginAuditRow).where(
+                    LoginAuditRow.user_id == user_id,
+                    LoginAuditRow.event == "login_failed",
+                )
+            ).all()
+        )
+    assert any(audit.result == "unverified" for audit in audits)
+
+
+def test_register_validation_via_http_returns_422(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T1: blank name, bad email, short password each -> 422 on POST /auth/register."""
+    client, _testing_session, _email_sender, _app = auth_test_env
+
+    blank_name = client.post(
+        "/api/v1/auth/register",
+        json={"name": " ", "email": "valid@example.com", "password": "Password123"},
+    )
+    assert blank_name.status_code == 422
+    assert blank_name.json()["error"] == "validation_error"
+
+    bad_email = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Valid Name", "email": "not-an-email", "password": "Password123"},
+    )
+    assert bad_email.status_code == 422
+    assert bad_email.json()["error"] == "validation_error"
+
+    short_password = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Valid Name", "email": "valid2@example.com", "password": "short"},
+    )
+    assert short_password.status_code == 422
+
+
+def test_change_password_and_reset_confirm_reject_short_new_password(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T2: valid old + 'short' new -> 422 on change; valid token + 'short' new -> 422 on confirm."""
+    client, _testing_session, email_sender, _app = auth_test_env
+    _register_and_login(
+        client,
+        name="T2 User",
+        email="t2@example.com",
+        verify=True,
+        email_sender=email_sender,
+    )
+
+    change = client.post(
+        "/api/v1/auth/password/change",
+        json={"old_password": "Password123", "new_password": "short"},
+    )
+    assert change.status_code == 422
+
+    assert (
+        client.post("/api/v1/auth/password/reset-request", json={"email": "t2@example.com"})
+    ).status_code == 200
+    _, reset_tok = email_sender.reset_tokens[-1]
+    confirm = client.post(
+        "/api/v1/auth/password/reset-confirm",
+        json={"token": reset_tok, "new_password": "short"},
+    )
+    assert confirm.status_code == 422
+
+
+def test_session_cookie_rejected_after_admin_disables_account(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T3: log in, admin disables the account, reusing the old session cookie -> 401."""
+    client, testing_session, _email_sender, app = auth_test_env
+    target_id = _register_and_login(client, name="Victim", email="victim@example.com")
+    assert client.cookies.get(settings.auth_cookie_name)
+
+    _seed_admin(testing_session)
+    admin_client = TestClient(app)
+    assert (
+        admin_client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@example.com", "password": "AdminPass123"},
+        ).status_code
+        == 200
+    )
+    assert admin_client.post(f"/api/v1/auth/users/{target_id}/disable").status_code == 200
+
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
+def test_admin_disable_unknown_user_returns_404(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T4: admin POST /auth/users/<random-uuid>/disable -> 404 not_found."""
+    client, testing_session, _email_sender, _app = auth_test_env
+    _seed_admin(testing_session)
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@example.com", "password": "AdminPass123"},
+        ).status_code
+        == 200
+    )
+    res = client.post(f"/api/v1/auth/users/{uuid4()}/disable")
+    assert res.status_code == 404
+    assert res.json()["error"] == "not_found"
+
+
+def test_update_profile_blank_name_returns_422(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T5: PATCH /auth/me with {'name': ' '} -> 422."""
+    client, _testing_session, _email_sender, _app = auth_test_env
+    _register_and_login(client, name="T5 User", email="t5@example.com")
+    res = client.patch("/api/v1/auth/me", json={"name": " "})
+    assert res.status_code == 422
+    assert res.json()["error"] == "validation_error"
+
+
+def test_reset_token_for_deleted_user_returns_invalid_token(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T36: reset-confirm with a token whose user was deleted -> 400 invalid_token."""
+    client, _testing_session, email_sender, _app = auth_test_env
+    _register_and_login(
+        client,
+        name="Gone User",
+        email="gone@example.com",
+        verify=True,
+        email_sender=email_sender,
+    )
+    assert (
+        client.post("/api/v1/auth/password/reset-request", json={"email": "gone@example.com"})
+    ).status_code == 200
+    _, reset_tok = email_sender.reset_tokens[-1]
+
+    assert client.request("DELETE", "/api/v1/auth/me", json={"confirm": True}).status_code == 200
+
+    res = client.post(
+        "/api/v1/auth/password/reset-confirm",
+        json={"token": reset_tok, "new_password": "NewPassword123"},
+    )
+    assert res.status_code == 400
+    assert res.json()["error"] == "invalid_token"
+
+
+def test_verify_token_for_disabled_user_returns_invalid_token(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """T36: verify-email with a token whose user was disabled -> 400 invalid_token."""
+    client, testing_session, email_sender, app = auth_test_env
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"name": "Disabled", "email": "disabled@example.com", "password": "Password123"},
+    )
+    assert reg.status_code == 201
+    target_id = reg.json()["user"]["id"]
+    _, verify_tok = email_sender.verification_tokens[-1]
+
+    _seed_admin(testing_session)
+    admin_client = TestClient(app)
+    assert (
+        admin_client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@example.com", "password": "AdminPass123"},
+        ).status_code
+        == 200
+    )
+    assert admin_client.post(f"/api/v1/auth/users/{target_id}/disable").status_code == 200
+
+    res = client.post("/api/v1/auth/verify-email", json={"token": verify_tok})
+    assert res.status_code == 400
+    assert res.json()["error"] == "invalid_token"

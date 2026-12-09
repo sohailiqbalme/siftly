@@ -67,6 +67,14 @@ def test_request_id_matches_between_header_and_json_log() -> None:
     assert log_entry["request_id"] == header_rid
 
 
+def test_api_v1_health_returns_ok() -> None:
+    """T39: GET /api/v1/health returns 200 {'status': 'ok'}."""
+    client = TestClient(create_app())
+    response = client.get("/api/v1/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_404_returns_standard_bilingual_error_with_request_id() -> None:
     """Unknown routes return 404 in the standard bilingual ErrorResponse shape."""
     client = TestClient(create_app())

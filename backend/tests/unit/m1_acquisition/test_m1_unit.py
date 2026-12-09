@@ -1,18 +1,31 @@
 """Offline unit tests for M1 SEC EDGAR adapter, FakeMarketDataSource, parser, and quality."""
 
-from datetime import date
+from collections.abc import Generator
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from pathlib import Path
 
 import httpx
 import pytest
+from alembic.config import Config
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.contracts.canonical import MarketDataSource, PriceBar
+from alembic import command
+from app.contracts.canonical import (
+    Company,
+    FinancialStatement,
+    MarketDataSource,
+    PriceBar,
+)
+from app.core.config import settings
 from app.modules.m1_acquisition.adapters.fake_market_data_source import FakeMarketDataSource
 from app.modules.m1_acquisition.adapters.sec_edgar_client import (
     MAX_SEC_REQUESTS_PER_SECOND,
     SecEdgarClient,
     load_sec_rate_limit_rps,
 )
+from app.modules.m1_acquisition.domain.acquisition_service import ingest_company, search_companies
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
     parse_company_directory,
@@ -27,6 +40,102 @@ from tests.fixtures.edgar_synthetic_fixtures import (
 )
 
 pytestmark = pytest.mark.unit
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+TEST_USER_AGENT = "FYP-F-23-020 test@example.com"
+
+
+def _make_mock_edgar_client(
+    *,
+    submissions: dict[str, object] | None = None,
+    facts: dict[str, object] | None = None,
+) -> SecEdgarClient:
+    """Offline SecEdgarClient serving synthetic directory/submissions/facts payloads."""
+    default_submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[
+            ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
+            ("10-Q", "2026-07-30", "2026-06-30", "0000000001-26-000007"),
+        ],
+    )
+    default_facts = make_synthetic_company_facts(
+        revenue_facts=[
+            ("0000000001-26-000010", "2026-09-30", "2500.50"),
+            ("0000000001-26-000007", "2026-06-30", "620.25"),
+        ],
+        net_income_facts=[("0000000001-26-000010", "2026-09-30", "400.10")],
+        assets_facts=[("0000000001-26-000010", "2026-09-30", "5000.00")],
+        equity_facts=[("0000000001-26-000010", "2026-09-30", "3100.00")],
+        ocf_facts=[("0000000001-26-000010", "2026-09-30", "480.00")],
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("company_tickers.json"):
+            return httpx.Response(200, json=SYNTHETIC_DIRECTORY_PAYLOAD)
+        if "/submissions/" in url:
+            return httpx.Response(200, json=submissions or default_submissions)
+        if "/companyfacts/" in url:
+            return httpx.Response(200, json=facts or default_facts)
+        return httpx.Response(404, json={"error": "not found"})
+
+    http_client = httpx.Client(transport=httpx.MockTransport(handler))
+    return SecEdgarClient(
+        user_agent=TEST_USER_AGENT,
+        http_client=http_client,
+        sleep_fn=lambda _s: None,
+    )
+
+
+@pytest.fixture
+def m1_db_session(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Generator[Session, None, None]:
+    """Alembic-migrated SQLite session for ingest_company unit tests."""
+    db_file = tmp_path / "m1_unit.db"
+    db_url = f"sqlite:///{db_file}"
+    monkeypatch.setattr(settings, "database_url", db_url)
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+
+    engine = create_engine(db_url, connect_args={"check_same_thread": False})
+    testing_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    with testing_session() as db:
+        yield db
+    engine.dispose()
+
+
+def _test_company(*, fye_month: int = 9) -> Company:
+    return Company(
+        company_id="sec:0000000001",
+        name="Test Synthetic Corp",
+        sector="Technology",
+        market_code="US",
+        fiscal_year_end_month=fye_month,
+        external_ids={"sec_cik": "0000000001", "ticker": "TEST"},
+    )
+
+
+def _test_statement(
+    *,
+    statement_id: str = "stmt-2026",
+    period_end: date = date(2026, 9, 30),
+    filed_at: datetime = datetime(2026, 10, 15, 12, 0, 0, tzinfo=UTC),
+) -> FinancialStatement:
+    return FinancialStatement(
+        statement_id=statement_id,
+        company_id="sec:0000000001",
+        filing_type="10-K",
+        period_end=period_end,
+        period_type="annual",
+        currency="USD",
+        provider="SEC_EDGAR",
+        filing_reference=f"accn-{statement_id}",
+        filed_at=filed_at,
+        items={"revenue": Decimal("1000.0000"), "net_income": Decimal("120.0000")},
+    )
 
 
 def test_sec_client_sends_user_agent_and_enforces_rate_limit() -> None:
@@ -166,3 +275,336 @@ def test_edgar_parser_and_quality_flag_missing_stale_and_fye_mismatch() -> None:
     assert "total_assets" in report.missing_inputs
     assert "operating_cash_flow" in report.missing_inputs
     assert report.stale_inputs
+
+
+def test_sec_client_transport_error_retries_three_times_then_provider_unavailable() -> None:
+    """T8: get_with_retry on ConnectError retries 3x, then SecEdgarClient raises 503."""
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        with pytest.raises(AcquisitionDomainError) as exc_info:
+            client.fetch_company_directory()
+
+    assert exc_info.value.code == "provider_unavailable"
+    assert exc_info.value.status_code == 503
+    assert attempts == 3
+
+
+def test_sec_client_maps_404_and_malformed_payloads() -> None:
+    """T9: SEC 404 -> not_found; invalid-JSON 200 and JSON-list 200 -> acquisition_failed 502."""
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(404, json={"error": "not found"}))
+    ) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        with pytest.raises(AcquisitionDomainError) as exc_info:
+            client.fetch_submissions("0000000001")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, content=b"not json"))
+    ) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        with pytest.raises(AcquisitionDomainError) as exc_info:
+            client.fetch_submissions("0000000001")
+    assert exc_info.value.code == "acquisition_failed"
+    assert exc_info.value.status_code == 502
+
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json=[{"a": 1}]))
+    ) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        with pytest.raises(AcquisitionDomainError) as exc_info:
+            client.fetch_company_facts("0000000001")
+    assert exc_info.value.code == "acquisition_failed"
+    assert exc_info.value.status_code == 502
+
+
+def test_sec_client_rejects_empty_user_agent() -> None:
+    """T10: SecEdgarClient with an empty or blank User-Agent raises ValueError."""
+    with pytest.raises(ValueError, match="User-Agent"):
+        SecEdgarClient(user_agent="")
+    with pytest.raises(ValueError, match="User-Agent"):
+        SecEdgarClient(user_agent="   ")
+
+
+def test_edgar_parser_non_decimal_fact_flagged_and_excluded() -> None:
+    """T11: non-decimal XBRL fact val 'N/A' -> INVALID_NUMERIC_VALUE, fact excluded."""
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[("0000000001-26-000010", "2026-09-30", "N/A")],
+        net_income_facts=[("0000000001-26-000010", "2026-09-30", "400.10")],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    _company, _inst, statements, flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    assert len(statements) == 1
+    assert "revenue" not in statements[0].items
+    assert statements[0].items["net_income"] == Decimal("400.10")
+    assert "INVALID_NUMERIC_VALUE" in {f.code for f in flags}
+
+
+def test_edgar_parser_invalid_or_missing_fiscal_year_end_defaults_to_december() -> None:
+    """T12: fiscalYearEnd '9999' (and absent) -> month 12 + MISSING_FISCAL_YEAR_END flag."""
+    base = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="9999",
+        recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[],
+        net_income_facts=[],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    company, _inst, _stmts, flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=base,
+        facts_payload=facts,
+    )
+    assert company.fiscal_year_end_month == 12
+    assert "MISSING_FISCAL_YEAR_END" in {f.code for f in flags}
+
+    no_fye = dict(base)
+    del no_fye["fiscalYearEnd"]
+    company2, _inst2, _stmts2, flags2 = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=no_fye,
+        facts_payload=facts,
+    )
+    assert company2.fiscal_year_end_month == 12
+    assert "MISSING_FISCAL_YEAR_END" in {f.code for f in flags2}
+
+
+def test_edgar_parser_facts_attach_only_for_matching_period() -> None:
+    """T13: XBRL facts attach ONLY when the facts bucket period matches the statement.
+
+    Facts under the same accession but a different period_end must NOT be attached;
+    the statement keeps empty items and is flagged missing by the quality check.
+    """
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[("0000000001-26-000010", "2025-09-30", "2500.50")],
+        net_income_facts=[("0000000001-26-000010", "2025-09-30", "400.10")],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    company, _inst, statements, parser_flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    assert len(statements) == 1
+    assert statements[0].period_end == date(2026, 9, 30)
+    assert statements[0].items == {}
+
+    report = evaluate_ingestion_quality(
+        company=company,
+        statements=statements,
+        price_bars=[],
+        parser_flags=parser_flags,
+        reference_date=date(2026, 12, 6),
+    )
+    assert "MISSING_STATEMENT_INPUT" in {f.code for f in report.flags}
+    assert "revenue" in report.missing_inputs
+
+
+def test_quality_empty_statements_is_missing_statements_error() -> None:
+    """T14: evaluate_ingestion_quality with statements=[] -> MISSING_STATEMENTS, passed=False."""
+    report = evaluate_ingestion_quality(
+        company=_test_company(),
+        statements=[],
+        price_bars=[],
+        reference_date=date(2026, 12, 6),
+    )
+    assert report.passed is False
+    missing = [f for f in report.flags if f.code == "MISSING_STATEMENTS"]
+    assert len(missing) == 1
+    assert missing[0].severity == "error"
+    assert "financial_statements" in report.missing_inputs
+
+
+def test_quality_future_period_date_flagged() -> None:
+    """T15: statement period_end after the reference date -> FUTURE_PERIOD_DATE."""
+    future_stmt = _test_statement(
+        statement_id="stmt-future",
+        period_end=date(2027, 1, 15),
+        filed_at=datetime(2027, 2, 1, 12, 0, 0, tzinfo=UTC),
+    )
+    report = evaluate_ingestion_quality(
+        company=_test_company(fye_month=1),
+        statements=[future_stmt],
+        price_bars=[],
+        reference_date=date(2026, 12, 6),
+    )
+    assert report.passed is False
+    assert "FUTURE_PERIOD_DATE" in {f.code for f in report.flags}
+
+
+def test_ingest_with_unhealthy_price_source_flags_unavailable_and_zero_bars(
+    m1_db_session: Session,
+) -> None:
+    """T16: ingest with FakeMarketDataSource(healthy=False) -> PRICE_PROVIDER_UNAVAILABLE."""
+    outcome = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(),
+        price_source=FakeMarketDataSource(healthy=False),
+        reference_date=date(2026, 12, 6),
+    )
+    assert outcome.price_bars_ingested == 0
+    assert outcome.statements_ingested == 2
+    assert "PRICE_PROVIDER_UNAVAILABLE" in {f.code for f in outcome.data_quality.flags}
+    assert "price_bars" in outcome.data_quality.missing_inputs
+
+
+def test_search_empty_query_and_ingest_unknown_ticker(m1_db_session: Session) -> None:
+    """T17: search_companies('') -> []; ingest of an unknown ticker -> not_found 404."""
+    assert search_companies("") == []
+    assert search_companies("   ") == []
+
+    with pytest.raises(AcquisitionDomainError) as exc_info:
+        ingest_company(
+            m1_db_session,
+            ticker="NOPE",
+            edgar_client=_make_mock_edgar_client(),
+            price_source=FakeMarketDataSource(),
+            reference_date=date(2026, 12, 6),
+        )
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+
+def test_edgar_parser_skips_unsupported_s1_filing() -> None:
+    """T34: an S-1 filing is skipped (not a supported 10-K/10-Q/8-K form)."""
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[("S-1", "2026-10-30", "2026-09-30", "0000000001-26-000099")],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[],
+        net_income_facts=[],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    _company, _inst, statements, _flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    assert statements == []
+
+
+def test_edgar_parser_unparseable_dates_use_sentinel_and_fallback() -> None:
+    """T35: unparseable filingDate -> 1970 sentinel; bad reportDate -> filingDate fallback."""
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[
+            ("10-K", "not-a-date", "2026-09-30", "0000000001-26-000010"),
+            ("10-Q", "2026-07-30", "bad-report-date", "0000000001-26-000007"),
+        ],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[],
+        net_income_facts=[],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    _company, _inst, statements, _flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    assert len(statements) == 2
+    by_accn = {stmt.filing_reference: stmt for stmt in statements}
+    bad_filing_date = by_accn["0000000001-26-000010"]
+    assert bad_filing_date.period_end == date(2026, 9, 30)
+    assert bad_filing_date.filed_at == datetime(1970, 1, 1, tzinfo=UTC)
+    bad_report_date = by_accn["0000000001-26-000007"]
+    assert bad_report_date.period_end == date(2026, 7, 30)
+
+
+def test_sec_edgar_client_close_is_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T37: close() on an owned client (twice) is a no-op-safe call; non-owned client stays open."""
+    # Bare httpx.Client() reads proxy env vars; this VM's NO_PROXY carries bracketed
+    # IPv6 entries that httpx's URLPattern cannot parse, so clear them for this test.
+    for var in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "NO_PROXY",
+        "no_proxy",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    owned = SecEdgarClient(user_agent=TEST_USER_AGENT, sleep_fn=lambda _s: None)
+    owned.close()
+    owned.close()
+
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _req: httpx.Response(200, json=SYNTHETIC_DIRECTORY_PAYLOAD)
+        )
+    ) as http_client:
+        shared = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        shared.close()
+        assert http_client.is_closed is False

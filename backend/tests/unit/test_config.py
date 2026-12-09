@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.config import Settings
+from app.core.config import Settings, load_domain_config
 
 pytestmark = pytest.mark.unit
 
@@ -19,3 +19,25 @@ def test_settings_ignores_extra_env_vars_such_as_postgres_password(tmp_path: Pat
     loaded = Settings(_env_file=env_file)  # type: ignore[call-arg]
     assert loaded.log_level == "DEBUG"
     assert loaded.database_url == "postgresql://fyp_user:fake_password@localhost:5432/fyp_db"
+
+
+def test_load_domain_config_error_branches(tmp_path: Path) -> None:
+    """T26: missing file -> FileNotFoundError; empty file -> {}; list YAML -> ValueError."""
+    with pytest.raises(FileNotFoundError):
+        load_domain_config("does-not-exist.yaml", config_dir=tmp_path)
+
+    empty_file = tmp_path / "empty.yaml"
+    empty_file.write_text("", encoding="utf-8")
+    assert load_domain_config("empty.yaml", config_dir=tmp_path) == {}
+
+    list_file = tmp_path / "list.yaml"
+    list_file.write_text("- alpha\n- beta\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="must be a YAML mapping"):
+        load_domain_config("list.yaml", config_dir=tmp_path)
+
+    mapping_file = tmp_path / "mapping.yaml"
+    mapping_file.write_text("status: proposed\ncount: 3\n", encoding="utf-8")
+    assert load_domain_config("mapping.yaml", config_dir=tmp_path) == {
+        "status": "proposed",
+        "count": 3,
+    }
