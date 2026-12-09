@@ -36,9 +36,7 @@ def test_non_not_found_errors_keep_their_code_and_status() -> None:
         ]
         for name, fallback in not_found.items():
             patches.append(
-                patch.object(
-                    m6_api, name, side_effect=error if name == target else fallback
-                )
+                patch.object(m6_api, name, side_effect=error if name == target else fallback)
             )
         with (
             patches[0],
@@ -60,10 +58,16 @@ def test_not_found_sections_become_not_available() -> None:
     with (
         patch.object(m6_api, "get_company", return_value=MagicMock()),
         patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
-        patch.object(m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)),
+        patch.object(
+            m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)
+        ),
         patch.object(m6_api, "list_latest_findings", side_effect=RiskDomainError("not_found", 404)),
-        patch.object(m6_api, "list_latest_comparison", side_effect=PeerDomainError("not_found", 404)),
-        patch.object(m6_api, "get_latest_report", side_effect=ValidationDomainError("not_found", 404)),
+        patch.object(
+            m6_api, "list_latest_comparison", side_effect=PeerDomainError("not_found", 404)
+        ),
+        patch.object(
+            m6_api, "get_latest_report", side_effect=ValidationDomainError("not_found", 404)
+        ),
     ):
         report = m6_api.build_report(db, "comp-test")
     assert report.metrics.status == "not_available"
