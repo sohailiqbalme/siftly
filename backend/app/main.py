@@ -20,6 +20,8 @@ from app.modules.m4_risk.api import RiskDomainError
 from app.modules.m4_risk.router import router as risk_router
 from app.modules.m5_peers.api import PeerDomainError
 from app.modules.m5_peers.router import router as peers_router
+from app.modules.m6_evidence.api import ReportDomainError
+from app.modules.m6_evidence.router import router as evidence_router
 from app.modules.m11_accounts.api import AuthDomainError
 from app.modules.m11_accounts.router import router as auth_router
 
@@ -75,6 +77,7 @@ def create_app() -> FastAPI:
     api_v1_router.include_router(analysis_router)
     api_v1_router.include_router(risk_router)
     api_v1_router.include_router(peers_router)
+    api_v1_router.include_router(evidence_router)
     api_v1_router.include_router(auth_router)
     application.include_router(api_v1_router)
 
@@ -83,6 +86,7 @@ def create_app() -> FastAPI:
     @application.exception_handler(AnalysisDomainError)
     @application.exception_handler(RiskDomainError)
     @application.exception_handler(PeerDomainError)
+    @application.exception_handler(ReportDomainError)
     @application.exception_handler(AuthDomainError)
     async def domain_error_handler(
         request: Request,
@@ -91,6 +95,7 @@ def create_app() -> FastAPI:
         | AnalysisDomainError
         | RiskDomainError
         | PeerDomainError
+        | ReportDomainError
         | AuthDomainError,
     ) -> JSONResponse:
         """Convert any module domain error into the standard bilingual error shape."""

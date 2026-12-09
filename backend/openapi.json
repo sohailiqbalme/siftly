@@ -842,6 +842,181 @@
         }
       }
     },
+    "/api/v1/evidence/companies/{company_id}": {
+      "post": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Run Company Report",
+        "description": "Build a structured company analysis report and persist it (FR-10).",
+        "operationId": "run_company_report_api_v1_evidence_companies__company_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportBuildResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Fetch Latest Report",
+        "description": "Return the latest persisted report for `company_id`.",
+        "operationId": "fetch_latest_report_api_v1_evidence_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/figures/{figure_id}": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Fetch Figure Evidence",
+        "description": "Return the full Evidence record for one figure in a stored report.",
+        "operationId": "fetch_figure_evidence_api_v1_evidence_companies__company_id__reports__report_id__figures__figure_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "figure_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Figure Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evidence"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1351,6 +1526,61 @@
         "title": "CandidateListResponse",
         "description": "Proposed O2 candidate companies from config/companies.yaml (ADR-0010)."
       },
+      "ChartSeries": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metric Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id",
+          "name"
+        ],
+        "title": "ChartSeries",
+        "description": "Chart-ready series for one metric: periods, values and labels (FR-10)."
+      },
       "Company": {
         "properties": {
           "company_id": {
@@ -1404,6 +1634,55 @@
         ],
         "title": "Company",
         "description": "Canonical listed company entity supporting any market, sector, and fiscal year-end."
+      },
+      "CompanyReport": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Report Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/MetricsSection"
+          },
+          "findings": {
+            "$ref": "#/components/schemas/FindingsSection"
+          },
+          "peers": {
+            "$ref": "#/components/schemas/PeerSection"
+          },
+          "data_quality": {
+            "$ref": "#/components/schemas/DataQualitySection"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "company_id",
+          "created_at",
+          "metrics",
+          "findings",
+          "peers",
+          "data_quality"
+        ],
+        "title": "CompanyReport",
+        "description": "Structured company analysis report, sections in fixed order (FR-10)."
       },
       "CompanySearchResponse": {
         "properties": {
@@ -1490,6 +1769,51 @@
         ],
         "title": "DataQualityReport",
         "description": "Data-quality and availability summary attached to an analysis (FR-3)."
+      },
+      "DataQualitySection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance_gaps": {
+            "items": {
+              "$ref": "#/components/schemas/ProvenanceGap"
+            },
+            "type": "array",
+            "title": "Provenance Gaps"
+          },
+          "provenance_complete": {
+            "type": "boolean",
+            "title": "Provenance Complete",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "DataQualitySection",
+        "description": "Report data-quality information, including provenance gaps (FR-9, FR-10)."
       },
       "DeleteAccountRequest": {
         "properties": {
@@ -1695,6 +2019,36 @@
         ],
         "title": "FinancialStatement",
         "description": "Normalized periodic financial statement line items (Decimal amounts, UTC filed_at)."
+      },
+      "FindingsSection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "FindingsSection",
+        "description": "Report risk-findings table (FR-10)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -2030,6 +2384,43 @@
         "title": "MetricResult",
         "description": "Calculated metric or explicit fail-closed unavailability for a company/period (FR-4)."
       },
+      "MetricsSection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "chart_series": {
+            "items": {
+              "$ref": "#/components/schemas/ChartSeries"
+            },
+            "type": "array",
+            "title": "Chart Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "MetricsSection",
+        "description": "Report metrics table with trends, in catalogue order (FR-10)."
+      },
       "PasswordChangeRequest": {
         "properties": {
           "old_password": {
@@ -2282,6 +2673,39 @@
         "title": "PeerMetricComparison",
         "description": "Median and range comparison across peers \u2014 no ranking or best-company score (FR-8)."
       },
+      "PeerSection": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeerComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PeerSection",
+        "description": "Report peer-comparison table: median and range only (FR-10)."
+      },
       "PeerValue": {
         "properties": {
           "company_id": {
@@ -2346,6 +2770,27 @@
         ],
         "title": "PeerValue",
         "description": "One company's value for a compared metric, with fiscal/price date provenance."
+      },
+      "ProvenanceGap": {
+        "properties": {
+          "figure_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Figure Id"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figure_id",
+          "reason"
+        ],
+        "title": "ProvenanceGap",
+        "description": "One significant figure whose provenance is missing or incomplete (FR-9)."
       },
       "QualityFlag": {
         "properties": {
@@ -2413,6 +2858,24 @@
         ],
         "title": "RegisterRequest",
         "description": "Registration payload (FR-19.1)."
+      },
+      "ReportBuildResponse": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CompanyReport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "report"
+        ],
+        "title": "ReportBuildResponse",
+        "description": "One persisted report run: its snapshot id and the report."
       },
       "RiskEvaluationResponse": {
         "properties": {

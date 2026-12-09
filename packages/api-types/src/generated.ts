@@ -316,6 +316,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Report
+         * @description Return the latest persisted report for `company_id`.
+         */
+        get: operations["fetch_latest_report_api_v1_evidence_companies__company_id__get"];
+        put?: never;
+        /**
+         * Run Company Report
+         * @description Build a structured company analysis report and persist it (FR-10).
+         */
+        post: operations["run_company_report_api_v1_evidence_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/figures/{figure_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Figure Evidence
+         * @description Return the full Evidence record for one figure in a stored report.
+         */
+        get: operations["fetch_figure_evidence_api_v1_evidence_companies__company_id__reports__report_id__figures__figure_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -560,6 +604,27 @@ export interface components {
             };
         };
         /**
+         * ChartSeries
+         * @description Chart-ready series for one metric: periods, values and labels (FR-10).
+         */
+        ChartSeries: {
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Periods */
+            periods?: string[];
+            /** Values */
+            values?: (string | null)[];
+            /** Labels */
+            labels?: string[];
+        };
+        /**
          * Company
          * @description Canonical listed company entity supporting any market, sector, and fiscal year-end.
          */
@@ -581,6 +646,30 @@ export interface components {
             external_ids?: {
                 [key: string]: string;
             };
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * CompanyReport
+         * @description Structured company analysis report, sections in fixed order (FR-10).
+         */
+        CompanyReport: {
+            /** Report Id */
+            report_id: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            metrics: components["schemas"]["MetricsSection"];
+            findings: components["schemas"]["FindingsSection"];
+            peers: components["schemas"]["PeerSection"];
+            data_quality: components["schemas"]["DataQualitySection"];
             /**
              * Contract Version
              * @default 1.0.0
@@ -625,6 +714,30 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * DataQualitySection
+         * @description Report data-quality information, including provenance gaps (FR-9, FR-10).
+         */
+        DataQualitySection: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            report?: components["schemas"]["DataQualityReport"] | null;
+            /** Provenance Gaps */
+            provenance_gaps?: components["schemas"]["ProvenanceGap"][];
+            /**
+             * Provenance Complete
+             * @default true
+             */
+            provenance_complete: boolean;
         };
         /**
          * DeleteAccountRequest
@@ -756,6 +869,24 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * FindingsSection
+         * @description Report risk-findings table (FR-10).
+         */
+        FindingsSection: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Findings */
+            findings?: components["schemas"]["RiskFinding"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -909,6 +1040,26 @@ export interface components {
             direction?: ("up" | "down" | "flat") | null;
         };
         /**
+         * MetricsSection
+         * @description Report metrics table with trends, in catalogue order (FR-10).
+         */
+        MetricsSection: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Results */
+            results?: components["schemas"]["MetricResult"][];
+            /** Chart Series */
+            chart_series?: components["schemas"]["ChartSeries"][];
+        };
+        /**
          * PasswordChangeRequest
          * @description Authenticated password change payload (FR-19.4).
          */
@@ -1027,6 +1178,23 @@ export interface components {
             contract_version: string;
         };
         /**
+         * PeerSection
+         * @description Report peer-comparison table: median and range only (FR-10).
+         */
+        PeerSection: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            comparison?: components["schemas"]["PeerComparison"] | null;
+        };
+        /**
          * PeerValue
          * @description One company's value for a compared metric, with fiscal/price date provenance.
          */
@@ -1053,6 +1221,16 @@ export interface components {
              * Reason
              * @default
              */
+            reason: string;
+        };
+        /**
+         * ProvenanceGap
+         * @description One significant figure whose provenance is missing or incomplete (FR-9).
+         */
+        ProvenanceGap: {
+            /** Figure Id */
+            figure_id: string;
+            /** Reason */
             reason: string;
         };
         /**
@@ -1086,6 +1264,15 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ReportBuildResponse
+         * @description One persisted report run: its snapshot id and the report.
+         */
+        ReportBuildResponse: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            report: components["schemas"]["CompanyReport"];
         };
         /**
          * RiskEvaluationResponse
@@ -1860,6 +2047,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fetch_latest_report_api_v1_evidence_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyReport"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_company_report_api_v1_evidence_companies__company_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportBuildResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fetch_figure_evidence_api_v1_evidence_companies__company_id__reports__report_id__figures__figure_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                report_id: string;
+                figure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Evidence"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
