@@ -42,6 +42,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "{name} ({metric_id}) for {period_end}: not available — {reason}."
         ),
         "definition": "{name} ({metric_id}): {formula}.",
+        "recorded_value": "The recorded value is {value}.",
         # Mirrors M7's fallback_for_finding wording so single-rule and
         # multi-finding answers read the same.
         "finding": (
@@ -80,6 +81,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "{name} ({metric_id}) برائے {period_end}: دستیاب نہیں — {reason}۔"
         ),
         "definition": "{name} ({metric_id}): {formula}۔",
+        "recorded_value": "ریکارڈ شدہ قدر {value} ہے۔",
         "finding": (
             "Finding {rule_id} ({name}): {reason} "
             "شواہد: {source}، {filing_or_field}۔ نتیجہ: {result}۔"
@@ -156,6 +158,18 @@ def definition_line(language: str, name: str, metric_id: str, formula: str) -> s
     """One definition line: the name, id and formula from its Evidence."""
     return _text(language, "definition").format(
         name=name, metric_id=metric_id, formula=formula
+    )
+
+
+def recorded_value_text(language: str, value: str) -> str:
+    """A short line stating one verified value (for a second number claim)."""
+    return _text(language, "recorded_value").format(value=value)
+
+
+def comparison_unavailable_text(language: str, name: str, metric_id: str, reason: str) -> str:
+    """The not-comparable line for a metric, with its reason."""
+    return _text(language, "comparison_unavailable").format(
+        name=name, metric_id=metric_id, reason=reason
     )
 
 
