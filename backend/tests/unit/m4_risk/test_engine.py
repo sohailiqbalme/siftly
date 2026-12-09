@@ -57,21 +57,28 @@ def test_engine_rejects_an_unknown_rule_id() -> None:
 
 
 def test_engine_records_a_failing_rule_without_aborting_the_run(
+    caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One rule raising still leaves 8 findings; the failed one says it could not be judged."""
+    """One rule raising still leaves 8 findings; the failed one says it could not be judged.
+
+    m-P19: the user-visible reason stays generic — the raw exception is
+    logged server-side only, never interpolated into the finding.
+    """
 
     def _boom(_inputs: RuleInputs) -> RiskFinding:
         raise RuntimeError("synthetic rule failure")
 
     monkeypatch.setitem(engine.RULE_FUNCTIONS, "RULE-001", _boom)
-    findings = engine.evaluate_all_rules(make_inputs())
+    with caplog.at_level("ERROR", logger="app.modules.m4_risk.domain.engine"):
+        findings = engine.evaluate_all_rules(make_inputs())
     assert len(findings) == 8
     first = findings[0]
     assert first.rule_id == "RULE-001"
     assert first.label == "neutral_observation"
     assert first.triggered is False
     assert "could not be judged" in first.reason
-    assert "synthetic rule failure" in first.reason
+    assert "synthetic rule failure" not in first.reason
+    assert "synthetic rule failure" in caplog.text
     assert findings[6].rule_id == "RULE-007"
     assert findings[6].triggered is True

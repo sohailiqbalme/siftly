@@ -5,8 +5,11 @@ from fastapi.testclient import TestClient
 
 from app.core.security import (
     SlidingWindowRateLimiter,
+    cacheable_headers_for_body,
     generate_api_key,
     hash_api_key,
+    is_immutable_read_path,
+    matches_if_none_match,
     verify_api_key,
 )
 from app.main import app
@@ -41,3 +44,47 @@ def test_responses_include_security_headers() -> None:
     assert res.headers["X-Frame-Options"] == "DENY"
     assert res.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert res.headers["Cache-Control"] == "no-store"
+
+
+def test_immutable_read_path_matching() -> None:
+    """m-P10: only stored-snapshot GET routes are immutable reads."""
+    assert is_immutable_read_path("/api/v1/analysis/companies/sec:1") is True
+    assert is_immutable_read_path("/api/v1/analysis/companies/sec:1/metrics/MET-005") is True
+    assert is_immutable_read_path("/api/v1/risk/companies/sec:1") is True
+    assert is_immutable_read_path("/api/v1/peers/companies/sec:1") is True
+    assert is_immutable_read_path("/api/v1/validation/companies/sec:1/report") is True
+    assert is_immutable_read_path("/api/v1/evidence/companies/sec:1") is True
+    assert (
+        is_immutable_read_path(
+            "/api/v1/evidence/companies/sec:1/reports/r1/figures/metric:MET-005:2024-09-30"
+        )
+        is True
+    )
+    assert is_immutable_read_path("/api/v1/risk/companies/sec:1/rules/RULE-001") is False
+    assert is_immutable_read_path("/api/v1/peers/companies/sec:1/suggestions") is False
+    assert is_immutable_read_path("/health") is False
+
+
+def test_cacheable_headers_for_body() -> None:
+    """m-P10: ETag is a strong content hash; Last-Modified comes from the payload."""
+    body = b'{"report_id": "r1", "created_at": "2026-12-06T10:00:00Z"}'
+    headers = cacheable_headers_for_body(body)
+    assert headers["Cache-Control"] == "public, max-age=0, must-revalidate"
+    assert headers["ETag"].startswith('"') and headers["ETag"].endswith('"')
+    assert headers["Last-Modified"] == "Sun, 06 Dec 2026 10:00:00 GMT"
+    assert cacheable_headers_for_body(body)["ETag"] == headers["ETag"]
+    assert cacheable_headers_for_body(b'{"report_id": "r2"}')["ETag"] != headers["ETag"]
+    assert "Last-Modified" not in cacheable_headers_for_body(b'{"report_id": "r2"}')
+    assert "Last-Modified" not in cacheable_headers_for_body(b"not json")
+
+
+def test_matches_if_none_match() -> None:
+    """m-P10: If-None-Match matches the ETag, a weak form, a list entry, or *."""
+    etag = '"abc123"'
+    assert matches_if_none_match('"abc123"', etag) is True
+    assert matches_if_none_match('W/"abc123"', etag) is True
+    assert matches_if_none_match('"other", "abc123"', etag) is True
+    assert matches_if_none_match("*", etag) is True
+    assert matches_if_none_match('"other"', etag) is False
+    assert matches_if_none_match(None, etag) is False
+    assert matches_if_none_match("", etag) is False

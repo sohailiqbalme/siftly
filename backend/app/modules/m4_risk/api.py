@@ -2,7 +2,7 @@
 
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import DataQualityReport
+from app.contracts.canonical import Company, DataQualityReport
 from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
 from app.modules.m2_validation.api import (
@@ -10,6 +10,7 @@ from app.modules.m2_validation.api import (
     get_company,
     get_latest_report,
     list_valid_statements,
+    load_company_bundle,
 )
 from app.modules.m3_analysis.api import AnalysisDomainError, calculate_metrics
 from app.modules.m4_risk import repository
@@ -35,8 +36,9 @@ def _load_rule_inputs(db: Session, company_id: str) -> RuleInputs:
     """
     try:
         get_company(db, company_id)
-        statements = list_valid_statements(db, company_id)
-        results = calculate_metrics(db, company_id)
+        bundle = load_company_bundle(db, company_id)
+        statements = list_valid_statements(db, company_id, bundle=bundle)
+        results = calculate_metrics(db, company_id, bundle=bundle)
     except (ValidationDomainError, AnalysisDomainError) as exc:
         raise RiskDomainError(exc.code, exc.status_code) from exc
     if not statements:
@@ -93,12 +95,24 @@ def evaluate_and_persist_rules(db: Session, company_id: str) -> tuple[str, list[
     return snapshot_id, findings
 
 
-def list_latest_findings(db: Session, company_id: str) -> list[RiskFinding]:
-    """Return the latest persisted risk findings for `company_id` or raise 404."""
-    try:
-        get_company(db, company_id)
-    except ValidationDomainError as exc:
-        raise RiskDomainError(exc.code, exc.status_code) from exc
+def list_latest_findings(
+    db: Session,
+    company_id: str,
+    *,
+    company: Company | None = None,
+) -> list[RiskFinding]:
+    """Return the latest persisted risk findings for `company_id` or raise 404.
+
+    Pass a company already verified by the caller to skip the repeat
+    existence check; when omitted the company is looked up here.
+    """
+    if company is None:
+        try:
+            get_company(db, company_id)
+        except ValidationDomainError as exc:
+            raise RiskDomainError(exc.code, exc.status_code) from exc
+    elif company.company_id != company_id:
+        raise RiskDomainError("not_found", 404)
     findings = repository.list_latest_findings(db, company_id)
     if not findings:
         raise RiskDomainError("not_found", 404)

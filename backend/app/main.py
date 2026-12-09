@@ -9,7 +9,12 @@ from starlette.middleware.base import RequestResponseEndpoint
 from app.core.config import settings
 from app.core.errors import standard_error_for_code
 from app.core.logging import configure_logging, new_request_id, request_id_var
-from app.core.security import build_security_headers
+from app.core.security import (
+    build_security_headers,
+    cacheable_headers_for_body,
+    is_immutable_read_path,
+    matches_if_none_match,
+)
 from app.modules.m1_acquisition.api import AcquisitionDomainError
 from app.modules.m1_acquisition.router import router as acquisition_router
 from app.modules.m2_validation.api import ValidationDomainError
@@ -48,6 +53,10 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title="AI-Based Investment Analysis",
         version="0.1.0",
+        # Interactive docs are disabled in production; the generated OpenAPI
+        # file (FR-22) is still produced by `make openapi`.
+        docs_url=None if settings.app_env == "production" else "/docs",
+        redoc_url=None if settings.app_env == "production" else "/redoc",
     )
 
     @application.middleware("http")
@@ -55,13 +64,62 @@ def create_app() -> FastAPI:
         request: Request,
         call_next: RequestResponseEndpoint,
     ) -> Response:
-        """Bind a single request ID to logs and response headers, plus security headers."""
+        """Bind a single request ID to logs and response headers, plus security headers.
+
+        Immutable stored reads (see `is_immutable_read_path`) get cacheable
+        headers (ETag/Last-Modified) instead of `no-store`, and a matching
+        If-None-Match is answered with 304; every other response keeps
+        `Cache-Control: no-store`.
+        """
         rid = new_request_id()
         request.state.request_id = rid
         response = await call_next(request)
         response.headers["X-Request-Id"] = rid
         for header_name, header_value in build_security_headers().items():
             response.headers.setdefault(header_name, header_value)
+        if (
+            request.method == "GET"
+            and response.status_code == 200
+            and is_immutable_read_path(request.url.path)
+        ):
+            # `call_next` returns Starlette's private _StreamingResponse, whose
+            # body_iterator is not on the public Response type: read it
+            # defensively. The allowlisted endpoints are JSON endpoints, so
+            # the stream yields bytes; a non-bytes message (e.g. pathsend)
+            # means the body cannot be hashed, and the response is left alone.
+            body_iterator = getattr(response, "body_iterator", None)
+            if body_iterator is None:
+                return response
+            chunks: list[bytes] = []
+            async for chunk in body_iterator:
+                if isinstance(chunk, bytes):
+                    chunks.append(chunk)
+                elif isinstance(chunk, (bytearray, memoryview)):
+                    chunks.append(bytes(chunk))
+                elif isinstance(chunk, str):
+                    chunks.append(chunk.encode("utf-8"))
+                else:
+                    return response
+            body = b"".join(chunks)
+            cache_headers = cacheable_headers_for_body(body)
+            etag = cache_headers["ETag"]
+            if matches_if_none_match(request.headers.get("if-none-match"), etag):
+                return Response(
+                    status_code=304,
+                    headers={
+                        "X-Request-Id": rid,
+                        **build_security_headers(),
+                        **cache_headers,
+                    },
+                )
+            for header_name, header_value in cache_headers.items():
+                response.headers[header_name] = header_value
+            return Response(
+                content=body,
+                status_code=response.status_code,
+                headers=dict(response.headers),
+                media_type=response.media_type,
+            )
         return response
 
     @application.get("/health")

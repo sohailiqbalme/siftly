@@ -193,22 +193,6 @@ def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
     }
 
 
-def insert_statement_if_absent(db: Session, stmt: FinancialStatement) -> bool:
-    """Insert FinancialStatement only if (company_id, filing_type, period_end, provider) absent.
-
-    One INSERT ... ON CONFLICT DO NOTHING: the unique constraint decides, so a
-    concurrent duplicate ingest skips idempotently instead of raising.
-    """
-    statements = _get_tables(db)["financial_statements"]
-    inserted = db.execute(
-        dialect_insert(statements, session_dialect_name(db))
-        .values(_statement_values(stmt))
-        .on_conflict_do_nothing()
-        .returning(statements.c.id)
-    ).scalar_one_or_none()
-    return inserted is not None
-
-
 def insert_statements_if_absent(
     db: Session, statements_to_insert: list[FinancialStatement]
 ) -> tuple[int, int]:
@@ -227,22 +211,6 @@ def insert_statements_if_absent(
         .all()
     )
     return len(inserted), len(statements_to_insert) - len(inserted)
-
-
-def insert_price_bar_if_absent(db: Session, bar: PriceBar, instrument_id: str) -> bool:
-    """Insert PriceBar only if (instrument_id, trade_date, provider) absent.
-
-    One INSERT ... ON CONFLICT DO NOTHING: the unique constraint decides, so a
-    concurrent duplicate ingest skips idempotently instead of raising.
-    """
-    price_bars = _get_tables(db)["price_bars"]
-    inserted = db.execute(
-        dialect_insert(price_bars, session_dialect_name(db))
-        .values(_price_bar_values(bar, instrument_id))
-        .on_conflict_do_nothing()
-        .returning(price_bars.c.id)
-    ).scalar_one_or_none()
-    return inserted is not None
 
 
 def insert_price_bars_if_absent(

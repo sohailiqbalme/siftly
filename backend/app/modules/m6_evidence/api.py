@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import DataQualityReport
+from app.contracts.canonical import Company, DataQualityReport
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
@@ -27,24 +27,30 @@ from app.modules.m6_evidence.domain.report_builder import build_report as assemb
 from app.modules.m6_evidence.models import ReportImmutabilityError
 
 
-def _validate_company_has_data(db: Session, company_id: str) -> None:
+def _validate_company_has_data(db: Session, company_id: str) -> Company:
     """Check the company exists and has validated statements, before any read-back.
 
     Unknown company raises `not_found` (404); a company with no validated
     statements raises `insufficient_data` (422). Checking first means a
-    load failure is never misreported as 404 (Step 6 lesson 2).
+    load failure is never misreported as 404 (Step 6 lesson 2). Returns the
+    verified company so the section reads below can share this one check
+    instead of each repeating it.
     """
     try:
-        get_company(db, company_id)
+        company = get_company(db, company_id)
         statements = list_valid_statements(db, company_id)
     except ValidationDomainError as exc:
         raise ReportDomainError(exc.code, exc.status_code) from exc
     if not statements:
         raise ReportDomainError("insufficient_data", 422)
+    return company
 
 
 def _load_latest_sections(
-    db: Session, company_id: str
+    db: Session,
+    company_id: str,
+    *,
+    company: Company | None = None,
 ) -> tuple[
     list[MetricResult] | None,
     list[RiskFinding] | None,
@@ -55,22 +61,30 @@ def _load_latest_sections(
 
     Each module's `not_found` means "no persisted run yet" here (the company
     was already checked), so it maps to None. Any other domain error keeps
-    its code and status.
+    its code and status. The company is checked once here and passed to the
+    section reads, instead of each read repeating the lookup.
     """
+    if company is None:
+        try:
+            company = get_company(db, company_id)
+        except ValidationDomainError as exc:
+            raise ReportDomainError(exc.code, exc.status_code) from exc
+    elif company.company_id != company_id:
+        raise ReportDomainError("not_found", 404)
     try:
-        metrics = list_latest_metrics(db, company_id)
+        metrics = list_latest_metrics(db, company_id, company=company)
     except AnalysisDomainError as exc:
         if exc.code != "not_found":
             raise ReportDomainError(exc.code, exc.status_code) from exc
         metrics = None
     try:
-        findings = list_latest_findings(db, company_id)
+        findings = list_latest_findings(db, company_id, company=company)
     except RiskDomainError as exc:
         if exc.code != "not_found":
             raise ReportDomainError(exc.code, exc.status_code) from exc
         findings = None
     try:
-        comparison = list_latest_comparison(db, company_id)
+        comparison = list_latest_comparison(db, company_id, company=company)
     except PeerDomainError as exc:
         if exc.code != "not_found":
             raise ReportDomainError(exc.code, exc.status_code) from exc
@@ -86,8 +100,10 @@ def _load_latest_sections(
 
 def build_report(db: Session, company_id: str) -> CompanyReport:
     """Assemble a report from the latest persisted runs (no persistence)."""
-    _validate_company_has_data(db, company_id)
-    metrics, findings, comparison, data_quality = _load_latest_sections(db, company_id)
+    company = _validate_company_has_data(db, company_id)
+    metrics, findings, comparison, data_quality = _load_latest_sections(
+        db, company_id, company=company
+    )
     return assemble_report(
         report_id=str(uuid4()),
         company_id=company_id,

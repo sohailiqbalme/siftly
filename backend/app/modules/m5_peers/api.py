@@ -1,5 +1,6 @@
 # m5_peers — public Python facade. Other modules import only this file.
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
@@ -13,6 +14,7 @@ from app.modules.m2_validation.api import (
     get_company,
     list_valid_price_bars,
     list_valid_statements,
+    load_company_bundle,
 )
 from app.modules.m3_analysis.api import AnalysisDomainError, calculate_metrics
 from app.modules.m5_peers import repository
@@ -44,13 +46,16 @@ def _load_validated_inputs(
 
     Returns the company, its metric results, its valid price bars, and its
     latest statement period end. A company with no validated statements has
-    no period to compare at and raises `insufficient_data`.
+    no period to compare at and raises `insufficient_data`. The bundle is
+    loaded once and shared between the statement, price-bar, and metric
+    reads instead of once per read.
     """
     company = _load_company(db, company_id)
     try:
-        statements = list_valid_statements(db, company_id)
-        price_bars = list_valid_price_bars(db, company_id)
-        results = calculate_metrics(db, company_id)
+        bundle = load_company_bundle(db, company_id)
+        statements = list_valid_statements(db, company_id, bundle=bundle)
+        price_bars = list_valid_price_bars(db, company_id, bundle=bundle)
+        results = calculate_metrics(db, company_id, bundle=bundle)
     except (ValidationDomainError, AnalysisDomainError) as exc:
         raise PeerDomainError(exc.code, exc.status_code) from exc
     if not statements:
@@ -78,21 +83,47 @@ def _latest_price_date(price_bars: list[PriceBar], period_end: date) -> date | N
     return latest
 
 
+@dataclass
+class _PeerResultsIndex:
+    """One peer's metric results indexed once by (metric_id, period_end).
+
+    `by_metric` maps each metric to its results by period end (first result
+    wins on a duplicate period); `latest` maps each metric to its latest
+    result overall, so matching is an O(1) lookup instead of a full scan
+    per metric.
+    """
+
+    by_metric: dict[str, dict[date, MetricResult]]
+    latest: dict[str, MetricResult]
+
+
+def _index_peer_results(results: list[MetricResult]) -> _PeerResultsIndex:
+    """Index peer results once by (metric_id, period_end) plus latest per metric."""
+    by_metric: dict[str, dict[date, MetricResult]] = {}
+    latest: dict[str, MetricResult] = {}
+    for result in results:
+        by_metric.setdefault(result.metric_id, {}).setdefault(result.period_end, result)
+        current = latest.get(result.metric_id)
+        if current is None or result.period_end > current.period_end:
+            latest[result.metric_id] = result
+    return _PeerResultsIndex(by_metric=by_metric, latest=latest)
+
+
 def _matched_result(
-    results: list[MetricResult], metric_id: str, target_period_end: date
+    index: _PeerResultsIndex, metric_id: str, target_period_end: date
 ) -> MetricResult:
     """Match one metric to the target period, else the latest available period.
 
     Previous-available reading (spec M5-07, D21): a gap does not break the
     match, and the period difference is flagged on the comparison.
     """
-    metric_results = [result for result in results if result.metric_id == metric_id]
-    if not metric_results:
+    by_period = index.by_metric.get(metric_id)
+    if by_period is None:
         raise PeerDomainError("insufficient_data", 422)
-    for result in metric_results:
-        if result.period_end == target_period_end:
-            return result
-    return max(metric_results, key=lambda result: result.period_end)
+    exact = by_period.get(target_period_end)
+    if exact is not None:
+        return exact
+    return index.latest[metric_id]
 
 
 def suggest_peers(db: Session, company_id: str) -> list[Company]:
@@ -109,10 +140,10 @@ def compare_peers(
     target, target_results, target_bars, target_period_end = _load_validated_inputs(
         db, target_company_id
     )
-    peers: list[tuple[Company, str, list[MetricResult], list[PriceBar]]] = []
+    peers: list[tuple[Company, str, _PeerResultsIndex, list[PriceBar]]] = []
     for peer_id in peer_company_ids:
         peer, peer_results, peer_bars, _peer_period_end = _load_validated_inputs(db, peer_id)
-        peers.append((peer, _ticker_for(db, peer), peer_results, peer_bars))
+        peers.append((peer, _ticker_for(db, peer), _index_peer_results(peer_results), peer_bars))
     target_period_results = [
         result for result in target_results if result.period_end == target_period_end
     ]
@@ -128,8 +159,8 @@ def compare_peers(
             None,
         )
         peer_inputs: list[PeerMetricInput] = []
-        for peer, ticker, peer_results, peer_bars in peers:
-            matched = _matched_result(peer_results, metric_id, target_period_end)
+        for peer, ticker, peer_index, peer_bars in peers:
+            matched = _matched_result(peer_index, metric_id, target_period_end)
             peer_inputs.append(
                 PeerMetricInput(
                     company=peer,
@@ -167,9 +198,21 @@ def compare_and_persist_peers(
     return snapshot_id, comparison
 
 
-def list_latest_comparison(db: Session, company_id: str) -> PeerComparison:
-    """Return the latest persisted peer comparison for `company_id` or raise 404."""
-    _load_company(db, company_id)
+def list_latest_comparison(
+    db: Session,
+    company_id: str,
+    *,
+    company: Company | None = None,
+) -> PeerComparison:
+    """Return the latest persisted peer comparison for `company_id` or raise 404.
+
+    Pass a company already verified by the caller to skip the repeat
+    existence check; when omitted the company is looked up here.
+    """
+    if company is None:
+        _load_company(db, company_id)
+    elif company.company_id != company_id:
+        raise PeerDomainError("not_found", 404)
     comparison = repository.list_latest_comparison(db, company_id)
     if comparison is None:
         raise PeerDomainError("not_found", 404)

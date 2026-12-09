@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.contracts.canonical import Company
 from app.modules.m2_validation.api import ValidationDomainError
 from app.modules.m3_analysis.api import AnalysisDomainError
 from app.modules.m4_risk.api import RiskDomainError
@@ -12,6 +13,15 @@ from app.modules.m6_evidence import api as m6_api
 from app.modules.m6_evidence.domain.errors import ReportDomainError
 
 pytestmark = pytest.mark.unit
+
+COMPANY = Company(
+    company_id="comp-test",
+    name="Test Corp",
+    sector="Technology",
+    market_code="US",
+    fiscal_year_end_month=9,
+    external_ids={"ticker": "TEST"},
+)
 
 
 def test_non_not_found_errors_keep_their_code_and_status() -> None:
@@ -31,7 +41,7 @@ def test_non_not_found_errors_keep_their_code_and_status() -> None:
     ]
     for target, error in cases:
         patches = [
-            patch.object(m6_api, "get_company", return_value=MagicMock()),
+            patch.object(m6_api, "get_company", return_value=COMPANY),
             patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
         ]
         for name, fallback in not_found.items():
@@ -56,7 +66,7 @@ def test_not_found_sections_become_not_available() -> None:
     """A missing upstream run maps to a not-available section, not an error."""
     db = MagicMock()
     with (
-        patch.object(m6_api, "get_company", return_value=MagicMock()),
+        patch.object(m6_api, "get_company", return_value=COMPANY),
         patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
         patch.object(
             m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)
@@ -74,3 +84,41 @@ def test_not_found_sections_become_not_available() -> None:
     assert report.findings.status == "not_available"
     assert report.peers.status == "not_available"
     assert report.data_quality.status == "not_available"
+
+
+def test_load_latest_sections_shares_the_one_company_check() -> None:
+    """m-P07: build_report checks the company once and passes it to every section read."""
+    db = MagicMock()
+    with (
+        patch.object(m6_api, "get_company", return_value=COMPANY) as lookup,
+        patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(
+            m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)
+        ) as metrics,
+        patch.object(
+            m6_api, "list_latest_findings", side_effect=RiskDomainError("not_found", 404)
+        ) as findings,
+        patch.object(
+            m6_api, "list_latest_comparison", side_effect=PeerDomainError("not_found", 404)
+        ) as comparison,
+        patch.object(
+            m6_api,
+            "get_latest_report",
+            side_effect=ValidationDomainError("not_found", 404),
+        ),
+    ):
+        report = m6_api.build_report(db, "comp-test")
+    lookup.assert_called_once_with(db, "comp-test")
+    metrics.assert_called_once_with(db, "comp-test", company=COMPANY)
+    findings.assert_called_once_with(db, "comp-test", company=COMPANY)
+    comparison.assert_called_once_with(db, "comp-test", company=COMPANY)
+    assert report.metrics.status == "not_available"
+
+
+def test_load_latest_sections_with_mismatched_company_is_not_found() -> None:
+    """m-P07: a company passed for a different id fails closed with 404."""
+    db = MagicMock()
+    with pytest.raises(ReportDomainError) as exc_info:
+        m6_api._load_latest_sections(db, "comp-other", company=COMPANY)
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404

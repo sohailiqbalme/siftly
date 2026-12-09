@@ -3,6 +3,7 @@
 that rule as a neutral observation stating it could not be judged, and the
 other rules still run (fault isolation, AGENTS.md)."""
 
+import logging
 from collections.abc import Callable
 
 from app.contracts.risk import RiskFinding
@@ -22,6 +23,8 @@ from app.modules.m4_risk.domain.rule_007_sales_cash_divergence import (
 )
 from app.modules.m4_risk.domain.rule_008_data_quality import evaluate_data_quality
 from app.modules.m4_risk.domain.thresholds import RULE_IDS
+
+logger = logging.getLogger(__name__)
 
 RuleFunction = Callable[[RuleInputs], RiskFinding]
 
@@ -72,12 +75,16 @@ def evaluate_all_rules(inputs: RuleInputs) -> list[RiskFinding]:
     for rule_id in RULE_IDS:
         try:
             findings.append(evaluate_one_rule(rule_id, inputs))
-        except Exception as exc:  # One failed rule must not abort the run.
+        except Exception:  # One failed rule must not abort the run.
+            # The user-visible reason stays generic: the raw exception (which
+            # can carry paths, SQL, or provider detail) is logged server-side
+            # only and never reaches a finding a user can read.
+            logger.exception("Rule %s could not be judged for %s", rule_id, inputs.company_id)
             findings.append(
                 _unjudged_finding(
                     rule_id,
                     inputs,
-                    f"This rule could not be judged: {exc}",
+                    "This rule could not be judged.",
                 )
             )
     return findings

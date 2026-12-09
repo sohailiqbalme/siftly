@@ -17,6 +17,12 @@ SEC_SUBMISSIONS_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik10}.json
 SEC_COMPANY_FACTS_URL_TEMPLATE = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
 MAX_SEC_REQUESTS_PER_SECOND = 10
 
+# A sub-nanosecond pacing remainder is float noise, not a real wait:
+# no clock (real or fake) can advance past it, so the re-check below
+# treats it as due instead of spinning on a sleep too small to move
+# the clock. 1ns is far below the 100ms pacing interval (10 req/s).
+_PACE_EPSILON_SECONDS = 1e-9
+
 
 @lru_cache(maxsize=1)
 def load_sec_rate_limit_rps() -> int:
@@ -74,16 +80,24 @@ class SecEdgarClient:
             self._client.close()
 
     def _pace_request(self) -> None:
-        """Ensure consecutive SEC EDGAR calls stay below requests_per_second."""
-        with self._lock:
-            now = self._clock()
-            if self._last_request_at is not None:
-                elapsed = now - self._last_request_at
-                remaining = self._min_interval - elapsed
-                if remaining > 0:
-                    self._sleep(remaining)
-                    now = self._clock()
-            self._last_request_at = now
+        """Ensure consecutive SEC EDGAR calls stay below requests_per_second.
+
+        The lock is held only to read/update the last-request timestamp: it
+        is released while sleeping, and the timestamp is re-checked after
+        waking, so a request made by another thread during the sleep is
+        honoured instead of being overwritten.
+        """
+        while True:
+            with self._lock:
+                now = self._clock()
+                if self._last_request_at is None:
+                    self._last_request_at = now
+                    return
+                remaining = self._min_interval - (now - self._last_request_at)
+                if remaining <= _PACE_EPSILON_SECONDS:
+                    self._last_request_at = now
+                    return
+            self._sleep(remaining)
 
     def _fetch_json(self, url: str) -> dict[str, object]:
         self._pace_request()

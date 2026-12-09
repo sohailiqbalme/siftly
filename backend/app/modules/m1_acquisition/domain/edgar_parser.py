@@ -99,21 +99,88 @@ def parse_company_directory(payload: dict[str, object]) -> list[DirectoryEntry]:
     return entries
 
 
-def search_directory_entries(
-    entries: list[DirectoryEntry],
+def _substrings(text: str) -> set[str]:
+    """All non-empty substrings of `text` (tickers/names are short, so this is cheap)."""
+    return {
+        text[start:end] for start in range(len(text)) for end in range(start + 1, len(text) + 1)
+    }
+
+
+@dataclass(frozen=True)
+class DirectorySearchIndex:
+    """A parsed SEC directory indexed once for repeated searches.
+
+    `entries` is sorted by ticker. `ticker_substrings` maps every substring
+    of a lowercased ticker to the positions of the entries carrying it, and
+    `name_word_substrings` maps every substring of a lowercased word of a
+    company name to the positions carrying it, so a search is two dict
+    lookups instead of a full scan + sort. Lowercased tickers/names are
+    precomputed for the rare multi-word query, which still needs a substring
+    scan (a multi-word query can span a space, so no single word contains
+    it) but never re-sorts.
+    """
+
+    entries: tuple[DirectoryEntry, ...]
+    tickers_lower: tuple[str, ...]
+    names_lower: tuple[str, ...]
+    ticker_substrings: dict[str, tuple[int, ...]]
+    name_word_substrings: dict[str, tuple[int, ...]]
+
+
+def build_directory_search_index(entries: list[DirectoryEntry]) -> DirectorySearchIndex:
+    """Build the once-per-directory search index from parsed directory entries."""
+    ordered = tuple(sorted(entries, key=lambda e: e.ticker))
+    tickers_lower = tuple(entry.ticker.lower() for entry in ordered)
+    names_lower = tuple(entry.name.lower() for entry in ordered)
+    ticker_hits: dict[str, list[int]] = {}
+    name_hits: dict[str, list[int]] = {}
+    for position in range(len(ordered)):
+        for substring in _substrings(tickers_lower[position]):
+            ticker_hits.setdefault(substring, []).append(position)
+        for word in set(names_lower[position].split()):
+            for substring in _substrings(word):
+                name_hits.setdefault(substring, []).append(position)
+    return DirectorySearchIndex(
+        entries=ordered,
+        tickers_lower=tickers_lower,
+        names_lower=names_lower,
+        ticker_substrings={key: tuple(value) for key, value in ticker_hits.items()},
+        name_word_substrings={key: tuple(value) for key, value in name_hits.items()},
+    )
+
+
+def search_directory_index(
+    index: DirectorySearchIndex,
     query: str,
     *,
     market_code: str = "US",
     limit: int = 20,
 ) -> list[Company]:
-    """Search directory entries by ticker prefix/substring or company name substring."""
+    """Search an indexed directory by ticker substring or company name substring.
+
+    Results match `search_directory_entries` exactly (same matches, same
+    order: exact ticker match first, then ticker order) without re-scanning
+    or re-sorting on every search.
+    """
     q = query.strip().lower()
     if not q:
         return []
-    matched = [entry for entry in entries if q in entry.ticker.lower() or q in entry.name.lower()]
-    matched.sort(key=lambda e: (0 if e.ticker.lower() == q else 1, e.ticker))
+    if " " in q:
+        matched = [
+            position
+            for position in range(len(index.entries))
+            if q in index.tickers_lower[position] or q in index.names_lower[position]
+        ]
+    else:
+        positions = set(index.ticker_substrings.get(q, ())) | set(
+            index.name_word_substrings.get(q, ())
+        )
+        matched = sorted(positions)
+    exact = [position for position in matched if index.tickers_lower[position] == q]
+    rest = [position for position in matched if index.tickers_lower[position] != q]
     results: list[Company] = []
-    for entry in matched[:limit]:
+    for position in (exact + rest)[:limit]:
+        entry = index.entries[position]
         results.append(
             Company(
                 company_id=f"sec:{entry.cik10}",
@@ -125,6 +192,27 @@ def search_directory_entries(
             )
         )
     return results
+
+
+def search_directory_entries(
+    entries: list[DirectoryEntry],
+    query: str,
+    *,
+    market_code: str = "US",
+    limit: int = 20,
+) -> list[Company]:
+    """Search directory entries by ticker prefix/substring or company name substring.
+
+    Builds a one-off index for the call; callers that search repeatedly
+    should build the index once with `build_directory_search_index` and use
+    `search_directory_index` instead.
+    """
+    return search_directory_index(
+        build_directory_search_index(entries),
+        query,
+        market_code=market_code,
+        limit=limit,
+    )
 
 
 def _extract_xbrl_facts_by_accession(
@@ -245,6 +333,13 @@ def parse_submissions_and_facts(
             "annual" if filing_type == "10-K" else "quarterly"
         )
         items = facts_by_accn.get((accn, period_end), {})
+        if not items and filing_type == "8-K":
+            # An 8-K with no XBRL facts carries no line item the metrics
+            # engine can consume, so it is not stored as a statement at all.
+            # 10-K/10-Q filings with no facts are kept (and flagged below):
+            # a missing periodic filing is itself a data-quality signal.
+            # An 8-K that does carry facts is kept like any other filing.
+            continue
         if not items and filing_type in ("10-K", "10-Q"):
             # No fallback across periods: facts filed under this accession for a
             # different period_end must never fill this statement. Flag it

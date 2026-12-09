@@ -4,6 +4,7 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import date, timedelta
+from weakref import WeakKeyDictionary
 
 from sqlalchemy.orm import Session
 
@@ -21,9 +22,11 @@ from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
     DirectoryEntry,
+    DirectorySearchIndex,
+    build_directory_search_index,
     parse_company_directory,
     parse_submissions_and_facts,
-    search_directory_entries,
+    search_directory_index,
 )
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
 
@@ -31,8 +34,13 @@ _CIK_PATTERN = re.compile(r"^\d{1,10}$")
 
 # Parsed SEC company directory, cached in-process for 24h per client instance so
 # every search does not re-download and re-parse company_tickers.json (M16).
+# Keyed weakly by the client itself: when a client is garbage-collected its
+# cached directory (and search index) is evicted with it instead of leaking
+# forever under a recycled id() key.
 _DIRECTORY_TTL_SECONDS = 24 * 60 * 60
-_directory_cache: dict[int, tuple[SecEdgarClient, float, list[DirectoryEntry]]] = {}
+_directory_cache: WeakKeyDictionary[
+    SecEdgarClient, tuple[float, list[DirectoryEntry], DirectorySearchIndex]
+] = WeakKeyDictionary()
 
 # Proposed-candidate config, loaded once per process (P7).
 _CANDIDATES_CONFIG: dict[str, object] | None = None
@@ -93,15 +101,23 @@ def get_proposed_candidate_list() -> ProposedCandidateList:
     )
 
 
-def _get_directory_entries(edgar_client: SecEdgarClient) -> list[DirectoryEntry]:
-    """Return parsed SEC directory entries, cached 24h per client instance."""
+def _load_directory(
+    edgar_client: SecEdgarClient,
+) -> tuple[list[DirectoryEntry], DirectorySearchIndex]:
+    """Return parsed SEC directory entries plus their search index, cached 24h per client."""
     now = time.monotonic()
-    cached = _directory_cache.get(id(edgar_client))
-    if cached is not None and cached[0] is edgar_client and cached[1] > now:
-        return cached[2]
+    cached = _directory_cache.get(edgar_client)
+    if cached is not None and cached[0] > now:
+        return cached[1], cached[2]
     entries = parse_company_directory(edgar_client.fetch_company_directory())
-    _directory_cache[id(edgar_client)] = (edgar_client, now + _DIRECTORY_TTL_SECONDS, entries)
-    return entries
+    index = build_directory_search_index(entries)
+    _directory_cache[edgar_client] = (now + _DIRECTORY_TTL_SECONDS, entries, index)
+    return entries, index
+
+
+def _get_directory_index(edgar_client: SecEdgarClient) -> DirectorySearchIndex:
+    """Return the SEC directory search index, built once with the cached directory."""
+    return _load_directory(edgar_client)[1]
 
 
 def search_companies(
@@ -125,8 +141,8 @@ def search_companies(
                 results.append(comp)
 
     if edgar_client is not None:
-        entries = _get_directory_entries(edgar_client)
-        for comp in search_directory_entries(entries, clean):
+        index = _get_directory_index(edgar_client)
+        for comp in search_directory_index(index, clean):
             if comp.company_id not in seen_ids:
                 seen_ids.add(comp.company_id)
                 results.append(comp)
@@ -135,9 +151,10 @@ def search_companies(
 
 
 def _resolve_cik_from_directory(edgar_client: SecEdgarClient, ticker: str) -> str:
-    entries = _get_directory_entries(edgar_client)
     target = ticker.strip().upper()
-    for entry in entries:
+    index = _get_directory_index(edgar_client)
+    for position in index.ticker_substrings.get(target.lower(), ()):
+        entry = index.entries[position]
         if entry.ticker == target:
             return entry.cik10
     raise AcquisitionDomainError("not_found", 404)

@@ -288,19 +288,23 @@ def rule_val_015_detect_mis_scaling(
         if len(group_stmts) < 2:
             continue
 
-        field_names: set[str] = set()
+        # One pass over the group builds every field's non-zero observations
+        # (in group order) and each field's median once, instead of
+        # re-scanning all statements and re-sorting magnitudes per field.
+        field_obs: dict[str, list[tuple[FinancialStatement, Decimal]]] = {}
         for stmt in group_stmts:
-            field_names.update(stmt.items.keys())
-        if allowed_fields is not None:
-            field_names.intersection_update(allowed_fields)
-
-        for field_name in sorted(field_names):
-            obs: list[tuple[FinancialStatement, Decimal]] = []
-            for stmt in group_stmts:
-                val = stmt.items.get(field_name)
+            for field_name, val in stmt.items.items():
                 if val is not None and val != Decimal("0"):
-                    obs.append((stmt, abs(val)))
+                    field_obs.setdefault(field_name, []).append((stmt, abs(val)))
+        if allowed_fields is not None:
+            field_obs = {
+                field_name: obs
+                for field_name, obs in field_obs.items()
+                if field_name in allowed_fields
+            }
 
+        for field_name in sorted(field_obs):
+            obs = field_obs[field_name]
             if len(obs) < 2:
                 continue
 

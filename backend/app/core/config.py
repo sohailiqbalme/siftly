@@ -1,5 +1,6 @@
 """Typed settings from environment variables and YAML domain config loader."""
 
+import copy
 from pathlib import Path
 from typing import Any, Literal
 
@@ -48,6 +49,22 @@ class Settings(BaseSettings):
     config_dir: Path = DEFAULT_CONFIG_DIR
 
     @model_validator(mode="after")
+    def _require_secure_cookie_for_samesite_none(self) -> "Settings":
+        """Refuse SameSite=None without the Secure flag (browsers reject it).
+
+        Applies in every environment: a SameSite=None cookie without Secure
+        is dropped by browsers, so allowing the combination would silently
+        break cookie auth. No Origin/Referer check or CSRF token is added
+        here (recorded as a decision item).
+        """
+        if self.auth_cookie_samesite == "none" and not self.auth_cookie_secure:
+            raise ValueError(
+                "auth_cookie_samesite='none' requires auth_cookie_secure=True: "
+                "browsers reject a SameSite=None cookie without the Secure flag."
+            )
+        return self
+
+    @model_validator(mode="after")
     def _reject_placeholder_secrets_in_production(self) -> "Settings":
         """Refuse startup in production while any secret still holds a fake value.
 
@@ -60,7 +77,15 @@ class Settings(BaseSettings):
             return self
         placeholders = [
             name
-            for name in ("database_url", "sec_user_agent", "llm_api_key")
+            for name in (
+                "database_url",
+                "sec_user_agent",
+                "llm_api_key",
+                "llm_provider",
+                "llm_model",
+                "llm_cost_budget_tbd",
+                "password_reset_from_email",
+            )
             if _PLACEHOLDER_MARKER in getattr(self, name).lower()
         ]
         if placeholders:
@@ -68,6 +93,12 @@ class Settings(BaseSettings):
                 "Refusing to start in production with placeholder values for: "
                 + ", ".join(placeholders)
                 + ". Set real values in .env (see .env.example)."
+            )
+        if not self.auth_cookie_secure:
+            raise ValueError(
+                "Refusing to start in production with auth_cookie_secure=False: "
+                "session cookies must be Secure over HTTPS in production. "
+                "Set AUTH_COOKIE_SECURE=true in .env (see .env.example)."
             )
         return self
 
@@ -77,12 +108,16 @@ _domain_config_cache: dict[tuple[Path, str], dict[str, Any]] = {}
 
 
 def load_domain_config(filename: str, config_dir: Path | None = None) -> dict[str, Any]:
-    """Load a YAML config file from `config/` as a dictionary (cached per process)."""
+    """Load a YAML config file from `config/` as a dictionary (cached per process).
+
+    The returned mapping is a deep copy: callers may mutate nested values
+    without corrupting the cached copy other callers receive.
+    """
     base_dir = config_dir if config_dir is not None else settings.config_dir
     cache_key = (base_dir, filename)
     cached = _domain_config_cache.get(cache_key)
     if cached is not None:
-        return dict(cached)
+        return copy.deepcopy(cached)
     target = base_dir / filename
     if not target.exists():
         raise FileNotFoundError(f"Domain config file not found: {target}")
@@ -94,7 +129,7 @@ def load_domain_config(filename: str, config_dir: Path | None = None) -> dict[st
     else:
         result = dict(loaded)
     _domain_config_cache[cache_key] = result
-    return dict(result)
+    return copy.deepcopy(result)
 
 
 settings = Settings()

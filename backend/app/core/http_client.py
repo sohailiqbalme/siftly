@@ -65,26 +65,39 @@ def get_with_retry(
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff_seconds: float = DEFAULT_BACKOFF_SECONDS,
 ) -> httpx.Response:
-    """Perform a GET with bounded retries on network errors, 5xx, or 429 responses."""
+    """Perform a GET with bounded retries on network errors, 5xx, or 429 responses.
+
+    The loop exits only through the fallback below: a final-attempt 5xx (or
+    429) response is returned there, and an exhausted transport error is
+    re-raised there, so the retry state is never silently dropped.
+    """
     if max_retries < 0:
         raise ValueError("max_retries must be >= 0")
     last_error: Exception | None = None
+    last_response: httpx.Response | None = None
     for attempt in range(max_retries + 1):
         try:
             response = client.get(url, params=params)
         except httpx.HTTPError as exc:
             last_error = exc
+            last_response = None
             if attempt == max_retries:
-                raise
+                break
             time.sleep(backoff_seconds * (2**attempt))
             continue
+        last_response = response
+        last_error = None
         if response.status_code == 429 and attempt < max_retries:
             time.sleep(_retry_after_delay(response, attempt, backoff_seconds))
             continue
-        if response.status_code < 500 or attempt == max_retries:
+        if response.status_code < 500:
             return response
+        if attempt == max_retries:
+            break
         time.sleep(backoff_seconds * (2**attempt))
 
+    if last_response is not None:
+        return last_response
     if last_error is not None:
         raise last_error
     raise RuntimeError("Unreachable retry state")

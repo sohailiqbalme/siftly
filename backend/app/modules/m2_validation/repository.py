@@ -76,15 +76,17 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
     if company_row is None:
         return None
 
-    markets = list(db.scalars(select(MarketRow)).all())
+    # Only this company's market row is ever read (VAL-004 checks membership
+    # of the company's own market_code), so fetch that row alone instead of
+    # every market on every bundle load.
+    markets = list(
+        db.scalars(select(MarketRow).where(MarketRow.code == company_row.market_code)).all()
+    )
     market_codes = {m.code for m in markets}
     market_currency = next(
         (m.currency for m in markets if m.code == company_row.market_code),
         None,
     )
-
-    exchanges = list(db.scalars(select(ExchangeRow)).all())
-    exchange_to_market = {ex.mic: ex.market_code for ex in exchanges}
 
     inst_rows = list(
         db.scalars(
@@ -103,6 +105,18 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
         )
         for inst in inst_rows
     )
+
+    # Only exchanges backing this company's instruments are ever read
+    # (VAL-004 looks up each instrument's exchange_mic), so fetch those
+    # rows alone. Filtering by mic keeps the exact lookup results VAL-004
+    # saw from the unfiltered map, including the cross-market mismatch flag.
+    instrument_mics = {inst.exchange_mic for inst in inst_rows}
+    exchanges = (
+        list(db.scalars(select(ExchangeRow).where(ExchangeRow.mic.in_(instrument_mics))).all())
+        if instrument_mics
+        else []
+    )
+    exchange_to_market = {ex.mic: ex.market_code for ex in exchanges}
 
     stmt_rows = list(
         db.scalars(

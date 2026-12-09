@@ -25,6 +25,20 @@ from app.modules.m2_validation.domain.validation_engine import (
     validate_single_price_bar,
     validate_single_statement,
 )
+from app.modules.m2_validation.repository import LoadedCompanyBundle
+
+
+def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle:
+    """Load the canonical bundle for `company_id` or raise 404.
+
+    Downstream modules load the bundle once and pass it to
+    `list_valid_statements` / `list_valid_price_bars` so one company costs
+    one bundle load, not one per list call (M02).
+    """
+    loaded = repository.load_company_bundle(db, company_id)
+    if loaded is None:
+        raise ValidationDomainError("not_found", 404)
+    return loaded
 
 
 def validate_company(
@@ -35,9 +49,7 @@ def validate_company(
     persist: bool = True,
 ) -> DataQualityReport:
     """Validate all canonical records stored for `company_id` and persist D1 outcome."""
-    loaded = repository.load_company_bundle(db, company_id)
-    if loaded is None:
-        raise ValidationDomainError("not_found", 404)
+    loaded = load_company_bundle(db, company_id)
 
     outcome = validate_company_bundle(
         company=loaded.company_payload,
@@ -116,15 +128,20 @@ def get_company(db: Session, company_id: str) -> Company:
     return company
 
 
-def list_valid_statements(db: Session, company_id: str) -> list[FinancialStatement]:
+def list_valid_statements(
+    db: Session,
+    company_id: str,
+    *,
+    bundle: LoadedCompanyBundle | None = None,
+) -> list[FinancialStatement]:
     """Return only statements explicitly marked valid for `company_id`, oldest first.
 
     Downstream modules (M3 first) must use this, never raw stored rows: a statement
     with no passing validation status is refused here and never reaches a formula.
+    Pass a bundle loaded once via `load_company_bundle` to share it with the
+    matching `list_valid_price_bars` call; when omitted the bundle is loaded here.
     """
-    loaded = repository.load_company_bundle(db, company_id)
-    if loaded is None:
-        raise ValidationDomainError("not_found", 404)
+    loaded = bundle if bundle is not None else load_company_bundle(db, company_id)
     valid_ids = set(repository.get_company_valid_statement_ids(db, company_id))
     valid: list[FinancialStatement] = []
     for idx, payload in enumerate(loaded.statement_payloads):
@@ -138,11 +155,18 @@ def list_valid_statements(db: Session, company_id: str) -> list[FinancialStateme
     return valid
 
 
-def list_valid_price_bars(db: Session, company_id: str) -> list[PriceBar]:
-    """Return only price bars explicitly marked valid for `company_id`, oldest first."""
-    loaded = repository.load_company_bundle(db, company_id)
-    if loaded is None:
-        raise ValidationDomainError("not_found", 404)
+def list_valid_price_bars(
+    db: Session,
+    company_id: str,
+    *,
+    bundle: LoadedCompanyBundle | None = None,
+) -> list[PriceBar]:
+    """Return only price bars explicitly marked valid for `company_id`, oldest first.
+
+    Pass a bundle loaded once via `load_company_bundle` to share it with the
+    matching `list_valid_statements` call; when omitted the bundle is loaded here.
+    """
+    loaded = bundle if bundle is not None else load_company_bundle(db, company_id)
     valid_ids = set(repository.get_company_valid_price_bar_ids(db, company_id))
     valid: list[PriceBar] = []
     for idx, payload in enumerate(loaded.price_bar_payloads):
@@ -168,6 +192,7 @@ def list_valid_statement_ids(db: Session, company_id: str) -> list[str]:
 
 __all__ = [
     "ImmutabilityError",
+    "LoadedCompanyBundle",
     "MarketDataSource",
     "ValidationDomainError",
     "get_company",
@@ -176,6 +201,7 @@ __all__ = [
     "list_valid_price_bars",
     "list_valid_statement_ids",
     "list_valid_statements",
+    "load_company_bundle",
     "validate_all",
     "validate_company",
     "validate_price_bar",

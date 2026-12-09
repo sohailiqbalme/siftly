@@ -1,5 +1,6 @@
 """Offline unit tests for M1 SEC EDGAR adapter, FakeMarketDataSource, parser, and quality."""
 
+import gc
 from collections.abc import Generator
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -25,12 +26,20 @@ from app.modules.m1_acquisition.adapters.sec_edgar_client import (
     SecEdgarClient,
     load_sec_rate_limit_rps,
 )
-from app.modules.m1_acquisition.domain.acquisition_service import ingest_company, search_companies
+from app.modules.m1_acquisition.domain.acquisition_service import (
+    _directory_cache,
+    _get_directory_index,
+    ingest_company,
+    search_companies,
+)
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
+    DirectoryEntry,
+    build_directory_search_index,
     parse_company_directory,
     parse_submissions_and_facts,
     search_directory_entries,
+    search_directory_index,
 )
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
 from tests.fixtures.edgar_synthetic_fixtures import (
@@ -608,3 +617,154 @@ def test_sec_edgar_client_close_is_safe(monkeypatch: pytest.MonkeyPatch) -> None
         )
         shared.close()
         assert http_client.is_closed is False
+
+
+def test_edgar_parser_skips_empty_8k_but_keeps_8k_with_facts() -> None:
+    """m-P13: an 8-K with no XBRL facts is not stored; an 8-K with facts is kept."""
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[
+            ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
+            ("8-K", "2026-11-15", "2026-11-15", "0000000001-26-000020"),
+            ("8-K", "2026-12-01", "2026-11-30", "0000000001-26-000021"),
+        ],
+    )
+    facts = make_synthetic_company_facts(
+        revenue_facts=[
+            ("0000000001-26-000010", "2026-09-30", "2500.50"),
+            ("0000000001-26-000021", "2026-11-30", "10.00"),
+        ],
+        net_income_facts=[("0000000001-26-000010", "2026-09-30", "400.10")],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    _company, _inst, statements, flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    by_accn = {stmt.filing_reference: stmt for stmt in statements}
+    assert "0000000001-26-000020" not in by_accn
+    assert by_accn["0000000001-26-000021"].filing_type == "8-K"
+    assert by_accn["0000000001-26-000021"].items["revenue"] == Decimal("10.00")
+    assert by_accn["0000000001-26-000010"].filing_type == "10-K"
+    assert not any(
+        flag.code == "MISSING_STATEMENT_INPUT" and "2026-11-15" in flag.reason for flag in flags
+    )
+
+
+def _oracle_search(entries: list[DirectoryEntry], query: str, limit: int = 20) -> list[str]:
+    """The pre-index search semantics, used as an oracle for the index."""
+    q = query.strip().lower()
+    if not q:
+        return []
+    matched = [entry for entry in entries if q in entry.ticker.lower() or q in entry.name.lower()]
+    matched.sort(key=lambda e: (0 if e.ticker.lower() == q else 1, e.ticker))
+    return [entry.ticker for entry in matched[:limit]]
+
+
+def test_directory_search_index_matches_linear_search() -> None:
+    """m-P14: the cached index returns exactly the old scan+sort results."""
+    entries = parse_company_directory(SYNTHETIC_DIRECTORY_PAYLOAD)
+    entries.extend(
+        [
+            DirectoryEntry(cik10="0000000004", ticker="AAP", name="Aap Industries"),
+            DirectoryEntry(cik10="0000000005", ticker="APPL", name="Applied Materials"),
+            DirectoryEntry(cik10="0000000006", ticker="XYZ", name="Apple Orchard Ltd"),
+            DirectoryEntry(cik10="0000000007", ticker="BANK", name="Bank of Test"),
+            DirectoryEntry(cik10="0000000008", ticker="TBK", name="Test Bank Corp"),
+        ]
+    )
+    index = build_directory_search_index(entries)
+    queries = [
+        "tstb",
+        "TEST",
+        "test",
+        "apl",
+        "AAP",
+        "appl",
+        "bank",
+        "synthetic",
+        "tech corp",
+        "test synthetic",
+        "corp",
+        "zzz",
+        "",
+        "   ",
+        "t",
+    ]
+    for query in queries:
+        indexed = [comp.external_ids["ticker"] for comp in search_directory_index(index, query)]
+        assert indexed == _oracle_search(entries, query), f"query {query!r} differs"
+        direct = [comp.external_ids["ticker"] for comp in search_directory_entries(entries, query)]
+        assert direct == _oracle_search(entries, query), f"query {query!r} differs"
+
+
+def test_directory_search_index_exact_ticker_first_and_limit() -> None:
+    """m-P14: an exact ticker match sorts first and the limit caps results."""
+    entries = [
+        DirectoryEntry(cik10="0000000001", ticker="ZZTEST", name="Zz Test Co"),
+        DirectoryEntry(cik10="0000000002", ticker="TEST", name="Test Co"),
+        DirectoryEntry(cik10="0000000003", ticker="ATEST", name="A Test Co"),
+    ]
+    index = build_directory_search_index(entries)
+    found = search_directory_index(index, "test")
+    assert [comp.external_ids["ticker"] for comp in found] == ["TEST", "ATEST", "ZZTEST"]
+    assert [
+        comp.external_ids["ticker"] for comp in search_directory_index(index, "test", limit=2)
+    ] == [
+        "TEST",
+        "ATEST",
+    ]
+
+
+def test_sec_pacing_rechecks_after_waking() -> None:
+    """m-P16: a request made by another thread during the sleep is honoured on re-check."""
+    # The fake clock starts at 0.0 (not 100.0): adding 0.1 twice to 100.0
+    # leaves a ~3e-15s remainder that a float clock can never advance past,
+    # so the pacing loop would spin forever on a sub-ULP sleep.
+    now = 0.0
+    sleeps: list[float] = []
+
+    def fake_clock() -> float:
+        return now
+
+    def fake_sleep(seconds: float) -> None:
+        nonlocal now
+        sleeps.append(seconds)
+        if len(sleeps) > 3:
+            raise AssertionError("pacing loop did not settle")
+        now += seconds
+        if len(sleeps) == 1:
+            # Another thread requested while this one slept.
+            client._last_request_at = now
+
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={}))
+    ) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            requests_per_second=10,
+            http_client=http_client,
+            sleep_fn=fake_sleep,
+            clock_fn=fake_clock,
+        )
+        client._last_request_at = 0.0
+        client._pace_request()
+    assert sleeps == [pytest.approx(0.1), pytest.approx(0.1)]
+    assert client._last_request_at == pytest.approx(0.2)
+
+
+def test_directory_cache_evicts_dead_clients() -> None:
+    """m-P17: dropping a client evicts its cached directory entry."""
+    before = len(_directory_cache)
+    client = _make_mock_edgar_client()
+    _get_directory_index(client)
+    assert len(_directory_cache) == before + 1
+    del client
+    gc.collect()
+    assert len(_directory_cache) == before
