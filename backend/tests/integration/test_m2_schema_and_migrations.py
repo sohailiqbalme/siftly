@@ -114,6 +114,44 @@ def test_alembic_0004_upgrade_downgrade_upgrade_cycle(
     engine.dispose()
 
 
+def test_alembic_0005_upgrade_downgrade_upgrade_cycle(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """0005_m8_assistant_history upgrades, downgrades cleanly to 0004, and re-upgrades."""
+    db_file = tmp_path / "m8_migration_cycle.db"
+    db_url = f"sqlite:///{db_file}"
+    monkeypatch.setattr(settings, "database_url", db_url)
+    alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+
+    command.upgrade(alembic_cfg, "head")
+    engine = create_engine(db_url)
+    assert "assistant_history" in set(inspect(engine).get_table_names())
+    history_cols = {c["name"]: c for c in inspect(engine).get_columns("assistant_history")}
+    assert set(history_cols) == {
+        "id",
+        "user_id",
+        "company_id",
+        "question",
+        "input_method",
+        "language",
+        "answer_json",
+        "created_at",
+    }
+
+    # Downgrade to 0004 removes the assistant_history table and leaves the rest alone
+    command.downgrade(alembic_cfg, "0004_m6_reports")
+    tables_after_down = set(inspect(engine).get_table_names())
+    assert "assistant_history" not in tables_after_down
+    assert "reports" in tables_after_down
+    assert STEP1_TABLES.issubset(tables_after_down)
+
+    # Re-upgrade cleanly
+    command.upgrade(alembic_cfg, "head")
+    assert "assistant_history" in set(inspect(engine).get_table_names())
+    engine.dispose()
+
+
 def test_canonical_schema_supports_multi_market_fiscal_ends_and_immutability(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
