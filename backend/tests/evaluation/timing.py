@@ -62,7 +62,9 @@ class TimingSummary:
         return self.percentile <= self.target_seconds
 
 
-def measure(operation: str, target_seconds: float, runs: int, fn: Callable[[], None]) -> TimingSummary:
+def measure(
+    operation: str, target_seconds: float, runs: int, fn: Callable[[], None]
+) -> TimingSummary:
     """Run `fn` `runs` times and summarise the wall-clock durations."""
     durations: list[float] = []
     for _ in range(runs):

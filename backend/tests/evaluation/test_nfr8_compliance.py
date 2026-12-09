@@ -78,4 +78,7 @@ def test_nfr8_user_agent_is_required_and_names_the_project_and_contact() -> None
         SEC_COMPANY_FACTS_URL_TEMPLATE,
     ):
         assert url.startswith("https://"), url
-    print("\nEVAL-RESULT nfr8 user_agent_and_https: pass (declared UA with contact; all SEC URLs HTTPS)")
+    print(
+        "\nEVAL-RESULT nfr8 user_agent_and_https: pass (declared UA with contact;"
+        " all SEC URLs HTTPS)"
+    )

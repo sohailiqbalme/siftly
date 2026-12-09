@@ -7,7 +7,6 @@
 # owner — they are reported in the evaluation report, not claimed.
 
 from datetime import UTC, date, datetime
-from decimal import Decimal
 
 import httpx
 import pytest
@@ -35,7 +34,7 @@ from app.modules.m8_assistant.api import (
     get_history_entry,
     list_history,
 )
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 from tests.evaluation.fault_cases import FAULT_CASES
 
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
@@ -108,9 +107,7 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         return httpx.Response(200, json={"ok": True})
 
     with httpx.Client(transport=httpx.MockTransport(_flaky)) as http_client:
-        response = get_with_retry(
-            http_client, "https://example.invalid/", backoff_seconds=0.01
-        )
+        response = get_with_retry(http_client, "https://example.invalid/", backoff_seconds=0.01)
     assert response.status_code == 200
     assert attempts == 3
     results.append(("F06", "200 after 3 attempts"))
@@ -191,9 +188,7 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         results.append(("F04", "tampered answer fell back; tampered value not shown"))
 
         # F04 (continued): only checked answers are ever saved to history.
-        asked = ask_question(
-            db, eval_env.user, aapl_id, "What is the net margin of AAPL in 2024?"
-        )
+        asked = ask_question(db, eval_env.user, aapl_id, "What is the net margin of AAPL in 2024?")
         saved = get_history_entry(db, eval_env.user, asked.history_id)
         assert saved.answer.mode == "llm_verified"
         results.append(("F04-history", "saved history entry is a checked answer"))
@@ -220,9 +215,19 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
 
     runnable = [case for case in FAULT_CASES if case.status == "runnable"]
     covered = {case_id.split("-")[0] for case_id, _ in results}
-    assert covered == {case.case_id for case in runnable} == {
-        "F01", "F02", "F03", "F04", "F05", "F06", "F07",
-    }
+    assert (
+        covered
+        == {case.case_id for case in runnable}
+        == {
+            "F01",
+            "F02",
+            "F03",
+            "F04",
+            "F05",
+            "F06",
+            "F07",
+        }
+    )
     print(f"\nEVAL-RESULT nfr4 runnable={len(runnable)} passed={len(covered)} results={results}")
 
 

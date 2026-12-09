@@ -24,7 +24,7 @@ from app.modules.m7_explain_verify.domain.number_match import (
 )
 from app.modules.m8_assistant.api import ask_question
 from app.modules.m8_assistant.domain.classifier import classify_question
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 from tests.evaluation.question_set import QUESTIONS
 from tests.evaluation.wrong_figure_probes import CONTROLS, PROBES
 
@@ -43,10 +43,7 @@ def _number_is_backed(token: str, answer_evidence: list) -> bool:
     return any(
         values_match_at_stored_precision(token, record.result)
         or token in record.formula
-        or any(
-            values_match_at_stored_precision(token, value)
-            for value in record.inputs.values()
-        )
+        or any(values_match_at_stored_precision(token, value) for value in record.inputs.values())
         for record in answer_evidence
     )
 
@@ -86,8 +83,7 @@ def test_nfr3_leg1_numbers_in_answers_match_the_saved_evidence(
                 eval_env.user,
                 eval_env.company_id(question.ticker),
                 question.question,
-                peer_company_ids=[eval_env.company_id(t) for t in question.peer_tickers]
-                or None,
+                peer_company_ids=[eval_env.company_id(t) for t in question.peer_tickers] or None,
             )
             if question.intent == "scope_declined":
                 assert answer.answer.mode == "scope_declined", question.qid
@@ -133,19 +129,19 @@ def test_nfr3_leg2_verifier_catches_planted_wrong_figures(eval_env: EvaluationEn
                 item
                 for item in metrics_by_company[ticker]
                 if item.metric_id == metric_id
-                and item.period_end
-                == max(r.period_end for r in metrics_by_company[ticker])
+                and item.period_end == max(r.period_end for r in metrics_by_company[ticker])
             )
             return result.evidence
 
         for probe in PROBES:
             if probe.kind == "number_tampered":
                 evidence = _metric_evidence(probe.ticker, probe.metric_id)
+                tampered = _tamper_value(evidence.result, probe.tamper)
                 statements = [
                     ExplanationStatement(
                         kind="number",
-                        text=f"The recorded value is {_tamper_value(evidence.result, probe.tamper)}.",
-                        value=_tamper_value(evidence.result, probe.tamper),
+                        text=f"The recorded value is {tampered}.",
+                        value=tampered,
                         evidence_index=0,
                     )
                 ]
@@ -171,9 +167,7 @@ def test_nfr3_leg2_verifier_catches_planted_wrong_figures(eval_env: EvaluationEn
                     if item.rule_id == probe.rule_id
                 )
                 flipped = (
-                    "neutral_observation"
-                    if finding.label == "risk_finding"
-                    else "risk_finding"
+                    "neutral_observation" if finding.label == "risk_finding" else "risk_finding"
                 )
                 statements = [
                     ExplanationStatement(

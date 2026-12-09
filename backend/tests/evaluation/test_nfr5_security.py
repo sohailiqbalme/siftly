@@ -20,10 +20,6 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from app.modules.m11_accounts.domain.password_hasher import (
-    hash_password,
-    verify_password,
-)
 from app.core.security import generate_api_key, hash_api_key, verify_api_key
 from app.modules.m1_acquisition.adapters.sec_edgar_client import (
     SEC_COMPANY_FACTS_URL_TEMPLATE,
@@ -33,11 +29,14 @@ from app.modules.m1_acquisition.adapters.sec_edgar_client import (
 from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmAdapter, LlmDraft, LlmPrompt
 from app.modules.m7_explain_verify.api import explain_report
-from tests.evaluation.evaluation_env import (  # noqa: F401
+from app.modules.m11_accounts.domain.password_hasher import (
+    hash_password,
+    verify_password,
+)
+from tests.evaluation.evaluation_env import (
     EVAL_USER_EMAIL,
     EVAL_USER_PASSWORD,
     EvaluationEnv,
-    eval_env,
 )
 
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
@@ -82,7 +81,10 @@ def test_nfr5_keys_server_side_only() -> None:
     """NFR-5: no key material reaches the browser, the mobile app or the API."""
     hits: list[str] = []
     for path in _source_files(
-        "frontend/src", "mobile/src", "packages/i18n/src", "packages/api-types/src",
+        "frontend/src",
+        "mobile/src",
+        "packages/i18n/src",
+        "packages/api-types/src",
         suffixes=(".ts", ".tsx", ".js", ".json"),
     ):
         text_content = path.read_text(encoding="utf-8")
@@ -112,7 +114,10 @@ def test_nfr5_outside_traffic_uses_https() -> None:
         REPO_DIR / "backend/app/modules/m7_explain_verify/adapters/fake_llm_adapter.py"
     ).read_text(encoding="utf-8")
     assert "httpx" not in fake_adapter_source
-    print("\nEVAL-RESULT nfr5 outside_traffic_https: pass (SEC EDGAR URLs are HTTPS; fake LLM makes no calls)")
+    print(
+        "\nEVAL-RESULT nfr5 outside_traffic_https: pass (SEC EDGAR URLs are HTTPS;"
+        " fake LLM makes no calls)"
+    )
 
 
 def test_nfr5_typed_schemas_reject_bad_input(eval_env: EvaluationEnv) -> None:
@@ -157,7 +162,10 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
     assert eval_env.user.email not in prompt_json
     assert eval_env.user.name not in prompt_json
     assert eval_env.user.id not in prompt_json
-    print("\nEVAL-RESULT nfr5 no_personal_data_to_llm: pass (prompt fields are subject/question/evidence/findings only)")
+    print(
+        "\nEVAL-RESULT nfr5 no_personal_data_to_llm: pass (prompt fields are"
+        " subject/question/evidence/findings only)"
+    )
 
 
 def test_nfr5_passwords_hashed_with_the_pinned_library() -> None:
@@ -228,7 +236,9 @@ def test_nfr5_threat_model_and_dependency_scanning_are_in_place() -> None:
     assert "uvx pip-audit" in ci
     assert "npm audit --audit-level=high" in ci
     assert "gitleaks/gitleaks-action" in ci
-    assert "token storage choice" not in doc, "security-privacy.md still says token storage is undecided"
+    assert "token storage choice" not in doc, (
+        "security-privacy.md still says token storage is undecided"
+    )
     assert "Token storage is decided" in doc
     env_example = (REPO_DIR / ".env.example").read_text(encoding="utf-8")
     for key in ("DATABASE_URL", "POSTGRES_PASSWORD", "LLM_API_KEY", "SEC_USER_AGENT"):

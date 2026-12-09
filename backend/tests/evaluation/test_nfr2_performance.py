@@ -9,7 +9,7 @@
 
 import pytest
 
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 from tests.evaluation.timing import CONDITIONS_TEMPLATE, TimingSummary, measure
 
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
@@ -43,11 +43,15 @@ def test_nfr2_saved_report_new_analysis_and_assistant_answer(
         assert response.status_code == 200, response.text
 
     report = measure(
-        "saved_report_open", REPORT_TARGET_SECONDS, CONDITIONS_TEMPLATE.report_runs,
+        "saved_report_open",
+        REPORT_TARGET_SECONDS,
+        CONDITIONS_TEMPLATE.report_runs,
         _open_saved_report,
     )
     analysis = measure(
-        "new_analysis", ANALYSIS_TARGET_SECONDS, CONDITIONS_TEMPLATE.analysis_runs,
+        "new_analysis",
+        ANALYSIS_TARGET_SECONDS,
+        CONDITIONS_TEMPLATE.analysis_runs,
         _run_new_analysis,
     )
     assistant = measure(

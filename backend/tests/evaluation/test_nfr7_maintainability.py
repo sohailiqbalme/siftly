@@ -12,7 +12,6 @@
 # commands are documented in docker-compose.yml, the run is pending on
 # the Mac.
 
-import re
 import shutil
 from pathlib import Path
 
@@ -82,14 +81,15 @@ def test_nfr7_edge_and_missing_data_cases_exist() -> None:
     assert "missing" in m4_text or "insufficient" in m4_text, (
         "M4 tests never mention missing/insufficient data"
     )
-    invariants = (BACKEND_DIR / "tests/invariants/test_invariants.py").read_text(
-        encoding="utf-8"
-    )
+    invariants = (BACKEND_DIR / "tests/invariants/test_invariants.py").read_text(encoding="utf-8")
     assert "def test_metric_with_missing_input_returns_not_available" in invariants
     edge_words = ("zero", "negative", "empty", "None")
     assert any(word in m3_text for word in edge_words), "M3 tests have no edge-case wording"
     assert any(word in m4_text for word in edge_words), "M4 tests have no edge-case wording"
-    print("\nEVAL-RESULT nfr7 edge_and_missing_data: pass (M3 missing-input invariant + M3/M4 edge and missing-data tests)")
+    print(
+        "\nEVAL-RESULT nfr7 edge_and_missing_data: pass (M3 missing-input invariant"
+        " + M3/M4 edge and missing-data tests)"
+    )
 
 
 def test_nfr7_container_start_is_blocked_on_this_vm() -> None:

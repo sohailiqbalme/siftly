@@ -17,7 +17,7 @@ import pytest
 from app.modules.m7_explain_verify.api import explain_report
 from app.modules.m7_explain_verify.domain.call_log import logger as call_log_logger
 from app.modules.m8_assistant.api import ask_question
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
 

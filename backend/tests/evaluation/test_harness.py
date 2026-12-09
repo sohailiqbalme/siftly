@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from app.modules.m3_analysis.api import list_latest_metrics
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 from tests.evaluation.fault_cases import FAULT_CASES
 from tests.evaluation.golden_seeding import QUESTION_COMPANIES
 from tests.evaluation.question_set import QUESTIONS

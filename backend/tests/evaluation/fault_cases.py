@@ -29,23 +29,20 @@ FAULT_CASES: tuple[FaultCase, ...] = (
         "F01",
         "Provider down (connection refused)",
         "SecEdgarClient with a transport that raises ConnectError",
-        "AcquisitionDomainError provider_unavailable (503) after 3 attempts; "
-        "no filing data saved",
+        "AcquisitionDomainError provider_unavailable (503) after 3 attempts; no filing data saved",
         "runnable",
     ),
     FaultCase(
         "F02",
         "Provider returns 500 on every attempt",
         "SecEdgarClient with a transport that always returns 500",
-        "AcquisitionDomainError provider_unavailable (503) after 3 attempts; "
-        "no filing data saved",
+        "AcquisitionDomainError provider_unavailable (503) after 3 attempts; no filing data saved",
         "runnable",
     ),
     FaultCase(
         "F03",
         "Invalid data (negative revenue statement)",
-        "A company whose only statement has revenue -50 is validated, "
-        "then calculated",
+        "A company whose only statement has revenue -50 is validated, then calculated",
         "Validation fails (passed=False) with the record flagged; the "
         "invalid statement is refused by list_valid_statements; no metric "
         "is computed from it",
@@ -66,8 +63,7 @@ FAULT_CASES: tuple[FaultCase, ...] = (
         "F05",
         "Unknown company analysed",
         "calculate_and_persist_metrics for a company id that does not exist",
-        "AnalysisDomainError not_found (404); no snapshot or metric row "
-        "is saved for that company",
+        "AnalysisDomainError not_found (404); no snapshot or metric row is saved for that company",
         "runnable",
     ),
     FaultCase(
@@ -99,8 +95,7 @@ FAULT_CASES: tuple[FaultCase, ...] = (
     FaultCase(
         "F09",
         "Broken release rolled back",
-        "Roll back a bad release (git revert + alembic downgrade) and "
-        "re-run the checks",
+        "Roll back a bad release (git revert + alembic downgrade) and re-run the checks",
         "No release has ever been rolled back; the path is documented "
         "only (STATUS.md release process) and untested",
         "blocked",

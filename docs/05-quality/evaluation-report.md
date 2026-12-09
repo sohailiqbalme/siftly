@@ -10,13 +10,14 @@ last_updated: 2026-12-09
 # Evaluation Report (Step 12, M10)
 
 ## Result at a glance
-The system was measured against all ten non-functional targets. Six
-NFRs are measured and pass, two pass with a leg or item BLOCKED, one
+The system was measured against all ten non-functional targets. Five
+NFRs are measured and pass, three pass with a leg or item BLOCKED, one
 is wholly BLOCKED, and one passes with an open finding. Nothing in
 this report is invented: every number traces to a test run (the
 `EVAL-RESULT` lines, run with `pytest -s -m evaluation`, log
-`/tmp/step12-eval-run.log`), to the coverage run
-(`/tmp/step12-coverage.log`), or to a named BLOCKED reason.
+`/tmp/step12-eval-run.log`), to the coverage runs
+(`/tmp/step12-coverage.log`, `/tmp/step12-coverage2.log`), or to a
+named BLOCKED reason.
 
 | NFR | Target | Measured | Result | Evidence |
 |-----|--------|----------|--------|----------|
@@ -131,11 +132,12 @@ Owner: supervisor (D61).
 **Method:** the test inventory plus a coverage run. **Measured:**
 26/26 formulas and 8/8 rules have unit/golden tests (14 M3 + 13 M4 +
 3 M5 test files); edge and missing-data cases exist, including the M3
-missing-input invariant (un-skipped). Coverage from a separate
-full-suite `--cov` run (521 passed, exit 0,
-`/tmp/step12-coverage.log`): M3 98% (507 stmts, 10 missed), M4 95%
-(652, 32 missed), M5 98% (314, 7 missed) — combined 97% (1473 stmts,
-49 missed), all above the 80% bar. **Blocked:** the container start —
+missing-input invariant (un-skipped). Coverage from full-suite `--cov` runs (first run 521 passed, re-run
+536 passed after the remaining evaluation tests were added, both exit
+0; `/tmp/step12-coverage.log`, `/tmp/step12-coverage2.log`): M3 98%
+(507 stmts, 10 missed), M4 95% (652, 32 missed), M5 98% (314, 7
+missed) — combined 97% (1473 stmts, 49 missed), all above the 80%
+bar. **Blocked:** the container start —
 Docker is not installed on this VM; the commands are in
 `docker-compose.yml` and the run is pending on the Mac (D64).
 

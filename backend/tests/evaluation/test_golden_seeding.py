@@ -10,7 +10,7 @@ from app.modules.m3_analysis.api import list_latest_metrics
 from app.modules.m4_risk.api import list_latest_findings
 from app.modules.m5_peers.api import compare_peers
 from app.modules.m6_evidence.api import list_latest_report
-from tests.evaluation.evaluation_env import EvaluationEnv, eval_env  # noqa: F401
+from tests.evaluation.evaluation_env import EvaluationEnv
 from tests.evaluation.golden_seeding import QUESTION_COMPANIES
 
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
