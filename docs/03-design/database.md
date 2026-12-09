@@ -10,7 +10,7 @@ last_updated: 2026-12-06
 # Database Design
 
 ## Database
-PostgreSQL 18 on Supabase (SQLAlchemy 2.x typed `Mapped[...]` + Alembic in `backend/alembic/`).
+PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mapped[...]` + Alembic in `backend/alembic/`). The hosted setup later uses Supabase Postgres.
 
 ## Precision, Timezones & Relationship Loading (D1)
 - **Monetary amounts** (`price_bars.open`, `high`, `low`, `close`, statement amounts): `NUMERIC(20, 4)` (`Decimal`, never `float`).
@@ -45,4 +45,4 @@ PostgreSQL 18 on Supabase (SQLAlchemy 2.x typed `Mapped[...]` + Alembic in `back
 
 > **Step 4 / M2 validation outcome persistence (`0003_m2_validation_outcomes`):** Adds `validation_runs` (stored serialized `DataQualityReport` history per company) and `record_validation_statuses` (fail-closed `is_valid` status keyed by `(record_type, record_id)`). Canonical source rows (`companies`, `instruments`, `financial_statements`, `price_bars`) are never mutated during validation.
 
-> **Human verification note:** Visual field-list cross-check against binary Fig 3.6 (class diagram) and Fig 3.7 (ERD) in the external Google Drive SRS Word file (`15OKkJGtAsU7qRi57VGucTQ4caPXgLFOz`) is still required before Step 3 builds on these tables.
+> **Human verification note (still owed):** Visual field-list cross-check against binary Fig 3.6 (class diagram) and Fig 3.7 (ERD) in the external Google Drive SRS Word file (`15OKkJGtAsU7qRi57VGucTQ4caPXgLFOz`) has not happened yet. It was originally a gate before Step 3, but Step 3 (and Steps 4–5) already built on these tables, so the check is now overdue rather than a gate — do it next and record the result in `STATUS.md`.

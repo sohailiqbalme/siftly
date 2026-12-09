@@ -11,5 +11,11 @@ RUN /uv sync --frozen --no-dev
 
 COPY . ./
 
+# Domain configs live at the repo root, outside the backend build context,
+# so they arrive as a second build context (see docker-compose.yml
+# `additional_contexts`). The image then works on its own; Compose also
+# mounts ./config over this directory and sets CONFIG_DIR=/app/config.
+COPY --from=config / /app/config/
+
 EXPOSE 8000
 CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -35,5 +35,3 @@ last_updated: 2026-12-09
 | O8 | FR-22 | M1–M11 | specs/ (per module) | — | — | proposed |
 | O8 | FR-23 | M1–M11 (cross-cutting) | docs/05-quality/security-privacy.md | — | — | proposed |
 | O8 | FR-24 | M1–M11 (cross-cutting) | docs/02-architecture/ + docs/07-delivery/deployment.md | — | — | proposed |
-
-Code and Test columns are empty until the build. They are filled as each module is built.

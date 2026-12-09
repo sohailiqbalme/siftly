@@ -8,3 +8,7 @@ __pycache__
 .env
 .env.local
 *.log
+# Tests and the OpenAPI generator script are not needed at runtime;
+# keep them out of the image (Dockerfile.backend copies the whole context).
+tests/
+scripts/

@@ -86,12 +86,13 @@ API, and if one module is empty, broken or missing, the rest of the system still
 - `architecture.md` — system architecture, modules, data flow, SDLC, folder and file
   rules in full detail.
 - `sdd.md` — Software Design Document.
-- `decisions/` — Architecture Decision Records, ADR-0001 to ADR-0014. Read these
+- `decisions/` — Architecture Decision Records, ADR-0001 to ADR-0015. Read these
   before changing a big decision: ADR-0001 universal/market-independent, ADR-0002
   deterministic pipeline, ADR-0003–0005 mobile/voice/Urdu, ADR-0006 LLM provider (open),
   ADR-0007 price provider (open), ADR-0008 login, ADR-0009 BYOK deferred, ADR-0010
   30-company list, ADR-0011 tooling, ADR-0012 charting/test tools (open), ADR-0013
-  SDLC iterative-incremental, ADR-0014 modular monolith and by-feature folders.
+  SDLC iterative-incremental, ADR-0014 modular monolith and by-feature folders,
+  ADR-0015 password hashing (Argon2id).
 
 ### `docs/03-design/` — detailed design
 - `api.md` — module APIs and the public API (FR-22): versioned, OpenAPI, API keys.
@@ -135,7 +136,7 @@ API, and if one module is empty, broken or missing, the rest of the system still
 
 ### Code (not docs, but where it lives)
 - `backend/` — FastAPI backend: `app/modules/` (one folder per module, `api.py` only
-  as the public door), `app/core/`, `app/contracts/`, `migrations/`, `tests/`.
+  as the public door), `app/core/`, `app/contracts/`, `backend/alembic/` (migrations), `tests/`.
 - `frontend/` — React + TypeScript web app. `mobile/` — React Native app.
 - `infra/` — Docker files.
 
@@ -150,40 +151,39 @@ API, and if one module is empty, broken or missing, the rest of the system still
   them). They are background reading, not product docs.
 - **The bootstrap report:** also archived at `~/workspace/your_files/fyp-archive/
   docs/06-management/bootstrap-report.md`.
-- **`.github/workflows/ci.yml`:** written and committed locally, but **not on the
-  remote** — the token on this machine has no `workflow` scope, so GitHub refuses it.
-  Sohail must add it from his Mac or via the GitHub web UI.
+- **CI:** `.github/workflows/ci.yml` is live on the remote (origin/main) and runs
+  on every push.
 
-## 7. Current state (2026-12-06)
+## 7. Current state (2026-12-09)
 
-- **Bootstrap Phases 0–8 are complete and pushed** to https://github.com/sohailiqbalme/siftly.git
-  (remote head `dd95bbe`, verified). `make check` passes. No feature code is built yet:
-  the backend is a skeleton with one health endpoint; the frontend and mobile are shells.
+- **Steps 1–5 are built and verified.** Step 1 contracts + canonical model (M2),
+  Step 2 login (M11, Argon2id, server-side sessions), Step 3 data acquisition
+  (M1, SEC EDGAR + fake price adapter), Step 4 validation (M2, 15 rules VAL-001–
+  VAL-015 in 3 tiers + outcome persistence), Step 5 metrics engine (M3, 26
+  formulas + trends, 3 analysis endpoints, golden tests for 10 companies).
+  Remote main is `ebbce60` (Step 4); local HEAD is ahead with Step 5, not
+  pushed yet. Last full check (at `b720727`): ruff, format, mypy, import-linter,
+  backend pytest 138 passed / 3 skipped, frontend vitest 5 passed.
 - **SRS Word file v5** is current (FR-1–FR-24, including FR-21 documentation section,
   FR-22 module APIs, FR-23 security, FR-24 error handling, and §3.11 method/architecture/
   code organisation). FR-21–FR-24 and §3.11 wording still need supervisor confirmation.
-- **Last change: 2026-12-06 — this docs restructure.** Only the essential structured
-  docs remain in the repo (this file was added as the entry point); research notes and
-  source binaries were archived out; references to the old `docs/source/` paths were
-  fixed. The commit for this change is the current HEAD — see `git log -1` and
-  `STATUS.md`. Not pushed yet at the time of writing.
-- **Known problems, not fixed yet:** (1) the import-linter rule looks backwards — it
-  may forbid the exact import the pipeline needs; test before the first cross-module
-  import. (2) A bug in `main.py`: the request ID in the logs and the one in the
-  response header are two different IDs. (3) The app subtitle in web and mobile says
-  "for US-listed companies" — that breaks the universal rule and needs rewording.
-  (4) Docker is **not verified** — no Docker on this machine; run `docker compose up`
-  on a machine with Docker. (5) `docs/source/` was removed — if a script or doc still
-  points at it, that is a bug; fix the pointer, do not put the files back.
+- **Fixed since the last version of this section:** (1) the import-linter rule now
+  matches the pipeline's module direction; (2) `main.py` uses one request ID in
+  both the logs and the response header; (3) the app subtitle no longer says
+  "for US-listed companies" — it follows the universal rule.
+- **Still open:** (1) Docker is **not verified** — no Docker on this machine; run
+  `docker compose up` on a machine with Docker. (2) `docs/source/` was removed —
+  if a script or doc still points at it, that is a bug; fix the pointer, do not
+  put the files back. (3) The visual field-list cross-check of the database
+  tables against SRS Figs 3.6–3.7 is still owed (see `docs/03-design/database.md`).
 - **Missing:** UX/UI wireframes are not in the SRS or the repo yet (Member 3's work).
   The 30-company list is unapproved. The primary price provider and the LLM
   provider/model/cost are undecided — do not pick them yourself.
 
 ## 8. Next step
 
-1. Fix the three bootstrap code problems in section 7, verify each with a test.
-2. Verify Docker on a machine with Docker.
-3. Build Step 1 per `BOOTSTRAP.md` Section 7 (contracts and canonical model, M2),
-   then M1, M3, M4 and so on. LLM, price provider and other supervisor decisions come
-   later. Do not start building in the discussion-only side chat without Sohail's
+1. Build Step 6 per `BOOTSTRAP.md` Section 7 (risk rules, M4), then M5, M6 and
+   so on. LLM, price provider and other supervisor decisions come later.
+   Do not start building in the discussion-only side chat without Sohail's
    explicit say-so.
+2. Verify Docker on a machine with Docker (`docker compose up`).

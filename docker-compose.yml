@@ -20,6 +20,11 @@ services:
     build:
       context: ./backend
       dockerfile: ../infra/Dockerfile.backend
+      # Repo-root config/ is outside the backend build context; pass it in
+      # as a named second context so the image contains it (see
+      # infra/Dockerfile.backend). Compose also mounts it at runtime.
+      additional_contexts:
+        config: ./config
     container_name: fyp-backend
     command:
       - sh
