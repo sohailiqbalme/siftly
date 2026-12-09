@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
@@ -60,7 +60,49 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "How it works" })).toBeDefined();
     expect(document.documentElement.dir).toBe("ltr");
     expect(document.documentElement.lang).toBe("en");
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Startup hydrates the session: /auth/me is fetched even before the
+    // account view opens.
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+  });
+
+  test("hydrates the signed-in user on startup and the cover offers search", async () => {
+    fetchMock.mockImplementation((input: unknown) => {
+      if (String(input) === "/api/v1/auth/me") {
+        return Promise.resolve(new Response(JSON.stringify({ user: sampleUser }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ companies: [] }), { status: 200 }));
+    });
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    const cover = screen.getByRole("region", { name: "About this project" });
+    fireEvent.click(within(cover).getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Search companies")).toBeDefined();
+    expect(screen.queryByText("Sign in required")).toBeNull();
+  });
+
+  test("syncs a saved Urdu language preference on startup", async () => {
+    fetchMock.mockImplementation((input: unknown) => {
+      if (String(input) === "/api/v1/auth/me") {
+        return Promise.resolve(
+          new Response(JSON.stringify({ user: { ...sampleUser, language_preference: "ur" } }), {
+            status: 200,
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+          status: 401,
+        }),
+      );
+    });
+    render(<App />);
+    await waitFor(() => {
+      expect(document.documentElement.dir).toBe("rtl");
+      expect(document.documentElement.lang).toBe("ur");
+    });
+    expect(await screen.findAllByText(ur.app.subtitle)).toHaveLength(2);
   });
 
   test("switches to Urdu with rtl direction and universal subtitle", async () => {

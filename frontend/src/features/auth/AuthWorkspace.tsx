@@ -101,6 +101,13 @@ export function AuthWorkspace({
     setStatusMessage(msg);
   };
 
+  const switchTab = (nextTab: AuthTab) => {
+    // A stale error from one tab must not follow the user to the next.
+    setErrorMessage("");
+    setRequestId("");
+    setTab(nextTab);
+  };
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
     // In RTL (Urdu) Left/Right swap: Left moves forward, Right moves back.
@@ -122,7 +129,7 @@ export function AuthWorkspace({
     event.preventDefault();
     const nextTab = TABS[nextIndex];
     suppressPanelFocusRef.current = true;
-    setTab(nextTab);
+    switchTab(nextTab);
     document.getElementById(`auth-tab-${nextTab}`)?.focus();
   };
 
@@ -173,7 +180,7 @@ export function AuthWorkspace({
                 aria-controls="auth-panel"
                 aria-selected={tab === tabId}
                 tabIndex={tab === tabId ? 0 : -1}
-                onClick={() => setTab(tabId)}
+                onClick={() => switchTab(tabId)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
                 {t(TAB_LABEL_KEYS[tabId])}

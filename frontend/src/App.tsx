@@ -7,7 +7,7 @@ import { AnalysisScreen } from "./features/analysis/AnalysisScreen";
 import { AssistantScreen } from "./features/assistant/AssistantScreen";
 import { VoicePanel } from "./features/assistant/VoicePanel";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
-import type { UserProfile } from "./features/auth/authClient";
+import { fetchCurrentUser, type UserProfile } from "./features/auth/authClient";
 import { CoverPage } from "./features/cover/CoverPage";
 import { DocsScreen } from "./features/docs/DocsScreen";
 import { EvidenceScreen } from "./features/evidence/EvidenceScreen";
@@ -66,6 +66,30 @@ export default function App() {
     document.documentElement.dir = getTextDirection(activeLanguage);
     document.documentElement.lang = activeLanguage;
   }, [activeLanguage]);
+
+  // Hydrate the session on startup so the cover call-to-action and the
+  // login gates see the signed-in user without opening the account view,
+  // and a saved language preference applies on reload.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const loaded = await fetchCurrentUser();
+        if (!active || !loaded) {
+          return;
+        }
+        setUser(loaded);
+        if (loaded.language_preference) {
+          await i18n.changeLanguage(loaded.language_preference);
+        }
+      } catch {
+        // Unauthenticated visitors stay signed out; the cover stays public.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [i18n]);
 
   // One title per view (the cover keeps the plain app title).
   useEffect(() => {
@@ -145,7 +169,13 @@ export default function App() {
           </nav>
         </header>
 
-        {view === "cover" ? <CoverPage onGoToLogin={() => goTo("account")} /> : null}
+        {view === "cover" ? (
+          <CoverPage
+            user={user}
+            onGoToLogin={() => goTo("account")}
+            onGoToSearch={() => goTo("search")}
+          />
+        ) : null}
         {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
         {view === "account" ? (
           <>

@@ -156,4 +156,40 @@ describe("AuthWorkspace", () => {
       expect(screen.getByRole("alert").textContent).toContain("ای میل یا پاس ورڈ درست نہیں ہے۔");
     });
   });
+
+  test("switching tabs clears the error alert and request ID", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input) === "/api/v1/auth/me") {
+        return new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+          status: 401,
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          error: "invalid_credentials",
+          message: "Invalid email or password.",
+          message_ur: "ای میل یا پاس ورڈ درست نہیں ہے۔",
+          request_id: "req-tab-1",
+        }),
+        { status: 401 },
+      );
+    });
+
+    render(<AuthWorkspace />);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@b.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrongpass" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toContain("Invalid email or password.");
+    });
+    expect(screen.getByText("Request ID: req-tab-1")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Register" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Request ID: req-tab-1")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Create account" })).toBeDefined();
+  });
 });

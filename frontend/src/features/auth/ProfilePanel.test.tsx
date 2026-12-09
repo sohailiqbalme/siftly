@@ -121,6 +121,44 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
     );
   });
 
+  test("saving the profile shows a confirmation that clears on the next edit", async () => {
+    const fetchMock = mockFetch(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/me" && (!init?.method || init.method === "GET")) {
+        return new Response(JSON.stringify({ user: sampleUser }), { status: 200 });
+      }
+      if (url === "/api/v1/auth/me" && init?.method === "PATCH") {
+        return new Response(JSON.stringify({ user: { ...sampleUser, name: "Sohail Updated" } }), {
+          status: 200,
+        });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    render(<AuthWorkspace />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Your profile" })).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Sohail Updated" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/v1/auth/me",
+        expect.objectContaining({ method: "PATCH" }),
+      );
+    });
+    expect(await screen.findByText("Profile saved.")).toBeDefined();
+    expect(screen.getByRole("status").textContent).toContain("Profile saved.");
+
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Sohail Updated Again" },
+    });
+    expect(screen.queryByText("Profile saved.")).toBeNull();
+  });
+
   test("delete account with confirmation deletes the account and signs the user out", async () => {
     const fetchMock = await renderSignedIn(200, { message: "Password updated." });
 

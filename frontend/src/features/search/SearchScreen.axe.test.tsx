@@ -25,8 +25,10 @@ describe("SearchScreen axe smoke test", () => {
   // axe.run takes several seconds; the default 5s test timeout flakes under
   // load, so allow 15s. The assertions are unchanged.
   test("search screen with results has no axe violations", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 }),
+    // A fresh Response per call: the screen also fetches the candidate
+    // list on mount, and a Response body can only be read once.
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 })),
     );
     render(<SearchScreen onSelect={() => undefined} />);
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {

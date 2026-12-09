@@ -42,15 +42,30 @@ async function parseJsonBody(response: Response): Promise<unknown> {
   }
 }
 
+const NETWORK_ERROR: ApiErrorShape = {
+  error: "network_error",
+  message: "The server could not be reached. Please try again.",
+  message_ur: "سرور تک نہیں پہنچ سکا۔ براہ کرم دوبارہ کوشش کریں۔",
+};
+
+// Every outside call has a timeout (FR-24.6), matching apiClient's 30s.
+const REQUEST_TIMEOUT_MS = 30_000;
+
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new AuthApiError(NETWORK_ERROR);
+  }
   const body = (await parseJsonBody(response)) as T | ApiErrorShape;
   if (!response.ok) {
     throw new AuthApiError(body as ApiErrorShape);
@@ -59,10 +74,16 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 export async function fetchCurrentUser(): Promise<UserProfile | null> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-    method: "GET",
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+      method: "GET",
+      credentials: "include",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new AuthApiError(NETWORK_ERROR);
+  }
   if (response.status === 401) {
     return null;
   }

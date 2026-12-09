@@ -5,6 +5,7 @@ import {
   askQuestionByVoice,
   explainFinding,
   explainReport,
+  fetchCandidates,
   fetchFigureEvidence,
   fetchFindings,
   fetchHistory,
@@ -13,6 +14,7 @@ import {
   fetchPeerComparison,
   fetchPeerSuggestions,
   fetchReport,
+  ingestCompany,
   searchCompanies,
   type ApiErrorShape,
 } from "./apiClient";
@@ -132,6 +134,75 @@ describe("searchCompanies", () => {
   test("throws ApiError when the server cannot be reached", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
     await expect(searchCompanies("TEST")).rejects.toMatchObject({ code: "network_error" });
+  });
+});
+
+describe("acquisition fetchers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("fetchCandidates returns the candidate list", async () => {
+    const candidates = {
+      status: "proposed",
+      prototype_test_set: ["AAPL", "MSFT"],
+      sectors: { Technology: ["AAPL", "MSFT"] },
+    };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(candidates));
+    await expect(fetchCandidates()).resolves.toEqual(candidates);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/acquisition/companies/candidates",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+
+  test("ingestCompany posts the ticker with the backend defaults", async () => {
+    const ingestion = {
+      company: testCompany,
+      instrument: {
+        instrument_id: "i-1",
+        company_id: "test-company-1",
+        ticker: "TEST",
+        exchange_mic: "XNAS",
+        currency: "USD",
+        contract_version: "1.0.0",
+      },
+      statements_ingested: 3,
+      statements_skipped_duplicate: 0,
+      price_bars_ingested: 10,
+      price_bars_skipped_duplicate: 0,
+      data_quality: {
+        company_id: "test-company-1",
+        status: "complete",
+        reason: "",
+        version: "1.0.0",
+        contract_version: "1.0.0",
+      },
+    };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(ingestion));
+    await expect(ingestCompany("TEST")).resolves.toEqual(ingestion);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/acquisition/ingest",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          ticker: "TEST",
+          market_code: "US",
+          market_name: "United States",
+          currency: "USD",
+          exchange_mic: "XNAS",
+          exchange_name: "NASDAQ",
+        }),
+      }),
+    );
+  });
+
+  test("ingestCompany throws ApiError with the API code on an error response", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(errorBody(), 422));
+    await expect(ingestCompany("BAD!")).rejects.toMatchObject({
+      code: "not_found",
+      status: 422,
+    });
   });
 });
 

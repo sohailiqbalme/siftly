@@ -27,6 +27,8 @@ body {
 
 html[dir="rtl"] body {
   font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", system-ui, sans-serif;
+  /* Nastaliq needs taller lines than the Latin 1.5. */
+  line-height: 1.9;
 }
 
 main {
@@ -126,12 +128,31 @@ p[role="status"] {
   color: var(--siftly-muted);
 }
 
+/* The auth tab list lays out like the nav: spaced, wrapping tabs. */
+[role="tablist"] {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* Visible selected state for the current nav item and the selected tab. */
 button[aria-current="page"],
 [role="tab"][aria-selected="true"] {
   background: var(--siftly-selected-bg);
   border-color: var(--siftly-focus);
   border-width: 2px;
+  font-weight: 700;
+}
+
+/* Triggered findings stand out without colour alone: a bold label and a
+   side border on the row, matching the mobile FindingsList. */
+.finding-triggered {
+  border-inline-start: 4px solid var(--siftly-focus);
+  padding-inline-start: 0.5rem;
+}
+
+.finding-triggered-label {
   font-weight: 700;
 }
 
@@ -176,6 +197,14 @@ select {
   background: #ffffff;
   color: var(--siftly-text);
   max-width: 100%;
+  min-height: 44px;
+}
+
+/* Checkboxes and radios keep their native size; only text-like controls
+   get the 44px touch target. */
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: auto;
 }
 
 button {
@@ -187,6 +216,7 @@ button {
   color: var(--siftly-text);
   cursor: pointer;
   align-self: flex-start;
+  min-height: 44px;
 }
 
 button:disabled {
@@ -205,19 +235,35 @@ small {
   outline-offset: 2px;
 }
 
+/* The skip link is clipped off-screen in a direction-agnostic way: the
+   old `left: -9999px` forced ~10,374px of overflow in RTL and a blank
+   mobile render. It reveals cleanly on focus without shifting layout. */
 .skip-link {
   position: absolute;
-  left: -9999px;
-  top: 0;
-  background: #ffffff;
-  padding: var(--siftly-space-sm) var(--siftly-space-md);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip-link:focus {
   position: absolute;
-  left: 0;
-  top: 0;
-  display: inline-block;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: var(--siftly-space-sm) var(--siftly-space-md);
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  background: #ffffff;
 }
 
 @media (max-width: 600px) {

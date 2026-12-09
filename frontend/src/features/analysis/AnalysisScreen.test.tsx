@@ -212,6 +212,11 @@ describe("AnalysisScreen", () => {
     expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);
     // Findings, peers (median/range) and data quality.
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
+    // A triggered finding is bold with a side border, not colour alone;
+    // the triggered/not-triggered text label stays.
+    const findingRow = screen.getByText(/Liquidity risk/).closest("li");
+    expect(findingRow?.classList.contains("finding-triggered")).toBe(true);
+    expect(screen.getByText("Triggered").className).toContain("finding-triggered-label");
     expect(screen.getAllByText("0.350000")).toHaveLength(3);
     expect(screen.getByText("Provenance complete")).toBeDefined();
     // The trend chart renders from chart_series.

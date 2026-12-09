@@ -23,7 +23,10 @@ export function FindingsList({
   return (
     <ul>
       {findings.map((finding) => (
-        <li key={finding.finding_id}>
+        <li
+          key={finding.finding_id}
+          className={finding.triggered ? "finding-triggered" : undefined}
+        >
           <p>
             {finding.name} —{" "}
             {t(
@@ -31,7 +34,11 @@ export function FindingsList({
                 ? "analysis.labelRiskFinding"
                 : "analysis.labelNeutral",
             )}{" "}
-            ({finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")})
+            (
+            <span className={finding.triggered ? "finding-triggered-label" : undefined}>
+              {finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")}
+            </span>
+            )
           </p>
           <p>{finding.reason}</p>
           <p>

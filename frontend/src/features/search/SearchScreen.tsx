@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
-import { ApiError, searchCompanies, type Company } from "../../api/apiClient";
+import {
+  ApiError,
+  fetchCandidates,
+  ingestCompany,
+  searchCompanies,
+  type CandidateListResponse,
+  type Company,
+  type IngestionResponse,
+} from "../../api/apiClient";
 
 export function SearchScreen({ onSelect }: { onSelect: (company: Company) => void }) {
   const { t, i18n } = useTranslation();
@@ -11,6 +19,37 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const [ticker, setTicker] = useState("");
+  const [ingestLoading, setIngestLoading] = useState(false);
+  const [ingestError, setIngestError] = useState("");
+  const [ingestRequestId, setIngestRequestId] = useState("");
+  const [ingestResult, setIngestResult] = useState<IngestionResponse | null>(null);
+  const tickerInputRef = useRef<HTMLInputElement>(null);
+
+  const [candidates, setCandidates] = useState<CandidateListResponse | null>(null);
+  const [candidatesError, setCandidatesError] = useState(false);
+
+  // The candidate list is configuration, not search results: load it once
+  // so the user can pick a company to ingest without knowing its ticker.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const loaded = await fetchCandidates();
+        if (active) {
+          setCandidates(loaded);
+        }
+      } catch {
+        if (active) {
+          setCandidatesError(true);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Announce the result count and move focus to the results heading when
   // results arrive, so the new content is not silent.
@@ -45,6 +84,40 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       }
     })();
   };
+
+  const handleIngestSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = ticker.trim().toUpperCase();
+    if (trimmed === "") {
+      return;
+    }
+    setIngestLoading(true);
+    setIngestError("");
+    setIngestRequestId("");
+    setIngestResult(null);
+    void (async () => {
+      try {
+        setIngestResult(await ingestCompany(trimmed));
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setIngestError(err.localizedMessage(i18n.language));
+          setIngestRequestId(err.requestId !== "-" ? err.requestId : "");
+        } else {
+          setIngestError(t("auth.genericError"));
+        }
+      } finally {
+        setIngestLoading(false);
+      }
+    })();
+  };
+
+  const fillTicker = (candidateTicker: string) => {
+    setTicker(candidateTicker);
+    tickerInputRef.current?.focus();
+  };
+
+  const prototypeTickers = candidates?.prototype_test_set ?? [];
+  const candidateSectors = candidates?.sectors ?? {};
 
   return (
     <section aria-label={t("search.heading")}>
@@ -100,6 +173,89 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
                 </li>
               ))}
             </ul>
+          </>
+        )
+      ) : null}
+
+      <h3>{t("search.ingestHeading")}</h3>
+      <form onSubmit={handleIngestSubmit}>
+        <label htmlFor="ingest-ticker">{t("search.ingestLabel")}</label>
+        <input
+          id="ingest-ticker"
+          ref={tickerInputRef}
+          type="text"
+          value={ticker}
+          placeholder={t("search.ingestPlaceholder")}
+          onChange={(event) => setTicker(event.target.value)}
+        />
+        <button type="submit" disabled={ingestLoading || ticker.trim() === ""}>
+          {t("search.ingestButton")}
+        </button>
+      </form>
+      {ingestLoading ? <p role="status">{t("search.ingestLoading")}</p> : null}
+      {ingestError ? (
+        <>
+          <p role="alert">{ingestError}</p>
+          {ingestRequestId ? (
+            <p>
+              <small>{t("auth.requestId", { id: ingestRequestId })}</small>
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      {ingestResult && !ingestLoading && !ingestError ? (
+        <>
+          <p role="status">
+            {t("search.ingestSuccess", {
+              name: ingestResult.company.name,
+              statements: ingestResult.statements_ingested,
+              prices: ingestResult.price_bars_ingested,
+            })}
+          </p>
+          <button type="button" onClick={() => onSelect(ingestResult.company)}>
+            {t("search.select")}
+          </button>
+        </>
+      ) : null}
+
+      <h3>{t("search.candidatesHeading")}</h3>
+      {candidates === null && !candidatesError ? (
+        <p role="status">{t("search.candidatesLoading")}</p>
+      ) : null}
+      {candidatesError ? <p>{t("search.candidatesError")}</p> : null}
+      {candidates !== null ? (
+        prototypeTickers.length === 0 && Object.keys(candidateSectors).length === 0 ? (
+          <p>{t("search.candidatesEmpty")}</p>
+        ) : (
+          <>
+            {prototypeTickers.length > 0 ? (
+              <>
+                <h4>{t("search.candidatesPrototype")}</h4>
+                <ul>
+                  {prototypeTickers.map((candidateTicker) => (
+                    <li key={candidateTicker}>
+                      <button type="button" onClick={() => fillTicker(candidateTicker)}>
+                        {candidateTicker}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {Object.entries(candidateSectors).map(([sector, tickers]) => (
+              <div key={sector}>
+                <h4>{sector}</h4>
+                <ul>
+                  {tickers.map((candidateTicker) => (
+                    <li key={candidateTicker}>
+                      <button type="button" onClick={() => fillTicker(candidateTicker)}>
+                        {candidateTicker}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </>
         )
       ) : null}

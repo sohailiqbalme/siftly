@@ -2,6 +2,8 @@ import type { components } from "@siftly/api-types";
 import { normalizeLanguage } from "@siftly/i18n";
 
 export type Company = components["schemas"]["Company"];
+export type CandidateListResponse = components["schemas"]["CandidateListResponse"];
+export type IngestionResponse = components["schemas"]["IngestionResponse"];
 export type MetricResult = components["schemas"]["MetricResult"];
 export type ChartSeries = components["schemas"]["ChartSeries"];
 export type RiskFinding = components["schemas"]["RiskFinding"];
@@ -91,6 +93,28 @@ export async function searchCompanies(query: string): Promise<Company[]> {
     { method: "GET" },
   );
   return res.companies;
+}
+
+export async function fetchCandidates(): Promise<CandidateListResponse> {
+  return requestJson<CandidateListResponse>("/api/v1/acquisition/companies/candidates", {
+    method: "GET",
+  });
+}
+
+export async function ingestCompany(ticker: string): Promise<IngestionResponse> {
+  // Only the ticker is supplied; the backend defaults (US / United States /
+  // USD / XNAS / NASDAQ) fill the remaining IngestionRequest fields.
+  return requestJson<IngestionResponse>("/api/v1/acquisition/ingest", {
+    method: "POST",
+    body: JSON.stringify({
+      ticker,
+      market_code: "US",
+      market_name: "United States",
+      currency: "USD",
+      exchange_mic: "XNAS",
+      exchange_name: "NASDAQ",
+    }),
+  });
 }
 
 export async function fetchMetrics(companyId: string): Promise<MetricResult[]> {

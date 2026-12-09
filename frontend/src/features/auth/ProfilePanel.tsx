@@ -35,6 +35,7 @@ export function ProfilePanel({
   const [newPassword, setNewPassword] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savedMessage, setSavedMessage] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -51,6 +52,7 @@ export function ProfilePanel({
         bio,
         language_preference: languagePref,
       });
+      setSavedMessage(t("auth.profileSaved"));
       onUserUpdated(updated);
       void i18n.changeLanguage(updated.language_preference);
     } catch (err) {
@@ -130,6 +132,7 @@ export function ProfilePanel({
       </p>
 
       <form onSubmit={(e) => void handleSaveProfile(e)}>
+        {savedMessage ? <p role="status">{savedMessage}</p> : null}
         <label>
           {t("auth.name")}
           <input
@@ -137,20 +140,33 @@ export function ProfilePanel({
             name="name"
             autoComplete="name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setSavedMessage("");
+              setName(e.target.value);
+            }}
             required
           />
         </label>
         <label>
           {t("auth.bio")}
-          <textarea name="bio" value={bio} onChange={(e) => setBio(e.target.value)} />
+          <textarea
+            name="bio"
+            value={bio}
+            onChange={(e) => {
+              setSavedMessage("");
+              setBio(e.target.value);
+            }}
+          />
         </label>
         <label>
           {t("auth.languagePreference")}
           <select
             name="language_preference"
             value={languagePref}
-            onChange={(e) => setLanguagePref(e.target.value === "ur" ? "ur" : "en")}
+            onChange={(e) => {
+              setSavedMessage("");
+              setLanguagePref(e.target.value === "ur" ? "ur" : "en");
+            }}
           >
             <option value="en">{t("auth.languageEn")}</option>
             <option value="ur">{t("auth.languageUr")}</option>
