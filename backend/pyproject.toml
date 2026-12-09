@@ -57,6 +57,7 @@ markers = [
     "integration: tests that need a service (database or API)",
     "golden: tests against hand-calculated expected values",
     "invariant: tests of rules that must always hold",
+    "evaluation: NFR measurement harness tests (Step 12, M10)",
     "slow: slow tests",
 ]
 

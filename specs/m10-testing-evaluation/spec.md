@@ -146,12 +146,12 @@ protocol (`docs/05-quality/open-llm-comparison-protocol.md`).
 - Home: `backend/tests/evaluation/` — a test harness, NOT a new
   user-facing module. No new endpoints, no new tables, no new migration.
 - `golden_seeding.py`: load a golden fixture into rows (company,
-  statements, price bars) and run validate → calculate → risk, with the
-  reference date stated (2025-01-15, just after the latest fixture
-  period, so VAL-009 staleness does not fire on old filing dates).
+  statements, price bars) and run validate → calculate → risk → report,
+  with the reference date stated (2025-03-01, after the latest derived
+  filing date and inside the VAL-009 staleness window).
 - `evaluation_env.py`: one shared fixture — Alembic-migrated SQLite DB,
-  TestClient, the five seeded golden companies (AAPL, MSFT, NVDA, JNJ,
-  JPM), one registered test user.
+  TestClient, the six seeded golden companies (AAPL, MSFT, NVDA, GOOGL,
+  JNJ, JPM), one registered test user.
 - `question_set.py`: the fixed 50-question set as data (id, company,
   question, intent, peers, source metric/rule ids). `wrong_figure_probes.py`:
   the leg-2 probe set as data. `fault_cases.py`: the NFR-4 fault inventory

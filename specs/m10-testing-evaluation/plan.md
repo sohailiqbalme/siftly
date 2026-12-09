@@ -38,10 +38,10 @@ or record it — do not paper over it.
   `api.py` + the HTTP routers for the timing leg).
 ## Data and contracts
 - Golden fixtures are reused as-is (`backend/tests/fixtures/m3_golden/`,
-  10 companies). Five are seeded for the question/timing runs (AAPL,
-  MSFT, NVDA, JNJ, JPM); the NFR-1 run uses all 10 through the existing
-  golden tests. Reference date for seeding: 2025-01-15 (stated in the
-  report and in `golden_seeding.py`).
+  10 companies). Six are seeded for the question/timing runs (AAPL,
+  MSFT, NVDA, GOOGL — Technology, so comparison questions have the
+  3 peers M5 needs — plus JNJ and JPM); the NFR-1 run uses all 10 through
+  the existing golden tests.
 - The question set is written from the verified evidence of the golden
   companies (questions answerable from stored results only). Expected
   values are never hard-coded into the check: leg 1 compares every
@@ -97,7 +97,7 @@ or record it — do not paper over it.
 - A golden company failing validation on seeding (e.g. a rule the
   fixtures trip) — mitigated: the seed experiment already proved AAPL,
   MSFT, NVDA validate, calculate, evaluate, compare and report end to
-  end with reference date 2025-01-15; JNJ/JPM are checked the same way
+  end with reference date 2025-03-01; JNJ/JPM are checked the same way
   before the question set is finalised.
 - The report's numbers drifting from the runs — mitigated: every number
   in the report is copied from a test/log output, and the report is
