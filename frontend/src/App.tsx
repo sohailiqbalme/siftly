@@ -10,7 +10,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
     document.documentElement.lang = activeLanguage;
-  }, [activeLanguage]);
+    document.title = t("app.title");
+  }, [activeLanguage, t]);
 
   const switchLanguage = () => {
     const nextLanguage = activeLanguage === "en" ? "ur" : "en";
@@ -20,15 +21,20 @@ export default function App() {
   };
 
   return (
-    <main>
-      <header>
-        <h1>{t("app.title")}</h1>
-        <p>{t("app.subtitle")}</p>
-        <button type="button" onClick={switchLanguage}>
-          {t("app.switchLanguage")}
-        </button>
-      </header>
-      <AuthWorkspace />
-    </main>
+    <>
+      <a href="#main-content" className="skip-link">
+        {t("app.skipToContent")}
+      </a>
+      <main id="main-content">
+        <header>
+          <h1>{t("app.title")}</h1>
+          <p>{t("app.subtitle")}</p>
+          <button type="button" onClick={switchLanguage}>
+            {t("app.switchLanguage")}
+          </button>
+        </header>
+        <AuthWorkspace />
+      </main>
+    </>
   );
 }

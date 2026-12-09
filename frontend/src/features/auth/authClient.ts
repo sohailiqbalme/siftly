@@ -4,6 +4,11 @@ import { normalizeLanguage } from "@siftly/i18n";
 export type UserProfile = components["schemas"]["User"];
 export type AuthMessage = components["schemas"]["AuthMessageResponse"];
 
+// Single frontend source for the minimum password length. It mirrors the
+// backend provisional policy (config/rate_limits.yaml password_policy,
+// TODO(supervisor)); every auth form reads this value, never a literal.
+export const MIN_PASSWORD_LENGTH = 8;
+
 export interface ApiErrorShape {
   error: string;
   message: string;
@@ -28,6 +33,18 @@ export class AuthApiError extends Error {
   }
 }
 
+async function parseJsonBody(response: Response): Promise<unknown> {
+  try {
+    return (await response.json()) as unknown;
+  } catch {
+    throw new AuthApiError({
+      error: "invalid_response",
+      message: "The server returned a response that could not be read.",
+      message_ur: "سرور کا جواب پڑھا نہیں جا سکا۔",
+    });
+  }
+}
+
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -37,7 +54,7 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
       ...(init.headers ?? {}),
     },
   });
-  const body = (await response.json()) as T | ApiErrorShape;
+  const body = (await parseJsonBody(response)) as T | ApiErrorShape;
   if (!response.ok) {
     throw new AuthApiError(body as ApiErrorShape);
   }
@@ -52,7 +69,7 @@ export async function fetchCurrentUser(): Promise<UserProfile | null> {
   if (response.status === 401) {
     return null;
   }
-  const body = (await response.json()) as { user: UserProfile } | ApiErrorShape;
+  const body = (await parseJsonBody(response)) as { user: UserProfile } | ApiErrorShape;
   if (!response.ok) {
     throw new AuthApiError(body as ApiErrorShape);
   }

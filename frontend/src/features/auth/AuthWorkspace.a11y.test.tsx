@@ -1,0 +1,34 @@
+import axe from "axe-core";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import App from "../../App";
+import "../../i18n";
+import i18n from "../../i18n";
+
+describe("AuthWorkspace axe smoke test", () => {
+  afterEach(async () => {
+    cleanup();
+    vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
+  });
+
+  test("auth workspace has no axe violations", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+        status: 401,
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+
+    // jsdom cannot compute rendered colours, so colour contrast is checked
+    // in a real browser, not here.
+    const results = await axe.run(document.body, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
+    await waitFor(() => {
+      expect(document.title).toBe("Investment Analysis");
+    });
+  });
+});

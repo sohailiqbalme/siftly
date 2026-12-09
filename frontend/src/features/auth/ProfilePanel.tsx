@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@siftly/i18n";
 import {
+  MIN_PASSWORD_LENGTH,
   changeOwnPassword,
   deleteOwnAccount,
   logoutAccount,
@@ -33,9 +34,17 @@ export function ProfilePanel({
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const handleSaveProfile = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingProfile) {
+      return;
+    }
+    setSavingProfile(true);
     try {
       const updated = await updateOwnProfile({
         name,
@@ -46,11 +55,17 @@ export function ProfilePanel({
       void i18n.changeLanguage(updated.language_preference);
     } catch (err) {
       onError(err);
+    } finally {
+      setSavingProfile(false);
     }
   };
 
   const handleChangePassword = async (event: FormEvent) => {
     event.preventDefault();
+    if (changingPassword) {
+      return;
+    }
+    setChangingPassword(true);
     try {
       const res = await changeOwnPassword({
         old_password: oldPassword,
@@ -61,16 +76,24 @@ export function ProfilePanel({
       onMessage(isUrdu ? res.message_ur : res.message);
     } catch (err) {
       onError(err);
+    } finally {
+      setChangingPassword(false);
     }
   };
 
   const handleSignOut = async () => {
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
     try {
       const res = await logoutAccount();
       onMessage(isUrdu ? res.message_ur : res.message);
       onSignedOut();
     } catch (err) {
       onError(err);
+    } finally {
+      setSigningOut(false);
     }
   };
 
@@ -80,12 +103,18 @@ export function ProfilePanel({
       onMessage(t("auth.deleteConfirmRequired"));
       return;
     }
+    if (deleting) {
+      return;
+    }
+    setDeleting(true);
     try {
       const res = await deleteOwnAccount(true);
       onMessage(isUrdu ? res.message_ur : res.message);
       onSignedOut();
     } catch (err) {
       onError(err);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -97,21 +126,29 @@ export function ProfilePanel({
         {user.email_verified ? t("auth.emailVerifiedYes") : t("auth.emailVerifiedNo")})
       </p>
       <p>
-        {t("auth.role")}: {user.role}
+        {t("auth.role")}: {user.role === "Admin" ? t("auth.roleAdmin") : t("auth.roleUser")}
       </p>
 
       <form onSubmit={(e) => void handleSaveProfile(e)}>
         <label>
           {t("auth.name")}
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+          <input
+            type="text"
+            name="name"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </label>
         <label>
           {t("auth.bio")}
-          <textarea value={bio} onChange={(e) => setBio(e.target.value)} />
+          <textarea name="bio" value={bio} onChange={(e) => setBio(e.target.value)} />
         </label>
         <label>
           {t("auth.languagePreference")}
           <select
+            name="language_preference"
             value={languagePref}
             onChange={(e) => setLanguagePref(e.target.value === "ur" ? "ur" : "en")}
           >
@@ -119,7 +156,9 @@ export function ProfilePanel({
             <option value="ur">{t("auth.languageUr")}</option>
           </select>
         </label>
-        <button type="submit">{t("auth.saveProfile")}</button>
+        <button type="submit" disabled={savingProfile}>
+          {savingProfile ? t("auth.pleaseWait") : t("auth.saveProfile")}
+        </button>
       </form>
 
       <form onSubmit={(e) => void handleChangePassword(e)}>
@@ -128,6 +167,8 @@ export function ProfilePanel({
           {t("auth.currentPassword")}
           <input
             type="password"
+            name="current-password"
+            autoComplete="current-password"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
             required
@@ -137,17 +178,23 @@ export function ProfilePanel({
           {t("auth.newPassword")}
           <input
             type="password"
-            minLength={8}
+            name="new-password"
+            autoComplete="new-password"
+            minLength={MIN_PASSWORD_LENGTH}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            aria-describedby="profile-password-hint"
             required
           />
         </label>
-        <button type="submit">{t("auth.updatePassword")}</button>
+        <p id="profile-password-hint">{t("auth.passwordMinHint", { min: MIN_PASSWORD_LENGTH })}</p>
+        <button type="submit" disabled={changingPassword}>
+          {changingPassword ? t("auth.pleaseWait") : t("auth.updatePassword")}
+        </button>
       </form>
 
-      <button type="button" onClick={() => void handleSignOut()}>
-        {t("auth.signOut")}
+      <button type="button" onClick={() => void handleSignOut()} disabled={signingOut}>
+        {signingOut ? t("auth.pleaseWait") : t("auth.signOut")}
       </button>
 
       <form onSubmit={(e) => void handleDelete(e)}>
@@ -155,12 +202,15 @@ export function ProfilePanel({
         <label>
           <input
             type="checkbox"
+            name="confirm-delete"
             checked={confirmDelete}
             onChange={(e) => setConfirmDelete(e.target.checked)}
           />
           {t("auth.confirmDelete")}
         </label>
-        <button type="submit">{t("auth.deleteAccount")}</button>
+        <button type="submit" disabled={deleting}>
+          {deleting ? t("auth.pleaseWait") : t("auth.deleteAccount")}
+        </button>
       </form>
     </section>
   );

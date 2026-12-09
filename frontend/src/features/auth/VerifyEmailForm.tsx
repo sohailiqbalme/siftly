@@ -11,14 +11,21 @@ export function VerifyEmailForm({
 }) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
     try {
       const user = await verifyEmailToken(token);
       onVerified(user);
     } catch (err) {
       onError(err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -28,9 +35,18 @@ export function VerifyEmailForm({
       <p>{t("auth.verificationNotice")}</p>
       <label>
         {t("auth.token")}
-        <input type="text" value={token} onChange={(e) => setToken(e.target.value)} required />
+        <input
+          type="text"
+          name="token"
+          autoComplete="one-time-code"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          required
+        />
       </label>
-      <button type="submit">{t("auth.verifyEmail")}</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? t("auth.pleaseWait") : t("auth.verifyEmail")}
+      </button>
     </form>
   );
 }

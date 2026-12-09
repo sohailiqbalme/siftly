@@ -12,14 +12,21 @@ export function LoginForm({
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
     try {
       const user = await loginAccount({ email, password });
       onSuccess(user);
     } catch (err) {
       onError(err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -31,6 +38,7 @@ export function LoginForm({
         <input
           type="email"
           name="email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -41,12 +49,15 @@ export function LoginForm({
         <input
           type="password"
           name="password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
       </label>
-      <button type="submit">{t("auth.signIn")}</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? t("auth.pleaseWait") : t("auth.signIn")}
+      </button>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthApiError, fetchCurrentUser, type UserProfile } from "./authClient";
 import { LoginForm } from "./LoginForm";
@@ -9,137 +9,196 @@ import { VerifyEmailForm } from "./VerifyEmailForm";
 
 type AuthTab = "login" | "register" | "reset" | "verify";
 
+const TABS: AuthTab[] = ["login", "register", "reset", "verify"];
+
+const TAB_LABEL_KEYS: Record<AuthTab, string> = {
+  login: "auth.tabLogin",
+  register: "auth.tabRegister",
+  reset: "auth.tabReset",
+  verify: "auth.tabVerify",
+};
+
 export function AuthWorkspace() {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<AuthTab>("login");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [requestId, setRequestId] = useState<string>("");
+  const [checkingSession, setCheckingSession] = useState(true);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const firstViewRef = useRef(true);
 
   useEffect(() => {
     let active = true;
-    void fetchCurrentUser()
-      .then((loaded) => {
+    void (async () => {
+      try {
+        const loaded = await fetchCurrentUser();
         if (active && loaded) {
           setUser(loaded);
         }
-      })
-      .catch(() => {
+      } catch {
         // Unauthenticated visitors stay on guest view.
-      });
+      } finally {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    })();
     return () => {
       active = false;
     };
   }, []);
 
+  // Move focus to the new panel when the view changes, so keyboard and
+  // screen-reader users land on the new content. The first render is
+  // skipped so loading the page does not steal focus.
+  useEffect(() => {
+    if (firstViewRef.current) {
+      firstViewRef.current = false;
+      return;
+    }
+    panelRef.current?.focus();
+  }, [tab, user]);
+
   const handleError = (err: unknown) => {
     setStatusMessage("");
     if (err instanceof AuthApiError) {
       setErrorMessage(err.localizedMessage(i18n.language));
+      setRequestId(err.requestId !== "-" ? err.requestId : "");
       return;
     }
-    setErrorMessage(t("app.educationalNotice"));
+    setErrorMessage(t("auth.genericError"));
+    setRequestId("");
   };
 
   const handleMessage = (msg: string) => {
     setErrorMessage("");
+    setRequestId("");
     setStatusMessage(msg);
   };
 
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % TABS.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = TABS.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const nextTab = TABS[nextIndex];
+    setTab(nextTab);
+    document.getElementById(`auth-tab-${nextTab}`)?.focus();
+  };
+
   return (
-    <section aria-label="Account access">
+    <section aria-label={t("auth.accountAccess")}>
       <p role="note">{t("app.educationalNotice")}</p>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
-      {errorMessage ? <p role="alert">{errorMessage}</p> : null}
+      {errorMessage ? (
+        <>
+          <p role="alert">{errorMessage}</p>
+          {requestId ? (
+            <p>
+              <small>{t("auth.requestId", { id: requestId })}</small>
+            </p>
+          ) : null}
+        </>
+      ) : null}
 
-      {user ? (
-        <ProfilePanel
-          user={user}
-          onUserUpdated={(updated) => {
-            setErrorMessage("");
-            setUser(updated);
-          }}
-          onSignedOut={() => setUser(null)}
-          onMessage={handleMessage}
-          onError={handleError}
-        />
+      {checkingSession ? (
+        <p role="status">{t("auth.loadingSession")}</p>
+      ) : user ? (
+        // Plain focus target for the view change; the profile heading inside
+        // is the announced content.
+        <div ref={panelRef} tabIndex={-1}>
+          <ProfilePanel
+            user={user}
+            onUserUpdated={(updated) => {
+              setErrorMessage("");
+              setRequestId("");
+              setUser(updated);
+            }}
+            onSignedOut={() => setUser(null)}
+            onMessage={handleMessage}
+            onError={handleError}
+          />
+        </div>
       ) : (
         <div>
-          <nav aria-label="Authentication navigation" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "login"}
-              onClick={() => setTab("login")}
-            >
-              {t("auth.tabLogin")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "register"}
-              onClick={() => setTab("register")}
-            >
-              {t("auth.tabRegister")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "reset"}
-              onClick={() => setTab("reset")}
-            >
-              {t("auth.tabReset")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "verify"}
-              onClick={() => setTab("verify")}
-            >
-              {t("auth.tabVerify")}
-            </button>
-          </nav>
+          <div aria-label={t("auth.authenticationNavigation")} role="tablist">
+            {TABS.map((tabId, index) => (
+              <button
+                key={tabId}
+                type="button"
+                role="tab"
+                id={`auth-tab-${tabId}`}
+                aria-controls="auth-panel"
+                aria-selected={tab === tabId}
+                tabIndex={tab === tabId ? 0 : -1}
+                onClick={() => setTab(tabId)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                {t(TAB_LABEL_KEYS[tabId])}
+              </button>
+            ))}
+          </div>
 
-          {tab === "login" ? (
-            <LoginForm
-              onSuccess={(loggedIn) => {
-                setErrorMessage("");
-                setStatusMessage("");
-                setUser(loggedIn);
-              }}
-              onError={handleError}
-            />
-          ) : null}
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            role="tabpanel"
+            id="auth-panel"
+            aria-labelledby={`auth-tab-${tab}`}
+          >
+            {tab === "login" ? (
+              <LoginForm
+                onSuccess={(loggedIn) => {
+                  setErrorMessage("");
+                  setRequestId("");
+                  setStatusMessage("");
+                  setUser(loggedIn);
+                }}
+                onError={handleError}
+              />
+            ) : null}
 
-          {tab === "register" ? (
-            <RegisterForm
-              onRegistered={() => {
-                setErrorMessage("");
-                setStatusMessage(t("auth.verificationNotice"));
-                setTab("verify");
-              }}
-              onError={handleError}
-            />
-          ) : null}
+            {tab === "register" ? (
+              <RegisterForm
+                onRegistered={() => {
+                  setErrorMessage("");
+                  setRequestId("");
+                  setStatusMessage("");
+                  setTab("verify");
+                }}
+                onError={handleError}
+              />
+            ) : null}
 
-          {tab === "reset" ? (
-            <PasswordResetPanel onMessage={handleMessage} onError={handleError} />
-          ) : null}
+            {tab === "reset" ? (
+              <PasswordResetPanel onMessage={handleMessage} onError={handleError} />
+            ) : null}
 
-          {tab === "verify" ? (
-            <VerifyEmailForm
-              onVerified={(verifiedUser) => {
-                setErrorMessage("");
-                setStatusMessage(t("auth.emailVerifiedYes"));
-                if (user) {
-                  setUser(verifiedUser);
-                } else {
+            {tab === "verify" ? (
+              <VerifyEmailForm
+                onVerified={() => {
+                  setErrorMessage("");
+                  setRequestId("");
+                  setStatusMessage(t("auth.emailVerifiedYes"));
+                  // Verification does not sign the user in; they sign in next.
                   setTab("login");
-                }
-              }}
-              onError={handleError}
-            />
-          ) : null}
+                }}
+                onError={handleError}
+              />
+            ) : null}
+          </div>
         </div>
       )}
     </section>

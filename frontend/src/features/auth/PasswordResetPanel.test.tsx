@@ -50,7 +50,7 @@ describe("PasswordResetPanel (via AuthWorkspace)", () => {
     await openResetTab();
 
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sohail@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send reset token" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe("PasswordResetPanel (via AuthWorkspace)", () => {
     await openResetTab();
 
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sohail@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send reset token" }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toContain(

@@ -1,10 +1,14 @@
 import js from "@eslint/js";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   { ignores: ["node_modules"] },
+  // eslint-plugin-jsx-a11y is installed in the frontend workspace and hoisted
+  // to the monorepo root; its DOM rules only fire on DOM JSX elements.
+  jsxA11y.flatConfigs.recommended,
   {
     // Node config files are CommonJS by design (Metro and Babel load them
     // with require). TypeScript rules do not apply to them.
