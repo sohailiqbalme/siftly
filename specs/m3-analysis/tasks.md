@@ -20,4 +20,4 @@
 - [x] T019 Golden tests in `backend/tests/golden/test_m3_golden.py` (one test per formula, tolerance in each test).  (FR-4, NFR-1, TC-M3-15)
 - [x] T020 Un-skip the M3 invariant test; add integration test (calculate + persist + read back).  (FR-4, TC-M3-16)
 - [x] T021 Docs + RTM + CHANGELOG + STATUS + pending-decisions update; `docs/04-specs/metrics.md` companion doc.  (FR-4, FR-21, TC-M3-17)
-- [ ] T022 Run `make check` (exit 0, zero warnings), backend + frontend + mobile tests, `gitleaks detect`, banned-wording sweep; read every new/changed source file; record `docker compose up` as needing a machine with Docker.  (FR-4, TC-M3-18)
+- [x] T022 Run `make check` (exit 0, zero warnings), backend + frontend + mobile tests, `gitleaks detect`, banned-wording sweep; read every new/changed source file; record `docker compose up` as needing a machine with Docker.  (FR-4, TC-M3-18)

@@ -21,8 +21,9 @@ at gates, do not push.
   zero-denominator guard) and `domain/outcome.py` (build a `MetricResult` +
   `Evidence` from a value or an unavailability).
 - **Engine.** `domain/engine.py` runs all 26 formulas over validated statements:
-  it takes a company, its validated statements (newest first, annual only for
-  now — see Risks) and its validated price bars, calls one formula at a time,
+  it takes a company, its validated statements (sorted oldest first internally;
+  periods compared only within the same `period_type`, so annual and quarterly
+  filings never mix) and its validated price bars, calls one formula at a time,
   attaches trends from the previous period's results (D2), and returns a list of
   `MetricResult`s. It never touches the database; the `api.py` facade loads data
   and the repository persists results.
