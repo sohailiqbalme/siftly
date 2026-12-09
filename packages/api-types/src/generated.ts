@@ -420,6 +420,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/companies/{company_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Company Question
+         * @description Ask one question about a company's analysis or a comparison (FR-12).
+         */
+        post: operations["ask_company_question_api_v1_assistant_companies__company_id__ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/companies/{company_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Company Question By Voice
+         * @description Ask one spoken question; the answer is the same verified text (FR-16).
+         */
+        post: operations["ask_company_question_by_voice_api_v1_assistant_companies__company_id__voice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own History
+         * @description List the logged-in user's own assistant history, newest first (FR-19.9).
+         */
+        get: operations["list_own_history_api_v1_assistant_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/history/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch History Entry
+         * @description Return one history entry, only when it belongs to the caller (FR-19.9).
+         */
+        get: operations["fetch_history_entry_api_v1_assistant_history__entry_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -632,6 +712,92 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AskRequest
+         * @description One assistant question (FR-12, FR-17).
+         */
+        AskRequest: {
+            /** Question */
+            question: string;
+            /** Language */
+            language?: ("en" | "ur") | null;
+            /** Peer Company Ids */
+            peer_company_ids?: string[] | null;
+            /**
+             * Speak Answer
+             * @default false
+             */
+            speak_answer: boolean;
+        };
+        /**
+         * AssistantAnswer
+         * @description One assistant ask response: the verified answer plus its record (FR-12, M8).
+         *
+         *     `speak_text` is the verified answer text marked for speech, present
+         *     only when speech was requested; it is always the same text as
+         *     `answer.answer_text`. `audio_base64` carries spoken audio when the
+         *     speech adapter produced any — the fake adapter produces none, so it
+         *     stays null until a real provider is chosen.
+         */
+        AssistantAnswer: {
+            answer: components["schemas"]["VerifiedExplanation"];
+            /** History Id */
+            history_id: string;
+            /**
+             * Input Method
+             * @enum {string}
+             */
+            input_method: "typed" | "spoken";
+            /** Speak Text */
+            speak_text?: string | null;
+            /** Audio Base64 */
+            audio_base64?: string | null;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * AssistantHistoryEntry
+         * @description One saved assistant question + verified answer, owned by one user (FR-12, M8).
+         *
+         *     The stored shape of one `assistant_history` row: the answer is the
+         *     full `VerifiedExplanation`, so a history read returns exactly what
+         *     was answered, with its citations and notice key.
+         */
+        AssistantHistoryEntry: {
+            /** Id */
+            id: string;
+            /** User Id */
+            user_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Input Method
+             * @enum {string}
+             */
+            input_method: "typed" | "spoken";
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "ur";
+            answer: components["schemas"]["VerifiedExplanation"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
         /**
          * AuthMessageResponse
          * @description Bilingual status response for auth operations.
@@ -1583,6 +1749,18 @@ export interface components {
             /** Findings */
             findings?: components["schemas"]["RiskFinding"][];
         };
+        /**
+         * VoiceAskRequest
+         * @description One spoken assistant question: base64 audio in JSON, not raw bytes (FR-16).
+         */
+        VoiceAskRequest: {
+            /** Audio Base64 */
+            audio_base64: string;
+            /** Language */
+            language?: ("en" | "ur") | null;
+            /** Peer Company Ids */
+            peer_company_ids?: string[] | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -2448,6 +2626,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VerifiedExplanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_company_question_api_v1_assistant_companies__company_id__ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_company_question_by_voice_api_v1_assistant_companies__company_id__voice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceAskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_own_history_api_v1_assistant_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantHistoryEntry"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_history_entry_api_v1_assistant_history__entry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantHistoryEntry"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1208,6 +1208,285 @@
         }
       }
     },
+    "/api/v1/assistant/companies/{company_id}/ask": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Ask Company Question",
+        "description": "Ask one question about a company's analysis or a comparison (FR-12).",
+        "operationId": "ask_company_question_api_v1_assistant_companies__company_id__ask_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/companies/{company_id}/voice": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Ask Company Question By Voice",
+        "description": "Ask one spoken question; the answer is the same verified text (FR-16).",
+        "operationId": "ask_company_question_by_voice_api_v1_assistant_companies__company_id__voice_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceAskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/history": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "List Own History",
+        "description": "List the logged-in user's own assistant history, newest first (FR-19.9).",
+        "operationId": "list_own_history_api_v1_assistant_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantHistoryEntry"
+                  },
+                  "title": "Response List Own History Api V1 Assistant History Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/history/{entry_id}": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Fetch History Entry",
+        "description": "Return one history entry, only when it belongs to the caller (FR-19.9).",
+        "operationId": "fetch_history_entry_api_v1_assistant_history__entry_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantHistoryEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1652,6 +1931,178 @@
   },
   "components": {
     "schemas": {
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Question"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ur"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "peer_company_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Company Ids"
+          },
+          "speak_answer": {
+            "type": "boolean",
+            "title": "Speak Answer",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "description": "One assistant question (FR-12, FR-17)."
+      },
+      "AssistantAnswer": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/VerifiedExplanation"
+          },
+          "history_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "History Id"
+          },
+          "input_method": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "spoken"
+            ],
+            "title": "Input Method"
+          },
+          "speak_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speak Text"
+          },
+          "audio_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Base64"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "history_id",
+          "input_method"
+        ],
+        "title": "AssistantAnswer",
+        "description": "One assistant ask response: the verified answer plus its record (FR-12, M8).\n\n`speak_text` is the verified answer text marked for speech, present\nonly when speech was requested; it is always the same text as\n`answer.answer_text`. `audio_base64` carries spoken audio when the\nspeech adapter produced any \u2014 the fake adapter produces none, so it\nstays null until a real provider is chosen."
+      },
+      "AssistantHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "User Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Question"
+          },
+          "input_method": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "spoken"
+            ],
+            "title": "Input Method"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ur"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/VerifiedExplanation"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "company_id",
+          "question",
+          "input_method",
+          "answer",
+          "created_at"
+        ],
+        "title": "AssistantHistoryEntry",
+        "description": "One saved assistant question + verified answer, owned by one user (FR-12, M8).\n\nThe stored shape of one `assistant_history` row: the answer is the\nfull `VerifiedExplanation`, so a history read returns exactly what\nwas answered, with its citations and notice key."
+      },
       "AuthMessageResponse": {
         "properties": {
           "message": {
@@ -3612,6 +4063,50 @@
         ],
         "title": "VerifyRequest",
         "description": "A caller-supplied draft plus its evidence and findings to verify (FR-11)."
+      },
+      "VoiceAskRequest": {
+        "properties": {
+          "audio_base64": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Audio Base64"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ur"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "peer_company_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Company Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio_base64"
+        ],
+        "title": "VoiceAskRequest",
+        "description": "One spoken assistant question: base64 audio in JSON, not raw bytes (FR-16)."
       }
     }
   }
