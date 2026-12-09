@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
+from app.contracts.assistant import ExplanationStatement
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import create_app
@@ -30,7 +31,6 @@ from app.modules.m4_risk.api import evaluate_and_persist_rules
 from app.modules.m7_explain_verify import api as m7_api
 from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmDraft
-from app.contracts.assistant import ExplanationStatement
 from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT, EXAMPLE_PRIOR
 
 pytestmark = pytest.mark.integration

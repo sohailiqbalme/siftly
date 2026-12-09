@@ -6,7 +6,7 @@ as values at the stored precision, not as strings. "0.12" and "0.120000"
 are the same stored figure; anything further apart is a real mismatch.
 """
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 STORED_PRECISION = Decimal("0.000001")
 

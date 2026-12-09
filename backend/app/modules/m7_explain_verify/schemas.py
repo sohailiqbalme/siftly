@@ -1,9 +1,10 @@
 """M7 explanation and claim verification HTTP request and response Pydantic schemas."""
 
+from pydantic import BaseModel, Field
+
 from app.contracts.assistant import ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.contracts.risk import RiskFinding
-from pydantic import BaseModel, Field
 
 
 class ExplainRequest(BaseModel):
