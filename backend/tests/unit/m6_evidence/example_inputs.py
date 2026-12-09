@@ -60,6 +60,7 @@ def make_metric(
     period_end: date = PERIOD_2024,
     status: str = "computed",
     reason: str = "",
+    unit: str = "ratio",
     with_trend: bool = False,
 ) -> MetricResult:
     """Build one synthetic TEST MetricResult (computed, or unavailable)."""
@@ -71,6 +72,7 @@ def make_metric(
         period_end=period_end,
         status=status,  # type: ignore[arg-type]
         value=value,
+        unit=unit,
         reason=reason,
         version="1.0.0",
         evidence=make_evidence(result=str(value) if value is not None else status),

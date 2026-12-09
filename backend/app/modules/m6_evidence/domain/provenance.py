@@ -1,0 +1,90 @@
+# m6_evidence — provenance completeness check for report figures (FR-9).
+
+from collections.abc import Sequence
+
+from app.contracts.evidence import Evidence
+from app.contracts.metrics import MetricResult
+from app.contracts.peers import PeerComparison, PeerMetricComparison
+from app.contracts.report import ProvenanceGap
+from app.contracts.risk import RiskFinding
+from app.modules.m6_evidence.domain.figure_ids import (
+    finding_figure_id,
+    metric_figure_id,
+    peer_figure_id,
+)
+
+_EVIDENCE_TEXT_FIELDS = ("source", "filing_or_field", "formula", "version", "result")
+
+
+def check_evidence(evidence: Evidence | None, *, expected_result: str | None) -> str | None:
+    """Check one Evidence record; return a gap reason, or None when complete.
+
+    A record is complete when it is present, every required text field is
+    non-empty, and — where the producing module defines one — its result
+    matches the figure's displayed value. Findings carry no value match:
+    their result is the rule's free-text result.
+    """
+    if evidence is None:
+        return "evidence missing"
+    for field in _EVIDENCE_TEXT_FIELDS:
+        if not str(getattr(evidence, field)).strip():
+            return f"evidence field '{field}' is empty"
+    if expected_result is not None and evidence.result != expected_result:
+        return (
+            f"evidence result '{evidence.result}' "
+            f"does not match the figure value '{expected_result}'"
+        )
+    return None
+
+
+def _metric_expected_result(result: MetricResult) -> str:
+    """Return the result a metric's Evidence must carry (M6-03)."""
+    if result.status == "computed" and result.value is not None:
+        return str(result.value)
+    return result.status
+
+
+def _peer_expected_result(comparison: PeerMetricComparison) -> str:
+    """Return the result a peer comparison's Evidence must carry (M6-03)."""
+    if comparison.peer_median is not None:
+        return str(comparison.peer_median)
+    return comparison.status
+
+
+def collect_provenance_gaps(
+    metrics: Sequence[MetricResult],
+    findings: Sequence[RiskFinding],
+    comparison: PeerComparison | None,
+) -> list[ProvenanceGap]:
+    """List every significant figure whose provenance is missing or incomplete.
+
+    Figures are checked in deterministic order: metrics by metric id then
+    period end, findings by rule id, peer comparisons by metric id. A gap
+    is listed, never silently filled in.
+    """
+    gaps: list[ProvenanceGap] = []
+    for result in sorted(metrics, key=lambda row: (row.metric_id, row.period_end)):
+        reason = check_evidence(result.evidence, expected_result=_metric_expected_result(result))
+        if reason is not None:
+            gaps.append(
+                ProvenanceGap(
+                    figure_id=metric_figure_id(result.metric_id, result.period_end),
+                    reason=reason,
+                )
+            )
+    for finding in sorted(findings, key=lambda row: row.rule_id):
+        reason = check_evidence(finding.evidence, expected_result=None)
+        if reason is not None:
+            gaps.append(
+                ProvenanceGap(figure_id=finding_figure_id(finding.rule_id), reason=reason)
+            )
+    if comparison is not None:
+        for metric in sorted(comparison.comparisons, key=lambda row: row.metric_id):
+            reason = check_evidence(
+                metric.evidence, expected_result=_peer_expected_result(metric)
+            )
+            if reason is not None:
+                gaps.append(
+                    ProvenanceGap(figure_id=peer_figure_id(metric.metric_id), reason=reason)
+                )
+    return gaps
