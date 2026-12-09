@@ -25,7 +25,7 @@ describe("CoverPage", () => {
       screen.getByText("Educational decision-support tool only — not regulated investment advice."),
     ).toBeDefined();
     expect(screen.getByText(/sign in or create a free account/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Sign in required" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(onGoToLogin).toHaveBeenCalledTimes(1);
   });
 });

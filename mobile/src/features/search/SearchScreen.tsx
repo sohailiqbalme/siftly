@@ -15,7 +15,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  buttonDisabled: {
+    backgroundColor: "#e8e8e8",
+    borderColor: "#888888",
+  },
+  buttonPressed: {
+    opacity: 0.7,
+  },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   headingRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   input: {
@@ -35,6 +43,7 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [requestId, setRequestId] = useState("");
 
   const handleSearch = () => {
     const trimmed = query.trim();
@@ -43,14 +52,18 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
     }
     setLoading(true);
     setErrorMessage("");
+    setRequestId("");
     void (async () => {
       try {
         setCompanies(await searchCompanies(trimmed));
       } catch (err) {
         setCompanies(null);
-        setErrorMessage(
-          err instanceof ApiError ? err.localizedMessage(i18n.language) : t("auth.genericError"),
-        );
+        if (err instanceof ApiError) {
+          setErrorMessage(err.localizedMessage(i18n.language));
+          setRequestId(err.requestId !== "-" ? err.requestId : "");
+        } else {
+          setErrorMessage(t("auth.genericError"));
+        }
       } finally {
         setLoading(false);
       }
@@ -61,7 +74,9 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
     <View accessibilityLabel={t("search.heading")}>
       <View style={styles.headingRow}>
         <Icon name="search" />
-        <Text style={styles.heading}>{t("search.heading")}</Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {t("search.heading")}
+        </Text>
       </View>
       <Text>{t("search.label")}</Text>
       <TextInput
@@ -74,19 +89,30 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("search.button")}
+        accessibilityState={{ disabled: query.trim() === "" || loading }}
         onPress={handleSearch}
-        style={styles.button}
+        disabled={query.trim() === "" || loading}
+        style={({ pressed }: { pressed: boolean }) => [
+          styles.button,
+          pressed ? styles.buttonPressed : null,
+          query.trim() === "" || loading ? styles.buttonDisabled : null,
+        ]}
       >
         <Text style={styles.buttonText}>{t("search.button")}</Text>
       </Pressable>
-      {loading ? <Text>{t("search.loading")}</Text> : null}
-      {errorMessage ? <Text>{errorMessage}</Text> : null}
+      {loading ? <Text accessibilityLiveRegion="polite">{t("search.loading")}</Text> : null}
+      {errorMessage ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {errorMessage}
+        </Text>
+      ) : null}
+      {requestId ? <Text>{t("auth.requestId", { id: requestId })}</Text> : null}
       {companies !== null && !loading && !errorMessage ? (
         companies.length === 0 ? (
           <Text>{t("search.noResults")}</Text>
         ) : (
           <View>
-            <Text>{t("search.resultsHeading")}</Text>
+            <Text accessibilityRole="header">{t("search.resultsHeading")}</Text>
             {companies.map((company) => (
               <View key={company.company_id}>
                 <Text style={styles.result}>

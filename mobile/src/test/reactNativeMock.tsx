@@ -23,18 +23,41 @@ export function SafeAreaView({
   return <div style={style}>{children}</div>;
 }
 
+export function ScrollView({
+  children,
+  style,
+}: {
+  children?: ReactNode;
+  style?: Record<string, unknown>;
+  horizontal?: boolean;
+}) {
+  return <div style={style}>{children}</div>;
+}
+
 export function View({
   children,
   style,
   accessibilityLabel,
+  accessibilityRole,
+  accessible,
 }: {
   children?: ReactNode;
   style?: Record<string, unknown>;
   accessibilityLabel?: string;
+  accessibilityRole?: string;
+  accessible?: boolean;
 }) {
   const dir = typeof style?.direction === "string" ? style.direction : "ltr";
+  if (accessible === false) {
+    // Decorative only: hidden from assistive technology, like React Native.
+    return <div style={style}>{children}</div>;
+  }
   return (
-    <div role="region" aria-label={accessibilityLabel ?? `direction-${dir}`} style={style}>
+    <div
+      role={accessibilityRole ?? "region"}
+      aria-label={accessibilityLabel ?? `direction-${dir}`}
+      style={style}
+    >
       {children}
     </div>
   );
@@ -44,13 +67,22 @@ export function Text({
   children,
   style,
   accessibilityLabel,
+  accessibilityRole,
+  accessibilityLiveRegion,
 }: {
   children?: ReactNode;
   style?: Record<string, unknown>;
   accessibilityLabel?: string;
+  accessibilityRole?: string;
+  accessibilityLiveRegion?: "none" | "polite" | "assertive";
 }) {
   return (
-    <span style={style} aria-label={accessibilityLabel}>
+    <span
+      style={style}
+      aria-label={accessibilityLabel}
+      role={accessibilityRole === "header" ? "heading" : accessibilityRole}
+      aria-live={accessibilityLiveRegion === "none" ? undefined : accessibilityLiveRegion}
+    >
       {children}
     </span>
   );
@@ -59,16 +91,25 @@ export function Text({
 export function Pressable({
   children,
   onPress,
+  onFocus,
+  onBlur,
   accessibilityRole,
   accessibilityLabel,
+  accessibilityState,
+  disabled,
   style,
 }: {
   children?: ReactNode;
   onPress?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   accessibilityRole?: string;
   accessibilityLabel?: string;
-  style?: Record<string, unknown> | ((state: { pressed: boolean }) => unknown);
+  accessibilityState?: { disabled?: boolean };
+  disabled?: boolean;
+  style?: Record<string, unknown> | ((state: { pressed: boolean; focused?: boolean }) => unknown);
 }) {
+  const isDisabled = disabled === true || accessibilityState?.disabled === true;
   const resolved = typeof style === "function" ? style({ pressed: false }) : style;
   const resolvedStyle = Array.isArray(resolved)
     ? Object.assign(
@@ -83,8 +124,12 @@ export function Pressable({
       type="button"
       role={accessibilityRole}
       aria-label={accessibilityLabel}
+      aria-disabled={isDisabled ? true : undefined}
+      disabled={isDisabled}
       style={resolvedStyle}
       onClick={onPress}
+      onFocus={onFocus}
+      onBlur={onBlur}
     >
       {children}
     </button>

@@ -147,7 +147,7 @@ describe("ReportScreen", () => {
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
     fireEvent.click(
       screen.getAllByRole("button", {
-        name: /View evidence metric:gross_margin:2025-12-31/,
+        name: /View evidence Gross margin/,
       })[0] as HTMLElement,
     );
     expect(onOpenEvidence).toHaveBeenCalledWith(

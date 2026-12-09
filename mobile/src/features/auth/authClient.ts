@@ -83,3 +83,15 @@ export async function loginAccount(input: {
   });
   return res.user;
 }
+
+export interface AuthMessage {
+  message: string;
+  message_ur?: string;
+}
+
+/** Sign out: invalidate the session server-side and clear the cookie. */
+export async function logoutAccount(): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/logout", {
+    method: "POST",
+  });
+}

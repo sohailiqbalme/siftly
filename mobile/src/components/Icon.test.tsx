@@ -33,7 +33,9 @@ describe("Icon", () => {
   test("renders every allowed icon and nothing else", () => {
     for (const name of ICON_NAMES) {
       const { unmount } = render(<Icon name={name} />);
-      expect(screen.getByLabelText(`icon-${name}`)).toBeDefined();
+      // Decorative only: no accessible name, so only the button's own
+      // label is announced.
+      expect(screen.queryByLabelText(`icon-${name}`)).toBeNull();
       unmount();
     }
     expect(ICON_NAMES).toHaveLength(11);

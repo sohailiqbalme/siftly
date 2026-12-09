@@ -1,5 +1,8 @@
 import type { components } from "@siftly/api-types";
 import { normalizeLanguage } from "@siftly/i18n";
+import { API_BASE_URL } from "./config";
+
+export { API_BASE_URL } from "./config";
 
 export type Company = components["schemas"]["Company"];
 export type MetricResult = components["schemas"]["MetricResult"];
@@ -14,8 +17,8 @@ export type AssistantAnswer = components["schemas"]["AssistantAnswer"];
 export type AssistantHistoryEntry = components["schemas"]["AssistantHistoryEntry"];
 
 // TODO(supervisor): the production API base URL for a real device. The
-// development default reaches the backend from an emulator or a browser.
-export const API_BASE_URL = "http://127.0.0.1:8000";
+// development default reaches the backend from an emulator or a browser;
+// see api/config.ts for the override point and the emulator-only limit.
 
 export interface ApiErrorShape {
   error: string;
@@ -67,6 +70,8 @@ async function parseJsonBody(response: Response): Promise<unknown> {
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
+    // Every outside call has a timeout (FR-24.6): an aborted request is a
+    // network error, same as an unreachable server.
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       credentials: "include",
@@ -74,6 +79,7 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
         "Content-Type": "application/json",
         ...(init.headers ?? {}),
       },
+      signal: AbortSignal.timeout(30_000),
     });
   } catch {
     throw new ApiError(NETWORK_ERROR, 0);

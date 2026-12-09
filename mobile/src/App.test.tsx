@@ -93,6 +93,28 @@ describe("Mobile App", () => {
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
 
+  test("a signed-in user can sign out and sees the confirmation", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url === `${API_BASE_URL}/api/v1/auth/me`) {
+        return Promise.resolve(jsonResponse({ user: sampleUser }));
+      }
+      if (url === `${API_BASE_URL}/api/v1/auth/logout`) {
+        return Promise.resolve(jsonResponse({ message: "Logged out successfully." }));
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(
+      await screen.findByText("Your profile — Sohail Iqbal (sohail@example.com)"),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Logged out successfully.")).toBeDefined();
+    expect(screen.queryByText("Your profile — Sohail Iqbal (sohail@example.com)")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDefined();
+  });
+
   test("opens the public documentation from the navigation", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Documentation" }));

@@ -15,7 +15,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  buttonDisabled: {
+    backgroundColor: "#e8e8e8",
+    borderColor: "#888888",
+  },
+  buttonPressed: {
+    opacity: 0.7,
+  },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   input: {
     borderColor: "#888888",
@@ -40,7 +49,11 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) =>
 
   const submit = () => {
     if (email.trim() === "" || password === "" || submitting) {
-      if (email.trim() === "") setError(t("auth.errorEmailInvalid"));
+      if (email.trim() === "") {
+        setError(t("auth.errorEmailInvalid"));
+      } else if (password === "") {
+        setError(t("auth.errorPasswordTooShort", { min: 8 }));
+      }
       return;
     }
     setSubmitting(true);
@@ -63,8 +76,14 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) =>
 
   return (
     <View accessibilityLabel={t("auth.accountAccess")}>
-      <Text style={styles.heading}>{t("auth.loginHeading")}</Text>
-      {error ? <Text>{error}</Text> : null}
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t("auth.loginHeading")}
+      </Text>
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
 
       <Text style={styles.label}>{t("auth.email")}</Text>
       <TextInput
@@ -86,11 +105,16 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) =>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("auth.signIn")}
+        accessibilityState={{ disabled: submitting }}
         onPress={submit}
         disabled={submitting}
-        style={styles.button}
+        style={({ pressed }: { pressed: boolean }) => [
+          styles.button,
+          pressed ? styles.buttonPressed : null,
+          submitting ? styles.buttonDisabled : null,
+        ]}
       >
-        <View>
+        <View style={styles.buttonContent}>
           <Icon name="user" />
           <Text style={styles.buttonText}>
             {submitting ? t("auth.pleaseWait") : t("auth.signIn")}

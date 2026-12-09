@@ -56,6 +56,19 @@ describe("LoginScreen", () => {
     });
   });
 
+  test("shows an error for an empty password and does not call the API", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    render(<LoginScreen onSignedIn={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "sohail@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Password must be at least 8 characters.")).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   test("shows the API error when the credentials are wrong", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       jsonResponse({ error: "unauthorized", message: "Wrong email or password." }, 401),

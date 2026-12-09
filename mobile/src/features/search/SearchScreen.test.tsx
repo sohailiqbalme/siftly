@@ -55,7 +55,7 @@ describe("SearchScreen", () => {
     expect(await screen.findByText("No companies found.")).toBeDefined();
   });
 
-  test("shows the API error message when search fails", async () => {
+  test("shows the API error message and the request ID when search fails", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -70,5 +70,16 @@ describe("SearchScreen", () => {
     render(<SearchScreen onSelect={() => undefined} />);
     searchFor("TEST");
     expect(await screen.findByText("No company matches.")).toBeDefined();
+    expect(screen.getByText("Request ID: req-1")).toBeDefined();
+  });
+
+  test("search is disabled while the query is empty", () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    render(<SearchScreen onSelect={() => undefined} />);
+    expect(
+      (screen.getByRole("button", { name: "Search" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

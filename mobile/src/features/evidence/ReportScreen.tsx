@@ -20,6 +20,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
   small: { color: "#444444", fontSize: 14 },
@@ -71,23 +73,29 @@ export function ReportScreen({
         onPress={onBack}
         style={styles.backButton}
       >
-        <View>
+        <View style={styles.buttonContent}>
           <Icon name="back" />
           <Text style={styles.buttonText}>{t("common.back")}</Text>
         </View>
       </Pressable>
-      <Text style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.heading}>
         {t("report.heading")} — {company.name}
       </Text>
       <Text>{t("app.educationalNotice")}</Text>
 
-      {loading ? <Text>{t("report.loading")}</Text> : null}
-      {error ? <Text>{error.localizedMessage(i18n.language)}</Text> : null}
+      {loading ? <Text accessibilityLiveRegion="polite">{t("report.loading")}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
       {report === null && !error && !loading ? <Text>{t("report.notAvailable")}</Text> : null}
 
       {report !== null ? (
         <>
-          <Text style={styles.sectionHeading}>{t("report.metricsSection")}</Text>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("report.metricsSection")}
+          </Text>
           {report.metrics.status === "available" ? (
             <>
               <MetricList
@@ -98,7 +106,7 @@ export function ReportScreen({
               />
               {report.metrics.chart_series?.map((series) => (
                 <View key={series.metric_id}>
-                  <Text>{series.name}</Text>
+                  <Text accessibilityRole="header">{series.name}</Text>
                   <TrendChart series={series} />
                 </View>
               ))}
@@ -107,7 +115,9 @@ export function ReportScreen({
             <Text>{report.metrics.reason}</Text>
           )}
 
-          <Text style={styles.sectionHeading}>{t("report.findingsSection")}</Text>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("report.findingsSection")}
+          </Text>
           {report.findings.status === "available" ? (
             <FindingsList
               findings={report.findings.findings ?? []}
@@ -119,7 +129,9 @@ export function ReportScreen({
             <Text>{report.findings.reason}</Text>
           )}
 
-          <Text style={styles.sectionHeading}>{t("report.peersSection")}</Text>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("report.peersSection")}
+          </Text>
           {report.peers.status === "available" ? (
             report.peers.comparison ? (
               <PeerList comparison={report.peers.comparison} />
@@ -130,7 +142,9 @@ export function ReportScreen({
             <Text>{report.peers.reason}</Text>
           )}
 
-          <Text style={styles.sectionHeading}>{t("report.dataQualitySection")}</Text>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("report.dataQualitySection")}
+          </Text>
           {report.data_quality.status === "available" ? (
             <>
               <Text>

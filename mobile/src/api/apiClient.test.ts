@@ -133,6 +133,16 @@ describe("searchCompanies", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
     await expect(searchCompanies("TEST")).rejects.toMatchObject({ code: "network_error" });
   });
+
+  test("maps a timed-out request to the network error shape", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => {
+      const signal = (init as RequestInit | undefined)?.signal;
+      expect(signal).toBeInstanceOf(AbortSignal);
+      return Promise.reject(new DOMException("The operation timed out.", "TimeoutError"));
+    });
+    await expect(searchCompanies("TEST")).rejects.toMatchObject({ code: "network_error" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("analysis fetchers", () => {

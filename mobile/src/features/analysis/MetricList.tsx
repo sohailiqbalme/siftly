@@ -65,7 +65,7 @@ export function MetricList({
           {reportId ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t("analysis.viewEvidence")} ${metricFigureId(metric)}`}
+              accessibilityLabel={`${t("analysis.viewEvidence")} ${metric.name}`}
               onPress={() => onOpenEvidence(company, reportId, metricFigureId(metric))}
               style={styles.button}
             >

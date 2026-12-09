@@ -16,6 +16,8 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: "600" },
   row: { marginTop: 8 },
   small: { color: "#444444", fontSize: 14 },
+  triggeredLabel: { fontWeight: "bold" },
+  triggeredRow: { borderLeftColor: "#005fcc", borderLeftWidth: 4, paddingLeft: 8 },
 });
 
 export function findingFigureId(finding: RiskFinding): string {
@@ -40,7 +42,10 @@ export function FindingsList({
   return (
     <View>
       {findings.map((finding) => (
-        <View key={finding.finding_id} style={styles.row}>
+        <View
+          key={finding.finding_id}
+          style={[styles.row, finding.triggered ? styles.triggeredRow : null]}
+        >
           <Text>
             {finding.name} —{" "}
             {t(
@@ -48,7 +53,11 @@ export function FindingsList({
                 ? "analysis.labelRiskFinding"
                 : "analysis.labelNeutral",
             )}{" "}
-            ({finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")})
+            (
+            <Text style={finding.triggered ? styles.triggeredLabel : undefined}>
+              {finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")}
+            </Text>
+            )
           </Text>
           <Text>{finding.reason}</Text>
           <Text style={styles.small}>

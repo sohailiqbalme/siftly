@@ -32,7 +32,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  buttonDisabled: {
+    backgroundColor: "#e8e8e8",
+    borderColor: "#888888",
+  },
+  buttonPressed: {
+    opacity: 0.7,
+  },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   input: {
     borderColor: "#888888",
@@ -59,7 +68,6 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
   const [transcript, setTranscript] = useState<string | null>(null);
   const [askError, setAskError] = useState<ApiError | null>(null);
   const [asking, setAsking] = useState(false);
-  const [playError, setPlayError] = useState("");
 
   const submit = () => {
     const text = question.trim();
@@ -68,7 +76,6 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
     setAskError(null);
     setAnswer(null);
     setTranscript(null);
-    setPlayError("");
     void askQuestion(company.company_id, {
       question: text,
       language: i18n.language === "ur" ? "ur" : "en",
@@ -89,11 +96,6 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
     );
   };
 
-  const playAnswer = () => {
-    // No native audio playback in this build; the spoken text is shown above.
-    setPlayError(t("voice.notAvailableSpeech"));
-  };
-
   return (
     <View accessibilityLabel={t("voice.heading")}>
       <Pressable
@@ -102,12 +104,12 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         onPress={onBack}
         style={styles.backButton}
       >
-        <View>
+        <View style={styles.buttonContent}>
           <Icon name="back" />
           <Text style={styles.buttonText}>{t("common.back")}</Text>
         </View>
       </Pressable>
-      <Text style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.heading}>
         {t("voice.heading")} — {company.name}
       </Text>
       <Text>{t("app.educationalNotice")}</Text>
@@ -124,22 +126,33 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("assistant.askButton")}
+        accessibilityState={{ disabled: asking }}
         onPress={submit}
         disabled={asking}
-        style={styles.button}
+        style={({ pressed }: { pressed: boolean }) => [
+          styles.button,
+          pressed ? styles.buttonPressed : null,
+          asking ? styles.buttonDisabled : null,
+        ]}
       >
-        <View>
-          <Icon name="search" />
+        <View style={styles.buttonContent}>
+          <Icon name="document" />
           <Text style={styles.buttonText}>{t("assistant.askButton")}</Text>
         </View>
       </Pressable>
 
-      {asking ? <Text>{t("assistant.loading")}</Text> : null}
-      {askError ? <Text>{askError.localizedMessage(i18n.language)}</Text> : null}
+      {asking ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
+      {askError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {askError.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
 
       {transcript !== null ? (
         <View>
-          <Text style={styles.sectionHeading}>{t("voice.transcriptHeading")}</Text>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("assistant.questionLabel")}
+          </Text>
           <Text>{transcript}</Text>
         </View>
       ) : null}
@@ -149,26 +162,29 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
           <ExplainPanel explanation={answer.answer} />
           {answer.speak_text ? (
             <View>
-              <Text style={styles.sectionHeading}>{t("voice.speakTextHeading")}</Text>
+              <Text accessibilityRole="header" style={styles.sectionHeading}>
+                {t("voice.speakTextHeading")}
+              </Text>
               <Text>{answer.speak_text}</Text>
             </View>
           ) : null}
           {answer.audio_base64 || answer.speak_text ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("voice.playAnswer")}
-              onPress={playAnswer}
-              style={styles.button}
+              accessibilityLabel={t("voice.notAvailableSpeech")}
+              accessibilityState={{ disabled: true }}
+              onPress={() => undefined}
+              disabled
+              style={[styles.button, styles.buttonDisabled]}
             >
-              <View>
+              <View style={styles.buttonContent}>
                 <Icon name="play" />
-                <Text style={styles.buttonText}>{t("voice.playAnswer")}</Text>
+                <Text style={styles.buttonText}>{t("voice.notAvailableSpeech")}</Text>
               </View>
             </Pressable>
           ) : (
             <Text>{t("voice.notAvailableAudio")}</Text>
           )}
-          {playError ? <Text>{playError}</Text> : null}
         </View>
       ) : null}
     </View>

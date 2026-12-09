@@ -35,6 +35,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   row: { marginTop: 8 },
   sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
@@ -142,8 +143,8 @@ export function AnalysisScreen({
   };
 
   return (
-    <View accessibilityLabel={t("analysis.heading")}>
-      <Text style={styles.heading}>
+    <View>
+      <Text accessibilityRole="header" style={styles.heading}>
         {company.name} — {company.sector} ({company.market_code})
       </Text>
       <Pressable
@@ -163,10 +164,16 @@ export function AnalysisScreen({
         <Text style={styles.buttonText}>{t("assistant.heading")}</Text>
       </Pressable>
 
-      {loading ? <Text>{t("analysis.loading")}</Text> : null}
+      {loading ? <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text> : null}
 
-      <Text style={styles.sectionHeading}>{t("analysis.metricsHeading")}</Text>
-      {metricsError ? <Text>{metricsError.localizedMessage(i18n.language)}</Text> : null}
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("analysis.metricsHeading")}
+      </Text>
+      {metricsError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {metricsError.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
       {metrics === null && !metricsError && !loading ? (
         <Text>{t("analysis.notAvailable")}</Text>
       ) : null}
@@ -183,22 +190,32 @@ export function AnalysisScreen({
         )
       ) : null}
 
-      <Text style={styles.sectionHeading}>{t("analysis.trendsHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("analysis.trendsHeading")}
+      </Text>
       {report?.metrics.chart_series && report.metrics.chart_series.length > 0 ? (
         report.metrics.chart_series.map((series) => (
           <View key={series.metric_id}>
-            <Text>{series.name}</Text>
+            <Text accessibilityRole="header">{series.name}</Text>
             <TrendChart series={series} />
           </View>
         ))
-      ) : (
-        <Text>
-          {reportError ? reportError.localizedMessage(i18n.language) : t("analysis.notAvailable")}
+      ) : reportError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {reportError.localizedMessage(i18n.language)}
         </Text>
+      ) : (
+        <Text>{t("analysis.notAvailable")}</Text>
       )}
 
-      <Text style={styles.sectionHeading}>{t("analysis.findingsHeading")}</Text>
-      {findingsError ? <Text>{findingsError.localizedMessage(i18n.language)}</Text> : null}
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("analysis.findingsHeading")}
+      </Text>
+      {findingsError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {findingsError.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
       {findings !== null ? (
         findings.length === 0 ? (
           <Text>{t("analysis.noFindings")}</Text>
@@ -213,8 +230,14 @@ export function AnalysisScreen({
         )
       ) : null}
 
-      <Text style={styles.sectionHeading}>{t("analysis.peersHeading")}</Text>
-      {comparisonError ? <Text>{comparisonError.localizedMessage(i18n.language)}</Text> : null}
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("analysis.peersHeading")}
+      </Text>
+      {comparisonError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {comparisonError.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
       {comparison !== null ? <PeerList comparison={comparison} /> : null}
       {suggestions !== null && suggestions.length > 0 ? (
         <View>
@@ -227,7 +250,9 @@ export function AnalysisScreen({
         </View>
       ) : null}
 
-      <Text style={styles.sectionHeading}>{t("analysis.dataQualityHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("analysis.dataQualityHeading")}
+      </Text>
       {report !== null ? (
         <Text>
           {report.data_quality.status === "available"
@@ -236,10 +261,12 @@ export function AnalysisScreen({
               : t("report.provenanceGaps")
             : report.data_quality.reason}
         </Text>
-      ) : (
-        <Text>
-          {reportError ? reportError.localizedMessage(i18n.language) : t("analysis.notAvailable")}
+      ) : reportError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {reportError.localizedMessage(i18n.language)}
         </Text>
+      ) : (
+        <Text>{t("analysis.notAvailable")}</Text>
       )}
 
       <Pressable
@@ -250,8 +277,12 @@ export function AnalysisScreen({
       >
         <Text style={styles.buttonText}>{t("analysis.explainReport")}</Text>
       </Pressable>
-      {explaining ? <Text>{t("assistant.loading")}</Text> : null}
-      {explainError ? <Text>{explainError}</Text> : null}
+      {explaining ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
+      {explainError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {explainError}
+        </Text>
+      ) : null}
       {explanation ? <ExplainPanel explanation={explanation} /> : null}
     </View>
   );

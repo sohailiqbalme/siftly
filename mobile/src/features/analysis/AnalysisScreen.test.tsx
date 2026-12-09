@@ -195,7 +195,7 @@ describe("AnalysisScreen", () => {
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
     expect(screen.getAllByText(/0\.350000/)).toHaveLength(2);
     expect(screen.getByText("Provenance complete")).toBeDefined();
-    expect(screen.getByLabelText("trend-chart-gross_margin")).toBeDefined();
+    expect(screen.getByLabelText("Gross margin")).toBeDefined();
     expect(screen.getByText("TEST Company — TEST sector")).toBeDefined();
   });
 

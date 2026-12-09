@@ -196,7 +196,7 @@ const ICON_VIEWS: Record<IconName, () => JSX.Element> = {
 export function Icon({ name }: { name: IconName }) {
   const Shape = ICON_VIEWS[name];
   return (
-    <View accessibilityLabel={`icon-${name}`} style={styles.container}>
+    <View accessible={false} style={styles.container}>
       <Shape />
     </View>
   );

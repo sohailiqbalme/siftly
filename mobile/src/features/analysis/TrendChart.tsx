@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { ChartSeries } from "../../api/apiClient";
 
@@ -49,25 +49,27 @@ export function TrendChart({ series }: { series: ChartSeries }) {
     span === 0 ? 60 : MIN_BAR_HEIGHT + ((value - min) / span) * (MAX_BAR_HEIGHT - MIN_BAR_HEIGHT);
 
   return (
-    <View accessibilityLabel={`trend-chart-${series.metric_id}`} style={styles.container}>
-      <View style={styles.barsRow}>
-        {points.map((point) => (
-          <View key={point.period} style={styles.column}>
-            {point.value === null ? (
-              <View accessibilityLabel={`trend-gap-${point.period}`} style={styles.gap} />
-            ) : (
-              <>
-                <Text style={styles.valueLabel}>{point.raw}</Text>
-                <View
-                  accessibilityLabel={`trend-bar-${point.period}`}
-                  style={[styles.bar, { height: heightFor(point.value) }]}
-                />
-              </>
-            )}
-            <Text style={styles.periodLabel}>{point.period}</Text>
-          </View>
-        ))}
-      </View>
+    <View accessibilityLabel={series.name} style={styles.container}>
+      <ScrollView horizontal>
+        <View style={styles.barsRow}>
+          {points.map((point) => (
+            <View key={point.period} style={styles.column}>
+              {point.value === null ? (
+                <View accessible={false} style={styles.gap} />
+              ) : (
+                <>
+                  <Text style={styles.valueLabel}>{point.raw}</Text>
+                  <View
+                    accessibilityLabel={`${point.period}: ${point.raw ?? ""}`}
+                    style={[styles.bar, { height: heightFor(point.value) }]}
+                  />
+                </>
+              )}
+              <Text style={styles.periodLabel}>{point.period}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
     </View>
   );
 }

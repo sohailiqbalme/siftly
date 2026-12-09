@@ -99,7 +99,7 @@ describe("VoicePanel", () => {
     expect(JSON.parse(String((askCall?.[1] as RequestInit)?.body)).speak_answer).toBe(true);
   });
 
-  test("play states that reading aloud is not available on this device", async () => {
+  test("play is disabled and labelled as unavailable until native playback exists", async () => {
     installFetch();
     render(<VoicePanel company={testCompany} onBack={() => undefined} />);
     fireEvent.change(screen.getByLabelText("Your question"), {
@@ -107,7 +107,11 @@ describe("VoicePanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("TEST spoken answer with no numbers.")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Read answer aloud" }));
+    const playButton = screen.getByRole("button", {
+      name: "Reading aloud is not available on this device.",
+    }) as HTMLButtonElement;
+    expect(playButton.disabled).toBe(true);
+    fireEvent.click(playButton);
     expect(screen.getByText("Reading aloud is not available on this device.")).toBeDefined();
   });
 

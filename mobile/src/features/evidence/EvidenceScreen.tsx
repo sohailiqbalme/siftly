@@ -23,6 +23,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
   fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
 });
@@ -73,18 +75,24 @@ export function EvidenceScreen({
         onPress={onBack}
         style={styles.backButton}
       >
-        <View>
+        <View style={styles.buttonContent}>
           <Icon name="back" />
           <Text style={styles.buttonText}>{t("common.back")}</Text>
         </View>
       </Pressable>
-      <Text style={styles.heading}>{t("evidence.heading")}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t("evidence.heading")}
+      </Text>
       <Text>
         {company.name} — {figureId}
       </Text>
 
-      {loading ? <Text>{t("evidence.loading")}</Text> : null}
-      {error ? <Text>{error.localizedMessage(i18n.language)}</Text> : null}
+      {loading ? <Text accessibilityLiveRegion="polite">{t("evidence.loading")}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error.localizedMessage(i18n.language)}
+        </Text>
+      ) : null}
       {evidence === null && !error && !loading ? <Text>{t("evidence.notAvailable")}</Text> : null}
 
       {evidence !== null ? (

@@ -33,6 +33,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonText: { fontSize: 16, fontWeight: "600" },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
   fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
   heading: { fontSize: 20, fontWeight: "bold" },
   itemHeading: { fontSize: 17, fontWeight: "bold", marginTop: 12 },
@@ -55,25 +56,31 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
           onPress={onBack}
           style={styles.backButton}
         >
-          <View>
+          <View style={styles.buttonContent}>
             <Icon name="back" />
             <Text style={styles.buttonText}>{t("common.back")}</Text>
           </View>
         </Pressable>
       ) : null}
-      <Text style={styles.heading}>{t("docs.heading")}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {t("docs.heading")}
+      </Text>
       <Text>{t("docs.intro")}</Text>
 
-      <Text style={styles.sectionHeading}>{t("docs.howHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("docs.howHeading")}
+      </Text>
       {steps.map((step) => (
         <Text key={step}>• {step}</Text>
       ))}
 
-      <Text style={styles.sectionHeading}>{t("docs.formulasHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("docs.formulasHeading")}
+      </Text>
       <Text>{t("docs.formulasIntro")}</Text>
       {formulas.map((formula) => (
         <View key={formula.id}>
-          <Text style={styles.itemHeading}>
+          <Text accessibilityRole="header" style={styles.itemHeading}>
             {formula.name} ({formula.id})
           </Text>
           <Text style={styles.fieldLabel}>{t("docs.whatItMeasures")}</Text>
@@ -91,11 +98,13 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
         </View>
       ))}
 
-      <Text style={styles.sectionHeading}>{t("docs.riskRulesHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("docs.riskRulesHeading")}
+      </Text>
       <Text>{t("docs.riskRulesIntro")}</Text>
       {riskRules.map((rule) => (
         <View key={rule.id}>
-          <Text style={styles.itemHeading}>
+          <Text accessibilityRole="header" style={styles.itemHeading}>
             {rule.name} ({rule.id})
           </Text>
           <Text style={styles.fieldLabel}>{t("docs.whatItChecks")}</Text>
@@ -113,11 +122,15 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
         </View>
       ))}
 
-      <Text style={styles.sectionHeading}>{t("docs.limitsHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("docs.limitsHeading")}
+      </Text>
       <Text>{t("docs.limitsText")}</Text>
       <Text>{t("app.educationalNotice")}</Text>
 
-      <Text style={styles.sectionHeading}>{t("docs.referencesHeading")}</Text>
+      <Text accessibilityRole="header" style={styles.sectionHeading}>
+        {t("docs.referencesHeading")}
+      </Text>
       <Text>{t("docs.referencesText")}</Text>
     </View>
   );
