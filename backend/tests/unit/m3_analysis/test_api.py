@@ -53,3 +53,54 @@ def test_list_latest_metrics_without_company_still_checks_existence() -> None:
             m3_api.list_latest_metrics(db, "no-such-company")
     assert exc_info.value.code == "not_found"
     assert exc_info.value.status_code == 404
+
+
+def test_get_latest_metric_reads_one_metric_at_db_level() -> None:
+    """m-P12: a single metric is read via the DB-level query, not the whole run."""
+    db = MagicMock()
+    expected = MagicMock()
+    with (
+        patch.object(m3_api, "get_company", return_value=COMPANY),
+        patch(
+            "app.modules.m3_analysis.api.repository.get_latest_metric_result",
+            return_value=expected,
+        ) as latest,
+        patch(
+            "app.modules.m3_analysis.api.repository.list_latest_metric_results",
+            side_effect=AssertionError("whole-run load must not be used"),
+        ),
+    ):
+        assert m3_api.get_latest_metric(db, "comp-test", "MET-001") is expected
+    latest.assert_called_once_with(db, "comp-test", "MET-001")
+
+
+def test_get_latest_metric_without_a_row_is_not_found() -> None:
+    """m-P12: no stored row for the metric raises 404, never a guessed result."""
+    db = MagicMock()
+    with (
+        patch.object(m3_api, "get_company", return_value=COMPANY),
+        patch(
+            "app.modules.m3_analysis.api.repository.get_latest_metric_result",
+            return_value=None,
+        ),
+    ):
+        with pytest.raises(AnalysisDomainError) as exc_info:
+            m3_api.get_latest_metric(db, "comp-test", "MET-999")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+
+def test_get_latest_metric_for_an_unknown_company_is_not_found() -> None:
+    """m-P12: an unknown company raises 404 before any metric read."""
+    db = MagicMock()
+    with (
+        patch.object(m3_api, "get_company", side_effect=ValidationDomainError("not_found", 404)),
+        patch(
+            "app.modules.m3_analysis.api.repository.get_latest_metric_result",
+            side_effect=AssertionError("metric read must not run for an unknown company"),
+        ),
+    ):
+        with pytest.raises(AnalysisDomainError) as exc_info:
+            m3_api.get_latest_metric(db, "no-such-company", "MET-001")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404

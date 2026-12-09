@@ -81,12 +81,20 @@ def list_latest_metrics(
 
 
 def get_latest_metric(db: Session, company_id: str, metric_id: str) -> MetricResult:
-    """Return the latest-period persisted result for one metric or raise 404."""
-    results = list_latest_metrics(db, company_id)
-    matches = [r for r in results if r.metric_id == metric_id]
-    if not matches:
+    """Return the latest-period persisted result for one metric or raise 404.
+
+    m-P12: the single metric is filtered at the DB level via
+    `repository.get_latest_metric_result` instead of loading the whole
+    latest run and filtering in Python.
+    """
+    try:
+        get_company(db, company_id)
+    except ValidationDomainError as exc:
+        raise AnalysisDomainError(exc.code, exc.status_code) from exc
+    result = repository.get_latest_metric_result(db, company_id, metric_id)
+    if result is None:
         raise AnalysisDomainError("not_found", 404)
-    return matches[0]
+    return result
 
 
 __all__ = [

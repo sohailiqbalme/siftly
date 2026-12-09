@@ -140,6 +140,63 @@ def _row_to_metric_result(metric_row: RowMapping, evidence_row: RowMapping) -> M
     )
 
 
+def get_latest_metric_result(db: Session, company_id: str, metric_id: str) -> MetricResult | None:
+    """Return the latest-period result for one metric, filtered at the DB level.
+
+    m-P12: the previous read loaded the whole latest run (all 26 metrics,
+    all periods, all evidence rows) and filtered in Python. This query
+    selects only this metric's rows from the latest snapshot — at most two
+    rows (latest + previous period, so the trend can be re-derived exactly
+    as `list_latest_metric_results` does) plus their evidence rows.
+
+    The latest snapshot is the same one `list_latest_metric_results`
+    uses (the newest snapshot holding any metric results), so a metric
+    absent from the latest run is None here exactly as it was missing
+    there — never silently answered from an older run.
+    """
+    tables = _get_tables(db)
+    snapshots = tables["analysis_snapshots"]
+    metric_results = tables["metric_results"]
+    evidence_records = tables["evidence_records"]
+    latest_snapshot_id = db.scalar(
+        sa.select(snapshots.c.id)
+        .where(
+            snapshots.c.company_id == company_id,
+            sa.exists(
+                sa.select(metric_results.c.id).where(metric_results.c.snapshot_id == snapshots.c.id)
+            ),
+        )
+        .order_by(snapshots.c.created_at.desc(), snapshots.c.id.desc())
+        .limit(1)
+    )
+    if latest_snapshot_id is None:
+        return None
+    metric_rows = list(
+        db.execute(
+            sa.select(metric_results)
+            .where(
+                metric_results.c.snapshot_id == latest_snapshot_id,
+                metric_results.c.metric_id == metric_id,
+            )
+            .order_by(metric_results.c.period_end.desc())
+            .limit(2)
+        ).mappings()
+    )
+    if not metric_rows:
+        return None
+    evidence_rows = db.execute(
+        sa.select(evidence_records).where(
+            evidence_records.c.id.in_([row["evidence_id"] for row in metric_rows])
+        )
+    ).mappings()
+    evidence_by_id = {row["id"]: row for row in evidence_rows}
+    latest = _row_to_metric_result(metric_rows[0], evidence_by_id[metric_rows[0]["evidence_id"]])
+    if len(metric_rows) == 1:
+        return latest
+    previous = _row_to_metric_result(metric_rows[1], evidence_by_id[metric_rows[1]["evidence_id"]])
+    return attach_trend(latest, previous)
+
+
 def list_latest_metric_results(db: Session, company_id: str) -> list[MetricResult]:
     """Return the most recent persisted run of metric results for `company_id`.
 
