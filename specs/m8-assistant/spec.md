@@ -44,13 +44,16 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
     analysis", "explain this company").
   - `unmatched` — nothing matches; the answer is "not available" with a
     reason, never a guess.
-  Precedence: a definition word plus a metric/rule match is `definition`;
-  a metric match is `metric`; a rule match is `finding`; a comparison
-  word is `comparison`; a summary word is `summary`; otherwise
-  `unmatched`. A 4-digit year in the question (19xx/20xx) selects that
-  period; without a year the latest period is used. Urdu intent words
-  are matched too ("موازنہ" comparison, "خطرہ" risk/finding, "خلاصہ"
-  summary, "کیا ہے" / "کیا مطلب ہے" definition); metric and rule
+  Precedence: a comparison word always means `comparison` (carrying any
+  metric ids named, so "compare the net margin with peers" compares
+  MET-005); a definition word plus a metric/rule match is `definition`
+  — "what is the <metric>" asks for the value, not the meaning, so it
+  is `metric`, while "what is <metric>" is `definition`; a metric match
+  is `metric`; a rule match is `finding`; a summary word is `summary`;
+  otherwise `unmatched`. A 4-digit year in the question (19xx/20xx)
+  selects that period; without a year the latest period is used. Urdu
+  intent words are matched too ("موازنہ" comparison, "خطرہ" risk/finding,
+  "خلاصہ" summary, "کیا ہے" / "کیا مطلب ہے" definition); metric and rule
   matching uses the English names and ids, because metric names stay
   unchanged across languages (FR-17). The classifier returns a
   module-local frozen dataclass (`QuestionClassification`: intent,

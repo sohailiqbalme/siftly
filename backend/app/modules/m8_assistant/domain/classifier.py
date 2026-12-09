@@ -1,0 +1,227 @@
+"""Deterministic question classification (FR-12, M8-01).
+
+Plain keyword/intent rules over the question text — no model decides
+routing. Metric names come from `config/metrics.yaml` (the registry is
+the single source of truth for names); the alias table below only adds
+short forms users type (roe, p/e, fcf, ...). Longer phrases match first,
+so "free cash flow margin" (MET-016) wins over "free cash flow"
+(MET-015). A bare word such as "margin" matches every metric whose name
+contains it. Urdu intent words are matched too; metric and rule matching
+uses the English names and ids, because metric names stay unchanged
+across languages (FR-17).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from app.core.config import load_domain_config
+
+Intent = Literal["metric", "finding", "comparison", "definition", "summary", "unmatched"]
+
+# Short forms users type for a metric, beyond its catalogue name.
+_METRIC_ALIASES: dict[str, tuple[str, ...]] = {
+    "MET-006": ("roe", "return on equity"),
+    "MET-007": ("roa", "return on assets"),
+    "MET-008": ("roic", "return on invested capital"),
+    "MET-011": ("debt to equity",),
+    "MET-012": ("debt to assets",),
+    "MET-015": ("fcf",),
+    "MET-020": ("p/e", "price to earnings", "pe ratio"),
+    "MET-021": ("p/b", "price to book", "pb ratio"),
+    "MET-022": ("ev/ebitda", "ev ebitda"),
+    "MET-024": ("piotroski", "f-score", "f score"),
+    "MET-025": ("altman", "z-score", "z score"),
+    "MET-026": ("sloan", "accrual ratio"),
+}
+
+# Single words that, on their own, name a family of metrics (every
+# catalogue metric whose name contains the word matches).
+_BARE_WORD_FAMILIES: tuple[str, ...] = ("margin", "turnover", "growth")
+
+_COMPARISON_WORDS: tuple[str, ...] = (
+    "compare",
+    "comparison",
+    "versus",
+    "vs",
+    "peer",
+    "peers",
+    "median",
+    "موازنہ",
+)
+
+_DEFINITION_WORDS: tuple[str, ...] = (
+    "what is",
+    "what does",
+    "define",
+    "meaning of",
+    "explain what",
+    "کیا ہے",
+    "کیا مطلب ہے",
+)
+
+_SUMMARY_WORDS: tuple[str, ...] = (
+    "summarise",
+    "summarize",
+    "summary",
+    "overview",
+    "explain the analysis",
+    "explain this company",
+    "خلاصہ",
+    "جائزہ",
+)
+
+_FINDING_WORDS: tuple[str, ...] = ("risk", "finding", "findings", "خطرہ")
+
+_RULE_ID_PATTERN = re.compile(r"\bRULE-00[1-8]\b", re.IGNORECASE)
+_METRIC_ID_PATTERN = re.compile(r"\bMET-0\d\d\b", re.IGNORECASE)
+_YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
+
+
+@dataclass(frozen=True)
+class QuestionClassification:
+    """What a question is asking about (module-local, not a shared contract)."""
+
+    intent: Intent
+    metric_ids: tuple[str, ...] = ()
+    rule_ids: tuple[str, ...] = ()
+    period_year: int | None = None
+
+
+def _metric_phrases() -> list[tuple[str, str]]:
+    """All (phrase, metric id) pairs, longest phrase first.
+
+    Catalogue names come from the registry; a trailing parenthetical
+    such as "(FCF)" is stripped, because the short form lives in the
+    alias table. Aliases add short forms.
+    """
+    cfg = load_domain_config("metrics.yaml")
+    phrases: list[tuple[str, str]] = []
+    for entry in cfg.get("metrics", []):
+        metric_id = str(entry["id"])
+        name = re.sub(r"\s*\([^)]*\)\s*$", "", str(entry["name"])).lower()
+        phrases.append((name, metric_id))
+        for alias in _METRIC_ALIASES.get(metric_id, ()):
+            phrases.append((alias.lower(), metric_id))
+    phrases.sort(key=lambda pair: len(pair[0]), reverse=True)
+    return phrases
+
+
+def _contains_word(lowered: str, word: str) -> bool:
+    """Return True when `word` appears as a whole word or phrase."""
+    return re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered) is not None
+
+
+def _contains_word_or_plural(lowered: str, word: str) -> bool:
+    """Return True when `word` (or its plural) appears as a whole word."""
+    return re.search(r"(?<!\w)" + re.escape(word) + r"s?(?!\w)", lowered) is not None
+
+
+def _blank_phrase(lowered: str, phrase: str) -> str:
+    """Blank out every occurrence of `phrase` so shorter phrases inside it cannot match."""
+    pattern = re.compile(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)")
+    return pattern.sub(lambda match: " " * len(match.group(0)), lowered)
+
+
+def _match_metrics(lowered: str) -> tuple[str, ...]:
+    """Return the catalogue metric ids named in the question, in order."""
+    matched: list[str] = []
+    remaining = lowered
+    known_ids = {metric_id for _, metric_id in _metric_phrases()}
+    for match in _METRIC_ID_PATTERN.finditer(lowered):
+        metric_id = match.group(0).upper()
+        if metric_id in known_ids and metric_id not in matched:
+            matched.append(metric_id)
+    for phrase, metric_id in _metric_phrases():
+        if metric_id in matched:
+            continue
+        if _contains_word(remaining, phrase):
+            matched.append(metric_id)
+            remaining = _blank_phrase(remaining, phrase)
+    if matched:
+        return tuple(matched)
+    for word in _BARE_WORD_FAMILIES:
+        if not _contains_word_or_plural(lowered, word):
+            continue
+        for phrase, metric_id in _metric_phrases():
+            if word in phrase.split() and metric_id not in matched:
+                matched.append(metric_id)
+    # Bare-word matches are reported in catalogue order, not phrase order.
+    return tuple(sorted(matched))
+
+
+def _match_rules(lowered: str) -> tuple[str, ...]:
+    """Return the rule ids named in the question, in order.
+
+    A bare "findings" question names no rule id, so it returns empty —
+    the caller then loads all latest findings.
+    """
+    found = [match.group(0).upper() for match in _RULE_ID_PATTERN.finditer(lowered)]
+    return tuple(dict.fromkeys(found))
+
+
+def _has_rule_words(lowered: str) -> bool:
+    """Return True when the question names a rule or asks about findings."""
+    return bool(_RULE_ID_PATTERN.search(lowered)) or any(
+        _contains_word_or_plural(lowered, word) for word in _FINDING_WORDS
+    )
+
+
+def _has_definition_word(lowered: str) -> bool:
+    """Return True when the question asks what something means.
+
+    "What is the <metric>" asks for the value, not the meaning — so
+    "what is" counts only when it is not "what is the". "What is the
+    meaning of <metric>" still counts, via "meaning of".
+    """
+    for word in _DEFINITION_WORDS:
+        if word == "what is" and _contains_word(lowered, "what is the"):
+            continue
+        if _contains_word(lowered, word):
+            return True
+    return False
+
+
+def classify_question(question: str) -> QuestionClassification:
+    """Classify a question into an intent with its relevant ids and period.
+
+    Precedence: a comparison word always means `comparison` (carrying any
+    metric ids named, so "compare the net margin with peers" compares
+    MET-005); a definition word plus a metric/rule match is `definition`;
+    a metric match is `metric`; a rule match is `finding`; a summary
+    word is `summary`; anything else is `unmatched`.
+    """
+    lowered = question.lower()
+    year_match = _YEAR_PATTERN.search(lowered)
+    period_year = int(year_match.group(1)) if year_match else None
+    metric_ids = _match_metrics(lowered)
+    rule_ids = _match_rules(lowered)
+    if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
+        return QuestionClassification(
+            intent="comparison",
+            metric_ids=metric_ids,
+            rule_ids=rule_ids,
+            period_year=period_year,
+        )
+    if _has_definition_word(lowered) and (
+        metric_ids or rule_ids or _has_rule_words(lowered)
+    ):
+        return QuestionClassification(
+            intent="definition",
+            metric_ids=metric_ids,
+            rule_ids=rule_ids,
+            period_year=period_year,
+        )
+    if metric_ids:
+        return QuestionClassification(
+            intent="metric", metric_ids=metric_ids, period_year=period_year
+        )
+    if _has_rule_words(lowered):
+        return QuestionClassification(
+            intent="finding", rule_ids=rule_ids, period_year=period_year
+        )
+    if any(_contains_word(lowered, word) for word in _SUMMARY_WORDS):
+        return QuestionClassification(intent="summary", period_year=period_year)
+    return QuestionClassification(intent="unmatched", period_year=period_year)
