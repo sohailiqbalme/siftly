@@ -14,6 +14,7 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company, FinancialStatement, Instrument, PriceBar
+from app.core.db import dialect_insert, session_dialect_name
 
 _TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _CANONICAL_TABLE_NAMES = (
@@ -24,6 +25,16 @@ _CANONICAL_TABLE_NAMES = (
     "financial_statements",
     "price_bars",
 )
+# Stored-company search cap, matching the 20-result EDGAR directory cap.
+SEARCH_STORED_COMPANIES_LIMIT = 20
+
+_FILING_TYPES: dict[str, Literal["10-K", "10-Q", "8-K", "annual", "quarterly"]] = {
+    "10-K": "10-K",
+    "10-Q": "10-Q",
+    "8-K": "8-K",
+    "annual": "annual",
+    "quarterly": "quarterly",
+}
 
 
 def _utc_now() -> datetime:
@@ -147,87 +158,131 @@ def upsert_instrument(db: Session, instrument: Instrument) -> str:
     return instrument.instrument_id
 
 
-def insert_statement_if_absent(db: Session, stmt: FinancialStatement) -> bool:
-    """Insert FinancialStatement only if (company_id, filing_type, period_end, provider) absent."""
-    statements = _get_tables(db)["financial_statements"]
-    existing = db.execute(
-        sa.select(statements.c.id).where(
-            statements.c.company_id == stmt.company_id,
-            statements.c.filing_type == stmt.filing_type,
-            statements.c.period_end == stmt.period_end,
-            statements.c.provider == stmt.provider,
-        )
-    ).first()
-    if existing is not None:
-        return False
+def _statement_values(stmt: FinancialStatement) -> dict[str, object]:
+    """Serialize one FinancialStatement into its canonical row values."""
+    return {
+        "id": stmt.statement_id,
+        "company_id": stmt.company_id,
+        "filing_type": stmt.filing_type,
+        "period_end": stmt.period_end,
+        "period_type": stmt.period_type,
+        "currency": stmt.currency,
+        "provider": stmt.provider,
+        "filing_reference": stmt.filing_reference,
+        "filed_at": _ensure_utc(stmt.filed_at),
+        "items": {k: str(v) for k, v in stmt.items.items()},
+        "created_at": _utc_now(),
+    }
 
-    serialized_items = {k: str(v) for k, v in stmt.items.items()}
-    db.execute(
-        statements.insert().values(
-            id=stmt.statement_id,
-            company_id=stmt.company_id,
-            filing_type=stmt.filing_type,
-            period_end=stmt.period_end,
-            period_type=stmt.period_type,
-            currency=stmt.currency,
-            provider=stmt.provider,
-            filing_reference=stmt.filing_reference,
-            filed_at=_ensure_utc(stmt.filed_at),
-            items=serialized_items,
-            created_at=_utc_now(),
+
+def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
+    """Serialize one PriceBar into its canonical row values."""
+    return {
+        "id": f"{instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}",
+        "instrument_id": instrument_id,
+        "company_id": bar.company_id,
+        "trade_date": bar.trade_date,
+        "currency": bar.currency,
+        "open": bar.open,
+        "high": bar.high,
+        "low": bar.low,
+        "close": bar.close,
+        "volume": bar.volume,
+        "provider": bar.provider,
+        "created_at": _utc_now(),
+    }
+
+
+def insert_statement_if_absent(db: Session, stmt: FinancialStatement) -> bool:
+    """Insert FinancialStatement only if (company_id, filing_type, period_end, provider) absent.
+
+    One INSERT ... ON CONFLICT DO NOTHING: the unique constraint decides, so a
+    concurrent duplicate ingest skips idempotently instead of raising.
+    """
+    statements = _get_tables(db)["financial_statements"]
+    inserted = db.execute(
+        dialect_insert(statements, session_dialect_name(db))
+        .values(_statement_values(stmt))
+        .on_conflict_do_nothing()
+        .returning(statements.c.id)
+    ).scalar_one_or_none()
+    return inserted is not None
+
+
+def insert_statements_if_absent(
+    db: Session, statements_to_insert: list[FinancialStatement]
+) -> tuple[int, int]:
+    """Bulk-insert statements, skipping duplicates. Returns (inserted, skipped)."""
+    if not statements_to_insert:
+        return 0, 0
+    statements = _get_tables(db)["financial_statements"]
+    inserted = (
+        db.execute(
+            dialect_insert(statements, session_dialect_name(db))
+            .values([_statement_values(stmt) for stmt in statements_to_insert])
+            .on_conflict_do_nothing()
+            .returning(statements.c.id)
         )
+        .scalars()
+        .all()
     )
-    return True
+    return len(inserted), len(statements_to_insert) - len(inserted)
 
 
 def insert_price_bar_if_absent(db: Session, bar: PriceBar, instrument_id: str) -> bool:
-    """Insert PriceBar only if (instrument_id, trade_date, provider) absent."""
-    price_bars = _get_tables(db)["price_bars"]
-    existing = db.execute(
-        sa.select(price_bars.c.id).where(
-            price_bars.c.instrument_id == instrument_id,
-            price_bars.c.trade_date == bar.trade_date,
-            price_bars.c.provider == bar.provider,
-        )
-    ).first()
-    if existing is not None:
-        return False
+    """Insert PriceBar only if (instrument_id, trade_date, provider) absent.
 
-    db.execute(
-        price_bars.insert().values(
-            id=f"{instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}",
-            instrument_id=instrument_id,
-            company_id=bar.company_id,
-            trade_date=bar.trade_date,
-            currency=bar.currency,
-            open=bar.open,
-            high=bar.high,
-            low=bar.low,
-            close=bar.close,
-            volume=bar.volume,
-            provider=bar.provider,
-            created_at=_utc_now(),
+    One INSERT ... ON CONFLICT DO NOTHING: the unique constraint decides, so a
+    concurrent duplicate ingest skips idempotently instead of raising.
+    """
+    price_bars = _get_tables(db)["price_bars"]
+    inserted = db.execute(
+        dialect_insert(price_bars, session_dialect_name(db))
+        .values(_price_bar_values(bar, instrument_id))
+        .on_conflict_do_nothing()
+        .returning(price_bars.c.id)
+    ).scalar_one_or_none()
+    return inserted is not None
+
+
+def insert_price_bars_if_absent(
+    db: Session, bars: list[PriceBar], instrument_id: str
+) -> tuple[int, int]:
+    """Bulk-insert price bars, skipping duplicates. Returns (inserted, skipped)."""
+    if not bars:
+        return 0, 0
+    price_bars = _get_tables(db)["price_bars"]
+    inserted = (
+        db.execute(
+            dialect_insert(price_bars, session_dialect_name(db))
+            .values([_price_bar_values(bar, instrument_id) for bar in bars])
+            .on_conflict_do_nothing()
+            .returning(price_bars.c.id)
         )
+        .scalars()
+        .all()
     )
-    return True
+    return len(inserted), len(bars) - len(inserted)
 
 
 def search_stored_companies(db: Session, query: str) -> list[Company]:
-    """Search locally stored companies by name or ticker."""
+    """Search locally stored companies by name or ticker (at most 20 matches)."""
     companies = _get_tables(db)["companies"]
     instruments = _get_tables(db)["instruments"]
-    pattern = f"%{query.strip()}%"
+    escaped = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
     stmt = (
         sa.select(companies)
         .outerjoin(instruments, companies.c.id == instruments.c.company_id)
         .where(
             sa.or_(
-                companies.c.name.ilike(pattern),
-                instruments.c.ticker.ilike(pattern),
+                companies.c.name.ilike(pattern, escape="\\"),
+                instruments.c.ticker.ilike(pattern, escape="\\"),
             )
         )
         .distinct()
         .order_by(companies.c.name.asc())
+        .limit(SEARCH_STORED_COMPANIES_LIMIT)
     )
     rows = db.execute(stmt).mappings().all()
     return [
@@ -258,11 +313,9 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
     results: list[FinancialStatement] = []
     for row in rows:
         raw_ft = str(row["filing_type"])
-        filing_type: Literal["10-K", "10-Q", "8-K", "annual", "quarterly"] = (
-            "10-K"
-            if raw_ft == "10-K"
-            else ("10-Q" if raw_ft == "10-Q" else ("8-K" if raw_ft == "8-K" else "annual"))
-        )
+        filing_type = _FILING_TYPES.get(raw_ft)
+        if filing_type is None:
+            raise ValueError(f"Unknown filing_type stored for statement {row['id']!r}: {raw_ft!r}")
         period_type: Literal["annual", "quarterly"] = (
             "annual" if str(row["period_type"]) == "annual" else "quarterly"
         )
@@ -282,7 +335,7 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
         filed_at_dt = (
             _ensure_utc(filed_at_val)
             if isinstance(filed_at_val, datetime)
-            else datetime.fromisoformat(str(filed_at_val)).replace(tzinfo=UTC)
+            else _ensure_utc(datetime.fromisoformat(str(filed_at_val)))
         )
         results.append(
             FinancialStatement(

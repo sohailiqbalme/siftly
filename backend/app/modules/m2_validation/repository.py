@@ -2,14 +2,23 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from decimal import Decimal
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from typing import Literal, cast
 from uuid import uuid4
 
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import Table, func, select
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import Company, DataQualityReport, Instrument
+from app.contracts.canonical import (
+    Company,
+    DataQualityReport,
+    FinancialStatement,
+    Instrument,
+    PriceBar,
+)
+from app.core.db import dialect_insert, session_dialect_name
 from app.modules.m2_validation.domain.validation_engine import CompanyValidationOutcome
 from app.modules.m2_validation.models import (
     CompanyRow,
@@ -29,18 +38,29 @@ def _ensure_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+def _to_decimal(value: object) -> Decimal:
+    """Return a Decimal for a stored numeric value without a float round-trip."""
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
 @dataclass(frozen=True)
 class LoadedCompanyBundle:
-    """Raw canonical payloads loaded from DB for 3-tier M2 validation."""
+    """Canonical payloads loaded from DB for 3-tier M2 validation.
+
+    Statements and price bars are built as contracts directly from ORM rows, so
+    Tier 1 shape rules receive them as-is instead of re-validating a dict that
+    was itself converted from the row. A row too corrupt to build is kept as a
+    raw dict payload so Tier 1 can still flag it instead of failing the load.
+    """
 
     company_payload: dict[str, object]
     market_codes: set[str]
     market_currency: str | None
     exchange_to_market: dict[str, str]
     instruments: tuple[Instrument, ...]
-    statement_payloads: tuple[dict[str, object], ...]
+    statement_payloads: tuple[FinancialStatement | dict[str, object], ...]
     statement_record_ids: dict[int, str]
-    price_bar_payloads: tuple[dict[str, object], ...]
+    price_bar_payloads: tuple[PriceBar | dict[str, object], ...]
     price_bar_record_ids: dict[int, str]
 
 
@@ -96,24 +116,43 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
             )
         ).all()
     )
-    stmt_payloads: list[dict[str, object]] = []
+    stmt_payloads: list[FinancialStatement | dict[str, object]] = []
     stmt_record_ids: dict[int, str] = {}
     for idx, stmt in enumerate(stmt_rows):
         stmt_record_ids[idx] = stmt.id
-        stmt_payloads.append(
-            {
-                "statement_id": stmt.id,
-                "company_id": stmt.company_id,
-                "filing_type": stmt.filing_type,
-                "period_end": stmt.period_end,
-                "period_type": stmt.period_type,
-                "currency": stmt.currency,
-                "provider": stmt.provider,
-                "filing_reference": stmt.filing_reference,
-                "filed_at": _ensure_utc(stmt.filed_at),
-                "items": dict(stmt.items),
-            }
-        )
+        try:
+            stmt_payloads.append(
+                FinancialStatement(
+                    statement_id=stmt.id,
+                    company_id=stmt.company_id,
+                    filing_type=cast(
+                        Literal["10-K", "10-Q", "8-K", "annual", "quarterly"],
+                        stmt.filing_type,
+                    ),
+                    period_end=stmt.period_end,
+                    period_type=cast(Literal["annual", "quarterly"], stmt.period_type),
+                    currency=stmt.currency,
+                    provider=stmt.provider,
+                    filing_reference=stmt.filing_reference,
+                    filed_at=_ensure_utc(stmt.filed_at),
+                    items={str(k): _to_decimal(v) for k, v in dict(stmt.items).items()},
+                )
+            )
+        except (ValidationError, ValueError, TypeError, InvalidOperation):
+            stmt_payloads.append(
+                {
+                    "statement_id": stmt.id,
+                    "company_id": stmt.company_id,
+                    "filing_type": stmt.filing_type,
+                    "period_end": stmt.period_end,
+                    "period_type": stmt.period_type,
+                    "currency": stmt.currency,
+                    "provider": stmt.provider,
+                    "filing_reference": stmt.filing_reference,
+                    "filed_at": _ensure_utc(stmt.filed_at),
+                    "items": dict(stmt.items),
+                }
+            )
 
     bar_rows = list(
         db.scalars(
@@ -126,24 +165,40 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
             )
         ).all()
     )
-    bar_payloads: list[dict[str, object]] = []
+    bar_payloads: list[PriceBar | dict[str, object]] = []
     bar_record_ids: dict[int, str] = {}
     for idx, bar in enumerate(bar_rows):
         bar_record_ids[idx] = bar.id
-        bar_payloads.append(
-            {
-                "instrument_id": bar.instrument_id,
-                "company_id": bar.company_id,
-                "trade_date": bar.trade_date,
-                "currency": bar.currency,
-                "open": Decimal(str(bar.open)),
-                "high": Decimal(str(bar.high)),
-                "low": Decimal(str(bar.low)),
-                "close": Decimal(str(bar.close)),
-                "volume": int(bar.volume),
-                "provider": bar.provider,
-            }
-        )
+        try:
+            bar_payloads.append(
+                PriceBar(
+                    instrument_id=bar.instrument_id,
+                    company_id=bar.company_id,
+                    trade_date=bar.trade_date,
+                    currency=bar.currency,
+                    open=_to_decimal(bar.open),
+                    high=_to_decimal(bar.high),
+                    low=_to_decimal(bar.low),
+                    close=_to_decimal(bar.close),
+                    volume=int(bar.volume),
+                    provider=bar.provider,
+                )
+            )
+        except (ValidationError, ValueError, TypeError, InvalidOperation):
+            bar_payloads.append(
+                {
+                    "instrument_id": bar.instrument_id,
+                    "company_id": bar.company_id,
+                    "trade_date": bar.trade_date,
+                    "currency": bar.currency,
+                    "open": _to_decimal(bar.open),
+                    "high": _to_decimal(bar.high),
+                    "low": _to_decimal(bar.low),
+                    "close": _to_decimal(bar.close),
+                    "volume": int(bar.volume),
+                    "provider": bar.provider,
+                }
+            )
 
     company_payload: dict[str, object] = {
         "company_id": company_row.id,
@@ -171,46 +226,61 @@ def save_validation_outcome(db: Session, outcome: CompanyValidationOutcome) -> V
     """Persist a ValidationRunRow and upsert fail-closed per-record validation statuses."""
     report_dict = dict(outcome.report.model_dump(mode="json"))
     run_id = str(uuid4())
+    validated_at = _ensure_utc(outcome.validated_at)
+    # Keep validated_at strictly increasing per company so "latest run" ordering
+    # by validated_at alone is deterministic (no random-UUID tie-break, P16).
+    latest_validated_at = db.scalar(
+        select(func.max(ValidationRunRow.validated_at)).where(
+            ValidationRunRow.company_id == outcome.report.company_id
+        )
+    )
+    if latest_validated_at is not None:
+        latest_utc = _ensure_utc(latest_validated_at)
+        if validated_at <= latest_utc:
+            validated_at = latest_utc + timedelta(microseconds=1)
     run_row = ValidationRunRow(
         id=run_id,
         company_id=outcome.report.company_id,
         passed=outcome.report.passed,
         flags_count=len(outcome.report.flags),
         report_json=report_dict,
-        validated_at=_ensure_utc(outcome.validated_at),
+        validated_at=validated_at,
     )
     db.add(run_row)
     db.flush()
 
-    for entry in outcome.record_statuses:
-        serialized_flags: list[dict[str, object]] = [
-            dict(flag.model_dump(mode="json")) for flag in entry.flags
+    if outcome.record_statuses:
+        # One bulk upsert keyed by the (record_type, record_id) unique
+        # constraint, instead of one SELECT + insert/update per status (M18).
+        status_values = [
+            {
+                "id": str(uuid4()),
+                "run_id": run_id,
+                "company_id": outcome.report.company_id,
+                "record_type": entry.record_type,
+                "record_id": entry.record_id,
+                "is_valid": entry.is_valid,
+                "flags_json": [dict(flag.model_dump(mode="json")) for flag in entry.flags],
+                "validated_at": validated_at,
+            }
+            for entry in outcome.record_statuses
         ]
-        existing = db.scalar(
-            select(RecordValidationStatusRow).where(
-                RecordValidationStatusRow.record_type == entry.record_type,
-                RecordValidationStatusRow.record_id == entry.record_id,
+        upsert = dialect_insert(
+            cast(Table, RecordValidationStatusRow.__table__),
+            session_dialect_name(db),
+        ).values(status_values)
+        db.execute(
+            upsert.on_conflict_do_update(
+                index_elements=["record_type", "record_id"],
+                set_={
+                    "run_id": upsert.excluded.run_id,
+                    "company_id": upsert.excluded.company_id,
+                    "is_valid": upsert.excluded.is_valid,
+                    "flags_json": upsert.excluded.flags_json,
+                    "validated_at": upsert.excluded.validated_at,
+                },
             )
         )
-        if existing is not None:
-            existing.run_id = run_id
-            existing.company_id = outcome.report.company_id
-            existing.is_valid = entry.is_valid
-            existing.flags_json = serialized_flags
-            existing.validated_at = _ensure_utc(outcome.validated_at)
-        else:
-            db.add(
-                RecordValidationStatusRow(
-                    id=str(uuid4()),
-                    run_id=run_id,
-                    company_id=outcome.report.company_id,
-                    record_type=entry.record_type,
-                    record_id=entry.record_id,
-                    is_valid=entry.is_valid,
-                    flags_json=serialized_flags,
-                    validated_at=_ensure_utc(outcome.validated_at),
-                )
-            )
 
     db.commit()
     return run_row
@@ -221,7 +291,7 @@ def get_latest_validation_report(db: Session, company_id: str) -> DataQualityRep
     row = db.scalar(
         select(ValidationRunRow)
         .where(ValidationRunRow.company_id == company_id)
-        .order_by(ValidationRunRow.validated_at.desc(), ValidationRunRow.id.desc())
+        .order_by(ValidationRunRow.validated_at.desc())
         .limit(1)
     )
     if row is None:
@@ -246,6 +316,18 @@ def get_company_valid_statement_ids(db: Session, company_id: str) -> list[str]:
         select(RecordValidationStatusRow.record_id).where(
             RecordValidationStatusRow.company_id == company_id,
             RecordValidationStatusRow.record_type == "statement",
+            RecordValidationStatusRow.is_valid.is_(True),
+        )
+    ).all()
+    return [str(rid) for rid in rows]
+
+
+def get_company_valid_price_bar_ids(db: Session, company_id: str) -> list[str]:
+    """Return price bar IDs explicitly marked valid for downstream consumers (M3+)."""
+    rows: Sequence[str] = db.scalars(
+        select(RecordValidationStatusRow.record_id).where(
+            RecordValidationStatusRow.company_id == company_id,
+            RecordValidationStatusRow.record_type == "price_bar",
             RecordValidationStatusRow.is_valid.is_(True),
         )
     ).all()

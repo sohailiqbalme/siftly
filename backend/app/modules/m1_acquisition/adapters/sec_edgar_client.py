@@ -4,6 +4,7 @@ import json
 import threading
 import time
 from collections.abc import Callable
+from functools import lru_cache
 
 import httpx
 
@@ -17,8 +18,13 @@ SEC_COMPANY_FACTS_URL_TEMPLATE = "https://data.sec.gov/api/xbrl/companyfacts/CIK
 MAX_SEC_REQUESTS_PER_SECOND = 10
 
 
+@lru_cache(maxsize=1)
 def load_sec_rate_limit_rps() -> int:
-    """Return configured SEC EDGAR limit capped at the verified 10 req/s ceiling (NFR-8)."""
+    """Return configured SEC EDGAR limit capped at the verified 10 req/s ceiling (NFR-8).
+
+    Loaded once per process; call ``load_sec_rate_limit_rps.cache_clear()`` in
+    tests that change the underlying config before constructing a client.
+    """
     cfg = load_domain_config("rate_limits.yaml")
     sec_cfg = cfg.get("sec_edgar", {})
     raw = sec_cfg.get("requests_per_second", settings.sec_rate_limit_per_second)

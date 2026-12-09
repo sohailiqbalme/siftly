@@ -125,10 +125,11 @@ def list_valid_statements(db: Session, company_id: str) -> list[FinancialStateme
     loaded = repository.load_company_bundle(db, company_id)
     if loaded is None:
         raise ValidationDomainError("not_found", 404)
+    valid_ids = set(repository.get_company_valid_statement_ids(db, company_id))
     valid: list[FinancialStatement] = []
     for idx, payload in enumerate(loaded.statement_payloads):
         record_id = loaded.statement_record_ids[idx]
-        if not repository.get_record_validation_status(db, "statement", record_id):
+        if record_id not in valid_ids:
             continue
         parsed, _flags = rule_val_002_statement_shape(payload, label=record_id)
         if parsed is not None:
@@ -142,10 +143,11 @@ def list_valid_price_bars(db: Session, company_id: str) -> list[PriceBar]:
     loaded = repository.load_company_bundle(db, company_id)
     if loaded is None:
         raise ValidationDomainError("not_found", 404)
+    valid_ids = set(repository.get_company_valid_price_bar_ids(db, company_id))
     valid: list[PriceBar] = []
     for idx, payload in enumerate(loaded.price_bar_payloads):
         record_id = loaded.price_bar_record_ids[idx]
-        if not repository.get_record_validation_status(db, "price_bar", record_id):
+        if record_id not in valid_ids:
             continue
         parsed, _flags = rule_val_003_price_bar_shape(payload, label=record_id)
         if parsed is not None:

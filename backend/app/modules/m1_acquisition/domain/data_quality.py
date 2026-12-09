@@ -17,6 +17,9 @@ CORE_STATEMENT_INPUTS = (
     "shareholders_equity",
     "operating_cash_flow",
 )
+# Single home for the shared M1/M2 constants: M2 imports these via
+# app.modules.m1_acquisition.api (never the reverse direction). The 400-day
+# threshold stays a shared code constant until the supervisor rules on config.
 DEFAULT_STALE_ANNUAL_DAYS = 400
 
 

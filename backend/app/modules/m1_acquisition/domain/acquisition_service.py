@@ -1,5 +1,7 @@
 """M1 acquisition orchestration: company search, SEC EDGAR + price ingestion, quality report."""
 
+import re
+import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -18,11 +20,31 @@ from app.modules.m1_acquisition import repository
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
+    DirectoryEntry,
     parse_company_directory,
     parse_submissions_and_facts,
     search_directory_entries,
 )
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
+
+_CIK_PATTERN = re.compile(r"^\d{1,10}$")
+
+# Parsed SEC company directory, cached in-process for 24h per client instance so
+# every search does not re-download and re-parse company_tickers.json (M16).
+_DIRECTORY_TTL_SECONDS = 24 * 60 * 60
+_directory_cache: dict[int, tuple[SecEdgarClient, float, list[DirectoryEntry]]] = {}
+
+# Proposed-candidate config, loaded once per process (P7).
+_CANDIDATES_CONFIG: dict[str, object] | None = None
+
+
+@dataclass(frozen=True)
+class ProposedCandidateList:
+    """Normalized proposed 30-company / 5-sector candidate configuration."""
+
+    status: str
+    prototype_test_set: tuple[str, ...]
+    sectors: dict[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -39,8 +61,47 @@ class IngestionOutcome:
 
 
 def load_proposed_candidates() -> dict[str, object]:
-    """Load proposed 30-company / 5-sector candidate list from config/companies.yaml."""
-    return load_domain_config("companies.yaml")
+    """Load proposed 30-company / 5-sector candidate list from config/companies.yaml.
+
+    Loaded once per process; the parsed YAML is reused for every request.
+    """
+    global _CANDIDATES_CONFIG
+    if _CANDIDATES_CONFIG is None:
+        _CANDIDATES_CONFIG = load_domain_config("companies.yaml")
+    return _CANDIDATES_CONFIG
+
+
+def get_proposed_candidate_list() -> ProposedCandidateList:
+    """Return the normalized proposed-candidate configuration (ADR-0010)."""
+    cfg = load_proposed_candidates()
+    raw_proto = cfg.get("prototype_test_set", [])
+    raw_sectors = cfg.get("sectors", {})
+    prototype = tuple(str(item) for item in raw_proto) if isinstance(raw_proto, list) else ()
+    sectors: dict[str, tuple[str, ...]] = (
+        {
+            str(sec): tuple(str(t) for t in tickers)
+            for sec, tickers in raw_sectors.items()
+            if isinstance(tickers, list)
+        }
+        if isinstance(raw_sectors, dict)
+        else {}
+    )
+    return ProposedCandidateList(
+        status=str(cfg.get("status", "proposed")),
+        prototype_test_set=prototype,
+        sectors=sectors,
+    )
+
+
+def _get_directory_entries(edgar_client: SecEdgarClient) -> list[DirectoryEntry]:
+    """Return parsed SEC directory entries, cached 24h per client instance."""
+    now = time.monotonic()
+    cached = _directory_cache.get(id(edgar_client))
+    if cached is not None and cached[0] is edgar_client and cached[1] > now:
+        return cached[2]
+    entries = parse_company_directory(edgar_client.fetch_company_directory())
+    _directory_cache[id(edgar_client)] = (edgar_client, now + _DIRECTORY_TTL_SECONDS, entries)
+    return entries
 
 
 def search_companies(
@@ -64,7 +125,7 @@ def search_companies(
                 results.append(comp)
 
     if edgar_client is not None:
-        entries = parse_company_directory(edgar_client.fetch_company_directory())
+        entries = _get_directory_entries(edgar_client)
         for comp in search_directory_entries(entries, clean):
             if comp.company_id not in seen_ids:
                 seen_ids.add(comp.company_id)
@@ -74,7 +135,7 @@ def search_companies(
 
 
 def _resolve_cik_from_directory(edgar_client: SecEdgarClient, ticker: str) -> str:
-    entries = parse_company_directory(edgar_client.fetch_company_directory())
+    entries = _get_directory_entries(edgar_client)
     target = ticker.strip().upper()
     for entry in entries:
         if entry.ticker == target:
@@ -101,11 +162,13 @@ def ingest_company(
     if not clean_ticker:
         raise AcquisitionDomainError("validation_error", 422)
 
-    resolved_cik = (
-        cik.strip().zfill(10)
-        if cik is not None and cik.strip()
-        else _resolve_cik_from_directory(edgar_client, clean_ticker)
-    )
+    if cik is not None and cik.strip():
+        clean_cik = cik.strip()
+        if not _CIK_PATTERN.fullmatch(clean_cik):
+            raise AcquisitionDomainError("validation_error", 422)
+        resolved_cik = clean_cik.zfill(10)
+    else:
+        resolved_cik = _resolve_cik_from_directory(edgar_client, clean_ticker)
 
     submissions = edgar_client.fetch_submissions(resolved_cik)
     facts = edgar_client.fetch_company_facts(resolved_cik)
@@ -150,21 +213,11 @@ def ingest_company(
     repository.upsert_company(db, company)
     persisted_instrument_id = repository.upsert_instrument(db, instrument)
 
-    stmts_added = 0
-    stmts_skipped = 0
-    for stmt in statements:
-        if repository.insert_statement_if_absent(db, stmt):
-            stmts_added += 1
-        else:
-            stmts_skipped += 1
+    stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
 
-    bars_added = 0
-    bars_skipped = 0
-    for bar in price_bars:
-        if repository.insert_price_bar_if_absent(db, bar, persisted_instrument_id):
-            bars_added += 1
-        else:
-            bars_skipped += 1
+    bars_added, bars_skipped = repository.insert_price_bars_if_absent(
+        db, price_bars, persisted_instrument_id
+    )
 
     db.commit()
 

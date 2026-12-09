@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from app.contracts.canonical import Company, FinancialStatement, Instrument, QualityFlag
+from app.modules.m1_acquisition.domain.data_quality import CORE_STATEMENT_INPUTS
 
 SUPPORTED_FORMS: tuple[Literal["10-K", "10-Q", "8-K"], ...] = ("10-K", "10-Q", "8-K")
 
@@ -245,11 +246,21 @@ def parse_submissions_and_facts(
         )
         items = facts_by_accn.get((accn, period_end), {})
         if not items and filing_type in ("10-K", "10-Q"):
-            # Fallback: match any XBRL facts under the same accession number.
-            for (fact_accn, _fact_date), fact_items in facts_by_accn.items():
-                if fact_accn == accn:
-                    items = fact_items
-                    break
+            # No fallback across periods: facts filed under this accession for a
+            # different period_end must never fill this statement. Flag it
+            # missing instead (MISSING_STATEMENT_INPUT).
+            for field_name in CORE_STATEMENT_INPUTS:
+                flags.append(
+                    QualityFlag(
+                        code="MISSING_STATEMENT_INPUT",
+                        severity="warning",
+                        field=field_name,
+                        reason=(
+                            f"Missing '{field_name}' on {filing_type} "
+                            f"({period_end.isoformat()}): no XBRL facts for this period."
+                        ),
+                    )
+                )
 
         statements.append(
             FinancialStatement(

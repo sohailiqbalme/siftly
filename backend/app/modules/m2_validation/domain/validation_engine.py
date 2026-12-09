@@ -12,8 +12,8 @@ from app.contracts.canonical import (
     PriceBar,
     QualityFlag,
 )
+from app.modules.m1_acquisition.api import DEFAULT_STALE_ANNUAL_DAYS
 from app.modules.m2_validation.domain.rules_business import (
-    DEFAULT_STALE_ANNUAL_DAYS,
     rule_val_005_price_bounds,
     rule_val_006_dataset_completeness,
     rule_val_007_non_negative_unsigned_items,
@@ -59,13 +59,17 @@ def _bar_identity(bar: PriceBar) -> str:
     return f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
 
 
-def _flag_errors_for_record(flags: Sequence[QualityFlag], prefix: str) -> list[QualityFlag]:
-    dot_prefix = f"{prefix}."
-    return [
-        f
-        for f in flags
-        if f.severity == "error" and (f.field == prefix or f.field.startswith(dot_prefix))
-    ]
+def _group_error_flags_by_record(
+    flags: Sequence[QualityFlag],
+) -> dict[str, list[QualityFlag]]:
+    """Group error flags once by their record prefix (statement:<id> / price_bar:<key>)."""
+    grouped: dict[str, list[QualityFlag]] = {}
+    for flag in flags:
+        if flag.severity != "error":
+            continue
+        if flag.field.startswith("statement:") or flag.field.startswith("price_bar:"):
+            grouped.setdefault(flag.field.split(".", 1)[0], []).append(flag)
+    return grouped
 
 
 def validate_company_bundle(
@@ -242,6 +246,7 @@ def validate_company_bundle(
 
     # --- Build per-record statuses ---
     passed = not any(flag.severity == "error" for flag in flags)
+    errors_by_record = _group_error_flags_by_record(flags)
     company_errors = [
         f
         for f in flags
@@ -262,7 +267,7 @@ def validate_company_bundle(
 
     for stmt, db_id in zip(valid_statements, valid_stmt_db_ids, strict=True):
         stmt_is_valid = stmt.statement_id not in invalid_stmt_keys
-        stmt_errs = _flag_errors_for_record(flags, f"statement:{stmt.statement_id}")
+        stmt_errs = errors_by_record.get(f"statement:{stmt.statement_id}", [])
         record_statuses.append(
             RecordStatusEntry(
                 record_type="statement",
@@ -275,7 +280,7 @@ def validate_company_bundle(
     for bar, db_id in zip(valid_bars, valid_bar_db_ids, strict=True):
         bar_key = _bar_identity(bar)
         prefix = f"price_bar:{bar_key}"
-        bar_errs = _flag_errors_for_record(flags, prefix)
+        bar_errs = errors_by_record.get(prefix, [])
         bar_is_valid = bar_key not in invalid_bar_keys
         record_statuses.append(
             RecordStatusEntry(

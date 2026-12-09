@@ -1,28 +1,11 @@
 """Tier 1 validation rules (VAL-001..VAL-004): shape, schema, types, and canonical linkage."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from pydantic import ValidationError
 
 from app.contracts.canonical import Company, FinancialStatement, Instrument, PriceBar, QualityFlag
-
-
-@dataclass(frozen=True)
-class StatementCandidate:
-    """Statement contract paired with its underlying canonical row ID when available."""
-
-    row_id: str
-    statement: FinancialStatement
-
-
-@dataclass(frozen=True)
-class PriceBarCandidate:
-    """PriceBar contract paired with its underlying canonical row ID when available."""
-
-    row_id: str
-    price_bar: PriceBar
 
 
 def _has_finite_decimal_items(items: Mapping[str, Decimal]) -> list[str]:
@@ -165,7 +148,7 @@ def rule_val_003_price_bar_shape(
         msg = exc.errors()[0]["msg"]
         code = (
             "INVALID_PRICE_BOUNDS"
-            if "non-negative" in msg or "high >=" in msg
+            if "non-negative" in msg or "high must be >=" in msg
             else ("INVALID_PRICE_BAR_SHAPE")
         )
         return None, [

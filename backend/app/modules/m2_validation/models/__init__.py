@@ -17,7 +17,13 @@ from app.modules.m2_validation.models.validation_outcome import (
     ValidationRunRow,
 )
 
-for _immutable_model in (AnalysisSnapshotRow, EvidenceRecordRow, MetricResultRow):
+for _immutable_model in (
+    AnalysisSnapshotRow,
+    EvidenceRecordRow,
+    MetricResultRow,
+    PeerComparisonRow,
+    RiskFindingRow,
+):
     event.listen(_immutable_model, "before_update", block_immutable_update)
 
 __all__ = [

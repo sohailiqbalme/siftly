@@ -2,12 +2,15 @@
 
 import time
 from collections.abc import Mapping
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 
 import httpx
 
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_BACKOFF_SECONDS = 0.5
+MAX_RETRY_AFTER_SECONDS = 60.0
 
 
 def build_http_client(
@@ -22,6 +25,39 @@ def build_http_client(
     )
 
 
+def _parse_retry_after(raw: str) -> float | None:
+    """Parse a Retry-After header (delay seconds or HTTP date) into seconds, or None."""
+    try:
+        return float(raw.strip())
+    except ValueError:
+        pass
+    try:
+        retry_at = parsedate_to_datetime(raw.strip())
+    except (TypeError, ValueError):
+        return None
+    now = datetime.now(retry_at.tzinfo) if retry_at.tzinfo is not None else datetime.now()
+    return (retry_at - now).total_seconds()
+
+
+def _retry_after_delay(
+    response: httpx.Response,
+    attempt: int,
+    backoff_seconds: float,
+) -> float:
+    """Return the pause before retrying a 429, honouring Retry-After when usable.
+
+    Retry-After may be a delay in seconds or an HTTP date. Anything unusable or
+    larger than MAX_RETRY_AFTER_SECONDS falls back to the bounded exponential
+    backoff, so a retry never waits unboundedly.
+    """
+    raw = response.headers.get("Retry-After")
+    if raw is not None:
+        delay = _parse_retry_after(raw)
+        if delay is not None and delay >= 0:
+            return min(delay, MAX_RETRY_AFTER_SECONDS)
+    return backoff_seconds * (2.0**attempt)
+
+
 def get_with_retry(
     client: httpx.Client,
     url: str,
@@ -29,17 +65,24 @@ def get_with_retry(
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff_seconds: float = DEFAULT_BACKOFF_SECONDS,
 ) -> httpx.Response:
-    """Perform a GET request with bounded retries on network errors or 5xx responses."""
+    """Perform a GET with bounded retries on network errors, 5xx, or 429 responses."""
+    if max_retries < 0:
+        raise ValueError("max_retries must be >= 0")
     last_error: Exception | None = None
     for attempt in range(max_retries + 1):
         try:
             response = client.get(url, params=params)
-            if response.status_code < 500 or attempt == max_retries:
-                return response
         except httpx.HTTPError as exc:
             last_error = exc
             if attempt == max_retries:
                 raise
+            time.sleep(backoff_seconds * (2**attempt))
+            continue
+        if response.status_code == 429 and attempt < max_retries:
+            time.sleep(_retry_after_delay(response, attempt, backoff_seconds))
+            continue
+        if response.status_code < 500 or attempt == max_retries:
+            return response
         time.sleep(backoff_seconds * (2**attempt))
 
     if last_error is not None:

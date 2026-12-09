@@ -11,9 +11,9 @@ from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.api import (
     get_edgar_client,
     get_market_data_source,
+    get_proposed_candidate_list,
     ingest_company,
     list_statements_for_company,
-    load_proposed_candidates,
     search_companies,
 )
 from app.modules.m1_acquisition.schemas import (
@@ -40,23 +40,11 @@ def search_companies_endpoint(
 @router.get("/companies/candidates", response_model=CandidateListResponse)
 def list_candidate_companies_endpoint() -> CandidateListResponse:
     """Return proposed 30-company / 5-sector candidate configuration (ADR-0010)."""
-    cfg = load_proposed_candidates()
-    raw_proto = cfg.get("prototype_test_set", [])
-    raw_sectors = cfg.get("sectors", {})
-    prototype = [str(item) for item in raw_proto] if isinstance(raw_proto, list) else []
-    sectors: dict[str, list[str]] = (
-        {
-            str(sec): [str(t) for t in tickers]
-            for sec, tickers in raw_sectors.items()
-            if isinstance(tickers, list)
-        }
-        if isinstance(raw_sectors, dict)
-        else {}
-    )
+    candidates = get_proposed_candidate_list()
     return CandidateListResponse(
-        status=str(cfg.get("status", "proposed")),
-        prototype_test_set=prototype,
-        sectors=sectors,
+        status=candidates.status,
+        prototype_test_set=list(candidates.prototype_test_set),
+        sectors={sec: list(tickers) for sec, tickers in candidates.sectors.items()},
     )
 
 

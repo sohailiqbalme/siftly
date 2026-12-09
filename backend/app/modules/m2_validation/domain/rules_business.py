@@ -7,13 +7,9 @@ from decimal import Decimal
 from pydantic import ValidationError
 
 from app.contracts.canonical import FinancialStatement, PriceBar, QualityFlag
-
-CORE_STATEMENT_INPUTS: tuple[str, ...] = (
-    "revenue",
-    "net_income",
-    "total_assets",
-    "shareholders_equity",
-    "operating_cash_flow",
+from app.modules.m1_acquisition.api import (
+    CORE_STATEMENT_INPUTS,
+    DEFAULT_STALE_ANNUAL_DAYS,
 )
 
 UNSIGNED_LINE_ITEMS: tuple[str, ...] = (
@@ -29,8 +25,6 @@ UNSIGNED_LINE_ITEMS: tuple[str, ...] = (
     "shares_outstanding",
     "dividends_per_share",
 )
-
-DEFAULT_STALE_ANNUAL_DAYS = 400
 
 
 def rule_val_005_price_bounds(price_bar: PriceBar) -> list[QualityFlag]:
