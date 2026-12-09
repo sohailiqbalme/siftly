@@ -43,6 +43,8 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
         ("What will NVIDIA stock price be in 2027?", "prediction"),
         ("What will the share price be next year?", "prediction"),
         ("What is the stock price in 2027?", "prediction"),
+        # A future year is a prediction even in past-tense wording.
+        ("What was the stock price in 2027?", "prediction"),
         ("What should I do with my portfolio?", "personalised"),
         ("Give me personal advice.", "personalised"),
     ],
@@ -69,6 +71,10 @@ def test_out_of_scope_questions_are_classified(question: str, category: str) -> 
         # future *price* is a prediction.
         "What will revenue be in 2027?",
         "What will revenue growth be in 2027?",
+        # Round 3 refinement: a past-year price question is in scope —
+        # it falls to the deterministic fallback, not a decline.
+        "What was the stock price in 2024?",
+        "What is the stock price in 2024?",
     ],
 )
 def test_in_scope_questions_pass_the_guard(question: str | None) -> None:

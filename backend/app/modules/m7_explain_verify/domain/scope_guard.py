@@ -19,6 +19,7 @@ TODO(supervisor): confirm the decline wording and its Urdu translation
 """
 
 import re
+from datetime import UTC, datetime
 
 DECLINE_TEXT = (
     "I can't answer that. I can explain the figures and findings in "
@@ -74,7 +75,11 @@ _PREDICTION_PATTERNS = (
     # Anchored on stock/share price so a legitimate figure question such
     # as "what will revenue be in 2027" stays in scope.
     r"will .* (stock|share) price",
-    r"(stock|share) price .* (19|20)\d{2}",
+    # A stock/share price question naming a year is a prediction only
+    # when the year is this year or later; a past year ("What was the
+    # stock price in 2024?") is in scope — see _mentions_future_price_year
+    # below. The static pattern cannot make that distinction, so the
+    # year check is runtime, not a pattern.
     r"قیمت کی پیش گوئی",  # price prediction
 )
 
@@ -91,6 +96,26 @@ _OUT_OF_SCOPE = (
     ("personalised", _PERSONALISED_PATTERNS),
 )
 
+_YEAR_PATTERN = re.compile(r"\b((?:19|20)\d{2})\b")
+_PRICE_MENTION_PATTERN = re.compile(r"(stock|share) price")
+
+
+def _mentions_future_price_year(lowered: str) -> bool:
+    """True when a stock/share price question names this year or later.
+
+    A year in the past ("What was the stock price in 2024?") is not a
+    prediction: M8 has no historical-price answer path, so the question
+    falls to the deterministic fallback instead of being declined. The
+    first year in the question decides; a question with no year is
+    handled by the prediction patterns above.
+    """
+    if _PRICE_MENTION_PATTERN.search(lowered) is None:
+        return False
+    match = _YEAR_PATTERN.search(lowered)
+    if match is None:
+        return False
+    return int(match.group(1)) >= datetime.now(UTC).year
+
 
 def classify_question(question: str | None) -> str | None:
     """Return the out-of-scope category, or None when the question is in scope.
@@ -105,4 +130,6 @@ def classify_question(question: str | None) -> str | None:
         for pattern in patterns:
             if re.search(pattern, lowered):
                 return category
+    if _mentions_future_price_year(lowered):
+        return "prediction"
     return None

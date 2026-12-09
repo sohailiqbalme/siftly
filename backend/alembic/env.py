@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
@@ -12,7 +11,13 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False: fileConfig must not silence the
+    # loggers that already exist (e.g. the app's module loggers). With
+    # the default True, any in-process Alembic upgrade (run by the
+    # integration/evaluation/security suites) disables every existing
+    # logger, so later log capture (caplog) in the same process sees
+    # nothing. See review pass 2, Round 2 gate.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Database URL comes from the app settings (DATABASE_URL in .env).
 from app.core.config import settings  # noqa: E402
@@ -68,9 +73,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()
