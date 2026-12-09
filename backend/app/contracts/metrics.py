@@ -9,6 +9,7 @@ from app.contracts.evidence import Evidence
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal
 
 MetricStatus = Literal["computed", "not_applicable", "insufficient_data"]
+MetricDirection = Literal["up", "down", "flat"]
 
 
 class MetricResult(BaseModel):
@@ -27,6 +28,13 @@ class MetricResult(BaseModel):
     version: str = Field(min_length=1)
     evidence: Evidence
     contract_version: str = Field(default="1.0.0", min_length=1)
+    # Trend vs the previous period of the same metric (Step 5, D2). Trend fields are
+    # derived at calculation time from the previous period's stored row; they are not
+    # stored in the metric_results table. Empty when there is no previous value.
+    # TODO(supervisor): confirm these three optional trend fields (spec M3 D2).
+    previous_value: StrictDecimal | None = None
+    change: StrictDecimal | None = None
+    direction: MetricDirection | None = None
 
     @model_validator(mode="after")
     def validate_status_and_value(self) -> "MetricResult":
@@ -38,4 +46,24 @@ class MetricResult(BaseModel):
                 raise ValueError("Unavailable MetricResult must have value=None")
             if not self.reason.strip():
                 raise ValueError("Unavailable MetricResult must explain why in reason")
+            if (
+                self.previous_value is not None
+                or self.change is not None
+                or self.direction is not None
+            ):
+                raise ValueError("Unavailable MetricResult must not carry trend fields")
+        if self.previous_value is not None:
+            if self.status != "computed" or self.value is None:
+                raise ValueError("A trend needs a computed current value")
+            if self.change is None or self.direction is None:
+                raise ValueError("A trend needs both change and direction")
+            if self.change != self.value - self.previous_value:
+                raise ValueError("Trend change must equal value - previous_value")
+            expected_direction: MetricDirection = (
+                "up" if self.change > 0 else "down" if self.change < 0 else "flat"
+            )
+            if self.direction != expected_direction:
+                raise ValueError("Trend direction must match the sign of change")
+        elif self.change is not None or self.direction is not None:
+            raise ValueError("change/direction need a previous_value")
         return self

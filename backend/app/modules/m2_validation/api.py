@@ -16,6 +16,10 @@ from app.contracts.canonical import (
 from app.modules.m2_validation import repository
 from app.modules.m2_validation.domain.errors import ValidationDomainError
 from app.modules.m2_validation.domain.immutability import ImmutabilityError
+from app.modules.m2_validation.domain.rules_shape import (
+    rule_val_002_statement_shape,
+    rule_val_003_price_bar_shape,
+)
 from app.modules.m2_validation.domain.validation_engine import (
     validate_company_bundle,
     validate_single_price_bar,
@@ -104,6 +108,52 @@ def get_latest_report(db: Session, company_id: str) -> DataQualityReport:
     return report
 
 
+def get_company(db: Session, company_id: str) -> Company:
+    """Return the canonical Company for `company_id` or raise 404 (M3 read path)."""
+    company = repository.company_exists(db, company_id)
+    if company is None:
+        raise ValidationDomainError("not_found", 404)
+    return company
+
+
+def list_valid_statements(db: Session, company_id: str) -> list[FinancialStatement]:
+    """Return only statements explicitly marked valid for `company_id`, oldest first.
+
+    Downstream modules (M3 first) must use this, never raw stored rows: a statement
+    with no passing validation status is refused here and never reaches a formula.
+    """
+    loaded = repository.load_company_bundle(db, company_id)
+    if loaded is None:
+        raise ValidationDomainError("not_found", 404)
+    valid: list[FinancialStatement] = []
+    for idx, payload in enumerate(loaded.statement_payloads):
+        record_id = loaded.statement_record_ids[idx]
+        if not repository.get_record_validation_status(db, "statement", record_id):
+            continue
+        parsed, _flags = rule_val_002_statement_shape(payload, label=record_id)
+        if parsed is not None:
+            valid.append(parsed)
+    valid.sort(key=lambda stmt: (stmt.period_end, stmt.filed_at, stmt.statement_id))
+    return valid
+
+
+def list_valid_price_bars(db: Session, company_id: str) -> list[PriceBar]:
+    """Return only price bars explicitly marked valid for `company_id`, oldest first."""
+    loaded = repository.load_company_bundle(db, company_id)
+    if loaded is None:
+        raise ValidationDomainError("not_found", 404)
+    valid: list[PriceBar] = []
+    for idx, payload in enumerate(loaded.price_bar_payloads):
+        record_id = loaded.price_bar_record_ids[idx]
+        if not repository.get_record_validation_status(db, "price_bar", record_id):
+            continue
+        parsed, _flags = rule_val_003_price_bar_shape(payload, label=record_id)
+        if parsed is not None:
+            valid.append(parsed)
+    valid.sort(key=lambda bar: (bar.trade_date, bar.instrument_id))
+    return valid
+
+
 def is_record_valid(db: Session, record_type: str, record_id: str) -> bool:
     """Fail-closed check returning True only when a record has an explicit passing status."""
     return repository.get_record_validation_status(db, record_type, record_id)
@@ -118,9 +168,12 @@ __all__ = [
     "ImmutabilityError",
     "MarketDataSource",
     "ValidationDomainError",
+    "get_company",
     "get_latest_report",
     "is_record_valid",
+    "list_valid_price_bars",
     "list_valid_statement_ids",
+    "list_valid_statements",
     "validate_all",
     "validate_company",
     "validate_price_bar",

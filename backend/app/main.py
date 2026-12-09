@@ -14,6 +14,8 @@ from app.modules.m1_acquisition.api import AcquisitionDomainError
 from app.modules.m1_acquisition.router import router as acquisition_router
 from app.modules.m2_validation.api import ValidationDomainError
 from app.modules.m2_validation.router import router as validation_router
+from app.modules.m3_analysis.api import AnalysisDomainError
+from app.modules.m3_analysis.router import router as analysis_router
 from app.modules.m11_accounts.api import AuthDomainError
 from app.modules.m11_accounts.router import router as auth_router
 
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
 
     api_v1_router.include_router(acquisition_router)
     api_v1_router.include_router(validation_router)
+    api_v1_router.include_router(analysis_router)
     api_v1_router.include_router(auth_router)
     application.include_router(api_v1_router)
 
@@ -89,6 +92,20 @@ def create_app() -> FastAPI:
         exc: ValidationDomainError,
     ) -> JSONResponse:
         """Convert M2 validation errors into the standard bilingual error shape."""
+        rid = _resolve_request_id(request)
+        body = standard_error_for_code(exc.code, request_id=rid)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
+
+    @application.exception_handler(AnalysisDomainError)
+    async def m3_analysis_error_handler(
+        request: Request,
+        exc: AnalysisDomainError,
+    ) -> JSONResponse:
+        """Convert M3 analysis errors into the standard bilingual error shape."""
         rid = _resolve_request_id(request)
         body = standard_error_for_code(exc.code, request_id=rid)
         return JSONResponse(

@@ -1,6 +1,8 @@
 """Placeholder invariant tests and active M11 login-gate invariant."""
 
 from collections.abc import Generator
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 
@@ -13,10 +15,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from app.contracts.auth import User
+from app.contracts.canonical import Company, FinancialStatement
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import create_app
+from app.modules.m3_analysis.domain.engine import calculate_company_metrics
+from app.modules.m3_analysis.domain.errors import MetricUnavailable
+from app.modules.m3_analysis.domain.profitability import calculate_net_margin
 from app.modules.m11_accounts.api import require_current_user
+from tests.unit.m3_analysis.conftest import make_inputs
 
 pytestmark = pytest.mark.invariant
 
@@ -35,10 +42,51 @@ def test_every_risk_rule_returns_its_evidence() -> None:
     raise AssertionError("placeholder only")
 
 
-@pytest.mark.skip(reason="M3 not built yet: metrics with missing inputs")
 def test_metric_with_missing_input_returns_not_available() -> None:
     """A metric with missing input returns 'not available', never a guess (M3)."""
-    raise AssertionError("placeholder only")
+    with pytest.raises(MetricUnavailable) as exc_info:
+        calculate_net_margin(make_inputs("MET-005", current={}))
+    assert exc_info.value.status == "insufficient_data"
+
+    results = calculate_company_metrics(_m3_invariant_company(), _m3_invariant_statements(), [])
+    net_margin = [r for r in results if r.metric_id == "MET-005"]
+    assert net_margin
+    assert all(r.status == "insufficient_data" for r in net_margin)
+    assert all(r.value is None for r in net_margin)
+    assert all(r.reason for r in net_margin)
+
+
+def _m3_invariant_company() -> Company:
+    """One synthetic TEST company with no revenue in any statement."""
+    return Company(
+        company_id="comp-test",
+        name="Test Synthetic Corp",
+        sector="Technology",
+        market_code="US",
+        fiscal_year_end_month=9,
+        external_ids={"ticker": "TEST"},
+    )
+
+
+def _m3_invariant_statements() -> list[FinancialStatement]:
+    """Two annual TEST statements that carry no revenue item at all."""
+    statements = []
+    for period_end in (date(2023, 9, 30), date(2024, 9, 30)):
+        statements.append(
+            FinancialStatement(
+                statement_id=f"stmt-{period_end.year}",
+                company_id="comp-test",
+                filing_type="10-K",
+                period_end=period_end,
+                period_type="annual",
+                currency="USD",
+                provider="SEC_EDGAR",
+                filing_reference=f"accn-{period_end.year}",
+                filed_at=datetime(period_end.year, 10, 15, tzinfo=UTC),
+                items={"net_income": Decimal("120"), "total_assets": Decimal("1500")},
+            )
+        )
+    return statements
 
 
 def test_saved_analysis_without_login_is_rejected(
