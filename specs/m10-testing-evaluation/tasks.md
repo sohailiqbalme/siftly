@@ -3,7 +3,7 @@
 - [x] T002 Write the full plan for this module. (R-01–R-10)
 - [x] T003 Write the task list for this module, each task linked to a requirement ID and a test. (R-01–R-10)
 - [x] T004 Read `evaluation-plan.md`, `test-plan.md`, `security-privacy.md` and record which is current and which is stale. (R-05, R-07)
-- [x] T005 Build the harness skeleton: `backend/tests/evaluation/` with `golden_seeding.py` + `evaluation_env.py` + the `evaluation` pytest marker; seed all five question companies and prove validate → calculate → risk → peers → report end to end. (R-01, R-02, R-03)
+- [x] T005 Build the harness skeleton: `backend/tests/evaluation/` with `golden_seeding.py` + `evaluation_env.py` + the `evaluation` pytest marker; seed all six question companies and prove validate → calculate → risk → peers → report end to end. (R-01, R-02, R-03)
 - [x] T006 Write the fixed 50-question set (`question_set.py`) from the golden companies' verified evidence, with intent + source per question; dry-run it and fix any question that does not route as recorded. (R-03)
 - [x] T007 Write the wrong-figure probe set (`wrong_figure_probes.py`) + controls, and the NFR-3 leg 1/leg 2 measurement tests. (R-03)
 - [x] T008 Write the fault-test set (`fault_cases.py`) and the NFR-4 measurement tests (provider down, invalid data, failed verification, timeout/retry, unknown company, no-data ask). (R-04)
