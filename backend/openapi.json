@@ -671,6 +671,177 @@
         }
       }
     },
+    "/api/v1/peers/companies/{company_id}/suggestions": {
+      "get": {
+        "tags": [
+          "peers"
+        ],
+        "summary": "Fetch Peer Suggestions",
+        "description": "Suggest peers from the target company's stored sector (FR-7).",
+        "operationId": "fetch_peer_suggestions_api_v1_peers_companies__company_id__suggestions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Company"
+                  },
+                  "title": "Response Fetch Peer Suggestions Api V1 Peers Companies  Company Id  Suggestions Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/peers/companies/{company_id}": {
+      "post": {
+        "tags": [
+          "peers"
+        ],
+        "summary": "Run Peer Comparison",
+        "description": "Compare the target with the supplied peers and persist the run (FR-8).",
+        "operationId": "run_peer_comparison_api_v1_peers_companies__company_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeerComparisonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerComparisonResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "peers"
+        ],
+        "summary": "Fetch Latest Comparison",
+        "description": "Return the latest persisted peer comparison for `company_id`.",
+        "operationId": "fetch_latest_comparison_api_v1_peers_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerComparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1923,6 +2094,258 @@
         ],
         "title": "PasswordResetRequest",
         "description": "Password reset request payload (FR-19.5)."
+      },
+      "PeerComparison": {
+        "properties": {
+          "comparison_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Comparison Id"
+          },
+          "target_company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Company Id"
+          },
+          "peer_company_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Peer Company Ids"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/PeerMetricComparison"
+            },
+            "type": "array",
+            "title": "Comparisons"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "comparison_id",
+          "target_company_id",
+          "created_at"
+        ],
+        "title": "PeerComparison",
+        "description": "Full peer-comparison result for a target company and selected peer set."
+      },
+      "PeerComparisonRequest": {
+        "properties": {
+          "peer_company_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Peer Company Ids"
+          }
+        },
+        "type": "object",
+        "title": "PeerComparisonRequest",
+        "description": "Caller-supplied peer list for one comparison (FR-7)."
+      },
+      "PeerComparisonResponse": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PeerComparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "comparison"
+        ],
+        "title": "PeerComparisonResponse",
+        "description": "One persisted comparison run: its snapshot id and the comparison."
+      },
+      "PeerMetricComparison": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metric Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "target_company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Company Id"
+          },
+          "target_position": {
+            "type": "string",
+            "enum": [
+              "above_median",
+              "below_median",
+              "at_median",
+              "not_comparable"
+            ],
+            "title": "Target Position"
+          },
+          "peer_median": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Median"
+          },
+          "peer_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Min"
+          },
+          "peer_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Max"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "comparable",
+              "insufficient_peers",
+              "not_comparable"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "fiscal_year_mismatch_flagged": {
+            "type": "boolean",
+            "title": "Fiscal Year Mismatch Flagged",
+            "default": false
+          },
+          "peer_values": {
+            "items": {
+              "$ref": "#/components/schemas/PeerValue"
+            },
+            "type": "array",
+            "title": "Peer Values"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id",
+          "name",
+          "target_company_id",
+          "target_position",
+          "status",
+          "evidence"
+        ],
+        "title": "PeerMetricComparison",
+        "description": "Median and range comparison across peers \u2014 no ranking or best-company score (FR-8)."
+      },
+      "PeerValue": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "ticker": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ticker"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "comparable",
+              "not_comparable",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "ticker",
+          "period_end",
+          "status"
+        ],
+        "title": "PeerValue",
+        "description": "One company's value for a compared metric, with fiscal/price date provenance."
       },
       "QualityFlag": {
         "properties": {

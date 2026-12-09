@@ -272,6 +272,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/peers/companies/{company_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Peer Suggestions
+         * @description Suggest peers from the target company's stored sector (FR-7).
+         */
+        get: operations["fetch_peer_suggestions_api_v1_peers_companies__company_id__suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/peers/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Comparison
+         * @description Return the latest persisted peer comparison for `company_id`.
+         */
+        get: operations["fetch_latest_comparison_api_v1_peers_companies__company_id__get"];
+        put?: never;
+        /**
+         * Run Peer Comparison
+         * @description Compare the target with the supplied peers and persist the run (FR-8).
+         */
+        post: operations["run_peer_comparison_api_v1_peers_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -894,6 +938,122 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * PeerComparison
+         * @description Full peer-comparison result for a target company and selected peer set.
+         */
+        PeerComparison: {
+            /** Comparison Id */
+            comparison_id: string;
+            /** Target Company Id */
+            target_company_id: string;
+            /** Peer Company Ids */
+            peer_company_ids?: string[];
+            /** Comparisons */
+            comparisons?: components["schemas"]["PeerMetricComparison"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * PeerComparisonRequest
+         * @description Caller-supplied peer list for one comparison (FR-7).
+         */
+        PeerComparisonRequest: {
+            /** Peer Company Ids */
+            peer_company_ids?: string[];
+        };
+        /**
+         * PeerComparisonResponse
+         * @description One persisted comparison run: its snapshot id and the comparison.
+         */
+        PeerComparisonResponse: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            comparison: components["schemas"]["PeerComparison"];
+        };
+        /**
+         * PeerMetricComparison
+         * @description Median and range comparison across peers — no ranking or best-company score (FR-8).
+         */
+        PeerMetricComparison: {
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /** Target Company Id */
+            target_company_id: string;
+            /**
+             * Target Position
+             * @enum {string}
+             */
+            target_position: "above_median" | "below_median" | "at_median" | "not_comparable";
+            /** Peer Median */
+            peer_median?: string | null;
+            /** Peer Min */
+            peer_min?: string | null;
+            /** Peer Max */
+            peer_max?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "comparable" | "insufficient_peers" | "not_comparable";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Fiscal Year Mismatch Flagged
+             * @default false
+             */
+            fiscal_year_mismatch_flagged: boolean;
+            /** Peer Values */
+            peer_values?: components["schemas"]["PeerValue"][];
+            evidence: components["schemas"]["Evidence"];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * PeerValue
+         * @description One company's value for a compared metric, with fiscal/price date provenance.
+         */
+        PeerValue: {
+            /** Company Id */
+            company_id: string;
+            /** Ticker */
+            ticker: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Price Date */
+            price_date?: string | null;
+            /** Value */
+            value?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "comparable" | "not_comparable" | "insufficient_data";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /**
          * QualityFlag
@@ -1558,6 +1718,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFinding"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fetch_peer_suggestions_api_v1_peers_companies__company_id__suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_latest_comparison_api_v1_peers_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeerComparison"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_peer_comparison_api_v1_peers_companies__company_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeerComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeerComparisonResponse"];
                 };
             };
             /** @description Not Found */
