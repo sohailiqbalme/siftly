@@ -178,6 +178,76 @@ def test_saved_analysis_without_login_is_rejected(
     engine.dispose()
 
 
+def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
+    """An assistant answer never shows a number without metric, period, formula, source (M8).
+
+    Every decimal number in the answer text must be backed by a cited
+    Evidence record: its result (at stored precision), its formula, or
+    one of its input values (where peer min/max live). Every cited
+    record carries a formula, source and filing reference, and the text
+    names the metric, period, formula and source.
+    """
+    import re
+
+    from app.modules.m7_explain_verify import api as m7_api
+    from app.modules.m7_explain_verify.domain.number_match import (
+        values_match_at_stored_precision,
+    )
+    from app.modules.m8_assistant.domain import draft_builder
+    from tests.unit.m6_evidence.example_inputs import (
+        make_evidence,
+        make_finding,
+        make_metric,
+        make_peer_metric,
+    )
+
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    finding = make_finding("RULE-001", triggered=True, result="0.500000")
+    # Real M5 evidence carries the peer values in its inputs (see
+    # m5_peers/domain/outcome.py); the fixture default has empty inputs.
+    comparison = make_peer_metric("MET-005").model_copy(
+        update={
+            "evidence": make_evidence(
+                result="0.100000",
+                formula="median and range of peer values (FR-8)",
+                inputs={
+                    "target_value": "0.120000",
+                    "peer.comp-peer-1.value": "0.060000",
+                    "peer.comp-peer-2.value": "0.100000",
+                    "peer.comp-peer-3.value": "0.200000",
+                },
+            )
+        }
+    )
+    draft = draft_builder.merge_drafts(
+        draft_builder.draft_for_metrics("en", [metric]),
+        draft_builder.draft_for_findings("en", [finding]),
+        draft_builder.draft_for_comparison("en", [comparison], {"MET-005": metric}),
+    )
+    explanation = m7_api.verify_statements(draft.statements, draft.evidence, draft.findings)
+    assert explanation.mode == "llm_verified"
+    text = explanation.answer_text
+    for token in re.findall(r"\d+\.\d+", text):
+        backed = any(
+            values_match_at_stored_precision(token, record.result)
+            or token in record.formula
+            or any(
+                values_match_at_stored_precision(token, value)
+                for value in record.inputs.values()
+            )
+            for record in explanation.cited_evidence
+        )
+        assert backed, f"Number {token} has no cited evidence: {text}"
+    for record in explanation.cited_evidence:
+        assert record.formula.strip()
+        assert record.source.strip()
+        assert record.filing_or_field.strip()
+    assert "MET-005" in text
+    assert "2024-09-30" in text
+    assert "test formula" in text
+    assert "SEC_EDGAR" in text
+
+
 def test_peer_comparison_never_returns_a_ranking() -> None:
     """A peer comparison never returns a ranking or a 'best company' (M5)."""
     from app.contracts.peers import PeerComparison
