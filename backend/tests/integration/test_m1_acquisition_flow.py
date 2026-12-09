@@ -19,7 +19,7 @@ from app.core.db import get_db
 from app.main import create_app
 from app.modules.m1_acquisition.adapters.fake_market_data_source import FakeMarketDataSource
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
-from app.modules.m1_acquisition.api import get_edgar_client, get_market_data_source
+from app.modules.m1_acquisition.api import get_market_data_source, override_edgar_client
 from app.modules.m2_validation.models import (
     CompanyRow,
     FinancialStatementRow,
@@ -137,12 +137,15 @@ def m1_env(
             yield session
 
     app.dependency_overrides[get_db] = _override_db
-    app.dependency_overrides[get_edgar_client] = lambda: edgar
+    # M28: the EDGAR client is wired through override_edgar_client, not a
+    # FastAPI dependency override, so the test exercises the production path.
+    override_edgar_client(edgar)
     app.dependency_overrides[get_market_data_source] = lambda: fake_prices
 
     with TestClient(app) as client:
         yield client, testing_session
 
+    override_edgar_client(None)
     edgar.close()
     engine.dispose()
 

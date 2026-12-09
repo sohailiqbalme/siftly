@@ -160,3 +160,65 @@ def test_load_thresholds_reads_a_changed_config_value(tmp_path: Path) -> None:
     assert loaded.version == "0.2.0-test"
     assert loaded.min_current_ratio == Decimal("1.25")
     assert loaded.min_quick_ratio is None
+
+
+def _full_rules_raw(**overrides: object) -> dict[str, object]:
+    """A valid 8-rule raw mapping, with per-rule overrides applied by id."""
+    rules: list[dict[str, object]] = [
+        {"id": f"RULE-{n:03d}", "thresholds": {}} for n in range(1, 9)
+    ]
+    for rule_id, thresholds in overrides.items():
+        for rule in rules:
+            if rule["id"] == rule_id:
+                rule["thresholds"] = thresholds
+    return {"threshold_version": "0.1.0-test", "rules": rules}
+
+
+def test_parse_thresholds_rejects_duplicate_rule_id() -> None:
+    """m-T08: the same rule id twice in risk_rules.yaml is an error."""
+    raw = _full_rules_raw()
+    raw["rules"].append({"id": "RULE-001", "thresholds": {}})  # type: ignore[attr-defined]
+    with pytest.raises(ValueError, match="Duplicate rule id"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_empty_version() -> None:
+    """m-T08: a missing or blank threshold_version is an error."""
+    raw = _full_rules_raw()
+    raw["threshold_version"] = "   "
+    with pytest.raises(ValueError, match="threshold_version"):
+        parse_thresholds(raw)
+    raw2 = _full_rules_raw()
+    del raw2["threshold_version"]
+    with pytest.raises(ValueError, match="threshold_version"):
+        parse_thresholds(raw2)
+
+
+def test_parse_thresholds_rejects_rules_not_a_list() -> None:
+    """m-T08: a 'rules' value that is not a list is an error."""
+    with pytest.raises(ValueError, match="'rules' list"):
+        parse_thresholds({"threshold_version": "0.1.0-test", "rules": {"id": "RULE-001"}})
+
+
+def test_parse_thresholds_rejects_entry_not_a_mapping() -> None:
+    """m-T08: a rule entry that is not a mapping is an error."""
+    raw = {"threshold_version": "0.1.0-test", "rules": ["RULE-001"]}
+    with pytest.raises(ValueError, match="must be a mapping"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_thresholds_not_a_mapping() -> None:
+    """m-T08: a rule whose thresholds are not a mapping is an error."""
+    raw = _full_rules_raw(**{"RULE-001": ["not", "a", "mapping"]})
+    with pytest.raises(ValueError, match="thresholds mapping"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_bool_threshold_and_bool_period() -> None:
+    """m-T08: a bool is not a number threshold and not a whole period count."""
+    raw = _full_rules_raw(**{"RULE-001": {"min_current_ratio": True}})
+    with pytest.raises(ValueError, match="must be a number"):
+        parse_thresholds(raw)
+    raw2 = _full_rules_raw(**{"RULE-005": {"consecutive_declining_periods": True}})
+    with pytest.raises(ValueError, match="must be a whole number"):
+        parse_thresholds(raw2)

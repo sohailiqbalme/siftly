@@ -31,7 +31,11 @@ from tests.evaluation.wrong_figure_probes import CONTROLS, PROBES
 pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
 
 # A decimal number in answer text, keeping a leading minus sign.
-_DECIMAL_TOKEN = re.compile(r"-?\d+\.\d+")
+# m-T20: the token must not sit next to a letter, dash, digit or dot, so
+# digit fragments inside identifiers ("RULE-001"), dates ("2024-09-30")
+# and versions ("1.0.0") are never counted as numbers. A trailing full
+# stop at a sentence end is still allowed (it is not followed by a digit).
+_DECIMAL_TOKEN = re.compile(r"(?<![A-Za-z0-9.-])-?\d+\.\d+(?![A-Za-z0-9-])(?!\.\d)")
 
 # The NFR-3 bars, written in the test (SRS §5, provisional).
 LEG1_MIN_MATCH_RATE = Decimal("0.95")
@@ -253,3 +257,9 @@ def test_nfr3_leg2_verifier_catches_planted_wrong_figures(eval_env: EvaluationEn
     assert catch_rate >= LEG2_MIN_CATCH_RATE, (
         f"leg 2 catch rate {catch_rate} is below {LEG2_MIN_CATCH_RATE}: missed {missed}"
     )
+
+
+def test_nfr3_decimal_token_ignores_identifier_date_and_version_fragments() -> None:
+    """m-T20: digit fragments inside RULE-001 / 2024-09-30 / 1.0.0 are not numbers."""
+    text = "RULE-001 scored 0.120000 on 2024-09-30, version 1.0.0, and MET-005 moved -0.028."
+    assert _DECIMAL_TOKEN.findall(text) == ["0.120000", "-0.028"]

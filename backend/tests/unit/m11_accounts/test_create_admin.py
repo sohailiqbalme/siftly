@@ -124,3 +124,31 @@ def test_create_admin_main_value_error_returns_exit_1(
     monkeypatch.setattr(getpass, "getpass", lambda _prompt: next(weak_passwords))
     assert create_admin.main(["--name", "Weak", "--email", "weak@example.com"]) == 1
     assert "minimum policy" in capsys.readouterr().err
+
+
+def test_create_admin_account_rejects_blank_name_and_email() -> None:
+    """m-T26: the CLI validation error fires before any database work."""
+    with pytest.raises(ValueError, match="Valid name and email"):
+        create_admin.create_admin_account(
+            name="   ", email="admin@example.com", password="AdminPassword123"
+        )
+    with pytest.raises(ValueError, match="Valid name and email"):
+        create_admin.create_admin_account(
+            name="Admin", email="not-an-email", password="AdminPassword123"
+        )
+
+
+def test_create_admin_module_main_exits_zero_on_help() -> None:
+    """m-T26: the __main__ SystemExit path runs (argparse --help exits 0)."""
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "-m", "app.modules.m11_accounts.create_admin", "--help"],
+        cwd=str(BACKEND_DIR),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0
+    assert "Create an Admin account" in result.stdout

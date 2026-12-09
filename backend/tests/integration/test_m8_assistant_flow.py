@@ -367,3 +367,19 @@ def test_ask_unknown_company_is_404(
     )
     assert response.status_code == 404
     assert response.json()["error"] == "not_found"
+
+
+def test_voice_endpoint_with_invalid_base64_audio_is_422(
+    m8_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """m-T03: invalid base64 audio at the voice endpoint is 422 (m8 router:65)."""
+    client, testing_session = m8_env
+    with testing_session() as db:
+        _seed_all(db)
+    _register_and_login(client, email="user-a@example.com")
+    response = client.post(
+        f"/api/v1/assistant/companies/{TARGET_ID}/voice",
+        json={"audio_base64": "!!!not-base64!!!", "language": "en"},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"] == "validation_error"

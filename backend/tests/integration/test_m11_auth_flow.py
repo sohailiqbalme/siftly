@@ -135,6 +135,12 @@ def test_full_user_lifecycle_register_verify_login_profile_change_reset_logout_d
     assert login.status_code == 200
     assert client.get("/api/v1/protected-sample").status_code == 200
 
+    # m-T01: an authenticated GET /me returns the logged-in user's profile.
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["user"]["id"] == user_id
+    assert me.json()["user"]["email"] == "umar@example.com"
+
     patch = client.patch(
         "/api/v1/auth/me",
         json={"name": "Umar H.", "bio": "BSCS Student", "language_preference": "ur"},
@@ -514,3 +520,69 @@ def test_verify_token_for_disabled_user_returns_invalid_token(
     res = client.post("/api/v1/auth/verify-email", json={"token": verify_tok})
     assert res.status_code == 400
     assert res.json()["error"] == "invalid_token"
+
+
+def test_register_rate_limit_returns_429_after_fifty_attempts(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """m-T02: the 51st register attempt for one email in the window is 429."""
+    client, _testing_session, _email_sender, _app = auth_test_env
+    statuses: list[int] = []
+    for _ in range(51):
+        res = client.post(
+            "/api/v1/auth/register",
+            json={"name": "Ratelimited", "email": "rl@example.com", "password": "Password123"},
+        )
+        statuses.append(res.status_code)
+    assert statuses[0] == 201
+    assert statuses[49] in (201, 409)
+    assert statuses[50] == 429
+    assert (
+        client.post(
+            "/api/v1/auth/register",
+            json={"name": "Ratelimited", "email": "rl@example.com", "password": "Password123"},
+        ).json()["error"]
+        == "rate_limited"
+    )
+
+
+def test_logout_without_a_session_token_is_401(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """m-T02: logout with no session cookie is 401, and a second logout after logout is 401."""
+    client, _testing_session, _email_sender, app = auth_test_env
+    fresh = TestClient(app)
+    assert fresh.post("/api/v1/auth/logout").status_code == 401
+
+    _register_and_login(client, name="Logout User", email="logout@example.com")
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    assert client.post("/api/v1/auth/logout").status_code == 401
+
+
+def test_reset_confirm_rate_limit_returns_429_after_twenty_attempts(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """m-T02: the 21st reset-confirm attempt for one token in the window is 429."""
+    client, _testing_session, _email_sender, _app = auth_test_env
+    statuses: list[int] = []
+    for _ in range(21):
+        res = client.post(
+            "/api/v1/auth/password/reset-confirm",
+            json={"token": "bogus-token-not-real", "new_password": "NewPassword123"},
+        )
+        statuses.append(res.status_code)
+    assert statuses[:20] == [400] * 20
+    assert statuses[20] == 429
+
+
+def test_verify_email_rate_limit_returns_429_after_twenty_attempts(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """m-T02: the 21st verify-email attempt for one token in the window is 429."""
+    client, _testing_session, _email_sender, _app = auth_test_env
+    statuses: list[int] = []
+    for _ in range(21):
+        res = client.post("/api/v1/auth/verify-email", json={"token": "bogus-token-not-real"})
+        statuses.append(res.status_code)
+    assert statuses[:20] == [400] * 20
+    assert statuses[20] == 429

@@ -41,3 +41,27 @@ def test_load_domain_config_error_branches(tmp_path: Path) -> None:
         "status": "proposed",
         "count": 3,
     }
+
+
+def test_production_refuses_placeholder_values() -> None:
+    """m-T12: production startup refuses the fake placeholder defaults."""
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="placeholder"):
+        Settings(app_env="production")
+
+
+def test_production_accepts_real_values() -> None:
+    """m-T12: production startup succeeds once real values replace the fakes."""
+    real = Settings(
+        app_env="production",
+        database_url="sqlite:///./prod.db",
+        sec_user_agent="Real Person contact@example.com",
+        llm_api_key="sk-real-key",
+        llm_provider="real-provider",
+        llm_model="real-model",
+        llm_cost_budget_tbd="1000",
+        password_reset_from_email="no-reply@example.com",
+        auth_cookie_secure=True,
+    )
+    assert real.app_env == "production"

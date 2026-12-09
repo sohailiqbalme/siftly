@@ -4,10 +4,15 @@
 # (8) has automatic tests, proved by listing them — each metric id and
 # each rule id must appear in the unit tests, and the engine test dirs
 # must contain missing-data cases (a metric with missing input returns
-# "not available", never a guess) and edge cases. (2) The coverage
+# "not available", never a guess) and edge cases. This is an inventory
+# grep over test sources, stated plainly: it proves each formula/rule is
+# named by a test, it does NOT measure coverage. (2) The coverage
 # numbers themselves come from the separate `pytest --cov` run over the
 # M3/M4/M5 engines (see the evaluation report) — this test does not
 # pretend to measure coverage from inside the run that produces it.
+# There is no MIN_ENGINE_COVERAGE_PERCENT constant here on purpose: the
+# 80% bar (SRS §5, provisional) is asserted by the coverage run, not by
+# this grep.
 # The container-start check is BLOCKED on this VM (no Docker): the
 # commands are documented in docker-compose.yml, the run is pending on
 # the Mac.
@@ -22,9 +27,6 @@ pytestmark = [pytest.mark.evaluation, pytest.mark.unit]
 
 REPO_DIR = Path(__file__).resolve().parents[3]
 BACKEND_DIR = REPO_DIR / "backend"
-
-# The NFR-7 bar, written in the test (SRS §5, provisional).
-MIN_ENGINE_COVERAGE_PERCENT = 80
 
 
 def _metric_ids() -> list[str]:
@@ -48,7 +50,13 @@ def _test_files(*relative_dirs: str) -> list[Path]:
 
 
 def test_nfr7_every_formula_and_rule_has_tests() -> None:
-    """NFR-7: each of the 26 formulas and 8 rules is covered by unit tests."""
+    """NFR-7: each of the 26 formulas and 8 rules is named by a unit test.
+
+    Inventory grep, stated plainly: this proves the test files mention
+    every formula/rule id, not that they execute them. The 80% engine
+    coverage bar (SRS §5, provisional) is measured by the separate
+    `pytest --cov` run, not by this test.
+    """
     m3_files = _test_files("tests/unit/m3_analysis", "tests/golden")
     m4_files = _test_files("tests/unit/m4_risk")
     m5_files = _test_files("tests/unit/m5_peers")

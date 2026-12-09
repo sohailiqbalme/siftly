@@ -70,3 +70,30 @@ def test_divergence_missing_cash_flow_is_insufficient_data() -> None:
     assert finding.triggered is False
     assert "Insufficient data" in finding.reason
     assert "operating_cash_flow was not reported for last period" in finding.reason
+
+
+def test_divergence_with_no_prior_period_statement_is_insufficient_data() -> None:
+    """m-T09: RULE-006 with no prior-period statement at all cannot be judged."""
+    import dataclasses
+
+    from tests.unit.m4_risk.example_inputs import make_inputs
+
+    inputs = dataclasses.replace(make_inputs(), prior_statement=None)
+    finding = evaluate_profit_cash_divergence(inputs)
+    assert finding.rule_id == "RULE-006"
+    assert finding.triggered is False
+    assert "Insufficient data" in finding.reason
+    assert "no prior-period statement" in finding.reason
+
+
+def test_divergence_with_no_current_cash_flow_is_insufficient_data() -> None:
+    """m-T09: RULE-006 with no current-period cash flow cannot be judged."""
+    finding = evaluate_profit_cash_divergence(
+        make_inputs(
+            current_items={"net_income": Decimal("120")},
+            prior_items={"net_income": Decimal("100"), "operating_cash_flow": Decimal("160")},
+        )
+    )
+    assert finding.triggered is False
+    assert "Insufficient data" in finding.reason
+    assert "operating_cash_flow was not reported for this period" in finding.reason
