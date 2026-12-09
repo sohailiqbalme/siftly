@@ -1,0 +1,297 @@
+"""Unit tests for the M8 API facade (FR-12, FR-13, FR-17, FR-19.9, FR-22, M8-07, M8-08)."""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from app.contracts.assistant import VerifiedExplanation
+from app.contracts.auth import User
+from app.contracts.canonical import Company
+from app.contracts.peers import PeerComparison
+from app.modules.m3_analysis.api import AnalysisDomainError
+from app.modules.m7_explain_verify.api import ExplainDomainError
+from app.modules.m8_assistant import api as m8_api
+from app.modules.m8_assistant.domain.errors import AssistantDomainError
+from tests.unit.m6_evidence.example_inputs import (
+    make_finding,
+    make_metric,
+    make_peer_metric,
+    make_report,
+)
+
+pytestmark = pytest.mark.unit
+
+COMPANY_ID = "comp-test"
+USER = User(
+    id="user-test-1",
+    name="Test User",
+    email="user@example.com",
+    role="User",
+    created_at=datetime(2024, 10, 15, tzinfo=UTC),
+)
+UTC_NOW = datetime(2024, 10, 15, 12, 0, 0, tzinfo=UTC)
+
+
+def _in_scope_guard() -> VerifiedExplanation:
+    """An in-scope guard result: the explanation is discarded, only the mode matters."""
+    return VerifiedExplanation(
+        answer_text="Guard passed.",
+        mode="llm_verified",
+        generated_at=UTC_NOW,
+    )
+
+
+def _declined_guard() -> VerifiedExplanation:
+    """An out-of-scope guard result (M7's decline text)."""
+    return VerifiedExplanation(
+        answer_text=(
+            "I can't answer that. I can explain the figures and findings in "
+            "this company's analysis, using only the verified evidence. I don't "
+            "give buy, sell or hold advice, price predictions, or personal advice."
+        ),
+        mode="scope_declined",
+        generated_at=UTC_NOW,
+    )
+
+
+def _peer_company(company_id: str) -> Company:
+    """One synthetic TEST peer company."""
+    return Company(
+        company_id=company_id,
+        name=f"Test {company_id}",
+        sector="Technology",
+        market_code="US",
+        fiscal_year_end_month=9,
+        external_ids={"ticker": f"TEST{company_id[-1]}"},
+    )
+
+
+def test_ask_metric_question_returns_cited_answer_and_saves_history() -> None:
+    """A metric question is answered with its metric, period, formula and source (M8-02)."""
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert answer.answer.mode == "llm_verified"
+    assert "0.120000" in answer.answer.answer_text
+    assert "MET-005" in answer.answer.answer_text
+    assert "2024-09-30" in answer.answer.answer_text
+    assert "test formula" in answer.answer.answer_text
+    assert "SEC_EDGAR" in answer.answer.answer_text
+    assert answer.answer.notice_key == "app.educationalNotice"
+    assert answer.history_id
+    assert answer.input_method == "typed"
+    assert answer.speak_text is None
+
+
+def test_ask_out_of_scope_question_is_declined_without_loading() -> None:
+    """An advice question is declined before any figure is loaded (M8-03)."""
+    db = MagicMock()
+    with (
+        patch.object(m8_api, "explain_report", return_value=_declined_guard()),
+        patch.object(
+            m8_api, "list_latest_metrics", side_effect=AssertionError("must not load")
+        ),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "Should I buy this company?")
+    assert answer.answer.mode == "scope_declined"
+    assert "buy, sell or hold advice" in answer.answer.answer_text
+    assert answer.answer.cited_evidence == []
+
+
+def test_ask_urdu_question_returns_urdu_answer_with_unchanged_numbers() -> None:
+    """A Urdu answer carries Urdu text with unchanged numbers and sources (FR-17)."""
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
+    ):
+        answer = m8_api.ask_question(
+            db, USER, COMPANY_ID, "What is the net margin?", language="ur"
+        )
+    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.language == "ur"
+    assert "برائے" in answer.answer.answer_text
+    assert "0.120000" in answer.answer.answer_text
+    assert "SEC_EDGAR" in answer.answer.answer_text
+
+
+def test_ask_urdu_decline_uses_the_drafted_urdu_text() -> None:
+    """An out-of-scope Urdu question is declined in Urdu (M8-03, M8-06)."""
+    db = MagicMock()
+    with patch.object(m8_api, "explain_report", return_value=_declined_guard()):
+        answer = m8_api.ask_question(
+            db, USER, COMPANY_ID, "Should I buy this company?", language="ur"
+        )
+    assert answer.answer.mode == "scope_declined"
+    assert answer.answer.language == "ur"
+    assert "خرید" in answer.answer.answer_text
+
+
+def test_ask_unknown_company_is_404() -> None:
+    """An unknown company returns 404, not a guessed answer (M8-08)."""
+    db = MagicMock()
+    with patch.object(
+        m8_api,
+        "explain_report",
+        side_effect=ExplainDomainError("not_found", 404),
+    ):
+        with pytest.raises(AssistantDomainError) as exc_info:
+            m8_api.ask_question(db, USER, "no-such-company", "What is the net margin?")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+
+def test_ask_company_with_no_validated_data_is_422() -> None:
+    """A company with no validated statements returns 422 (M8-08)."""
+    db = MagicMock()
+    with patch.object(
+        m8_api,
+        "explain_report",
+        side_effect=ExplainDomainError("insufficient_data", 422),
+    ):
+        with pytest.raises(AssistantDomainError) as exc_info:
+            m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert exc_info.value.code == "insufficient_data"
+    assert exc_info.value.status_code == 422
+
+
+def test_ask_metric_with_no_saved_run_is_not_available() -> None:
+    """Validated data but no saved metric run is 'not available', not an error (M8-08)."""
+    db = MagicMock()
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(
+            m8_api,
+            "list_latest_metrics",
+            side_effect=AnalysisDomainError("not_found", 404),
+        ),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert answer.answer.mode == "deterministic_fallback"
+    assert "no metric results have been saved" in answer.answer.answer_text
+
+
+def test_ask_unmatched_question_is_not_available() -> None:
+    """A question matching nothing is 'not available' with a reason (M8-01)."""
+    db = MagicMock()
+    with patch.object(m8_api, "explain_report", return_value=_in_scope_guard()):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "Tell me a joke.")
+    assert answer.answer.mode == "deterministic_fallback"
+    assert "can't answer that question" in answer.answer.answer_text
+
+
+def test_ask_with_an_invalid_language_is_422() -> None:
+    """An unsupported language is rejected before any load (M8-06, M8-08)."""
+    db = MagicMock()
+    with pytest.raises(AssistantDomainError) as exc_info:
+        m8_api.ask_question(
+            db, USER, COMPANY_ID, "What is the net margin?", language="fr"
+        )
+    assert exc_info.value.code == "validation_error"
+    assert exc_info.value.status_code == 422
+
+
+def test_ask_with_an_empty_question_is_422() -> None:
+    """A blank question is rejected before any load (M8-08)."""
+    db = MagicMock()
+    with pytest.raises(AssistantDomainError) as exc_info:
+        m8_api.ask_question(db, USER, COMPANY_ID, "   ")
+    assert exc_info.value.code == "validation_error"
+
+
+def test_ask_finding_question_returns_the_finding() -> None:
+    """A finding question is answered from the latest findings (M8-02)."""
+    db = MagicMock()
+    finding = make_finding("RULE-001", triggered=True, result="0.500000")
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(m8_api, "list_latest_findings", return_value=[finding]),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "Explain RULE-001.")
+    assert answer.answer.mode == "llm_verified"
+    assert "RULE-001" in answer.answer.answer_text
+
+
+def test_ask_comparison_uses_suggested_peers() -> None:
+    """A bare comparison question compares with the first suggested peers (M8-02)."""
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    comparison = PeerComparison(
+        comparison_id="comparison-test-1",
+        target_company_id=COMPANY_ID,
+        peer_company_ids=["comp-peer-1", "comp-peer-2", "comp-peer-3"],
+        comparisons=[make_peer_metric("MET-005")],
+        created_at=UTC_NOW,
+    )
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(
+            m8_api,
+            "suggest_peers",
+            return_value=[_peer_company(f"comp-peer-{n}") for n in (1, 2, 3, 4)],
+        ),
+        patch.object(m8_api, "compare_peers", return_value=comparison),
+        patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
+    ):
+        answer = m8_api.ask_question(
+            db, USER, COMPANY_ID, "Compare the net margin with peers."
+        )
+    assert answer.answer.mode == "llm_verified"
+    assert "0.120000" in answer.answer.answer_text
+    assert "0.100000" in answer.answer.answer_text
+
+
+def test_ask_summary_question_covers_metrics_and_findings() -> None:
+    """A summary question answers from the whole report (M8-02)."""
+    db = MagicMock()
+    report = make_report()
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(m8_api, "build_report", return_value=report),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "Summarise the analysis.")
+    assert answer.answer.mode == "llm_verified"
+    assert "MET-005" in answer.answer.answer_text
+    assert "RULE-001" in answer.answer.answer_text
+
+
+def test_ask_with_speak_answer_marks_the_verified_text_for_speech() -> None:
+    """A typed ask with speech requested marks the same verified text (M8-05)."""
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    with (
+        patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
+        patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
+    ):
+        answer = m8_api.ask_question(
+            db, USER, COMPANY_ID, "What is the net margin?", speak_answer=True
+        )
+    assert answer.speak_text == answer.answer.answer_text
+
+
+def test_list_history_clamps_the_limit() -> None:
+    """A history list over the maximum is clamped, not rejected (M8-04)."""
+    db = MagicMock()
+    with patch.object(
+        m8_api.repository, "list_entries", return_value=[]
+    ) as list_entries:
+        assert m8_api.list_history(db, USER, limit=500) == []
+    _, kwargs = list_entries.call_args
+    assert kwargs["limit"] == 100
+
+
+def test_get_history_entry_unknown_is_404() -> None:
+    """A missing history entry returns 404 (M8-04)."""
+    db = MagicMock()
+    with patch.object(m8_api.repository, "get_entry", return_value=None):
+        with pytest.raises(AssistantDomainError) as exc_info:
+            m8_api.get_history_entry(db, USER, "no-such-entry")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404

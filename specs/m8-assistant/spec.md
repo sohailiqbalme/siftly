@@ -71,8 +71,8 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   created at) — and no new contract file. Evidence is loaded only
   through public APIs: metrics via M3 `list_latest_metrics`, findings
   via M4 `list_latest_findings`, peer comparison via M5 `compare_peers`
-  (on demand, never persisted by M8) or `list_latest_comparison`, the
-  report via M6 `build_report`. The answer text is built by
+  (on demand, never persisted by M8), the report via M6 `build_report`.
+  The answer text is built by
   `domain/draft_builder.py` as a deterministic draft of typed
   `ExplanationStatement`s — number statements copy the Evidence result
   string verbatim, evaluative statements copy a finding id + label,
@@ -80,9 +80,12 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   adapter's rule (calculate nothing, invent nothing). The draft is then
   verified by M7 `verify_statements` through M7's `api.py`; any blocked
   claim switches the whole answer to M7's deterministic fallback, as in
-  Step 9. Two intents reuse M7's generating entries directly: `summary`
-  uses `explain_report` (the fake adapter drafts, M7 verifies) and a
-  `finding` question naming exactly one rule uses `explain_finding`.
+  Step 9. Every intent uses this draft path — including `summary` (draft
+  from the M6 report: one line per metric plus one per finding) and
+  `finding` — and M7's `explain_report` / `explain_finding` are used for
+  the scope guard only, never for answer text: their drafts do not cite
+  the metric, period, formula and source in the text, so an answer built
+  from them could not meet the M8 invariant (M8-09).
   Every number in the displayed text carries its metric, period,
   formula and source — in the text itself and in `cited_evidence`
   (the Evidence record holds all four). A question with no supporting
@@ -103,10 +106,9 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   importing another module's domain): `ask_question` calls
   `explain_report(db, company_id, question=question)` first; a
   `scope_declined` result is returned as the answer (and saved to
-  history) without any further load. For `summary` and single-rule
-  `finding` intents that call is also the answer, so no extra work is
-  done; for `metric`, `comparison` and `definition` intents the
-  generated text is discarded and the targeted answer is built instead.
+  history) without any further load. For every other intent the
+  generated text is discarded and the targeted answer is built from the
+  M8 draft path (M8-02) instead.
   That one discarded generation per targeted question is a deliberate
   trade-off of reusing the guard through `api.py` only (the fake adapter
   is free and deterministic, and the call is logged under NFR-9); when a
@@ -279,15 +281,16 @@ standard domain error (401 / 404 / 422).
   and source, in the text and in `cited_evidence`. Answer shape is the
   existing `VerifiedExplanation` plus two new shapes in
   `contracts/assistant.py` (`AssistantAnswer`,
-  `AssistantHistoryEntry`) — no new contract file. Targeted drafts are
-  built deterministically from evidence and verified by M7
-  `verify_statements`; summary uses M7 `explain_report`, a single-rule
-  finding uses M7 `explain_finding`. Comparison peers: named in the
+  `AssistantHistoryEntry`) — no new contract file. Every intent's
+  answer is a deterministic draft built by M8 from the loaded results
+  and verified by M7 `verify_statements` (summary drafts from the M6
+  report); M7's `explain_report` / `explain_finding` are used for the
+  scope guard only, because their drafts do not cite metric, period,
+  formula and source in the text (M8-09). Comparison peers: named in the
   request, else the first 3 suggested by M5 (D22's `MIN_PEERS = 3`).
 - **D3 — Scope guard wiring.** M7's scope guard, called for every
-  assistant question through M7's `explain_report` (or
-  `explain_finding` for a single-rule question) before any other load;
-  the decline text is M7's (D33). One discarded generation per targeted
+  assistant question through M7's `explain_report` before any other
+  load; the decline text is M7's (D33). One discarded generation per
   question is the accepted cost of reusing the guard through `api.py`
   only. No new guard logic in M8.
 - **D4 — History.** Questions + verified answers persisted per user in

@@ -46,6 +46,27 @@ def _is_decimal(text: str) -> bool:
     return True
 
 
+def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
+    """Concatenate drafts, shifting number-statement evidence indices to the merged list."""
+    statements: list[ExplanationStatement] = []
+    evidence: list[Evidence] = []
+    findings: list[RiskFinding] = []
+    for draft in drafts:
+        offset = len(evidence)
+        for statement in draft.statements:
+            if statement.kind == "number" and statement.evidence_index is not None:
+                statements.append(
+                    statement.model_copy(
+                        update={"evidence_index": statement.evidence_index + offset}
+                    )
+                )
+            else:
+                statements.append(statement)
+        evidence.extend(draft.evidence)
+        findings.extend(draft.findings)
+    return CitedDraft(statements=statements, evidence=evidence, findings=findings)
+
+
 def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
     """One cited line per metric: a number claim when computed, plain text when not."""
     statements: list[ExplanationStatement] = []
