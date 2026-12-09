@@ -158,7 +158,58 @@ def test_saved_analysis_without_login_is_rejected(
     engine.dispose()
 
 
-@pytest.mark.skip(reason="M5 not built yet: peer comparison never ranks")
 def test_peer_comparison_never_returns_a_ranking() -> None:
     """A peer comparison never returns a ranking or a 'best company' (M5)."""
-    raise AssertionError("placeholder only")
+    from app.contracts.peers import PeerComparison
+    from app.modules.m5_peers.domain.comparison import compare_all_metrics
+    from tests.unit.m5_peers.example_inputs import make_inputs
+
+    # Peers deliberately out of value order: the result must keep input
+    # order, never sort companies by value.
+    inputs = make_inputs(
+        Decimal("0.15"),
+        [Decimal("0.20"), Decimal("0.10"), Decimal("0.12")],
+    )
+    comparisons = compare_all_metrics((inputs,))
+    assert len(comparisons) == 1
+    comparison = comparisons[0]
+    assert comparison.peer_median == Decimal("0.12")
+    assert comparison.target_position == "above_median"
+    assert [value.company_id for value in comparison.peer_values] == [
+        "comp-peer-1",
+        "comp-peer-2",
+        "comp-peer-3",
+    ]
+
+    full = PeerComparison(
+        comparison_id="comp-test-comparison",
+        target_company_id="comp-target",
+        peer_company_ids=["comp-peer-1", "comp-peer-2", "comp-peer-3"],
+        comparisons=comparisons,
+        created_at=datetime.now(UTC),
+    )
+    dumped = full.model_dump_json().lower()
+    assert "rank" not in dumped
+    assert "best" not in dumped
+    for metric in comparisons:
+        assert set(type(metric).model_fields) == {
+            "metric_id",
+            "name",
+            "target_company_id",
+            "target_position",
+            "peer_median",
+            "peer_min",
+            "peer_max",
+            "status",
+            "reason",
+            "fiscal_year_mismatch_flagged",
+            "peer_values",
+            "evidence",
+            "contract_version",
+        }
+        assert metric.target_position in {
+            "above_median",
+            "below_median",
+            "at_median",
+            "not_comparable",
+        }
