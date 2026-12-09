@@ -2,11 +2,7 @@
 
 from decimal import Decimal
 
-import pytest
-
 from app.modules.m3_analysis.domain.inputs import FormulaInputs
-
-pytestmark = pytest.mark.unit
 
 # The catalogue worked example (docs/04-specs/formulas.md): one made-up company,
 # labelled "Example — illustrative numbers, not a real company". Money in $ million.

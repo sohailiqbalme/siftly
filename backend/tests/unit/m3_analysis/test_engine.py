@@ -7,7 +7,7 @@ import pytest
 
 from app.contracts.canonical import Company, FinancialStatement, PriceBar
 from app.modules.m3_analysis.domain.engine import calculate_company_metrics
-from tests.unit.m3_analysis.conftest import (
+from tests.unit.m3_analysis.example_inputs import (
     EXAMPLE_CURRENT,
     EXAMPLE_PRIOR,
     EXAMPLE_PRIOR2,

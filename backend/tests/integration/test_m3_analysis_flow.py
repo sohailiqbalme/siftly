@@ -29,7 +29,7 @@ from app.modules.m2_validation.models import (
     MetricResultRow,
     PriceBarRow,
 )
-from tests.unit.m3_analysis.conftest import (
+from tests.unit.m3_analysis.example_inputs import (
     EXAMPLE_CURRENT,
     EXAMPLE_PRIOR,
     EXAMPLE_PRIOR2,

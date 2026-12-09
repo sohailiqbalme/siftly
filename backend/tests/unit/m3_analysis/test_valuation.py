@@ -11,7 +11,7 @@ from app.modules.m3_analysis.domain.valuation import (
     calculate_price_to_book,
     calculate_price_to_earnings,
 )
-from tests.unit.m3_analysis.conftest import assert_close, make_inputs
+from tests.unit.m3_analysis.example_inputs import assert_close, make_inputs
 
 pytestmark = pytest.mark.unit
 

@@ -23,7 +23,7 @@ from app.modules.m3_analysis.domain.engine import calculate_company_metrics
 from app.modules.m3_analysis.domain.errors import MetricUnavailable
 from app.modules.m3_analysis.domain.profitability import calculate_net_margin
 from app.modules.m11_accounts.api import require_current_user
-from tests.unit.m3_analysis.conftest import make_inputs
+from tests.unit.m3_analysis.example_inputs import make_inputs
 
 pytestmark = pytest.mark.invariant
 

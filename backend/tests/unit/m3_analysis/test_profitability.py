@@ -13,7 +13,7 @@ from app.modules.m3_analysis.domain.profitability import (
     calculate_return_on_equity,
     calculate_return_on_invested_capital,
 )
-from tests.unit.m3_analysis.conftest import assert_close, make_inputs
+from tests.unit.m3_analysis.example_inputs import assert_close, make_inputs
 
 pytestmark = pytest.mark.unit
 

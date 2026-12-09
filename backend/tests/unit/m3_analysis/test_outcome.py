@@ -11,7 +11,7 @@ from app.modules.m3_analysis.domain.outcome import (
     build_unavailable_result,
 )
 from app.modules.m3_analysis.domain.registry import MetricDefinition, metric_definitions
-from tests.unit.m3_analysis.conftest import EXAMPLE_CURRENT, EXAMPLE_PRIOR
+from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT, EXAMPLE_PRIOR
 
 pytestmark = pytest.mark.unit
 

@@ -14,7 +14,7 @@ from app.modules.m3_analysis.domain.inputs import (
     resolve_interest_bearing_debt,
     resolve_tax_rate,
 )
-from tests.unit.m3_analysis.conftest import EXAMPLE_CURRENT
+from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT
 
 pytestmark = pytest.mark.unit
 
