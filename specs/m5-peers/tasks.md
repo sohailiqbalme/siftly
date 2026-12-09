@@ -10,4 +10,4 @@
 - [x] T009 Un-skip the M5 invariant test (`test_peer_comparison_never_returns_a_ranking`).  (FR-8, M5-05)
 - [x] T010 Integration tests: suggest/compare/persist/read-back end to end, unknown peer 404, self/duplicate 422, no-statements 422, interleave test vs M3/M4.  (FR-7, FR-8, M5-01, M5-02, M5-09, M5-10)
 - [x] T011 Docs + RTM + CHANGELOG + STATUS: `docs/04-specs/peers.md`, `docs/03-design/api.md`, `docs/01-requirements/rtm.md`, `docs/06-management/pending-decisions.md` (§8, D22), handover decisions list section D (D22).  (FR-7, FR-8, FR-22)
-- [ ] T012 Run `make check` (exit 0, zero warnings), backend + frontend + mobile tests green, `gitleaks detect` clean, banned-wording sweep clean, coverage of the peer engine ≥ 80%, read every new/changed file.  (NFR-7)
+- [x] T012 Run `make check` (exit 0, zero warnings), backend + frontend + mobile tests green, `gitleaks detect` clean, banned-wording sweep clean, coverage of the peer engine ≥ 80%, read every new/changed file.  (NFR-7)

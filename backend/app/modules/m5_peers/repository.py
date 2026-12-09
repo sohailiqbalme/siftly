@@ -219,7 +219,7 @@ def _row_to_metric_comparison(
         reason=str(comparison_row["reason"]),
         fiscal_year_mismatch_flagged=bool(comparison_row["fiscal_year_mismatch_flagged"]),
         peer_values=[
-            _peer_value_from_json(cast(dict[str, str | None], item))
+            _peer_value_from_json(item)
             for item in cast(Sequence[dict[str, str | None]], comparison_row["peer_values"])
         ],
         evidence=evidence,
