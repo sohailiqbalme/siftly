@@ -1,0 +1,76 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import type { Company } from "../../api/apiClient";
+import "../../i18n";
+import { EvidenceScreen } from "./EvidenceScreen";
+
+const testCompany: Company = {
+  company_id: "test-company-1",
+  name: "TEST Company",
+  sector: "TEST sector",
+  market_code: "TEST",
+  fiscal_year_end_month: 12,
+  contract_version: "1.0.0",
+};
+
+const testEvidence = {
+  source: "TEST filing",
+  filing_or_field: "TEST-10K",
+  formula: "Gross profit / Revenue",
+  inputs: { revenue: "1000", gross_profit: "400" },
+  timestamp: "2026-12-09T00:00:00Z",
+  version: "1.0.0",
+  result: "0.400000",
+  output_label: "system_calculated",
+  contract_version: "1.0.0",
+};
+
+describe("EvidenceScreen", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  test("shows the full Evidence record for the figure", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(testEvidence), { status: 200 }));
+    render(
+      <EvidenceScreen
+        company={testCompany}
+        reportId="r-1"
+        figureId="metric:gross_margin:2025-12-31"
+        onBack={() => undefined}
+      />,
+    );
+    expect(await screen.findByText("Figure evidence")).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/reports/r-1/figures/metric%3Agross_margin%3A2025-12-31"),
+      expect.any(Object),
+    );
+    expect(screen.getByText("TEST filing")).toBeDefined();
+    expect(screen.getByText("TEST-10K")).toBeDefined();
+    expect(screen.getByText("Gross profit / Revenue")).toBeDefined();
+    expect(screen.getByText("revenue: 1000")).toBeDefined();
+    expect(screen.getByText("gross_profit: 400")).toBeDefined();
+    expect(screen.getByText("0.400000")).toBeDefined();
+    expect(screen.getByText("System-calculated value")).toBeDefined();
+  });
+
+  test("shows the API error when the figure has no evidence", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "not_found", message: "Figure not in report." }), {
+        status: 404,
+      }),
+    );
+    render(
+      <EvidenceScreen
+        company={testCompany}
+        reportId="r-1"
+        figureId="metric:nope:2025-12-31"
+        onBack={() => undefined}
+      />,
+    );
+    expect(await screen.findByText("Figure not in report.")).toBeDefined();
+  });
+});

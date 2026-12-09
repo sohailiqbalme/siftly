@@ -18,26 +18,10 @@ import {
   type VerifiedExplanation,
 } from "../../api/apiClient";
 import { ExplainPanel } from "./ExplainPanel";
+import { FindingsList } from "./FindingsList";
+import { MetricList } from "./MetricList";
+import { PeerList } from "./PeerList";
 import { TrendChart } from "./TrendChart";
-
-const DIRECTION_KEYS: Record<string, string> = {
-  up: "analysis.directionUp",
-  down: "analysis.directionDown",
-  flat: "analysis.directionFlat",
-};
-
-const POSITION_KEYS: Record<string, string> = {
-  above_median: "analysis.positionAbove",
-  below_median: "analysis.positionBelow",
-  at_median: "analysis.positionAt",
-  not_comparable: "analysis.positionNotComparable",
-};
-
-const PEER_STATUS_KEYS: Record<string, string> = {
-  comparable: "analysis.peerStatusComparable",
-  insufficient_peers: "analysis.peerStatusInsufficientPeers",
-  not_comparable: "analysis.peerStatusNotComparable",
-};
 
 const styles = StyleSheet.create({
   button: {
@@ -56,14 +40,6 @@ const styles = StyleSheet.create({
   sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
   small: { color: "#444444", fontSize: 14 },
 });
-
-function metricFigureId(metric: MetricResult): string {
-  return `metric:${metric.metric_id}:${metric.period_end}`;
-}
-
-function findingFigureId(finding: RiskFinding): string {
-  return `finding:${finding.rule_id}`;
-}
 
 export function AnalysisScreen({
   company,
@@ -177,18 +153,6 @@ export function AnalysisScreen({
     );
   };
 
-  const evidenceButton = (figureId: string) =>
-    report ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t("analysis.viewEvidence")} ${figureId}`}
-        onPress={() => onOpenEvidence(company, report.report_id, figureId)}
-        style={styles.button}
-      >
-        <Text style={styles.buttonText}>{t("analysis.viewEvidence")}</Text>
-      </Pressable>
-    ) : null;
-
   return (
     <View accessibilityLabel={t("analysis.heading")}>
       <Text style={styles.heading}>
@@ -222,28 +186,12 @@ export function AnalysisScreen({
         metrics.length === 0 ? (
           <Text>{t("analysis.noMetrics")}</Text>
         ) : (
-          metrics.map((metric) => (
-            <View key={`${metric.metric_id}-${metric.period_end}`} style={styles.row}>
-              <Text>
-                {metric.name} —{" "}
-                {metric.status === "computed"
-                  ? (metric.value ?? t("analysis.notAvailable"))
-                  : `${t(
-                      metric.status === "not_applicable"
-                        ? "analysis.statusNotApplicable"
-                        : "analysis.statusInsufficientData",
-                    )}${metric.reason ? ` — ${metric.reason}` : ""}`}
-              </Text>
-              <Text style={styles.small}>
-                {metric.period_end}
-                {metric.direction ? ` — ${t(DIRECTION_KEYS[metric.direction] ?? "")}` : ""}
-              </Text>
-              <Text style={styles.small}>
-                {metric.evidence.source} — {metric.evidence.formula}
-              </Text>
-              {evidenceButton(metricFigureId(metric))}
-            </View>
-          ))
+          <MetricList
+            metrics={metrics}
+            reportId={report?.report_id ?? null}
+            company={company}
+            onOpenEvidence={onOpenEvidence}
+          />
         )
       ) : null}
 
@@ -267,56 +215,19 @@ export function AnalysisScreen({
         findings.length === 0 ? (
           <Text>{t("analysis.noFindings")}</Text>
         ) : (
-          findings.map((finding) => (
-            <View key={finding.finding_id} style={styles.row}>
-              <Text>
-                {finding.name} —{" "}
-                {t(
-                  finding.label === "risk_finding"
-                    ? "analysis.labelRiskFinding"
-                    : "analysis.labelNeutral",
-                )}{" "}
-                ({finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")})
-              </Text>
-              <Text>{finding.reason}</Text>
-              <Text style={styles.small}>
-                {finding.evidence.source} — {finding.evidence.formula}
-              </Text>
-              {evidenceButton(findingFigureId(finding))}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t("analysis.explainFinding")} ${finding.rule_id}`}
-                onPress={() => runExplain("finding", finding.rule_id)}
-                style={styles.button}
-              >
-                <Text style={styles.buttonText}>{t("analysis.explainFinding")}</Text>
-              </Pressable>
-            </View>
-          ))
+          <FindingsList
+            findings={findings}
+            reportId={report?.report_id ?? null}
+            company={company}
+            onOpenEvidence={onOpenEvidence}
+            onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
+          />
         )
       ) : null}
 
       <Text style={styles.sectionHeading}>{t("analysis.peersHeading")}</Text>
       {comparisonError ? <Text>{comparisonError.localizedMessage(i18n.language)}</Text> : null}
-      {comparison !== null ? (
-        comparison.comparisons && comparison.comparisons.length > 0 ? (
-          comparison.comparisons.map((peer) => (
-            <View key={peer.metric_id} style={styles.row}>
-              <Text>
-                {peer.name} — {t(PEER_STATUS_KEYS[peer.status] ?? "")}
-                {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
-                {peer.reason ? ` — ${peer.reason}` : ""}
-              </Text>
-              <Text>
-                {t("analysis.peerMedian")}: {peer.peer_median ?? "—"} — {t("analysis.peerMin")}:{" "}
-                {peer.peer_min ?? "—"} — {t("analysis.peerMax")}: {peer.peer_max ?? "—"}
-              </Text>
-            </View>
-          ))
-        ) : (
-          <Text>{t("analysis.noPeers")}</Text>
-        )
-      ) : null}
+      {comparison !== null ? <PeerList comparison={comparison} /> : null}
       {suggestions !== null && suggestions.length > 0 ? (
         <View>
           <Text>{t("analysis.suggestedPeers")}</Text>
