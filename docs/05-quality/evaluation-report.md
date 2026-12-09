@@ -15,9 +15,12 @@ NFRs are measured and pass, three pass with a leg or item BLOCKED, one
 is wholly BLOCKED, and one passes with an open finding. Nothing in
 this report is invented: every number traces to a test run (the
 `EVAL-RESULT` lines, run with `pytest -s -m evaluation`, log
-`/tmp/step12-eval-run.log`), to the coverage runs
-(`/tmp/step12-coverage.log`, `/tmp/step12-coverage2.log`), or to a
-named BLOCKED reason.
+`docs/05-quality/step12-eval-run-2026-12-09.txt`), to the coverage runs
+(`docs/05-quality/step12-coverage-2026-12-09.txt`), or to a
+named BLOCKED reason. The Step 12 numbers below are the measurement at HEAD
+`2fe079e`; the committed logs are a re-run from the 2026-12-09 review loop
+(see the re-run note in NFR-7). The logs are stored as `.txt` because `*.log`
+is gitignored (`.gitignore` line 41).
 
 | NFR | Target | Measured | Result | Evidence |
 |-----|--------|----------|--------|----------|
@@ -41,10 +44,11 @@ named BLOCKED reason.
   companies seeded for the question/timing runs (AAPL, MSFT, NVDA,
   GOOGL, JNJ, JPM), reference date 2025-03-01.
 - Run: `uv run pytest -q -s -m evaluation` — 31 passed, exit 0
-  (`/tmp/step12-eval-run.log`). The harness lives in
-  `backend/tests/evaluation/`; its self-tests (`test_harness.py`)
-  prove the checker and the timing helper fail on purpose-built wrong
-  inputs.
+  (`docs/05-quality/step12-eval-run-2026-12-09.txt`, sha256
+  `aa383bd064e0bafb226eec4eccc3bf5dc8b478cb82e25e37a9e84fc239f73c98`).
+  The harness lives in `backend/tests/evaluation/`; its self-tests
+  (`test_harness.py`) prove the checker and the timing helper fail on
+  purpose-built wrong inputs.
 
 ## NFR-1 — Calculation accuracy (Pass)
 **Method:** the Step 5 golden tests run through the harness: 10
@@ -134,10 +138,21 @@ Owner: supervisor (D61).
 3 M5 test files); edge and missing-data cases exist, including the M3
 missing-input invariant (un-skipped). Coverage from full-suite `--cov` runs (first run 521 passed, re-run
 536 passed after the remaining evaluation tests were added, both exit
-0; `/tmp/step12-coverage.log`, `/tmp/step12-coverage2.log`): M3 98%
+0; the original logs lived in ephemeral `/tmp` and are superseded by the
+committed re-run below): M3 98%
 (507 stmts, 10 missed), M4 95% (652, 32 missed), M5 98% (314, 7
 missed) — combined 97% (1473 stmts, 49 missed), all above the 80%
-bar. **Blocked:** the container start —
+bar. **Re-run 2026-12-09 (review pass 2, M37):** the evaluation suite was
+re-run (`31 passed`, same result) and the full suite with coverage
+(`536 passed`, exit 0) — log
+`docs/05-quality/step12-coverage-2026-12-09.txt`, sha256
+`214fb47f5395a2fcd312b3caec09b407c738a001368b0ecbc42b6e2e30f12cd6`.
+That re-run's coverage is M3 87% (525 stmts, 70 missed), M4 95% (652, 32
+missed), M5 93% (317, 22 missed) — combined 92% (1494 stmts, 124 missed).
+It is **not** a new Step 12 measurement: it ran on a working tree holding
+uncommitted review-loop changes to M3/M5 (bulk inserts, evidence-input
+trimming), so it is not directly comparable to the Step 12 HEAD `2fe079e`
+numbers above, which stand. **Blocked:** the container start —
 Docker is not installed on this VM; the commands are in
 `docker-compose.yml` and the run is pending on the Mac (D64).
 
@@ -182,5 +197,5 @@ test functions, 5 passed.
 - [ ] Open-LLM comparison run (D60) — NFR-3 leg 3.
 - [ ] Backup/restore + rollback + staging (D63) — NFR-4 F08–F10.
 - [ ] API-key issue/revoke endpoint (D59) and production TLS decision (D62) — NFR-5 open findings.
-- [ ] End-of-project session: decide D0–D64, then make the changes for 100%.
+- [ ] End-of-project session: decide the open items in `docs/06-management/pending-decisions.md` (per-step D0–D5, D9–D64, review items R01–R12, developer findings D-M01–D-M14), then make the changes for 100%.
 - [ ] Final push to `sohailiqbalme/siftly` — needs Sohail's explicit yes (nothing is pushed without it).

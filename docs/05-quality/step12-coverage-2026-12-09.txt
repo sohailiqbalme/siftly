@@ -1,0 +1,73 @@
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+........................................................................ [ 40%]
+........................................................................ [ 53%]
+........................................................................ [ 67%]
+........................................................................ [ 80%]
+........................................................................ [ 94%]
+................................                                         [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                                            Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------------------------------
+app/modules/m3_analysis/__init__.py                                 0      0   100%
+app/modules/m3_analysis/adapters/__init__.py                        0      0   100%
+app/modules/m3_analysis/api.py                                     38      2    95%   48-49
+app/modules/m3_analysis/domain/__init__.py                          0      0   100%
+app/modules/m3_analysis/domain/cash_flow.py                        12      0   100%
+app/modules/m3_analysis/domain/efficiency.py                       24      0   100%
+app/modules/m3_analysis/domain/engine.py                           36      6    83%   16, 32, 92-95
+app/modules/m3_analysis/domain/errors.py                           11      0   100%
+app/modules/m3_analysis/domain/growth.py                           10      0   100%
+app/modules/m3_analysis/domain/inputs.py                           81     36    56%   7, 10, 22-25, 30-38, 44-49, 60-63, 79, 91, 95-98, 105-115, 117, 128, 130-134, 137, 141-158
+app/modules/m3_analysis/domain/leverage.py                         14      0   100%
+app/modules/m3_analysis/domain/liquidity.py                        17      1    94%   37
+app/modules/m3_analysis/domain/named_models.py                     53      0   100%
+app/modules/m3_analysis/domain/outcome.py                          22      0   100%
+app/modules/m3_analysis/domain/profitability.py                    31      0   100%
+app/modules/m3_analysis/domain/registry.py                         41     15    63%   6, 19-21, 125-128, 151, 153-171
+app/modules/m3_analysis/domain/trends.py                           11      1    91%   17
+app/modules/m3_analysis/domain/valuation.py                        28      0   100%
+app/modules/m3_analysis/models.py                                   0      0   100%
+app/modules/m3_analysis/repository.py                              72      9    88%   109, 111, 143, 175, 186-190
+app/modules/m3_analysis/router.py                                  18      0   100%
+app/modules/m3_analysis/schemas.py                                  6      0   100%
+app/modules/m4_risk/__init__.py                                     0      0   100%
+app/modules/m4_risk/adapters/__init__.py                            0      0   100%
+app/modules/m4_risk/api.py                                         55      4    93%   40-41, 58-59
+app/modules/m4_risk/domain/__init__.py                              0      0   100%
+app/modules/m4_risk/domain/engine.py                               32      0   100%
+app/modules/m4_risk/domain/errors.py                                5      0   100%
+app/modules/m4_risk/domain/inputs.py                               32      1    97%   50
+app/modules/m4_risk/domain/outcome.py                              23      2    91%   72, 82
+app/modules/m4_risk/domain/registry.py                             31      3    90%   48, 51, 54
+app/modules/m4_risk/domain/rule_001_liquidity.py                   35      0   100%
+app/modules/m4_risk/domain/rule_002_profitability.py               37      1    97%   107
+app/modules/m4_risk/domain/rule_003_leverage.py                    35      1    97%   90
+app/modules/m4_risk/domain/rule_004_free_cash_flow.py              37      2    95%   98, 112
+app/modules/m4_risk/domain/rule_005_margin_pressure.py             52      1    98%   32
+app/modules/m4_risk/domain/rule_006_profit_cash_divergence.py      38      5    87%   39, 41, 43, 45, 47
+app/modules/m4_risk/domain/rule_007_sales_cash_divergence.py       62      3    95%   57, 59, 126
+app/modules/m4_risk/domain/rule_008_data_quality.py                22      0   100%
+app/modules/m4_risk/domain/thresholds.py                           77      9    88%   65, 75, 89, 92, 97, 102, 106, 127, 134
+app/modules/m4_risk/models.py                                       0      0   100%
+app/modules/m4_risk/repository.py                                  55      0   100%
+app/modules/m4_risk/router.py                                      18      0   100%
+app/modules/m4_risk/schemas.py                                      6      0   100%
+app/modules/m5_peers/__init__.py                                    0      0   100%
+app/modules/m5_peers/adapters/__init__.py                           0      0   100%
+app/modules/m5_peers/api.py                                        92      6    93%   54-55, 59, 68, 91, 121
+app/modules/m5_peers/domain/__init__.py                             0      0   100%
+app/modules/m5_peers/domain/comparison.py                          65     15    77%   9, 14-24, 35-36, 38, 67-69, 80-81, 85, 143, 165-169
+app/modules/m5_peers/domain/errors.py                               5      0   100%
+app/modules/m5_peers/domain/inputs.py                              18      0   100%
+app/modules/m5_peers/domain/median.py                              14      0   100%
+app/modules/m5_peers/domain/outcome.py                             20      0   100%
+app/modules/m5_peers/models.py                                      0      0   100%
+app/modules/m5_peers/repository.py                                 77      1    99%   262
+app/modules/m5_peers/router.py                                     19      0   100%
+app/modules/m5_peers/schemas.py                                     7      0   100%
+---------------------------------------------------------------------------------------------
+TOTAL                                                            1494    124    92%
+536 passed in 388.66s (0:06:28)

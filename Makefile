@@ -1,7 +1,14 @@
-.PHONY: setup dev fmt fmt-check lint typecheck import-linter test test-golden openapi types db-migrate check clean
+.PHONY: setup dev fmt fmt-check lint typecheck import-linter test test-golden openapi types drift db-migrate check clean
 
 # uv lives in ~/.local/bin (installed by its official installer); make it visible.
 export PATH := $(HOME)/.local/bin:$(PATH)
+
+# `make check` is the LOCAL subset of the gates: format, lint, typecheck,
+# import-linter, tests, and the OpenAPI/types drift check below. CI
+# (.github/workflows/ci.yml) is the FULL gate and additionally runs the
+# frontend build, pip-audit, npm audit, gitleaks, and the same drift check
+# on a clean checkout. Those scans are not in `make check`: pip-audit/npm
+# audit need network, and gitleaks is not installed on this VM.
 
 # One command to set up a fresh clone. Must work before anything else.
 setup:
@@ -16,18 +23,22 @@ dev:
 
 fmt:
 	cd backend && uv run ruff format app tests
-	npm run fmt --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
+	npm run fmt --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
 
 fmt-check:
 	cd backend && uv run ruff format --check app tests
-	npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
+	npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
 
 lint:
 	cd backend && uv run ruff check app tests
 	npm run lint --workspace=frontend --workspace=mobile
 
 typecheck:
-	cd backend && uv run mypy app tests/architecture tests/unit tests/security
+	# mypy covers app + the typed test dirs. tests/integration,
+	# tests/golden and tests/evaluation are excluded: they hold 196 errors
+	# (mostly untyped helpers in tests/golden/m3_golden_calc.py), and test
+	# files belong to the test owner — see .github/workflows/ci.yml.
+	cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures
 	npm run typecheck --workspace=frontend --workspace=mobile
 
 import-linter:
@@ -49,13 +60,19 @@ openapi:
 types: openapi
 	npx openapi-typescript backend/openapi.json -o packages/api-types/src/generated.ts
 
+# Cheap drift check: regenerated OpenAPI + shared types must match the repo.
+# Runs cleanly here (exit 0, no diff); CI runs the same check.
+drift: openapi types
+	git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
+
 # Apply database migrations (Alembic is initialised in Phase 6).
 db-migrate:
 	@if [ ! -f backend/alembic.ini ]; then echo "db-migrate: Alembic is not initialised yet (Phase 6)."; exit 1; fi
 	cd backend && uv run alembic upgrade head
 
 # Everything, in one command. Must pass on a fresh clone.
-check: fmt-check lint typecheck import-linter test
+# Local subset only — CI is the full gate (see the note at the top).
+check: fmt-check lint typecheck import-linter test drift
 
 clean:
 	rm -rf backend/.venv backend/.pytest_cache backend/.mypy_cache backend/.ruff_cache backend/htmlcov

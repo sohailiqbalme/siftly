@@ -19,7 +19,11 @@ jobs:
       - name: Lint and format check
         run: cd backend && uv run ruff check app tests && uv run ruff format --check app tests
       - name: Typecheck
-        run: cd backend && uv run mypy app tests/architecture tests/unit tests/security
+        # mypy covers app + the typed test dirs. tests/integration,
+        # tests/golden and tests/evaluation are excluded: they hold 196
+        # errors (mostly untyped helpers in tests/golden/m3_golden_calc.py),
+        # and test files belong to the test owner — see Makefile typecheck.
+        run: cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures
       - name: Module contracts
         run: cd backend && uv run lint-imports
       - name: Tests
@@ -38,8 +42,16 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci --no-audit --no-fund
       - name: Check packages, web, and mobile
+        # Mobile has no build step: mobile/package.json has no build script
+        # and the native android/ + ios/ projects are not in the repo, so
+        # there is nothing to build in CI. The mobile gate is typecheck +
+        # tests (above), which already run — and a mobile typecheck failure
+        # has failed CI before. If a build script is added, add
+        # `npm run build --workspace=mobile` to this step.
+        # @siftly/api-types fmt:check covers src/index.ts only;
+        # src/generated.ts is generated output, never edited by hand.
         run: |
-          npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n
+          npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
           npm run lint --workspace=frontend --workspace=mobile
           npm run typecheck --workspace=frontend --workspace=mobile
           npm test --workspace=frontend --workspace=mobile

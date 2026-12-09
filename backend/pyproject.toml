@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "fyp-ai-investment-analysis"
 version = "0.1.0"
 description = "AI-Based Investment Analysis and Decision Support System (FYP F-23-020, IIUI)"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",
     "pydantic>=2",

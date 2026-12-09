@@ -33,8 +33,9 @@ is traced to its source, and the AI is only allowed to explain numbers that alre
 passed a verifier. People do not pay for answers; they pay for answers they can check,
 repeat, and show to someone else. The system is also built for Pakistani users the big
 tools ignore: full Urdu interface (right-to-left), voice input and output, and a mobile
-app — and it is designed to work for any country's market later, starting with the US
-and with a small PSX pilot planned.
+app — and it is designed to work for any country's market later, starting with the US.
+PSX is one possible future market via a data adapter (presentation context in
+`docs/00-charter/understanding.md`, not a requirement); no PSX pilot is planned.
 
 ## 3. Who it is for
 
@@ -97,29 +98,48 @@ API, and if one module is empty, broken or missing, the rest of the system still
 ### `docs/03-design/` — detailed design
 - `api.md` — module APIs and the public API (FR-22): versioned, OpenAPI, API keys.
 - `database.md` — database design.
-- `ui-ux.md` — UX/UI design (wireframes are not in this repo yet — see section 7).
+- `ui-ux.md` — UX/UI design. Wireframes are drawn from the built screens:
+  `specs/m9-interface/wireframes.md` plus 10 web screenshots in
+  `specs/m9-interface/wireframes/` (see section 7).
 - `coding-standards.md` — file, folder and naming rules in full detail. The rule is:
   **one file, one function** — a file does exactly the one job its name says, nothing
   else. **There is no limit on lines**: a file is split only when it starts doing a
   second job, not when it reaches a number.
 
 ### `docs/04-specs/` — the rules the code must follow
+- `assistant.md` — the M8 assistant: classifier, cited answers, history, voice (FR-12, FR-13, FR-16, FR-17).
 - `auth.md` — accounts and login (FR-19).
+- `contracts.md` — the shared Pydantic contracts and their version (FR-22).
 - `data-sources.md` — SEC EDGAR and price providers, terms and rate limits.
 - `evidence.md` — the Evidence record: what every number must carry.
+- `explanation.md` — the M7 explanation and claim-verification layer (FR-11, FR-13, FR-14).
 - `formulas.md` — the full formula catalogue: 26 formulas, each with formula, inputs,
   source and a worked example.
+- `interface.md` — the M9 web and mobile screens (FR-15, FR-17, FR-18, FR-20, FR-21).
 - `llm-verification.md` — the claim verifier: how LLM statements are checked.
+- `metrics.md` — the M3 metrics engine: 26 formulas, trends, golden tests (FR-4).
+- `peers.md` — the M5 peer comparison engine: median and range only (FR-7, FR-8).
+- `report.md` — the M6 structured report and evidence view (FR-9, FR-10).
+- `risk.md` — the M4 risk engine: 8 rules, thresholds, endpoints (FR-5, FR-6).
 - `risk-rules.md` — the 8 risk rules, with thresholds in config (provisional).
+- `validation.md` — the M2 validation engine: 15 rules VAL-001–VAL-015 (FR-3).
 
 ### `docs/05-quality/` — how we prove it works
 - `test-plan.md` — test plan (unit, integration, golden, invariant tests).
 - `evaluation-plan.md` — the 50-question evaluation: ≥95% of claims matching evidence,
   verifier catching ≥90% of deliberately wrong figures.
+- `evaluation-report.md` — the Step 12 measured results against NFR-1–NFR-10, with
+  the committed run logs alongside it.
+- `open-llm-comparison-protocol.md` — the protocol for the NFR-3 leg 3 open-LLM
+  baseline run (BLOCKED until a provider, model and budget are chosen, D60).
 - `security-privacy.md` — security rules (FR-23): threat model, OWASP basics, prompt
   injection, secrets, audit log.
+- `user-study-protocol.md` — the protocol for the NFR-6 usability study with 10–15
+  users (BLOCKED until participants are recruited, D61).
 
 ### `docs/06-management/` — running the project
+- `pending-decisions.md` — the open decisions for the end-of-project session
+  (per-step D0–D5, D9–D64, review items R01–R12, developer findings D-M01–D-M14).
 - `project-plan.md` — project plan and timeline (FYP-I Sep–Dec 2026, FYP-II Jan–May 2027).
 - `raci.md` — roles and responsibilities (Member 1–4, discussion draft, not approved).
 - `risk-register.md` — 12 risks with likelihood, impact, mitigation and owner.
@@ -156,34 +176,41 @@ API, and if one module is empty, broken or missing, the rest of the system still
 
 ## 7. Current state (2026-12-09)
 
-- **Steps 1–5 are built and verified.** Step 1 contracts + canonical model (M2),
-  Step 2 login (M11, Argon2id, server-side sessions), Step 3 data acquisition
-  (M1, SEC EDGAR + fake price adapter), Step 4 validation (M2, 15 rules VAL-001–
-  VAL-015 in 3 tiers + outcome persistence), Step 5 metrics engine (M3, 26
-  formulas + trends, 3 analysis endpoints, golden tests for 10 companies).
-  Remote main is `ebbce60` (Step 4); local HEAD is ahead with Step 5, not
-  pushed yet. Last full check (at `b720727`): ruff, format, mypy, import-linter,
-  backend pytest 138 passed / 3 skipped, frontend vitest 5 passed.
+- **Steps 1–12 are built and verified — the complete build.** Step 1 contracts +
+  canonical model (M2), Step 2 login (M11, Argon2id, server-side sessions), Step 3
+  data acquisition (M1, SEC EDGAR + fake price adapter), Step 4 validation (M2, 15
+  rules VAL-001–VAL-015 in 3 tiers + outcome persistence), Step 5 metrics engine
+  (M3, 26 formulas + trends, golden tests for 10 companies), Step 6 risk rules
+  (M4, 8 rules), Step 7 peer comparison (M5, median and range only), Step 8
+  evidence and reports (M6, structured report + evidence view per figure),
+  Step 9 explanation and verification (M7, claim verifier + deterministic
+  fallback), Step 10 assistant (M8, cited answers, history, voice), Step 11
+  interface (M9, the same 8 screens on web and mobile, EN + UR, wireframes in
+  `specs/m9-interface/wireframes.md` + 10 web screenshots), Step 12 evaluation
+  (M10, measured against NFR-1–NFR-10 — see `docs/05-quality/evaluation-report.md`).
+  Remote main is `2fe079e` (the complete build). The reviewed HEAD is `2fe079e`;
+  review-loop fixes since then are local commits on top of it.
+  Last full check: `make check` exit 0, 0 warnings, backend pytest 536 passed,
+  frontend vitest 60 tests passed, mobile vitest 41 tests passed.
 - **SRS Word file v5** is current (FR-1–FR-24, including FR-21 documentation section,
   FR-22 module APIs, FR-23 security, FR-24 error handling, and §3.11 method/architecture/
   code organisation). FR-21–FR-24 and §3.11 wording still need supervisor confirmation.
-- **Fixed since the last version of this section:** (1) the import-linter rule now
-  matches the pipeline's module direction; (2) `main.py` uses one request ID in
-  both the logs and the response header; (3) the app subtitle no longer says
-  "for US-listed companies" — it follows the universal rule.
 - **Still open:** (1) Docker is **not verified** — no Docker on this machine; run
-  `docker compose up` on a machine with Docker. (2) `docs/source/` was removed —
+  `docker compose up` on a machine with Docker (D64). (2) `docs/source/` was removed —
   if a script or doc still points at it, that is a bug; fix the pointer, do not
   put the files back. (3) The visual field-list cross-check of the database
   tables against SRS Figs 3.6–3.7 is still owed (see `docs/03-design/database.md`).
-- **Missing:** UX/UI wireframes are not in the SRS or the repo yet (Member 3's work).
-  The 30-company list is unapproved. The primary price provider and the LLM
-  provider/model/cost are undecided — do not pick them yourself.
+  (4) The end-of-project session: decide the open items in
+  `docs/06-management/pending-decisions.md`, then make the changes for 100%.
+- **Missing / undecided:** the 30-company list is unapproved. The primary price
+  provider and the LLM provider/model/cost are undecided — do not pick them yourself.
+  No production deployment exists (see `docs/07-delivery/deployment.md`).
 
 ## 8. Next step
 
-1. Build Step 6 per `BOOTSTRAP.md` Section 7 (risk rules, M4), then M5, M6 and
-   so on. LLM, price provider and other supervisor decisions come later.
+1. End-of-project session: decide the open items in
+   `docs/06-management/pending-decisions.md` (per-step D0–D5, D9–D64, review items
+   R01–R12, developer findings D-M01–D-M14), then make the changes for 100%.
    Do not start building in the discussion-only side chat without Sohail's
-   explicit say-so.
-2. Verify Docker on a machine with Docker (`docker compose up`).
+   explicit say-so, and do not push without his explicit yes per push.
+2. Verify Docker on a machine with Docker (`docker compose up`, D64).

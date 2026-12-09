@@ -1,3 +1,12 @@
+---
+id: DOC-INTERFACE-SPEC
+title: Interface (M9) — web and mobile screens
+version: 0.1
+status: draft
+owner: TODO
+last_updated: 2026-12-09
+---
+
 # Interface (M9) — web and mobile screens
 
 Module: M9. Step 11, 2026-12-09. Objective O8. Covers FR-15, FR-17, FR-18,

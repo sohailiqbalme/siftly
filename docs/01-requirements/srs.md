@@ -1,7 +1,7 @@
 ---
 id: DOC-SRS
 title: Software Requirements Specification
-version: 0.1
+version: 0.1 (living copy mirroring SRS Word file v5)
 status: draft
 owner: TODO
 last_updated: 2026-12-06

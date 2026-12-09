@@ -114,25 +114,25 @@ with no API-surface change now. Full detail is in the handover triage note
 (`REVIEW-2026-12-09-TRIAGE.md`, "Developer findings" + "Deferred M3") and in
 section D of the handover decisions list.
 
-Numbering note: the handover list reuses numbers D9–D14 for these review items
-(the same numbers already mean Step 5/6 items in §4–§5 above), so each row below
-is keyed by its **review finding ID** (M4, M5, …) — that ID is the unambiguous key,
-with the handover D-number in brackets.
+Numbering note: these review items were first recorded as D9–D20 in the handover
+list, but those numbers already mean Step 5/6 items in §4–§5 above. They are
+renumbered here (and in the handover list) to **R01–R12** so no ID collides;
+each row is keyed by its R-number, with the review finding ID in brackets.
 
 | # | Decision | Fallback used meanwhile | Status |
 |---|---|---|---|
-| M4 [D9] | Public API auth model: ingest / search / `POST /validation/all` endpoints are unauthenticated and unthrottled. | Unauthenticated as built; rate limit added where it exists. Decide with the supervisor. | Open |
-| M5 [D10] | Delete-account password re-auth: deleting your own account needs no password check; adding the field changes the delete request contract. | As built (no re-auth). Decide whether to require the password. | Open |
-| M6 [D11] | Production / HTTPS profile: `auth_cookie_secure` defaults False; nothing enforces HTTPS in production. | Default False; docs note added. Decide the production profile. | Open |
-| M20 [D12] | `POST /validation/all` unbounded batch: no cap or pagination on the synchronous batch endpoint. | As built. Decide a cap or pagination. | Open |
-| M3 [D13] | Register leaks email existence: register still returns 409 `email_exists`. | Rate limit added; the 409 stays. Decide the response. | Open |
-| P8/P19 [D14] | Pagination: `list_users` and the statements endpoint have no pagination. | As built. Decide the page size and shape. | Open |
-| A11 [D15] | Rate limiter is per-process: needs a shared store before multi-worker production. | Single-worker documented for now. Decide the store. | Open |
-| A5 [D16] | Audit actor column: `disable_user_account` discards who did it; needs a schema change for attribution. | Actor recorded where the schema allows. Decide the schema change. | Open |
-| A3 [D17] | Password-policy rules beyond min-8: no common-password check. | Min 8 chars only. Supervisor confirms the rules. | Open |
-| D12 [D18] | LICENSE file missing: no licence chosen for the repo. | No LICENSE file. Sohail/supervisor picks one. | Open |
-| M24/T31 [D19] | Deferred M3 items: `list_valid_price_bars` negative test missing; the golden calculator lived only in ephemeral `/tmp`. | — | Done 2026-12-09: negative test added (`test_list_valid_price_bars_refuses_unvalidated_bars`, commit `225464a`); calculator committed to `backend/tests/golden/m3_golden_calc.py` with references updated (commit `c5bce63`). |
-| P10 [D20] | Thresholds to config: the 400-day staleness threshold and duplicated constants now live in one shared constant; moving them to config needs a supervisor decision (rule 10: thresholds belong in config, not code). | Shared constant now; config move later on decision. | Open |
+| R01 [M4] | Public API auth model: ingest / search / `POST /validation/all` endpoints are unauthenticated and unthrottled. | Unauthenticated as built; rate limit added where it exists. Decide with the supervisor. | Open |
+| R02 [M5] | Delete-account password re-auth: deleting your own account needs no password check; adding the field changes the delete request contract. | As built (no re-auth). Decide whether to require the password. | Open |
+| R03 [M6] | Production / HTTPS profile: `auth_cookie_secure` defaults False; nothing enforces HTTPS in production. | Default False; docs note added. Decide the production profile. | Open |
+| R04 [M20] | `POST /validation/all` unbounded batch: no cap or pagination on the synchronous batch endpoint. | As built. Decide a cap or pagination. | Open |
+| R05 [M3] | Register leaks email existence: register still returns 409 `email_exists`. | Rate limit added; the 409 stays. Decide the response. | Open |
+| R06 [P8/P19] | Pagination: `list_users` and the statements endpoint have no pagination. | As built. Decide the page size and shape. | Open |
+| R07 [A11] | Rate limiter is per-process: needs a shared store before multi-worker production. | Single-worker documented for now. Decide the store. | Open |
+| R08 [A5] | Audit actor column: `disable_user_account` discards who did it; needs a schema change for attribution. | Actor recorded where the schema allows. Decide the schema change. | Open |
+| R09 [A3] | Password-policy rules beyond min-8: no common-password check. | Min 8 chars only. Supervisor confirms the rules. | Open |
+| R10 [D12] | LICENSE file missing: no licence chosen for the repo. | No LICENSE file. Sohail/supervisor picks one. | Open |
+| R11 [M24/T31] | Deferred M3 items: `list_valid_price_bars` negative test missing; the golden calculator lived only in ephemeral `/tmp`. | — | Done 2026-12-09: negative test added (`test_list_valid_price_bars_refuses_unvalidated_bars`, commit `225464a`); calculator committed to `backend/tests/golden/m3_golden_calc.py` with references updated (commit `c5bce63`). |
+| R12 [P10] | Thresholds to config: the 400-day staleness threshold and duplicated constants now live in one shared constant; moving them to config needs a supervisor decision (rule 10: thresholds belong in config, not code). | Shared constant now; config move later on decision. | Open |
 
 ## 8. Step 7 decisions (D0–D6) — settled in the build, open for confirmation
 
@@ -336,3 +336,28 @@ and found these gaps. Each one is an open finding, not a hidden TODO.
 | D62 | Production HTTPS/TLS termination (found in Step 12, NFR-5): production TLS is not configured in the repo (`AUTH_COOKIE_SECURE` defaults false for local HTTP dev). How is TLS provided in production? | Local dev uses HTTP; SEC calls are HTTPS. | Open |
 | D63 | Backup/restore + rollback + staging (Step 12, NFR-4 F08–F10): there is no backup/restore code, no rollback run and no staging environment. What is the backup schedule, how is a broken release rolled back, and where is staging? (The backup schedule is already B13.) | No backup/restore code; no staging environment. | Open |
 | D64 | Docker check on the Mac (Step 12, NFR-7): Docker is not installed on this VM, so the container start was never run. Who runs `docker compose up` on the Mac, and when? | Commands in `docker-compose.yml`; run pending on the Mac. | Open |
+
+## 14. Agent Review Team 2026-12-09 (second pass) — developer findings / decisions (D-M01–D-M14)
+
+From `REVIEW-2026-12-09-TRIAGE-2.md` ("MAJOR — developer finding / decision /
+remaining"). These were not fixed in the review loop because each one changes
+behaviour, needs a supervisor number, or needs a decision outside the loop.
+Each row is keyed by its triage ID (D-M01…D-M14); where an item is already
+tracked under another ID, that ID is named.
+
+| # | Decision | Fallback / state | Status |
+|---|---|---|---|
+| D-M01 | M1–M7 read/write endpoints have no login gate (only M8/M11 enforce `require_current_user`). FR-19.9/FR-20.2 vs public-read design. | Read endpoints ungated on the backend, gate enforced in the UI only. | Open — same question as R01/D54; TODO(supervisor) |
+| D-M02 | No rate limiting on the public API: no middleware, `public_api.requests_per_minute` null, `SlidingWindowRateLimiter` unwired outside M11. | Only M11 auth endpoints are limited; no limit number invented. | Open — TODO(supervisor); see `docs/03-design/api.md` |
+| D-M03 | API-key helpers (generate/hash/verify) defined but never enforced; FR-22.3 promises API keys. | Helpers exist in `app/core/security.py`; no endpoint. | Open — same question as D59 |
+| D-M04 | DevEmailSender is the only email adapter and sends nothing — password-reset / email-verification tokens are never delivered without a real provider. | Tokens logged to the console only when the local-dev opt-in is on. | Open — TODO(supervisor); no provider invented |
+| D-M05 | No per-IP-only login/register bucket (`rate_limiter` keys only IP+email); credential stuffing across many accounts evades the limit. | IP+email buckets only. | Open — TODO(supervisor); needs confirmed numbers |
+| D-M06 | Password policy is min-8 only; "password" / "12345678" pass. | Min 8 chars only. | Open — same question as R09; supervisor confirms the rules, do not invent a policy |
+| D-M07 | No LICENSE file at the repo root. | No LICENSE file. | Open — same question as R10; Sohail/supervisor picks one, do not invent one |
+| D-M08 | Docker compose up never run anywhere. | Never run; no Docker on this VM. | Open — same question as D64 |
+| D-M09 | Urdu Docs screen largely English (26 formula names/formulas/examples + 8 rule names/sources untranslated). | Drafted English wording shown. | Open — same question as D57; TODO(supervisor) |
+| D-M10 | M5 `compare_peers` recomputes all metrics instead of reusing persisted metric results. | Fresh recompute as built. | Open — reuse-persisted is a semantic change (fresh vs stored results) |
+| D-M11 | M4 `evaluate_rule` runs a full M3 recalculation for one rule. | Full recalculation as built. | Open — selective per-rule loading is a bigger refactor |
+| D-M12 | `POST /validation/all` is an unbounded synchronous batch. | As built. | Open — same question as R04 (pass-1 M20) |
+| D-M13 | `ingest_company` always fetches SEC submissions + facts + 5y prices, even when already ingested. | Always fetches as built. | Open — conditional/ETag fetching is a freshness design decision |
+| D-M14 | Register returns 409 `email_exists`, revealing registered emails, while reset hides existence. | 409 stays. | Open — same question as R05 (pass-1 M3) |

@@ -36,5 +36,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  }
 }

@@ -1,0 +1,150 @@
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.schemas", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.tables", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.types", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.constraints", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.defaults", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.comments", "request_id": "-"}
+{"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.ext.checkconstraint_byname", "request_id": "-"}
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+.....
+EVAL-RESULT nfr10 cases=23 (+TC-SEC-22b scripting) covering_test_functions=5 categories=9/9
+.
+EVAL-RESULT nfr1 companies=10 cases=11/11 pass_rate=1.0
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr2 conditions=RunConditions(machine='Linux 7.0.0-56-generic (x86_64, Python 3.12.3)', database='SQLite file database (Alembic-migrated, per-test tmp_path)', data_state='six seeded golden companies (AAPL, MSFT, NVDA, GOOGL, JNJ, JPM), validated, metrics calculated, risk evaluated, reports built; in-process TestClient (no real network)', report_runs=10, analysis_runs=5, assistant_runs=10)
+EVAL-RESULT nfr2 saved_report_open runs=10 min=0.012s median=0.017s p100=0.037s max=0.037s target=5.0s passes=True
+EVAL-RESULT nfr2 new_analysis runs=5 min=0.059s median=0.065s p100=0.082s max=0.082s target=30.0s passes=True
+EVAL-RESULT nfr2 assistant_answer_with_verification runs=10 min=0.029s median=0.032s p90=0.045s max=0.045s target=15.0s passes=True
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr3_leg1 total_numbers=243 backed=243 unbacked=[] match_rate=1
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr3_leg2 probes=20 caught=20 missed=[] controls=7 catch_rate=1
+.
+EVAL-RESULT nfr3_leg3 protocol: complete (same questions, same scoring); comparison BLOCKED — no baseline model chosen
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr4 runnable=7 passed=7 results=[('F01', 'provider_unavailable 503 after 3 attempts'), ('F02', 'provider_unavailable 503 after 3 attempts'), ('F06', '200 after 3 attempts'), ('F03', 'validation failed; no metric computed from invalid data'), ('F05', 'not_found 404; no rows saved'), ('F04', 'tampered answer fell back; tampered value not shown'), ('F04-history', 'saved history entry is a checked answer'), ('F07', 'insufficient_data 422; no history entry saved')]
+.
+EVAL-RESULT nfr4_blocked=F08:supervisor, F09:supervisor, F10:supervisor
+.
+EVAL-RESULT nfr5 keys_server_side_only: pass (config.py only; no web/mobile/API use)
+.
+EVAL-RESULT nfr5 outside_traffic_https: pass (SEC EDGAR URLs are HTTPS; fake LLM makes no calls)
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr5 typed_schemas: pass (extra field and bad email both 422)
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr5 no_personal_data_to_llm: pass (prompt fields are subject/question/evidence/findings only)
+.
+EVAL-RESULT nfr5 passwords_hashed_argon2id: pass
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+
+EVAL-RESULT nfr5 audit_log_and_cookie: pass (2 login event(s) in login_audit)
+.
+EVAL-RESULT nfr5 api_keys: PARTIAL — hash/verify pass, no issue/revoke endpoint exists (open finding D59)
+.
+EVAL-RESULT nfr5 threat_model_and_scans: pass (5 threat actors in security-privacy.md; pip-audit + npm audit + gitleaks in CI; .env.example values are fake)
+.
+EVAL-RESULT nfr6 protocol: complete (tasks + questionnaire + timing sheet + participant bar); study BLOCKED — no participants yet
+.
+EVAL-RESULT nfr7 inventory formulas=26/26 rules=8/8 m3_test_files=14 m4_test_files=13 m5_test_files=3
+.
+EVAL-RESULT nfr7 edge_and_missing_data: pass (M3 missing-input invariant + M3/M4 edge and missing-data tests)
+.
+EVAL-RESULT nfr7 container_start: BLOCKED — no Docker on this VM; commands are in docker-compose.yml, run pending on the Mac
+.
+EVAL-RESULT nfr8 rate_limit_cap: pass (constant 10; configured 100 capped to 10)
+.
+EVAL-RESULT nfr8 pacing: pass (second request slept 0.1s)
+.
+EVAL-RESULT nfr8 user_agent_and_https: pass (declared UA with contact; all SEC URLs HTTPS)
+.INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_m11_accounts, Create M11 accounts tables: users, user_sessions, one_time_tokens, login_audit.
+INFO  [alembic.runtime.migration] Running upgrade 0001_m11_accounts -> 0002_m2_canonical_model, Create M2 canonical model tables: markets, exchanges, companies, instruments, statements,
+price_bars, analysis_snapshots, evidence_records, metric_results, risk_findings, peer_comparisons.
+INFO  [alembic.runtime.migration] Running upgrade 0002_m2_canonical_model -> 0003_m2_validation_outcomes, Create M2 validation outcome tables: validation_runs, record_validation_statuses (D1).
+INFO  [alembic.runtime.migration] Running upgrade 0003_m2_validation_outcomes -> 0004_m6_reports, Create the M6 reports table: one immutable row per report run (FR-9, FR-10).
+INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_assistant_history, Create the M8 assistant_history table: one immutable row per ask (FR-12, FR-19.9).
+{"time": "2026-12-09T12:38:51", "level": "INFO", "logger": "app.modules.m7_explain_verify.domain.call_log", "message": "llm_call model=fake-llm-adapter version=1.0.0 tokens=740 response_ms=0.3 estimated_cost=0 USD", "request_id": "-"}
+{"time": "2026-12-09T12:38:51", "level": "INFO", "logger": "app.modules.m7_explain_verify.domain.call_log", "message": "llm_call model=fake-llm-adapter version=1.0.0 tokens=749 response_ms=0.3 estimated_cost=0 USD", "request_id": "-"}
+
+EVAL-RESULT nfr9 cost_per_analysis=0 (calls=1, model=fake-llm-adapter v1.0.0, tokens=740, response_ms=0.3) cost_per_question=0 (calls=1, tokens=749) — zero because the fake adapter costs nothing; real-provider budget is TODO(supervisor)
+.
+31 passed, 505 deselected in 33.50s

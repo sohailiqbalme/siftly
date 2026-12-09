@@ -80,17 +80,30 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `GET /api/v1/assistant/history/{entry_id}` (user) — one saved entry; another user's entry returns `404`
 
 ## Authentication and API keys (FR-22.4, NFR-5)
-- API keys are created per user/account, stored hashed (never in plain text),
+- API keys are **designed, not built**: the generate / hash / verify helpers exist
+  in `backend/app/core/security.py`, but **no issue or revoke endpoint exists**,
+  so no key can be created or revoked through the API today. FR-22.4 "revocable"
+  therefore has no endpoint — open decision D59
+  (`docs/06-management/pending-decisions.md` §13). The design, once the endpoint
+  exists: keys are created per user/account, stored hashed (never in plain text),
   never logged, can be revoked and re-created.
 - A key is sent only in a header (for example `Authorization: Bearer <key>`),
   never in a URL.
 - API keys follow the same rules as passwords and tokens (NFR-5).
 - Login is required for saved analyses and assistant history.
-- Rate limiting applies to API-key use as well as to login attempts.
+- Rate limiting applies to API-key use as well as to login attempts — once
+  public-API rate limiting is configured (see below); today only the M11 auth
+  endpoints are rate-limited.
 
 ## Rate limiting and usage logging
 - Rate limits live in config, not in code. Usage per key is logged (NFR-9),
   so limits and later sharing/selling can be built on the same records.
+- **Public-API rate limiting is unconfigured:** `public_api.requests_per_minute`
+  in `config/rate_limits.yaml` is `null` (`TODO(supervisor)`), no rate-limit
+  middleware runs on the public API, and no limit number may be invented here.
+  Only the M11 auth endpoints are rate-limited today (login, reset, verify).
+  The public-API limit is a supervisor decision (see
+  `docs/06-management/pending-decisions.md`, developer finding D-M02).
 - `TODO(supervisor)`: rate-limit numbers. No number is invented here.
 
 ## Rules

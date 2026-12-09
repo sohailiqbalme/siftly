@@ -1,15 +1,23 @@
+# Development only — there is no production deployment in this repo
+# (see docs/07-delivery/deployment.md). Never expose these services
+# outside localhost; the db port binds to 127.0.0.1 only, and
+# POSTGRES_PASSWORD has no default: Compose fails if it is unset in .env.
 services:
   db:
     image: postgres:18
     container_name: fyp-db
     environment:
       POSTGRES_USER: fyp_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fake_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       POSTGRES_DB: fyp_db
     ports:
-      - "${POSTGRES_HOST_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
-      - fyp-db-data:/var/lib/postgresql
+      # The image's data directory is /var/lib/postgresql/data (not
+      # /var/lib/postgresql). Changing this needs a volume recreate: verify
+      # on the Mac with `docker compose down -v && docker compose up`
+      # (cannot verify here — no Docker on this VM, D64).
+      - fyp-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fyp_user -d fyp_db"]
       interval: 5s
@@ -29,9 +37,15 @@ services:
     command:
       - sh
       - -c
-      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+      # --proxy-headers: uvicorn trusts X-Forwarded-For from the Vite proxy
+      # in front of it, so client_ip is the real client, not the proxy.
+      # Compose only: the proxy here is our own Vite dev server. Never
+      # trust X-Forwarded-For from an untrusted proxy.
+      # BACKEND_HOST / BACKEND_PORT come from .env (see .env.example);
+      # they are the host/port this Compose service binds.
+      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host ${BACKEND_HOST:-0.0.0.0} --port ${BACKEND_PORT:-8000} --proxy-headers
     environment:
-      DATABASE_URL: postgresql://fyp_user:${POSTGRES_PASSWORD:-fake_password}@db:5432/fyp_db
+      DATABASE_URL: postgresql://fyp_user:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/fyp_db
       CONFIG_DIR: /app/config
     env_file:
       - .env
@@ -39,6 +53,12 @@ services:
       - ./config:/app/config:ro
     ports:
       - "8000:8000"
+    healthcheck:
+      # Used by the frontend's depends_on service_healthy condition.
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     depends_on:
       db:
         condition: service_healthy
@@ -53,7 +73,8 @@ services:
     ports:
       - "5173:5173"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   fyp-db-data:
