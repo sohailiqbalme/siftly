@@ -102,7 +102,7 @@ company's official 10-K filing: AAPL, MSFT, NVDA, GOOGL (Technology); JNJ
 expected, every value carrying its source: company, filing, field); tests in
 `backend/tests/golden/test_m3_golden.py` with `@pytest.mark.golden`, run with
 `make test-golden`. Expected values are hand-calculated with independent
-arithmetic (`/tmp/m3_golden_calc.py`, Decimal, from `docs/04-specs/formulas.md`),
+arithmetic (`backend/tests/golden/m3_golden_calc.py`, Decimal, from `docs/04-specs/formulas.md`),
 never from the engine code. Tolerances are written in each test: ratios /
 multiples ±0.001, money ±0.01, Z-Score ±0.01, F-Score exact. A coverage test
 requires every formula to have at least one computed golden case across the set.

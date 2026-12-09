@@ -4,7 +4,8 @@
 # statement items copied from the company's official SEC Form 10-K, the share
 # price on the last trading day on or before each period end, and the expected
 # value of every metric worked out by an independent calculator
-# (/tmp/m3_golden_calc.py, from docs/04-specs/formulas.md — never the engine).
+# (backend/tests/golden/m3_golden_calc.py, from docs/04-specs/formulas.md —
+# never the engine).
 # Every fixture value carries its source (company, filing, field).
 # These tests never call the internet or a real LLM.
 

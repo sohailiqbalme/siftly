@@ -18,3 +18,8 @@ A golden test checks a calculation against a value worked out by hand.
 - Expected files change only with an approved reason. If a value changes, say why.
 - A golden test never calls the internet or a real LLM.
 - Run golden tests alone with `make test-golden`.
+- Expected values were worked out with the independent calculator in this
+  directory (`m3_golden_calc.py`, pure Decimal arithmetic from
+  `docs/04-specs/formulas.md`, never the engine). Verify stored expected
+  values against it with `python3 backend/tests/golden/m3_golden_calc.py
+  --check backend/tests/fixtures/m3_golden/<ticker>.json`.
