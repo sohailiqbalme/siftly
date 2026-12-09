@@ -1,0 +1,73 @@
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { ChartSeries } from "../../api/apiClient";
+
+// Plain-view trend chart from M6's chart_series (FR-10). No charting library
+// (ADR-0012 OPEN). One bar per period; a period with a null value is an empty
+// gap slot — never an invented bar. Values are shown exactly as the API
+// returned them; parsing is only for bar heights.
+const MAX_BAR_HEIGHT = 120;
+const MIN_BAR_HEIGHT = 8;
+
+const styles = StyleSheet.create({
+  bar: { backgroundColor: "#005fcc", width: 28 },
+  barsRow: { alignItems: "flex-end", flexDirection: "row", gap: 8 },
+  column: { alignItems: "center", width: 48 },
+  container: { marginTop: 8 },
+  gap: { height: MAX_BAR_HEIGHT, width: 28 },
+  periodLabel: { fontSize: 12, marginTop: 4 },
+  valueLabel: { fontSize: 12, marginBottom: 4 },
+});
+
+function numericValue(raw: string | null | undefined): number | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function TrendChart({ series }: { series: ChartSeries }) {
+  const { t } = useTranslation();
+  const periods = series.periods ?? [];
+  const values = series.values ?? [];
+  const points = periods.map((period, index) => ({
+    period,
+    raw: values[index] ?? null,
+    value: numericValue(values[index]),
+  }));
+  const numeric = points.filter((p) => p.value !== null).map((p) => p.value as number);
+
+  if (points.length === 0 || numeric.length === 0) {
+    return <Text>{t("analysis.notAvailable")}</Text>;
+  }
+
+  const min = Math.min(...numeric);
+  const max = Math.max(...numeric);
+  const span = max - min;
+  const heightFor = (value: number) =>
+    span === 0 ? 60 : MIN_BAR_HEIGHT + ((value - min) / span) * (MAX_BAR_HEIGHT - MIN_BAR_HEIGHT);
+
+  return (
+    <View accessibilityLabel={`trend-chart-${series.metric_id}`} style={styles.container}>
+      <View style={styles.barsRow}>
+        {points.map((point) => (
+          <View key={point.period} style={styles.column}>
+            {point.value === null ? (
+              <View accessibilityLabel={`trend-gap-${point.period}`} style={styles.gap} />
+            ) : (
+              <>
+                <Text style={styles.valueLabel}>{point.raw}</Text>
+                <View
+                  accessibilityLabel={`trend-bar-${point.period}`}
+                  style={[styles.bar, { height: heightFor(point.value) }]}
+                />
+              </>
+            )}
+            <Text style={styles.periodLabel}>{point.period}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
