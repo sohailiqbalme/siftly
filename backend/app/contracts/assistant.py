@@ -2,10 +2,68 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.contracts.evidence import Evidence
-from app.contracts.value_types import STRICT_FROZEN_CONFIG, UtcDatetime
+from app.contracts.risk import FindingLabel
+from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal, UtcDatetime
+
+# FR-14 notice (D34): the shared translatable string every explanation
+# carries so Step 11 renders it on report and assistant screens. The text
+# itself lives in packages/i18n (app.educationalNotice, en + ur); the
+# backend only names the key, never duplicates the wording.
+EDUCATIONAL_NOTICE_KEY = "app.educationalNotice"
+
+StatementKind = Literal["number", "evaluative", "causal", "plain"]
+
+
+class ExplanationStatement(BaseModel):
+    """One statement in a generated explanation draft (FR-11, M7).
+
+    The verifier checks each kind against its supporting evidence:
+    a `number` statement must match an Evidence result, an `evaluative`
+    statement must match a finding's label, a `causal` statement must be
+    flagged as a hypothesis, and a `plain` statement carries no claim.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    kind: StatementKind
+    text: str = Field(min_length=1)
+    value: str | None = None
+    evidence_index: int | None = None
+    finding_id: str | None = None
+    label: FindingLabel | None = None
+    hypothesis: bool = False
+
+    @model_validator(mode="after")
+    def validate_kind_fields(self) -> "ExplanationStatement":
+        """Each kind carries exactly the fields its check needs."""
+        if self.kind == "number":
+            if self.value is None or self.evidence_index is None:
+                raise ValueError("A number statement needs a value and an evidence_index")
+        if self.kind == "evaluative":
+            if self.finding_id is None or self.label is None:
+                raise ValueError("An evaluative statement needs a finding_id and a label")
+        return self
+
+
+class LlmCallRecord(BaseModel):
+    """NFR-9 log record for one LLM call (FR-11, M7).
+
+    With the fake adapter the values are the fake adapter's declared
+    values (model `fake-llm-adapter`, cost zero); real values come with
+    the real provider. No cost number is invented.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    model_name: str = Field(min_length=1)
+    model_version: str = Field(min_length=1)
+    tokens_used: int = Field(ge=0)
+    response_ms: float = Field(ge=0)
+    estimated_cost: StrictDecimal
+    currency: str = Field(default="USD", min_length=1)
 
 
 class ClaimCheckResult(BaseModel):
@@ -30,4 +88,5 @@ class VerifiedExplanation(BaseModel):
     claims: list[ClaimCheckResult] = Field(default_factory=list)
     cited_evidence: list[Evidence] = Field(default_factory=list)
     generated_at: UtcDatetime
+    notice_key: str = Field(default=EDUCATIONAL_NOTICE_KEY, min_length=1)
     contract_version: str = Field(default="1.0.0", min_length=1)
