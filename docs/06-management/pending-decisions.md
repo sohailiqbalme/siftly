@@ -104,3 +104,31 @@ id, never an edit (D4); the API is `evaluate_rules` / `evaluate_rule` /
 Where the finished build lives; old repo deletion (only on his say-so); project name
 (deferred); BYOK (deferred, not built); each push needs his explicit yes; D1
 vertical-slice adoption confirmation. See section A of the handover decisions list.
+
+## 7. Agent Review Team 2026-12-09 — open decision items (review findings)
+
+The review (verdict "Ready with caveats", 0 BLOCKERs, 0 fixable MAJORs remaining)
+left these items as decisions for the end of the project — recorded here as TODOs,
+with no API-surface change now. Full detail is in the handover triage note
+(`REVIEW-2026-12-09-TRIAGE.md`, "Developer findings" + "Deferred M3") and in
+section D of the handover decisions list.
+
+Numbering note: the handover list reuses numbers D9–D14 for these review items
+(the same numbers already mean Step 5/6 items in §4–§5 above), so each row below
+is keyed by its **review finding ID** (M4, M5, …) — that ID is the unambiguous key,
+with the handover D-number in brackets.
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| M4 [D9] | Public API auth model: ingest / search / `POST /validation/all` endpoints are unauthenticated and unthrottled. | Unauthenticated as built; rate limit added where it exists. Decide with the supervisor. | Open |
+| M5 [D10] | Delete-account password re-auth: deleting your own account needs no password check; adding the field changes the delete request contract. | As built (no re-auth). Decide whether to require the password. | Open |
+| M6 [D11] | Production / HTTPS profile: `auth_cookie_secure` defaults False; nothing enforces HTTPS in production. | Default False; docs note added. Decide the production profile. | Open |
+| M20 [D12] | `POST /validation/all` unbounded batch: no cap or pagination on the synchronous batch endpoint. | As built. Decide a cap or pagination. | Open |
+| M3 [D13] | Register leaks email existence: register still returns 409 `email_exists`. | Rate limit added; the 409 stays. Decide the response. | Open |
+| P8/P19 [D14] | Pagination: `list_users` and the statements endpoint have no pagination. | As built. Decide the page size and shape. | Open |
+| A11 [D15] | Rate limiter is per-process: needs a shared store before multi-worker production. | Single-worker documented for now. Decide the store. | Open |
+| A5 [D16] | Audit actor column: `disable_user_account` discards who did it; needs a schema change for attribution. | Actor recorded where the schema allows. Decide the schema change. | Open |
+| A3 [D17] | Password-policy rules beyond min-8: no common-password check. | Min 8 chars only. Supervisor confirms the rules. | Open |
+| D12 [D18] | LICENSE file missing: no licence chosen for the repo. | No LICENSE file. Sohail/supervisor picks one. | Open |
+| M24/T31 [D19] | Deferred M3 items: `list_valid_price_bars` negative test missing; the golden calculator lived only in ephemeral `/tmp`. | — | Done 2026-12-09: negative test added (`test_list_valid_price_bars_refuses_unvalidated_bars`, commit `225464a`); calculator committed to `backend/tests/golden/m3_golden_calc.py` with references updated (commit `c5bce63`). |
+| P10 [D20] | Thresholds to config: the 400-day staleness threshold and duplicated constants now live in one shared constant; moving them to config needs a supervisor decision (rule 10: thresholds belong in config, not code). | Shared constant now; config move later on decision. | Open |
