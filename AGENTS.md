@@ -93,7 +93,9 @@ Applied migrations. Expected files in backend/tests/golden/. Generated files
 (packages/api-types/src/generated.ts). constitution.md. The SRS Word file (Google Drive folder "BSCS FYP DOC" and ~/workspace/your_files/fyp-srs-ai-investment-analysis/ — the repo keeps only the living copy docs/01-requirements/srs.md).
 
 ## Known mistakes (add a line whenever an agent gets something wrong)
-- (none yet)
+- Never pipe pytest through `grep | tail` in a commit chain: the pipeline's exit code is
+  tail's (0), so failures are hidden and a bad commit can be made. Run pytest without a
+  pipe before committing, or check `${PIPESTATUS[0]}`. (Step 12, T013.)
 
 ## More detail
 docs/02-architecture/architecture.md · docs/01-requirements/srs.md · docs/04-specs/ · specs/ · docs/03-design/coding-standards.md (file, folder and naming rules)
