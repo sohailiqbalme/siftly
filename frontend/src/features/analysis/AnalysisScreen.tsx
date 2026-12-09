@@ -18,34 +18,10 @@ import {
   type VerifiedExplanation,
 } from "../../api/apiClient";
 import { ExplainPanel } from "./ExplainPanel";
+import { FindingsList } from "./FindingsList";
+import { MetricTable } from "./MetricTable";
+import { PeerTable } from "./PeerTable";
 import { TrendChart } from "./TrendChart";
-
-const DIRECTION_KEYS: Record<string, string> = {
-  up: "analysis.directionUp",
-  down: "analysis.directionDown",
-  flat: "analysis.directionFlat",
-};
-
-const POSITION_KEYS: Record<string, string> = {
-  above_median: "analysis.positionAbove",
-  below_median: "analysis.positionBelow",
-  at_median: "analysis.positionAt",
-  not_comparable: "analysis.positionNotComparable",
-};
-
-const PEER_STATUS_KEYS: Record<string, string> = {
-  comparable: "analysis.peerStatusComparable",
-  insufficient_peers: "analysis.peerStatusInsufficientPeers",
-  not_comparable: "analysis.peerStatusNotComparable",
-};
-
-function metricFigureId(metric: MetricResult): string {
-  return `metric:${metric.metric_id}:${metric.period_end}`;
-}
-
-function findingFigureId(finding: RiskFinding): string {
-  return `finding:${finding.rule_id}`;
-}
 
 export function AnalysisScreen({
   company,
@@ -159,13 +135,6 @@ export function AnalysisScreen({
     );
   };
 
-  const evidenceButton = (figureId: string) =>
-    report ? (
-      <button type="button" onClick={() => onOpenEvidence(company, report.report_id, figureId)}>
-        {t("analysis.viewEvidence")}
-      </button>
-    ) : null;
-
   return (
     <section aria-label={t("analysis.heading")}>
       <h2>
@@ -189,46 +158,12 @@ export function AnalysisScreen({
         metrics.length === 0 ? (
           <p>{t("analysis.noMetrics")}</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>{t("analysis.metricsHeading")}</th>
-                <th>{t("analysis.value")}</th>
-                <th>{t("analysis.period")}</th>
-                <th>{t("analysis.direction")}</th>
-                <th>{t("analysis.evidenceHeading")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map((metric) => (
-                <tr key={`${metric.metric_id}-${metric.period_end}`}>
-                  <td>{metric.name}</td>
-                  <td>
-                    {metric.status === "computed" ? (
-                      (metric.value ?? t("analysis.notAvailable"))
-                    ) : (
-                      <>
-                        {t(
-                          metric.status === "not_applicable"
-                            ? "analysis.statusNotApplicable"
-                            : "analysis.statusInsufficientData",
-                        )}
-                        {metric.reason ? ` — ${metric.reason}` : ""}
-                      </>
-                    )}
-                  </td>
-                  <td>{metric.period_end}</td>
-                  <td>{metric.direction ? t(DIRECTION_KEYS[metric.direction] ?? "") : "—"}</td>
-                  <td>
-                    <small>
-                      {metric.evidence.source} — {metric.evidence.formula}
-                    </small>{" "}
-                    {evidenceButton(metricFigureId(metric))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <MetricTable
+            metrics={metrics}
+            reportId={report?.report_id ?? null}
+            company={company}
+            onOpenEvidence={onOpenEvidence}
+          />
         )
       ) : null}
 
@@ -252,31 +187,13 @@ export function AnalysisScreen({
         findings.length === 0 ? (
           <p>{t("analysis.noFindings")}</p>
         ) : (
-          <ul>
-            {findings.map((finding) => (
-              <li key={finding.finding_id}>
-                <p>
-                  {finding.name} —{" "}
-                  {t(
-                    finding.label === "risk_finding"
-                      ? "analysis.labelRiskFinding"
-                      : "analysis.labelNeutral",
-                  )}{" "}
-                  ({finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")})
-                </p>
-                <p>{finding.reason}</p>
-                <p>
-                  <small>
-                    {finding.evidence.source} — {finding.evidence.formula}
-                  </small>{" "}
-                  {evidenceButton(findingFigureId(finding))}{" "}
-                  <button type="button" onClick={() => runExplain("finding", finding.rule_id)}>
-                    {t("analysis.explainFinding")}
-                  </button>
-                </p>
-              </li>
-            ))}
-          </ul>
+          <FindingsList
+            findings={findings}
+            reportId={report?.report_id ?? null}
+            company={company}
+            onOpenEvidence={onOpenEvidence}
+            onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
+          />
         )
       ) : null}
 
@@ -284,40 +201,7 @@ export function AnalysisScreen({
       {comparisonError ? (
         <p role="alert">{comparisonError.localizedMessage(i18n.language)}</p>
       ) : null}
-      {comparison !== null ? (
-        comparison.comparisons && comparison.comparisons.length > 0 ? (
-          <table>
-            <thead>
-              <tr>
-                <th>{t("analysis.metricsHeading")}</th>
-                <th>{t("analysis.peersHeading")}</th>
-                <th>{t("analysis.peerMedian")}</th>
-                <th>{t("analysis.peerMin")}</th>
-                <th>{t("analysis.peerMax")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparison.comparisons.map((peer) => (
-                <tr key={peer.metric_id}>
-                  <td>{peer.name}</td>
-                  <td>
-                    {t(PEER_STATUS_KEYS[peer.status] ?? "")}
-                    {peer.target_position
-                      ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}`
-                      : ""}
-                    {peer.reason ? ` — ${peer.reason}` : ""}
-                  </td>
-                  <td>{peer.peer_median ?? "—"}</td>
-                  <td>{peer.peer_min ?? "—"}</td>
-                  <td>{peer.peer_max ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p>{t("analysis.noPeers")}</p>
-        )
-      ) : null}
+      {comparison !== null ? <PeerTable comparison={comparison} /> : null}
       {suggestions !== null && suggestions.length > 0 ? (
         <>
           <h4>{t("analysis.suggestedPeers")}</h4>
