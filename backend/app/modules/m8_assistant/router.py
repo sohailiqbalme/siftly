@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -17,7 +18,7 @@ from app.modules.m11_accounts.api import require_current_user
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
-_ERROR_RESPONSES = {
+_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse},
     404: {"model": ErrorResponse},
     422: {"model": ErrorResponse},

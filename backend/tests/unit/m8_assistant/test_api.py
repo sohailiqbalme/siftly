@@ -13,6 +13,7 @@ from app.contracts.peers import PeerComparison
 from app.modules.m3_analysis.api import AnalysisDomainError
 from app.modules.m7_explain_verify.api import ExplainDomainError
 from app.modules.m8_assistant import api as m8_api
+from app.modules.m8_assistant import repository as m8_repository
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from tests.unit.m6_evidence.example_inputs import (
     make_finding,
@@ -271,7 +272,7 @@ def test_ask_with_speak_answer_marks_the_verified_text_for_speech() -> None:
 def test_list_history_clamps_the_limit() -> None:
     """A history list over the maximum is clamped, not rejected (M8-04)."""
     db = MagicMock()
-    with patch.object(m8_api.repository, "list_entries", return_value=[]) as list_entries:
+    with patch.object(m8_repository, "list_entries", return_value=[]) as list_entries:
         assert m8_api.list_history(db, USER, limit=500) == []
     _, kwargs = list_entries.call_args
     assert kwargs["limit"] == 100
@@ -280,7 +281,7 @@ def test_list_history_clamps_the_limit() -> None:
 def test_get_history_entry_unknown_is_404() -> None:
     """A missing history entry returns 404 (M8-04)."""
     db = MagicMock()
-    with patch.object(m8_api.repository, "get_entry", return_value=None):
+    with patch.object(m8_repository, "get_entry", return_value=None):
         with pytest.raises(AssistantDomainError) as exc_info:
             m8_api.get_history_entry(db, USER, "no-such-entry")
     assert exc_info.value.code == "not_found"
