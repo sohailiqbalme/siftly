@@ -7,7 +7,7 @@
 - [x] T006 Write the fixed 50-question set (`question_set.py`) from the golden companies' verified evidence, with intent + source per question; dry-run it and fix any question that does not route as recorded. (R-03)
 - [x] T007 Write the wrong-figure probe set (`wrong_figure_probes.py`) + controls, and the NFR-3 leg 1/leg 2 measurement tests. (R-03)
 - [x] T008 Write the fault-test set (`fault_cases.py`) and the NFR-4 measurement tests (provider down, invalid data, failed verification, timeout/retry, unknown company, no-data ask). (R-04)
-- [ ] T009 Write the timing harness (`timing.py`) and the NFR-2 measurement tests (saved-report open, new analysis, assistant answer p90) under stated conditions. (R-02)
+- [x] T009 Write the timing harness (`timing.py`) and the NFR-2 measurement tests (saved-report open, new analysis, assistant answer p90) under stated conditions. (R-02)
 - [ ] T010 Write the NFR-1 measurement test (golden run, 11/11 within the written rounding limit). (R-01)
 - [ ] T011 Write the NFR-5 checklist tests (keys server-side, HTTPS, typed schemas, no personal data to the LLM — proved from the call path, hashed passwords, token expiry, rate limit, audit log, API-key rules, threat model, dependency scanning, gitleaks). (R-05)
 - [ ] T012 Write the NFR-7 measurement: coverage run for the M3/M4/M5 engines against the 80% bar + the test inventory (edge + missing-data tests per formula and per rule). (R-07)
