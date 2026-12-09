@@ -86,6 +86,34 @@ def test_alembic_0002_upgrade_downgrade_upgrade_cycle(
     engine.dispose()
 
 
+def test_alembic_0004_upgrade_downgrade_upgrade_cycle(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """0004_m6_reports upgrades, downgrades cleanly to 0003, and re-upgrades."""
+    db_file = tmp_path / "m6_migration_cycle.db"
+    db_url = f"sqlite:///{db_file}"
+    monkeypatch.setattr(settings, "database_url", db_url)
+    alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+
+    command.upgrade(alembic_cfg, "head")
+    engine = create_engine(db_url)
+    assert "reports" in set(inspect(engine).get_table_names())
+    report_cols = {c["name"]: c for c in inspect(engine).get_columns("reports")}
+    assert set(report_cols) == {"id", "company_id", "report_json", "created_at"}
+
+    # Downgrade to 0003 removes the reports table and leaves the rest alone
+    command.downgrade(alembic_cfg, "0003_m2_validation_outcomes")
+    tables_after_down = set(inspect(engine).get_table_names())
+    assert "reports" not in tables_after_down
+    assert STEP1_TABLES.issubset(tables_after_down)
+
+    # Re-upgrade cleanly
+    command.upgrade(alembic_cfg, "head")
+    assert "reports" in set(inspect(engine).get_table_names())
+    engine.dispose()
+
+
 def test_canonical_schema_supports_multi_market_fiscal_ends_and_immutability(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
