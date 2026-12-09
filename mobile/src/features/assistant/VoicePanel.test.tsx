@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { API_BASE_URL, type Company } from "../../api/apiClient";
+import { type Company } from "../../api/apiClient";
 import "../../i18n";
 import { VoicePanel } from "./VoicePanel";
 

@@ -41,7 +41,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 function installFetch() {
-  return vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+  return vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
     const url = String(input);
     if (url.startsWith(`${API_BASE_URL}/api/v1/assistant/history`)) {
       return Promise.resolve(
