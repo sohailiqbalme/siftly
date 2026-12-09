@@ -16,6 +16,9 @@ EDUCATIONAL_NOTICE_KEY = "app.educationalNotice"
 
 StatementKind = Literal["number", "evaluative", "causal", "plain"]
 
+AssistantLanguage = Literal["en", "ur"]
+InputMethod = Literal["typed", "spoken"]
+
 
 class ExplanationStatement(BaseModel):
     """One statement in a generated explanation draft (FR-11, M7).
@@ -84,9 +87,50 @@ class VerifiedExplanation(BaseModel):
 
     answer_text: str = Field(min_length=1)
     mode: Literal["llm_verified", "deterministic_fallback", "scope_declined"]
-    language: Literal["en", "ur"] = "en"
+    language: AssistantLanguage = "en"
     claims: list[ClaimCheckResult] = Field(default_factory=list)
     cited_evidence: list[Evidence] = Field(default_factory=list)
     generated_at: UtcDatetime
     notice_key: str = Field(default=EDUCATIONAL_NOTICE_KEY, min_length=1)
+    contract_version: str = Field(default="1.0.0", min_length=1)
+
+
+class AssistantAnswer(BaseModel):
+    """One assistant ask response: the verified answer plus its record (FR-12, M8).
+
+    `speak_text` is the verified answer text marked for speech, present
+    only when speech was requested; it is always the same text as
+    `answer.answer_text`. `audio_base64` carries spoken audio when the
+    speech adapter produced any — the fake adapter produces none, so it
+    stays null until a real provider is chosen.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    answer: VerifiedExplanation
+    history_id: str = Field(min_length=1)
+    input_method: InputMethod
+    speak_text: str | None = None
+    audio_base64: str | None = None
+    contract_version: str = Field(default="1.0.0", min_length=1)
+
+
+class AssistantHistoryEntry(BaseModel):
+    """One saved assistant question + verified answer, owned by one user (FR-12, M8).
+
+    The stored shape of one `assistant_history` row: the answer is the
+    full `VerifiedExplanation`, so a history read returns exactly what
+    was answered, with its citations and notice key.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    id: str = Field(min_length=1)
+    user_id: str = Field(min_length=1)
+    company_id: str = Field(min_length=1)
+    question: str = Field(min_length=1)
+    input_method: InputMethod
+    language: AssistantLanguage = "en"
+    answer: VerifiedExplanation
+    created_at: UtcDatetime
     contract_version: str = Field(default="1.0.0", min_length=1)
