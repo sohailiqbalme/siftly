@@ -45,7 +45,6 @@ def _load_rule_inputs(db: Session, company_id: str) -> RuleInputs:
     latest_metrics = {
         result.metric_id: result for result in typed_results if result.period_end == latest_end
     }
-    history: dict[str, tuple[MetricResult, ...]] = {}
     grouped: dict[str, list[MetricResult]] = {}
     for result in sorted(typed_results, key=lambda r: (r.metric_id, r.period_end)):
         grouped.setdefault(result.metric_id, []).append(result)
