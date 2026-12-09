@@ -1,0 +1,181 @@
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Icon } from "../../components/Icon";
+import {
+  ApiError,
+  askQuestion,
+  fetchHistory,
+  type AssistantAnswer,
+  type AssistantHistoryEntry,
+  type Company,
+} from "../../api/apiClient";
+import { ExplainPanel } from "../analysis/ExplainPanel";
+
+const styles = StyleSheet.create({
+  backButton: {
+    backgroundColor: "#dbeafe",
+    borderColor: "#005fcc",
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 8,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  button: {
+    backgroundColor: "#dbeafe",
+    borderColor: "#005fcc",
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 8,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  buttonText: { fontSize: 16, fontWeight: "600" },
+  heading: { fontSize: 20, fontWeight: "bold" },
+  input: {
+    borderColor: "#888888",
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 4,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
+  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
+});
+
+/** Assistant (FR-17): ask a question about one company, see the verified
+ * answer with its cited evidence, and browse the saved history for it. */
+export function AssistantScreen({ company, onBack }: { company: Company; onBack: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<ApiError | null>(null);
+  const [history, setHistory] = useState<AssistantHistoryEntry[] | null>(null);
+  const [historyError, setHistoryError] = useState<ApiError | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setHistoryLoading(true);
+    setHistory(null);
+    setHistoryError(null);
+    void fetchHistory().then(
+      (entries) => {
+        if (active) {
+          setHistory(entries.filter((entry) => entry.company_id === company.company_id));
+          setHistoryLoading(false);
+        }
+      },
+      (err: unknown) => {
+        if (active) {
+          if (err instanceof ApiError) setHistoryError(err);
+          setHistoryLoading(false);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [company.company_id]);
+
+  const submit = () => {
+    const text = question.trim();
+    if (text === "" || asking) return;
+    setAsking(true);
+    setAskError(null);
+    setAnswer(null);
+    void askQuestion(company.company_id, {
+      question: text,
+      language: i18n.language === "ur" ? "ur" : "en",
+      speakAnswer: false,
+    }).then(
+      (data) => {
+        setAnswer(data);
+        setAsking(false);
+        void fetchHistory().then(
+          (entries) =>
+            setHistory(entries.filter((entry) => entry.company_id === company.company_id)),
+          () => undefined,
+        );
+      },
+      (err: unknown) => {
+        if (err instanceof ApiError) setAskError(err);
+        setAsking(false);
+      },
+    );
+  };
+
+  return (
+    <View accessibilityLabel={t("assistant.heading")}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("common.back")}
+        onPress={onBack}
+        style={styles.backButton}
+      >
+        <View>
+          <Icon name="back" />
+          <Text style={styles.buttonText}>{t("common.back")}</Text>
+        </View>
+      </Pressable>
+      <Text style={styles.heading}>
+        {t("assistant.heading")} — {company.name}
+      </Text>
+      <Text>{t("app.educationalNotice")}</Text>
+
+      <Text style={styles.label}>{t("assistant.questionLabel")}</Text>
+      <TextInput
+        accessibilityLabel={t("assistant.questionLabel")}
+        value={question}
+        onChangeText={setQuestion}
+        placeholder={t("assistant.questionPlaceholder")}
+        style={styles.input}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("assistant.askButton")}
+        onPress={submit}
+        disabled={asking}
+        style={styles.button}
+      >
+        <View>
+          <Icon name="search" />
+          <Text style={styles.buttonText}>{t("assistant.askButton")}</Text>
+        </View>
+      </Pressable>
+
+      {asking ? <Text>{t("assistant.loading")}</Text> : null}
+      {askError ? <Text>{askError.localizedMessage(i18n.language)}</Text> : null}
+      {answer !== null ? <ExplainPanel explanation={answer.answer} /> : null}
+
+      <Text style={styles.sectionHeading}>{t("assistant.historyHeading")}</Text>
+      {historyLoading ? <Text>{t("assistant.loadingHistory")}</Text> : null}
+      {historyError ? <Text>{historyError.localizedMessage(i18n.language)}</Text> : null}
+      {history !== null ? (
+        history.length === 0 ? (
+          <Text>{t("assistant.noHistory")}</Text>
+        ) : (
+          history.map((entry) => (
+            <View key={entry.id}>
+              <Text>
+                {entry.question} —{" "}
+                {t(
+                  entry.input_method === "spoken"
+                    ? "assistant.inputMethodSpoken"
+                    : "assistant.inputMethodTyped",
+                )}
+              </Text>
+              <Text>{entry.answer.answer_text}</Text>
+            </View>
+          ))
+        )
+      ) : null}
+    </View>
+  );
+}
