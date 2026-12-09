@@ -8,15 +8,13 @@ describe("CoverPage", () => {
     cleanup();
   });
 
-  test("shows the project, how it works, limits and the login call to action", () => {
+  test("shows what it does, how it works, limits and the login call to action", () => {
     const onGoToLogin = vi.fn();
     render(<CoverPage onGoToLogin={onGoToLogin} />);
     expect(screen.getByText("Investment Analysis")).toBeDefined();
     expect(
       screen.getByText("Evidence-grounded fundamental analysis for companies in any market."),
     ).toBeDefined();
-    expect(screen.getByText(/IIUI BSCS Final Year Project F-23-020/)).toBeDefined();
-    expect(screen.getByText(/Sohail Iqbal, Umar Hassan, Farhan Abid, Ubaid Azam/)).toBeDefined();
     expect(screen.getByText("How it works")).toBeDefined();
     expect(screen.getByText(/26 formulas are calculated/)).toBeDefined();
     expect(screen.getByText(/8 risk rules run/)).toBeDefined();

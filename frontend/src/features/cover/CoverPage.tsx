@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import type { UserProfile } from "../auth/authClient";
 
-/** Public cover page (FR-20): project info, how it works, limits and the
+/** Public cover page (FR-20): what it does, how it works, limits and the
  * educational notice. Deep analysis stays behind login. */
 export function CoverPage({
   user,
@@ -19,9 +19,6 @@ export function CoverPage({
     <section aria-label={t("cover.heading")}>
       <h2>{t("cover.heading")}</h2>
       <p>{t("app.subtitle")}</p>
-
-      <h3>{t("cover.projectHeading")}</h3>
-      <p>{t("cover.projectText")}</p>
 
       <h3>{t("cover.whatHeading")}</h3>
       <p>{t("cover.whatText")}</p>

@@ -19,7 +19,7 @@ const styles = StyleSheet.create({
   sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
 });
 
-/** Public cover page (FR-20): project info, how it works, limits and the
+/** Public cover page (FR-20): what it does, how it works, limits and the
  * educational notice. Deep analysis stays behind login. */
 export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
   const { t } = useTranslation();
@@ -30,11 +30,6 @@ export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
         {t("app.title")}
       </Text>
       <Text>{t("app.subtitle")}</Text>
-
-      <Text accessibilityRole="header" style={styles.sectionHeading}>
-        {t("cover.projectHeading")}
-      </Text>
-      <Text>{t("cover.projectText")}</Text>
 
       <Text accessibilityRole="header" style={styles.sectionHeading}>
         {t("cover.whatHeading")}

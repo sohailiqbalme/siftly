@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - (Nothing yet — post-release work goes here.)
 
+### Changed
+- Public cover page (web + mobile) no longer shows FYP authorship (project, team, supervisor); it shows only what the system does, how it works, its limits and the login call to action. Provisional risk thresholds in the docs screen no longer mention the supervisor.
+
 ## [0.1.0] - 2026-12-09
 
 The complete build: Steps 1–12 (M1–M11), verified at HEAD `2fe079e`

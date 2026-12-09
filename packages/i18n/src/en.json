@@ -142,8 +142,6 @@
     "limitsText": "This is an educational decision-support tool. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice.",
     "loginHeading": "Deep analysis needs an account",
     "loginText": "The cover page and the documentation are open to everyone. To search companies and view analysis, reports and the assistant, sign in or create a free account.",
-    "projectHeading": "Project",
-    "projectText": "IIUI BSCS Final Year Project F-23-020 — AI-Based Investment Analysis and Decision Support System. Team: Sohail Iqbal, Umar Hassan, Farhan Abid, Ubaid Azam. Supervisor: Dr. Jibran Mir.",
     "signedInText": "You are signed in as {{name}}.",
     "whatHeading": "What it does",
     "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number."
@@ -466,12 +464,12 @@
       }
     ],
     "riskRulesHeading": "Risk rules",
-    "riskRulesIntro": "Each of the 8 risk rules, with what it checks, its test, its threshold and its source. A threshold that is not final is marked provisional and confirmed with the supervisor.",
+    "riskRulesIntro": "Each of the 8 risk rules, with what it checks, its test, its threshold and its source. A threshold that is not final is marked provisional.",
     "source": "Source",
     "test": "Test",
     "threshold": "Threshold",
     "thresholdNone": "No threshold. The test is a direction check.",
-    "thresholdProvisional": "Config value, provisional — confirm with supervisor.",
+    "thresholdProvisional": "Config value, provisional — not final yet.",
     "whatItChecks": "What it checks",
     "whatItMeasures": "What it measures"
   },

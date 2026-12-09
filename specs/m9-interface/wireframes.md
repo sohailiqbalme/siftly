@@ -58,10 +58,7 @@ results. The layout is a single centred column; no sidebar.
 ### 01-cover.png — cover page (public, default view)
 
 - Heading "Investment Analysis" + subtitle (same as header).
-- Sections in order: "Project" (IIUI BSCS Final Year Project F-23-020 —
-  AI-Based Investment Analysis and Decision Support System. Team: Sohail
-  Iqbal, Umar Hassan, Farhan Abid, Ubaid Azam. Supervisor: Dr. Jibran Mir.),
-  "What it does", "How it works" (6 numbered steps: data → validation →
+- Sections in order: "What it does", "How it works" (6 numbered steps: data → validation →
   metrics (26 formulas) → risk and peers (8 risk rules, median and range
   only) → evidence → explanation), "What it does not do" (no buy/sell/hold
   advice, no price prediction, no trading, no personalised advice),
@@ -185,9 +182,7 @@ voice playback is not available on the device (Play shows
 "Reading aloud is not available on this device."); trend charts are bars
 rendered with plain views, null periods are empty gap slots.
 
-- Cover: title "Investment Analysis", subtitle, "IIUI BSCS Final Year
-  Project F-23-020", team "Sohail Iqbal, Umar Hassan, Farhan Abid, Ubaid
-  Azam", "How it works", "26 formulas are calculated", "8 risk rules run",
+- Cover: title "Investment Analysis", subtitle, "How it works", "26 formulas are calculated", "8 risk rules run",
   "gives no buy, sell or hold advice", educational notice, "sign in or
   create a free account", "Sign in required" button.
 - Documentation: "Documentation" heading, 26 formulas + 8 risk rules as

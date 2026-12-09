@@ -122,8 +122,7 @@ What the system does; how it works (pipeline: data, validation, metrics,
 risk and peers, evidence, verified explanation); what it does not do (no
 buy/sell/hold advice, no price prediction, no trading, no personalised
 advice); the educational notice; that deep analysis needs a free account
-(sign in / register); the project facts (IIUI BSCS Final Year Project
-F-23-020, team of 4, supervisor Dr. Jibran Mir). No invented facts: only what
+(sign in / register). No invented facts: only what
 the SRS and the repo docs state.
 
 ## Documentation content (D6)
