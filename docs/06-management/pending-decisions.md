@@ -191,3 +191,37 @@ to figure values as values at the stored NUMERIC(20,6) precision, not as strings
 | D27 | Chart-ready series (Step 8, D5): periods + values + labels per metric; no charting library picked. | Built as proposed; B8 stays open. | Open |
 | D28 | API shape (Step 8, D6): endpoint paths under `/api/v1/evidence`. | Built as proposed in the Step 8 spec. | Open |
 | D29 | Evidence-result precision (found by the Step 8 integration tests): M3/M5 Evidence results carry the full-precision computed value while the stored figure is NUMERIC(20,6), so the strings never match exactly (for example evidence `0.1111111111...` vs stored figure `0.111111`). Should M3/M5 quantize evidence results to the stored precision at build time so the strings match exactly? | M6 compares them as values at the stored precision; no M3/M5 code changed. | Open |
+
+## 10. Step 9 decisions (D0–D6) — settled in the build, open for confirmation
+
+Recorded in `specs/m7-explain-verify/spec.md` and in section D of the handover decisions
+list (D30–D36). What Step 9 settled: the scope is FR-11 + FR-13 + FR-14 as worded in the
+SRS, FR-12 belongs to Step 10 / M8 (D0); the explanation shape is the existing shared
+contract `VerifiedExplanation` in `backend/app/contracts/assistant.py` plus two new shapes
+in the same file (`ExplanationStatement`, `LlmCallRecord`) and the `notice_key` field —
+no new contract file (D1); the verifier checks every numerical statement against an
+Evidence result at the stored NUMERIC(20,6) precision (D29 rule) and every evaluative
+statement against a finding id + label, causal claims need the hypothesis flag and are
+prefixed "Hypothesis: ", unsupported claims are blocked (removed, recorded) (D2); any
+blocked claim switches the whole answer to the deterministic template built from the
+evidence, and explanations are generated on demand, not stored — no new migration
+(D3); out-of-scope requests are declined with an explanation of what the system can
+answer, no redirect target invented (D4); the FR-14 notice is the shared translatable
+string `app.educationalNotice` (en + ur, already present), carried on every explanation
+as `notice_key` (D5); the API is `explain_finding` / `explain_report` /
+`verify_statements` plus three `/api/v1/explain` endpoints (D6). The template and
+decline texts are English-only in this step; their Urdu wording is D36. Found by the
+Step 9 integration tests: strict-mode `UtcDatetime` rejected ISO datetime strings, so
+a contract carrying a timestamp could never arrive over JSON — `value_types.py` now
+parses ISO strings (FastAPI validates bodies in python mode), mirroring the existing
+`StrictDecimal` JSON handling; the naive-datetime rejection still applies.
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D30 | Explanation shape (Step 9, D1): is the explanation the existing shared contract `VerifiedExplanation` plus `ExplanationStatement` and `LlmCallRecord` in `backend/app/contracts/assistant.py`, with the `notice_key` field — and no new contract file? | Built as proposed in the Step 9 spec. | Open |
+| D31 | Claim verification (Step 9, D2): number match at NUMERIC(20,6) as values (D29 rule); evaluative match by finding id + label; causal claims need the hypothesis flag and are prefixed "Hypothesis: "; unsupported claims blocked (removed, recorded). Is any blocked claim the right trigger to replace the whole answer with the fallback, rather than showing the remaining verified statements? | Built as proposed: any blocked claim switches the whole answer to the deterministic template. | Open |
+| D32 | Deterministic fallback + persistence (Step 9, D3): explanations generated on demand, not stored — no new migration, no new table. | Built with no persistence; no applied migration edited. | Open |
+| D33 | Scope-guard decline wording (Step 9, D4): is the decline text ("I can explain the figures and findings in this company's analysis, using only the verified evidence. I don't give buy, sell or hold advice, price predictions, or personal advice.") the right wording, and is declining with no redirect target acceptable? | Built as proposed in the Step 9 spec. | Open |
+| D34 | FR-14 notice ownership (Step 9, D5): is the notice owned as the shared translatable string `app.educationalNotice` (en + ur), carried on every explanation as `notice_key`? | Built as proposed; Step 11 renders it. | Open |
+| D35 | API shape (Step 9, D6): endpoint paths under `/api/v1/explain` (`POST /companies/{id}/findings/{rule_id}`, `POST /companies/{id}/reports`, `POST /verify`). | Built as proposed in the Step 9 spec. | Open |
+| D36 | English-only template/decline text (Step 9): the deterministic fallback templates and the scope-guard decline text are English-only in this step. What is the Urdu wording for each? | English text in the domain layer (`TODO(supervisor)`); translation is one change per text. | Open |

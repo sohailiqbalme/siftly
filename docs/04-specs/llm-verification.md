@@ -1,16 +1,18 @@
 ---
 id: DOC-LLM-VERIFICATION
 title: LLM Explanation and Verification
-version: 0.1
+version: 0.2
 status: draft
-owner: TODO
-last_updated: 2026-12-06
+owner: TODO(supervisor)
+last_updated: 2026-12-09
 ---
 
 # LLM Explanation and Verification
 
 ## Status
-Draft. LLM provider and model: TBD (ADR-0006). BYOK deferred (ADR-0009).
+Step 9 (M7) implemented 2026-12-09 — see `docs/04-specs/explanation.md` for the
+full specification. LLM provider and model: TBD (ADR-0006). BYOK deferred (ADR-0009).
+The only LLM implementation is the deterministic fake adapter used by the tests.
 
 ## Rules (FR-11, FR-12, FR-13)
 - The LLM only explains validated results. It never extracts, calculates or invents numbers.

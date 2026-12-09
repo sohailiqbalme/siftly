@@ -69,7 +69,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/evidence/companies/{company_id}` (201) — build a structured company analysis report from the latest persisted M3/M4/M5/M2 runs and persist it, returns `ReportBuildResponse` (`snapshot_id`, `report`) (`404` standard error if unknown; `422` `insufficient_data` if the company has no validated statements)
   - `GET /api/v1/evidence/companies/{company_id}` — latest persisted report (all four sections in fixed order; a missing section is `not_available` with a reason; provenance gaps listed in the data-quality section)
   - `GET /api/v1/evidence/companies/{company_id}/reports/{report_id}/figures/{figure_id}` — full Evidence record for one figure (`metric:{metric_id}:{period_end}`, `finding:{rule_id}`, `peer:{metric_id}`; `404` for an unknown company, report, or figure)
-- Evidence, assistant (M7–M8): `TODO`, built in Steps 9–10.
+- **Explain (FR-11, FR-13, FR-14, FR-22, M7 — implemented under `/api/v1/explain`):**
+  - `POST /api/v1/explain/companies/{company_id}/findings/{rule_id}` — explain one persisted risk finding, verified against its Evidence, returns `VerifiedExplanation` (`answer_text`, `mode`, `claims`, `cited_evidence`, `notice_key`) (`404` standard error if unknown company, rule, or no persisted finding; `422` `insufficient_data` if the company has no validated statements; optional `{"question": "..."}` body — an out-of-scope question returns mode `scope_declined`)
+  - `POST /api/v1/explain/companies/{company_id}/reports` — explain the latest report, verified against every figure's Evidence, returns `VerifiedExplanation` (same error shape; a report with no figures returns the deterministic fallback)
+  - `POST /api/v1/explain/verify` — verify a caller-supplied draft (`{"statements": [...], "evidence": [...], "findings": [...]}`) against its evidence, returns `VerifiedExplanation` (any blocked claim switches the whole answer to the deterministic template)
+- Evidence, assistant (M8): `TODO`, built in Step 10.
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),
