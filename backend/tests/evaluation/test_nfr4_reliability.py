@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.contracts.assistant import ExplanationStatement
 from app.core.http_client import get_with_retry
@@ -42,7 +43,7 @@ pytestmark = [pytest.mark.evaluation, pytest.mark.integration]
 TEST_USER_AGENT = "FYP-F-23-020 evaluation-test@example.com"
 
 
-def _metric_row_count(db, company_id: str) -> int:
+def _metric_row_count(db: Session, company_id: str) -> int:
     """Rows saved for a company in the metric_results table (raw count)."""
     return int(
         db.execute(
@@ -157,9 +158,9 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         results.append(("F03", "validation failed; no metric computed from invalid data"))
 
         # F05: unknown company analysed.
-        with pytest.raises(AnalysisDomainError) as exc_info:
+        with pytest.raises(AnalysisDomainError) as exc_info_m3:
             calculate_and_persist_metrics(db, "sec:no-such-company")
-        assert exc_info.value.code == "not_found"
+        assert exc_info_m3.value.code == "not_found"
         assert _metric_row_count(db, "sec:no-such-company") == 0
         results.append(("F05", "not_found 404; no rows saved"))
 
@@ -207,9 +208,9 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         )
         db.commit()
         before = len(list_history(db, eval_env.user))
-        with pytest.raises(AssistantDomainError) as exc_info:
+        with pytest.raises(AssistantDomainError) as exc_info_m8:
             ask_question(db, eval_env.user, empty_company_id, "What is the net margin?")
-        assert exc_info.value.code == "insufficient_data"
+        assert exc_info_m8.value.code == "insufficient_data"
         assert len(list_history(db, eval_env.user)) == before
         results.append(("F07", "insufficient_data 422; no history entry saved"))
 

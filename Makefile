@@ -34,11 +34,12 @@ lint:
 	npm run lint --workspace=frontend --workspace=mobile
 
 typecheck:
-	# mypy covers app + the typed test dirs. tests/integration,
-	# tests/golden and tests/evaluation are excluded: they hold 196 errors
-	# (mostly untyped helpers in tests/golden/m3_golden_calc.py), and test
-	# files belong to the test owner — see .github/workflows/ci.yml.
-	cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures
+	# mypy covers app + the typed test dirs. tests/golden and
+	# tests/evaluation are included since Round 3 (M38: their 194 errors
+	# were fixed by annotating the test helpers); tests/integration is
+	# still excluded (untyped; owned by the test owner) — see
+	# .github/workflows/ci.yml.
+	cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures tests/golden tests/evaluation
 	npm run typecheck --workspace=frontend --workspace=mobile
 
 import-linter:

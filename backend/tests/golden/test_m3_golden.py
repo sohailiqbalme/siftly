@@ -13,6 +13,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -43,13 +44,14 @@ def _fixture_paths() -> list[Path]:
     return sorted(GOLDEN_DIR.glob("*.json"))
 
 
-def _load_fixture(path: Path) -> dict:
+def _load_fixture(path: Path) -> dict[str, Any]:
     """Load one golden fixture (inputs + hand-calculated expected values)."""
     with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
+        fixture: dict[str, Any] = json.load(handle)
+        return fixture
 
 
-def _build_company(fixture: dict) -> Company:
+def _build_company(fixture: dict[str, Any]) -> Company:
     """Company contract from the fixture's company block."""
     data = fixture["company"]
     return Company(
@@ -62,7 +64,7 @@ def _build_company(fixture: dict) -> Company:
     )
 
 
-def _build_statements(fixture: dict, company_id: str) -> list[FinancialStatement]:
+def _build_statements(fixture: dict[str, Any], company_id: str) -> list[FinancialStatement]:
     """Annual statement contracts from the fixture's periods.
 
     filed_at is derived mechanically (period end + 45 days): the filing date
@@ -91,7 +93,7 @@ def _build_statements(fixture: dict, company_id: str) -> list[FinancialStatement
     return statements
 
 
-def _build_price_bars(fixture: dict, company_id: str) -> list[PriceBar]:
+def _build_price_bars(fixture: dict[str, Any], company_id: str) -> list[PriceBar]:
     """Price-bar contracts from the fixture's recorded closes (OHLC all = close)."""
     bars = []
     for entry in sorted(fixture["prices"], key=lambda p: p["trade_date"]):

@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
+from app.contracts.assistant import LlmCallRecord
 from app.core.security import generate_api_key, hash_api_key, verify_api_key
 from app.modules.m1_acquisition.adapters.sec_edgar_client import (
     SEC_COMPANY_FACTS_URL_TEMPLATE,
@@ -59,7 +60,9 @@ class RecordingAdapter:
         self.prompts.append(prompt)
         return self._inner.explain(prompt)
 
-    def describe_call(self, prompt: LlmPrompt, draft: LlmDraft, response_ms: float):
+    def describe_call(
+        self, prompt: LlmPrompt, draft: LlmDraft, response_ms: float
+    ) -> LlmCallRecord:
         """Delegate the call record to the fake adapter."""
         return self._inner.describe_call(prompt, draft, response_ms)
 

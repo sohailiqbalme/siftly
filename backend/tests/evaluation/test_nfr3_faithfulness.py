@@ -18,6 +18,7 @@ from decimal import Decimal
 import pytest
 
 from app.contracts.assistant import ExplanationStatement
+from app.contracts.evidence import Evidence
 from app.modules.m7_explain_verify.api import verify_statements
 from app.modules.m7_explain_verify.domain.number_match import (
     values_match_at_stored_precision,
@@ -42,7 +43,7 @@ LEG1_MIN_MATCH_RATE = Decimal("0.95")
 LEG2_MIN_CATCH_RATE = Decimal("0.90")
 
 
-def _number_is_backed(token: str, answer_evidence: list) -> bool:
+def _number_is_backed(token: str, answer_evidence: list[Evidence]) -> bool:
     """One decimal token is backed by a cited result, formula or input value."""
     return any(
         values_match_at_stored_precision(token, record.result)
@@ -128,7 +129,7 @@ def test_nfr3_leg2_verifier_catches_planted_wrong_figures(eval_env: EvaluationEn
             for ticker in ("aapl", "msft", "nvda", "googl", "jnj", "jpm")
         }
 
-        def _metric_evidence(ticker: str, metric_id: str):
+        def _metric_evidence(ticker: str, metric_id: str) -> Evidence:
             result = next(
                 item
                 for item in metrics_by_company[ticker]
