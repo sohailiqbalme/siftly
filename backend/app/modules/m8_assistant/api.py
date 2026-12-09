@@ -20,6 +20,8 @@ from app.modules.m5_peers.api import PeerDomainError, compare_peers, suggest_pee
 from app.modules.m6_evidence.api import ReportDomainError, build_report
 from app.modules.m7_explain_verify.api import ExplainDomainError, explain_report, verify_statements
 from app.modules.m8_assistant import repository
+from app.modules.m8_assistant.adapters.fake_speech_adapter import FakeSpeechAdapter
+from app.modules.m8_assistant.adapters.speech_adapter import SpeechAdapter
 from app.modules.m8_assistant.domain import draft_builder, templates
 from app.modules.m8_assistant.domain.classifier import (
     QuestionClassification,
@@ -371,6 +373,41 @@ def ask_question(
     )
 
 
+def ask_question_by_voice(
+    db: Session,
+    user: User,
+    company_id: str,
+    audio: bytes,
+    *,
+    language: str | None = None,
+    peer_company_ids: list[str] | None = None,
+    speech_adapter: SpeechAdapter | None = None,
+) -> AssistantAnswer:
+    """Ask a spoken question: transcribe, then ask exactly like a typed question (FR-16).
+
+    The transcript goes through the same classification, evidence use,
+    claim verification and scope guard as a typed question. The spoken
+    answer is the same verified text by construction: `speak_text` is
+    taken from the verified answer, never from the adapter — the adapter
+    only supplies audio bytes (none from the fake).
+    """
+    adapter = speech_adapter if speech_adapter is not None else FakeSpeechAdapter()
+    resolved_language = _resolve_language(language, user)
+    transcript = adapter.transcribe(audio, resolved_language)
+    answer = ask_question(
+        db,
+        user,
+        company_id,
+        transcript,
+        language=resolved_language,
+        peer_company_ids=peer_company_ids,
+        input_method="spoken",
+        speak_answer=True,
+    )
+    spoken = adapter.speak(answer.answer.answer_text, resolved_language)
+    return answer.model_copy(update={"audio_base64": spoken.audio_base64})
+
+
 def list_history(
     db: Session, user: User, *, limit: int = _DEFAULT_HISTORY_LIMIT, offset: int = 0
 ) -> list[AssistantHistoryEntry]:
@@ -391,6 +428,7 @@ def get_history_entry(db: Session, user: User, entry_id: str) -> AssistantHistor
 __all__ = [
     "AssistantDomainError",
     "ask_question",
+    "ask_question_by_voice",
     "get_history_entry",
     "list_history",
 ]
