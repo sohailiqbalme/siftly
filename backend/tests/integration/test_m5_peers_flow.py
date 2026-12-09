@@ -507,3 +507,17 @@ def test_interleaved_m3_m4_and_m5_runs_each_read_back_their_own_latest(
     fetched_risk = client.get(f"/api/v1/risk/companies/{TARGET_ID}")
     assert fetched_risk.status_code == 200
     assert len(fetched_risk.json()) == 8
+
+
+def test_latest_comparison_with_no_run_is_404(
+    m5_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """GET latest for a known company with no comparison run yet is a 404
+    (verification top-up: the read-back None path had no test)."""
+    client, testing_session = m5_env
+    with testing_session() as db:
+        _seed_all(db)
+
+    response = client.get(f"/api/v1/peers/companies/{TARGET_ID}")
+    assert response.status_code == 404
+    assert response.json()["error"] == "not_found"
