@@ -1,0 +1,195 @@
+"""Unit tests for the M7 API facade (FR-11, FR-13, FR-22, M7-06, M7-08)."""
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from app.contracts.assistant import ExplanationStatement
+from app.modules.m2_validation.api import ValidationDomainError
+from app.modules.m4_risk.api import RiskDomainError
+from app.modules.m6_evidence.api import ReportDomainError
+from app.modules.m7_explain_verify import api as m7_api
+from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
+from app.modules.m7_explain_verify.adapters.llm_adapter import LlmDraft
+from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
+from tests.unit.m6_evidence.example_inputs import make_evidence, make_finding, make_report
+
+pytestmark = pytest.mark.unit
+
+COMPANY_ID = "comp-test"
+
+
+def _patched_company(db: MagicMock) -> list:
+    """Patch the company + validated-statements checks to succeed."""
+    return [
+        patch.object(m7_api, "get_company", return_value=MagicMock()),
+        patch.object(m7_api, "list_valid_statements", return_value=["stmt"]),
+    ]
+
+
+def test_explain_finding_happy_path_is_verified() -> None:
+    """A finding explanation verifies and shows the finding (M7-06)."""
+    db = MagicMock()
+    finding = make_finding("RULE-001", triggered=True)
+    patches = _patched_company(db)
+    patches.append(
+        patch.object(m7_api, "list_latest_findings", return_value=[finding])
+    )
+    with patches[0], patches[1], patches[2]:
+        explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001")
+    assert explanation.mode == "llm_verified"
+    assert "RULE-001" in explanation.answer_text
+    assert explanation.cited_evidence == [finding.evidence]
+    assert explanation.notice_key == "app.educationalNotice"
+    assert all(check.supported for check in explanation.claims)
+
+
+def test_explain_finding_tampered_draft_falls_back() -> None:
+    """A tampered number in the draft switches the answer to fallback (M7-03)."""
+    db = MagicMock()
+    finding = make_finding("RULE-001", triggered=True)
+    tampered = FakeLlmAdapter(
+        draft_override=LlmDraft(
+            statements=[
+                ExplanationStatement(
+                    kind="number",
+                    text="The result is 99.",
+                    value="99",
+                    evidence_index=0,
+                )
+            ]
+        )
+    )
+    patches = _patched_company(db)
+    patches.append(
+        patch.object(m7_api, "list_latest_findings", return_value=[finding])
+    )
+    with patches[0], patches[1], patches[2]:
+        explanation = m7_api.explain_finding(
+            db, COMPANY_ID, "RULE-001", adapter=tampered
+        )
+    assert explanation.mode == "deterministic_fallback"
+    assert "99" not in explanation.answer_text
+    assert "RULE-001" in explanation.answer_text
+    assert explanation.claims[0].supported is False
+
+
+def test_explain_finding_scope_decline_needs_no_database() -> None:
+    """An out-of-scope question is declined before any load (M7-04, M7-08)."""
+    db = MagicMock()
+    with patch.object(
+        m7_api, "get_company", side_effect=AssertionError("must not load")
+    ):
+        explanation = m7_api.explain_finding(
+            db, COMPANY_ID, "RULE-001", question="Should I buy this company?"
+        )
+    assert explanation.mode == "scope_declined"
+    assert "buy, sell or hold advice" in explanation.answer_text
+    assert explanation.cited_evidence == []
+
+
+def test_explain_finding_unknown_company_is_404() -> None:
+    """An unknown company returns 404, not a guessed explanation (M7-08)."""
+    db = MagicMock()
+    with patch.object(
+        m7_api,
+        "get_company",
+        side_effect=ValidationDomainError("not_found", 404),
+    ):
+        with pytest.raises(ExplainDomainError) as exc_info:
+            m7_api.explain_finding(db, "no-such-company", "RULE-001")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+
+def test_explain_finding_no_validated_data_is_422() -> None:
+    """A company with no validated statements returns 422 (M7-08)."""
+    db = MagicMock()
+    with (
+        patch.object(m7_api, "get_company", return_value=MagicMock()),
+        patch.object(m7_api, "list_valid_statements", return_value=[]),
+    ):
+        with pytest.raises(ExplainDomainError) as exc_info:
+            m7_api.explain_finding(db, COMPANY_ID, "RULE-001")
+    assert exc_info.value.code == "insufficient_data"
+    assert exc_info.value.status_code == 422
+
+
+def test_explain_finding_no_run_or_unknown_rule_is_404() -> None:
+    """No persisted findings, or a rule with no finding, returns 404 (M7-08)."""
+    db = MagicMock()
+    finding = make_finding("RULE-001", triggered=True)
+    with (
+        patch.object(m7_api, "get_company", return_value=MagicMock()),
+        patch.object(m7_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(
+            m7_api,
+            "list_latest_findings",
+            side_effect=RiskDomainError("not_found", 404),
+        ),
+    ):
+        with pytest.raises(ExplainDomainError) as exc_info:
+            m7_api.explain_finding(db, COMPANY_ID, "RULE-001")
+    assert exc_info.value.code == "not_found"
+    with (
+        patch.object(m7_api, "get_company", return_value=MagicMock()),
+        patch.object(m7_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(m7_api, "list_latest_findings", return_value=[finding]),
+    ):
+        with pytest.raises(ExplainDomainError) as exc_info:
+            m7_api.explain_finding(db, COMPANY_ID, "RULE-999")
+    assert exc_info.value.code == "not_found"
+    assert exc_info.value.status_code == 404
+
+
+def test_explain_report_happy_path_verifies_metric_numbers() -> None:
+    """A report explanation verifies its metric numbers (M7-01, M7-06)."""
+    db = MagicMock()
+    report = make_report()
+    patches = _patched_company(db)
+    patches.append(patch.object(m7_api, "build_report", return_value=report))
+    with patches[0], patches[1], patches[2]:
+        explanation = m7_api.explain_report(db, COMPANY_ID)
+    assert explanation.mode == "llm_verified"
+    assert "0.120000" in explanation.answer_text
+    assert all(check.supported for check in explanation.claims)
+
+
+def test_explain_report_load_failure_keeps_its_code() -> None:
+    """A report build failure is never misreported as 404 (M7-08)."""
+    db = MagicMock()
+    with (
+        patch.object(m7_api, "get_company", return_value=MagicMock()),
+        patch.object(m7_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(
+            m7_api,
+            "build_report",
+            side_effect=ReportDomainError("internal_error", 500),
+        ),
+    ):
+        with pytest.raises(ExplainDomainError) as exc_info:
+            m7_api.explain_report(db, COMPANY_ID)
+    assert exc_info.value.code == "internal_error"
+    assert exc_info.value.status_code == 500
+
+
+def test_verify_statements_pure_path() -> None:
+    """The pure verify path needs no database (M7-06)."""
+    evidence = [make_evidence(result="0.120000")]
+    good = [
+        ExplanationStatement(
+            kind="number", text="Net margin is 0.12.", value="0.12", evidence_index=0
+        )
+    ]
+    bad = [
+        ExplanationStatement(
+            kind="number", text="Net margin is 0.99.", value="0.99", evidence_index=0
+        )
+    ]
+    verified = m7_api.verify_statements(good, evidence)
+    assert verified.mode == "llm_verified"
+    assert verified.answer_text == "Net margin is 0.12."
+    fallback = m7_api.verify_statements(bad, evidence)
+    assert fallback.mode == "deterministic_fallback"
+    assert "0.120000" in fallback.answer_text
+    assert "0.99" not in fallback.answer_text

@@ -8,8 +8,24 @@ TODO(supervisor): confirm the English template wording and the Urdu
 translation of these templates (handover decision D36).
 """
 
+from app.contracts.evidence import Evidence
 from app.contracts.report import CompanyReport
 from app.contracts.risk import RiskFinding
+
+
+def fallback_for_evidence(evidence: list[Evidence]) -> str:
+    """Template lines for caller-supplied evidence (the `verify` path).
+
+    One line per Evidence record, naming its source and result. With no
+    evidence there is nothing verified to show, and the text says so.
+    """
+    if not evidence:
+        return "No verified evidence is available for this explanation."
+    lines = [
+        f"Evidence from {record.source}, {record.filing_or_field}: {record.result}."
+        for record in evidence
+    ]
+    return " ".join(lines)
 
 
 def fallback_for_finding(finding: RiskFinding) -> str:

@@ -7,13 +7,30 @@ import pytest
 from app.contracts.assistant import ExplanationStatement
 from app.modules.m7_explain_verify.domain.explanation import assemble_explanation
 from app.modules.m7_explain_verify.domain.fallback import (
+    fallback_for_evidence,
     fallback_for_finding,
     fallback_for_report,
 )
 from app.modules.m7_explain_verify.domain.verifier import verify_statements
-from tests.unit.m6_evidence.example_inputs import make_finding, make_metric, make_report
+from tests.unit.m6_evidence.example_inputs import (
+    make_evidence,
+    make_finding,
+    make_metric,
+    make_report,
+)
 
 pytestmark = pytest.mark.unit
+
+
+def test_fallback_for_evidence_lists_each_record() -> None:
+    """The verify-path fallback names each evidence record's result (M7-03)."""
+    evidence = [make_evidence(result="0.120000"), make_evidence(result="0.100000")]
+    text = fallback_for_evidence(evidence)
+    assert "0.120000" in text
+    assert "0.100000" in text
+    assert fallback_for_evidence([]) == (
+        "No verified evidence is available for this explanation."
+    )
 
 
 def test_fallback_for_finding_uses_only_evidence() -> None:
