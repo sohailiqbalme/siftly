@@ -18,7 +18,7 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 - **Volume:** `BIGINT` non-negative integer.
 - **Timestamps:** All `datetime` columns use `DateTime(timezone=True)` storing UTC.
 - **ORM loading behavior:** Relationships use `lazy="raise"` to prevent hidden N+1 queries.
-- **Immutability:** `analysis_snapshots`, `evidence_records`, and `metric_results` block in-place `UPDATE` via SQLAlchemy `before_update` listener (`ImmutabilityError`).
+- **Immutability:** `analysis_snapshots`, `evidence_records`, `metric_results` and `reports` block in-place `UPDATE` via SQLAlchemy `before_update` listener (`ImmutabilityError` for the Step 1 tables; the module-local `ReportImmutabilityError` for `reports`).
 
 ## Implemented Tables (M11 — `0001_m11_accounts.py`)
 - **`users`**: `id` (PK), `name`, `email` (UNIQUE), `password_hash` (Argon2id), `role` (`User` | `Admin`), `bio`, `language_preference` (`en` | `ur`), `email_verified`, `is_active` (D3 — flag for SRS table update), `failed_login_count`, `locked_until`, `created_at`.
@@ -39,10 +39,15 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 - **`risk_findings`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `evidence_id` (FK → `evidence_records.id`), `rule_id`, `name`, `period_end`, `label`, `triggered`, `threshold_version`, `affected_periods` (JSON), `reason`, `created_at`.
 - **`peer_comparisons`**: `id` (PK), `snapshot_id` (FK → `analysis_snapshots.id`), `target_company_id` (FK → `companies.id`), `evidence_id` (FK → `evidence_records.id`), `metric_id`, `name`, `target_position`, `peer_median`/`peer_min`/`peer_max` (`NUMERIC(20, 6)` nullable), `status`, `reason`, `fiscal_year_mismatch_flagged`, `peer_company_ids` (JSON), `peer_values` (JSON), `created_at`.
 
+## Implemented Tables (Step 8 / M6 — `0004_m6_reports.py`)
+- **`reports`**: `id` (PK, = report id = snapshot id, FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `report_json` (JSON: the assembled `CompanyReport`, Decimals stored as strings), `created_at` (immutable).
+
 ## Persistence Flows (Step 3 / M1 Ingestion)
 - M1 (`m1_acquisition/repository.py`) persists ingested data idempotently into `markets`, `exchanges`, `companies`, `instruments`, `financial_statements`, and `price_bars` via SQLAlchemy Core table reflection (respecting `import-linter` direction `m2 -> m1`).
 - Re-running ingestion for the same `(company_id, filing_type, period_end, provider)` or `(instrument_id, trade_date, provider)` creates zero duplicate rows.
 
 > **Step 4 / M2 validation outcome persistence (`0003_m2_validation_outcomes`):** Adds `validation_runs` (stored serialized `DataQualityReport` history per company) and `record_validation_statuses` (fail-closed `is_valid` status keyed by `(record_type, record_id)`). Canonical source rows (`companies`, `instruments`, `financial_statements`, `price_bars`) are never mutated during validation.
+
+> **Step 8 / M6 report persistence (`0004_m6_reports`):** Adds `reports` (one immutable row per report run: `id` = report id = snapshot id, `company_id`, `report_json`, `created_at`). A report is pure assembly from the latest persisted M3/M4/M5/M2 runs; a second run writes new rows under a new snapshot id, never an edit. Read-back selects the latest snapshot holding report rows (EXISTS pattern).
 
 > **Human verification note (still owed):** Visual field-list cross-check against binary Fig 3.6 (class diagram) and Fig 3.7 (ERD) in the external Google Drive SRS Word file (`15OKkJGtAsU7qRi57VGucTQ4caPXgLFOz`) has not happened yet. It was originally a gate before Step 3, but Step 3 (and Steps 4–5) already built on these tables, so the check is now overdue rather than a gate — do it next and record the result in `STATUS.md`.

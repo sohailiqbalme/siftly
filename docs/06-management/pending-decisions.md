@@ -159,3 +159,35 @@ inputs instead.
 | D22 | Minimum peer count for a meaningful median (Step 7, D2): is 3 the right minimum, or a different number? | `MIN_PEERS = 3` in `backend/app/modules/m5_peers/domain/comparison.py`, marked `TODO(supervisor)`; below 3 every metric reports `insufficient_peers` with the count named. | Open — provisional value in code |
 | D21 | Gap handling (Step 6 verification, reused by Step 7): peer period matching uses the previous-available reading — a peer with no result at the target period is matched on its latest available period, with the mismatch flagged. Confirm whether a gap must break the match instead. | Built as previous-available; no adjacency check. | Open |
 | D14 | Period matching (Step 6, reused by Step 7): M5 matches metric results by `period_end` only; annual and quarterly filings sharing one period-end date are not distinguished. | Annual 10-K data used; no such collision in the test data. | Open |
+
+## 9. Step 8 decisions (D0–D6) — settled in the build, open for confirmation
+
+Recorded in `specs/m6-evidence/spec.md` and in section D of the handover decisions
+list (D23–D29). What Step 8 settled: the scope is FR-9 + FR-10 as worded in the SRS,
+no report section beyond the SRS (D0); the report shape is the new shared contract
+`CompanyReport` in `backend/app/contracts/report.py` — four sections in fixed order
+(metrics + trends, findings, peer comparison, data-quality information), each section
+with status/reason/rows, per-figure entries reusing `MetricResult` / `RiskFinding` /
+`PeerMetricComparison` with their Evidence, figure ids `metric:{id}:{period}` /
+`finding:{rule}` / `peer:{id}` (D1); provenance completeness is stored-with-gaps-listed
+— a figure with missing or incomplete provenance is listed in the data-quality section,
+never silently filled in (D2); one completed report is one new snapshot id plus one row
+in a new `reports` table (migration `0004_m6_reports`) — the prompt's no-new-migration
+proposal is not implementable because no existing table can hold an assembled report
+(D3); the evidence view looks a figure up by report id + figure id (D4); the report
+carries tables plus chart-ready series (periods + values + labels per metric), no
+charting library picked, B8 stays open (D5); the API is `build_report` /
+`build_and_persist_report` / `list_latest_report` / `get_figure_evidence` plus three
+`/api/v1/evidence` endpoints (D6). The completeness check compares evidence results
+to figure values as values at the stored NUMERIC(20,6) precision, not as strings
+(D29).
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D23 | Report shape (Step 8, D1): is the report the new shared contract `backend/app/contracts/report.py` with four sections in fixed order and per-figure entries reusing the M3/M4/M5 contracts? | Built as proposed in the Step 8 spec. | Open |
+| D24 | Provenance completeness (Step 8, D2): is an incomplete report stored with its gaps listed, or refused outright? | Stored-with-gaps-listed; gaps in the data-quality section, never silently filled in. | Open |
+| D25 | Report persistence (Step 8, D3): one report = one new snapshot id + one row in a new `reports` table (migration `0004_m6_reports`). The prompt's no-new-migration proposal is not implementable — no existing table can hold an assembled report. | Built with the new table; no applied migration edited. | Open |
+| D26 | Evidence view (Step 8, D4): lookup by report id + figure id. | Built as proposed in the Step 8 spec. | Open |
+| D27 | Chart-ready series (Step 8, D5): periods + values + labels per metric; no charting library picked. | Built as proposed; B8 stays open. | Open |
+| D28 | API shape (Step 8, D6): endpoint paths under `/api/v1/evidence`. | Built as proposed in the Step 8 spec. | Open |
+| D29 | Evidence-result precision (found by the Step 8 integration tests): M3/M5 Evidence results carry the full-precision computed value while the stored figure is NUMERIC(20,6), so the strings never match exactly (for example evidence `0.1111111111...` vs stored figure `0.111111`). Should M3/M5 quantize evidence results to the stored precision at build time so the strings match exactly? | M6 compares them as values at the stored precision; no M3/M5 code changed. | Open |
