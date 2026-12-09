@@ -915,3 +915,160 @@ def test_directory_cache_evicts_dead_clients() -> None:
     del client
     gc.collect()
     assert len(_directory_cache) == before
+
+
+def test_edgar_parser_extracts_m3_canonical_capex_tax_debt_and_bank_tags() -> None:
+    """M1 XBRL map emits M3 canonical keys and real-world tag variants."""
+    submissions = make_synthetic_submissions(
+        name="Synthetic Tech Giant",
+        sic_description="Semiconductors & Related Devices",
+        fiscal_year_end="0131",
+        recent_filings=[
+            ("10-K", "2026-02-25", "2026-01-25", "0000000001-26-000021"),
+            ("10-Q", "2026-08-25", "2026-07-26", "0000000001-26-000050"),
+        ],
+    )
+    facts: dict[str, object] = {
+        "facts": {
+            "us-gaap": {
+                "RevenuesNetOfInterestExpense": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 100000,
+                            }
+                        ]
+                    }
+                },
+                "InterestExpenseNonoperating": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 250,
+                            }
+                        ]
+                    }
+                },
+                "IncomeTaxExpenseBenefit": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 2000,
+                            }
+                        ]
+                    }
+                },
+                "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+                "ExtraordinaryItemsNoncontrollingInterest": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 12000,
+                            }
+                        ]
+                    }
+                },
+                "DebtCurrent": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 999,
+                            }
+                        ]
+                    }
+                },
+                "PaymentsToAcquireProductiveAssets": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 6042,
+                            }
+                        ]
+                    }
+                },
+                "Depreciation": {
+                    "units": {
+                        "USD": [
+                            {
+                                "accn": "0000000001-26-000021",
+                                "end": "2026-01-25",
+                                "val": 2843,
+                            }
+                        ]
+                    }
+                },
+            }
+        }
+    }
+    _comp, _inst, statements, _flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="NVDA",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    annual = next(stmt for stmt in statements if stmt.filing_type == "10-K")
+    assert annual.items["revenue"] == Decimal("100000")
+    assert annual.items["interest_expense"] == Decimal("250")
+    assert annual.items["income_tax_expense"] == Decimal("2000")
+    assert annual.items["pre_tax_income"] == Decimal("12000")
+    assert annual.items["short_term_debt"] == Decimal("999")
+    assert annual.items["capital_expenditure"] == Decimal("6042")
+    assert annual.items["depreciation_and_amortisation"] == Decimal("2843")
+
+
+def test_fetch_submissions_merges_archive_files_when_recent_has_few_annuals() -> None:
+    """High-frequency filers (e.g. banks) pull archived 10-K filings when recent < 5."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("/CIK0000000002.json"):
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Bank Corp",
+                    "filings": {
+                        "recent": {
+                            "form": ["10-K", "8-K"],
+                            "filingDate": ["2026-02-20", "2026-03-01"],
+                            "reportDate": ["2025-12-31", "2026-03-01"],
+                            "accessionNumber": ["0002-26-0001", "0002-26-0002"],
+                        },
+                        "files": [{"name": "CIK0000000002-submissions-001.json"}],
+                    },
+                },
+            )
+        if url.endswith("/CIK0000000002-submissions-001.json"):
+            return httpx.Response(
+                200,
+                json={
+                    "form": ["10-K", "10-Q"],
+                    "filingDate": ["2025-02-20", "2025-05-01"],
+                    "reportDate": ["2024-12-31", "2025-03-31"],
+                    "accessionNumber": ["0002-25-0001", "0002-25-0002"],
+                },
+            )
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=lambda _s: None,
+        )
+        payload = client.fetch_submissions("0000000002")
+
+    recent = payload["filings"]["recent"]  # type: ignore[index]
+    assert recent["form"] == ["10-K", "8-K", "10-K", "10-Q"]
+    assert "0002-25-0001" in recent["accessionNumber"]

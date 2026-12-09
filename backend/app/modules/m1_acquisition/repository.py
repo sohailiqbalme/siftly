@@ -193,24 +193,75 @@ def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
     }
 
 
+def prune_empty_8k_statements(db: Session, company_id: str) -> int:
+    """Remove legacy empty 8-K rows (no XBRL items) stored before 8-K filtering."""
+    statements = _get_tables(db)["financial_statements"]
+    rows = db.execute(
+        sa.select(statements.c.id, statements.c["items"]).where(
+            statements.c.company_id == company_id,
+            statements.c.filing_type == "8-K",
+        )
+    ).all()
+    empty_ids = [row.id for row in rows if not row.items]
+    if not empty_ids:
+        return 0
+    db.execute(statements.delete().where(statements.c.id.in_(empty_ids)))
+    return len(empty_ids)
+
+
 def insert_statements_if_absent(
     db: Session, statements_to_insert: list[FinancialStatement]
 ) -> tuple[int, int]:
-    """Bulk-insert statements, skipping duplicates. Returns (inserted, skipped)."""
+    """Bulk-insert statements, refreshing changed items and skipping identical duplicates."""
     if not statements_to_insert:
         return 0, 0
     statements = _get_tables(db)["financial_statements"]
-    inserted = (
+    values_list = [_statement_values(stmt) for stmt in statements_to_insert]
+    inserted_ids = set(
         db.execute(
             dialect_insert(statements, session_dialect_name(db))
-            .values([_statement_values(stmt) for stmt in statements_to_insert])
+            .values(values_list)
             .on_conflict_do_nothing()
             .returning(statements.c.id)
         )
         .scalars()
         .all()
     )
-    return len(inserted), len(statements_to_insert) - len(inserted)
+    refreshed = 0
+    if len(inserted_ids) < len(values_list):
+        company_ids = {str(v["company_id"]) for v in values_list}
+        existing_rows = db.execute(
+            sa.select(
+                statements.c.id,
+                statements.c.company_id,
+                statements.c.filing_type,
+                statements.c.period_end,
+                statements.c.provider,
+                statements.c["items"],
+            ).where(statements.c.company_id.in_(company_ids))
+        ).all()
+        existing_by_key = {
+            (row.company_id, row.filing_type, row.period_end, row.provider): row
+            for row in existing_rows
+        }
+        for val in values_list:
+            if val["id"] in inserted_ids:
+                continue
+            key = (val["company_id"], val["filing_type"], val["period_end"], val["provider"])
+            existing = existing_by_key.get(key)
+            if existing is not None and dict(existing.items or {}) != val["items"]:
+                db.execute(
+                    statements.update()
+                    .where(statements.c.id == existing.id)
+                    .values(
+                        items=val["items"],
+                        filing_reference=val["filing_reference"],
+                        filed_at=val["filed_at"],
+                    )
+                )
+                refreshed += 1
+    upserted = len(inserted_ids) + refreshed
+    return upserted, len(statements_to_insert) - upserted
 
 
 def insert_price_bars_if_absent(

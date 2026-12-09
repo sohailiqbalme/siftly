@@ -17,6 +17,7 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
     "revenue": (
         "RevenueFromContractWithCustomerExcludingAssessedTax",
         "Revenues",
+        "RevenuesNetOfInterestExpense",
         "SalesRevenueNet",
         "InterestAndDividendIncomeOperating",
     ),
@@ -24,7 +25,20 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
     "gross_profit": ("GrossProfit",),
     "operating_income": ("OperatingIncomeLoss",),
     "net_income": ("NetIncomeLoss", "ProfitLoss"),
-    "interest_expense": ("InterestExpense", "InterestExpenseDebt"),
+    "income_tax_expense": ("IncomeTaxExpenseBenefit",),
+    "pre_tax_income": (
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+        "ExtraordinaryItemsNoncontrollingInterest",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+        "MinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    ),
+    "interest_expense": (
+        "InterestExpense",
+        "InterestExpenseDebt",
+        "InterestExpenseNonoperating",
+        "InterestExpenseOperating",
+        "InterestExpenseLongTermDebt",
+    ),
     "total_assets": ("Assets",),
     "current_assets": ("AssetsCurrent",),
     "current_liabilities": ("LiabilitiesCurrent",),
@@ -34,11 +48,29 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
         "StockholdersEquity",
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     ),
-    "long_term_debt": ("LongTermDebtNoncurrent", "LongTermDebt"),
+    "long_term_debt": (
+        "LongTermDebtNoncurrent",
+        "LongTermDebt",
+        "LongTermDebtAndCapitalLeaseObligations",
+        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    ),
+    "short_term_debt": (
+        "DebtCurrent",
+        "ShortTermBorrowings",
+        "LongTermDebtCurrent",
+        "CommercialPaper",
+    ),
     "retained_earnings": ("RetainedEarningsAccumulatedDeficit",),
     "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
-    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment",),
-    "depreciation_amortization": ("DepreciationDepletionAndAmortization",),
+    "capital_expenditure": (
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
+    "depreciation_and_amortisation": (
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAmortizationAndAccretionNet",
+        "Depreciation",
+    ),
     "cash_and_equivalents": ("CashAndCashEquivalentsAtCarryingValue",),
     "shares_outstanding": ("CommonStockSharesOutstanding", "EntityCommonStockSharesOutstanding"),
     "dividends_per_share": ("CommonStockDividendsPerShareDeclared",),

@@ -14,8 +14,11 @@ from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
 
 SEC_DIRECTORY_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik10}.json"
+SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE = "https://data.sec.gov/submissions/{file_name}"
 SEC_COMPANY_FACTS_URL_TEMPLATE = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
 MAX_SEC_REQUESTS_PER_SECOND = 10
+_MIN_ANNUAL_FILINGS_IN_RECENT = 5
+_MAX_SUBMISSION_ARCHIVE_FILES = 5
 
 # A sub-nanosecond pacing remainder is float noise, not a real wait:
 # no clock (real or fake) can advance past it, so the re-check below
@@ -139,9 +142,63 @@ class SecEdgarClient:
         return self._fetch_json(SEC_DIRECTORY_URL)
 
     def fetch_submissions(self, cik: str) -> dict[str, object]:
-        """Fetch SEC EDGAR filing history and metadata for a 10-digit CIK."""
+        """Fetch SEC EDGAR filing history and metadata for a 10-digit CIK.
+
+        High-frequency filers (e.g. major banks issuing structured notes) push
+        older 10-K/10-Q filings out of `filings.recent` (1,000-entry window)
+        into `filings.files`. When `recent` holds fewer than
+        `_MIN_ANNUAL_FILINGS_IN_RECENT` 10-K filings, pull up to
+        `_MAX_SUBMISSION_ARCHIVE_FILES` archived chunks and merge their filing
+        arrays into a shallow copy of `recent` so multi-year fundamentals
+        remain available.
+        """
         cik10 = cik.strip().zfill(10)
-        return self._fetch_json(SEC_SUBMISSIONS_URL_TEMPLATE.format(cik10=cik10))
+        payload = self._fetch_json(SEC_SUBMISSIONS_URL_TEMPLATE.format(cik10=cik10))
+        filings = payload.get("filings")
+        if not isinstance(filings, dict):
+            return payload
+        recent = filings.get("recent")
+        archive_files = filings.get("files")
+        if not isinstance(recent, dict) or not isinstance(archive_files, list):
+            return payload
+
+        forms = recent.get("form")
+        if not isinstance(forms, list):
+            return payload
+        annual_count = sum(1 for form in forms if str(form).strip() == "10-K")
+        if annual_count >= _MIN_ANNUAL_FILINGS_IN_RECENT or not archive_files:
+            return payload
+
+        merged_recent: dict[str, object] = {
+            key: list(value) if isinstance(value, list) else value for key, value in recent.items()
+        }
+        merge_keys = ("form", "filingDate", "reportDate", "accessionNumber")
+        fetched = 0
+        for file_entry in archive_files:
+            if (
+                fetched >= _MAX_SUBMISSION_ARCHIVE_FILES
+                or annual_count >= _MIN_ANNUAL_FILINGS_IN_RECENT
+            ):
+                break
+            if not isinstance(file_entry, dict):
+                continue
+            file_name = str(file_entry.get("name", "")).strip()
+            if not file_name:
+                continue
+            archive_payload = self._fetch_json(
+                SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE.format(file_name=file_name)
+            )
+            fetched += 1
+            arch_forms = archive_payload.get("form")
+            if isinstance(arch_forms, list):
+                annual_count += sum(1 for form in arch_forms if str(form).strip() == "10-K")
+            for key in merge_keys:
+                target_list = merged_recent.get(key)
+                extra = archive_payload.get(key)
+                if isinstance(target_list, list) and isinstance(extra, list):
+                    target_list.extend(extra)
+
+        return {**payload, "filings": {**filings, "recent": merged_recent}}
 
     def fetch_company_facts(self, cik: str) -> dict[str, object]:
         """Fetch SEC EDGAR XBRL companyfacts payload for a 10-digit CIK."""

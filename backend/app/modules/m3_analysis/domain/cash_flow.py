@@ -17,7 +17,10 @@ def calculate_operating_cash_flow(inputs: FormulaInputs) -> Decimal:
 def calculate_free_cash_flow(inputs: FormulaInputs) -> Decimal:
     """Free cash flow (FCF): operating cash flow - capital spending (capex)."""
     operating_cash_flow = require_input(inputs.current, "operating_cash_flow", inputs.metric_id)
-    capital_expenditure = require_input(inputs.current, "capital_expenditure", inputs.metric_id)
+    if "capital_expenditure" in inputs.current or "capex" not in inputs.current:
+        capital_expenditure = require_input(inputs.current, "capital_expenditure", inputs.metric_id)
+    else:
+        capital_expenditure = inputs.current["capex"]
     return operating_cash_flow - capital_expenditure
 
 

@@ -58,7 +58,15 @@ def calculate_ev_to_ebitda(inputs: FormulaInputs) -> Decimal:
     cash = require_input(inputs.current, "cash_and_equivalents", inputs.metric_id)
     enterprise_value = share_price * shares + debt - cash
     operating_income = require_input(inputs.current, "operating_income", inputs.metric_id)
-    depreciation = require_input(inputs.current, "depreciation_and_amortisation", inputs.metric_id)
+    if (
+        "depreciation_and_amortisation" in inputs.current
+        or "depreciation_amortization" not in inputs.current
+    ):
+        depreciation = require_input(
+            inputs.current, "depreciation_and_amortisation", inputs.metric_id
+        )
+    else:
+        depreciation = inputs.current["depreciation_amortization"]
     ebitda = operating_income + depreciation
     return divide(enterprise_value, ebitda, metric_id=inputs.metric_id, denominator_name="EBITDA")
 

@@ -146,6 +146,44 @@ export async function fetchReport(companyId: string): Promise<CompanyReport> {
   });
 }
 
+export async function validateCompany(companyId: string): Promise<unknown> {
+  return requestJson<unknown>(`/api/v1/validation/companies/${encodeURIComponent(companyId)}`, {
+    method: "POST",
+  });
+}
+
+export async function analyzeCompany(companyId: string): Promise<MetricResult[]> {
+  return requestJson<MetricResult[]>(companyPath(companyId), { method: "POST" });
+}
+
+export async function runRiskRules(companyId: string): Promise<RiskFinding[]> {
+  return requestJson<RiskFinding[]>(`/api/v1/risk/companies/${encodeURIComponent(companyId)}`, {
+    method: "POST",
+  });
+}
+
+export async function comparePeers(
+  companyId: string,
+  peerCompanyIds: string[],
+): Promise<{ snapshot_id: string; comparison: PeerComparison }> {
+  return requestJson<{ snapshot_id: string; comparison: PeerComparison }>(
+    `/api/v1/peers/companies/${encodeURIComponent(companyId)}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ peer_company_ids: peerCompanyIds }),
+    },
+  );
+}
+
+export async function buildCompanyReport(
+  companyId: string,
+): Promise<{ snapshot_id: string; report: CompanyReport }> {
+  return requestJson<{ snapshot_id: string; report: CompanyReport }>(
+    `/api/v1/evidence/companies/${encodeURIComponent(companyId)}`,
+    { method: "POST" },
+  );
+}
+
 export async function fetchFigureEvidence(
   companyId: string,
   reportId: string,

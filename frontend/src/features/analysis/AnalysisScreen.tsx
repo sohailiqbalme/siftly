@@ -3,10 +3,16 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import {
   ApiError,
+  analyzeCompany,
+  buildCompanyReport,
+  comparePeers,
   explainFinding,
   explainReport,
   fetchPeerSuggestions,
   fetchReport,
+  ingestCompany,
+  runRiskRules,
+  validateCompany,
   type Company,
   type CompanyReport,
   type VerifiedExplanation,
@@ -29,6 +35,9 @@ export function AnalysisScreen({
   onOpenAssistant: (company: Company) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [ingestedCompany, setIngestedCompany] = useState<Company | null>(null);
+  const activeCompany =
+    ingestedCompany?.company_id === company.company_id ? ingestedCompany : company;
   const [loading, setLoading] = useState(true);
   const [suggestions, setSuggestions] = useState<Company[] | null>(null);
   const [report, setReport] = useState<CompanyReport | null>(null);
@@ -39,17 +48,73 @@ export function AnalysisScreen({
 
   // The report already contains metrics, findings and the peer comparison,
   // so one report fetch drives those sections; only peer suggestions are a
-  // separate call.
+  // separate call. When no report exists yet (404) for a searchable company,
+  // bootstrap the deterministic pipeline (ingest -> validate -> analyze ->
+  // risk -> peers -> report) once so selecting any search result works.
   useEffect(() => {
     let active = true;
     const companyId = company.company_id;
+    const ticker = company.external_ids?.ticker?.trim();
+
+    const bootstrapPipeline = async (initialNotFound: ApiError) => {
+      let resolved = company;
+      try {
+        try {
+          if (resolved.sector === "Unknown" && ticker) {
+            const ingested = await ingestCompany(ticker);
+            resolved = ingested.company;
+          }
+          await validateCompany(companyId);
+        } catch (valErr: unknown) {
+          if (valErr instanceof ApiError && valErr.status === 404 && ticker) {
+            const ingested = await ingestCompany(ticker);
+            resolved = ingested.company;
+            await validateCompany(companyId);
+          } else {
+            throw valErr;
+          }
+        }
+        await analyzeCompany(companyId);
+        await runRiskRules(companyId);
+        const peerList = await fetchPeerSuggestions(companyId).catch(() => []);
+        if (peerList.length > 0) {
+          await comparePeers(
+            companyId,
+            peerList.slice(0, 5).map((peer) => peer.company_id),
+          ).catch(() => null);
+        }
+        const built = await buildCompanyReport(companyId);
+        if (active) {
+          setIngestedCompany(resolved);
+          setSuggestions(peerList);
+          setReport(built.report);
+          setReportError(null);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          if (err instanceof ApiError && err.status === 404 && !ticker) {
+            setReportError(initialNotFound);
+          } else if (err instanceof ApiError) {
+            setReportError(err);
+          } else {
+            setReportError(initialNotFound);
+          }
+        }
+      }
+    };
+
     void Promise.all([
       fetchReport(companyId).then(
         (data) => {
           if (active) setReport(data);
         },
-        (err: unknown) => {
-          if (active && err instanceof ApiError) setReportError(err);
+        async (err: unknown) => {
+          if (!active || !(err instanceof ApiError)) return;
+          if (err.status === 404) {
+            await bootstrapPipeline(err);
+          } else {
+            setReportError(err);
+          }
         },
       ),
       fetchPeerSuggestions(companyId).then(
@@ -66,7 +131,7 @@ export function AnalysisScreen({
     return () => {
       active = false;
     };
-  }, [company.company_id]);
+  }, [company]);
 
   const runExplain = (kind: "report" | "finding", ruleId?: string) => {
     setExplaining(true);
@@ -98,13 +163,13 @@ export function AnalysisScreen({
   return (
     <section aria-label={t("analysis.heading")}>
       <h2>
-        {company.name} — {company.sector} ({company.market_code})
+        {activeCompany.name} — {activeCompany.sector} ({activeCompany.market_code})
       </h2>
       <p>
-        <button type="button" onClick={() => onOpenReport(company)}>
+        <button type="button" onClick={() => onOpenReport(activeCompany)}>
           <Icon name="document" /> {t("report.heading")}
         </button>{" "}
-        <button type="button" onClick={() => onOpenAssistant(company)}>
+        <button type="button" onClick={() => onOpenAssistant(activeCompany)}>
           <Icon name="document" /> {t("assistant.heading")}
         </button>
       </p>
@@ -121,7 +186,7 @@ export function AnalysisScreen({
             <MetricTable
               metrics={report.metrics.results ?? []}
               reportId={report.report_id}
-              company={company}
+              company={activeCompany}
               onOpenEvidence={onOpenEvidence}
             />
           )
@@ -161,7 +226,7 @@ export function AnalysisScreen({
             <FindingsList
               findings={report.findings.findings ?? []}
               reportId={report.report_id}
-              company={company}
+              company={activeCompany}
               onOpenEvidence={onOpenEvidence}
               onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
             />

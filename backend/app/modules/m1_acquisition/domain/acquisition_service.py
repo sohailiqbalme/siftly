@@ -230,6 +230,7 @@ def ingest_company(
     repository.upsert_company(db, company)
     persisted_instrument_id = repository.upsert_instrument(db, instrument)
 
+    repository.prune_empty_8k_statements(db, company.company_id)
     stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
 
     bars_added, bars_skipped = repository.insert_price_bars_if_absent(

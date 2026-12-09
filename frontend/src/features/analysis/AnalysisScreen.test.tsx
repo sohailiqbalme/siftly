@@ -267,4 +267,91 @@ describe("AnalysisScreen", () => {
     expect(screen.queryByText("0.350000")).toBeNull();
     expect(screen.queryByText(/Liquidity risk/)).toBeNull();
   });
+
+  test("bootstraps ingest -> validate -> analyze -> risk -> report when search result has no stored report", async () => {
+    const searchCompany: Company = {
+      company_id: "sec:0001318605",
+      name: "Tesla, Inc.",
+      sector: "Unknown",
+      market_code: "US",
+      fiscal_year_end_month: 12,
+      external_ids: { sec_cik: "0001318605", ticker: "TSLA" },
+      contract_version: "1.0.0",
+    };
+    const ingestedCompany: Company = {
+      ...searchCompany,
+      sector: "Motor Vehicles & Passenger Car Bodies",
+    };
+    const tslaReport = { ...report, company_id: "sec:0001318605" };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url === "/api/v1/evidence/companies/sec%3A0001318605" && method === "GET") {
+        return Promise.resolve(
+          jsonResponse({ error: "not_found", message: "Not found.", request_id: "r1" }, 404),
+        );
+      }
+      if (url === "/api/v1/acquisition/ingest" && method === "POST") {
+        return Promise.resolve(
+          jsonResponse({
+            company: ingestedCompany,
+            instrument: {
+              instrument_id: "us:XNAS:TSLA",
+              company_id: "sec:0001318605",
+              ticker: "TSLA",
+              exchange_mic: "XNAS",
+              currency: "USD",
+              contract_version: "1.0.0",
+            },
+            statements_ingested: 20,
+            statements_skipped_duplicate: 0,
+            price_bars_ingested: 0,
+            price_bars_skipped_duplicate: 0,
+            data_quality: {
+              company_id: "sec:0001318605",
+              passed: true,
+              flags: [],
+              missing_inputs: [],
+              stale_inputs: [],
+              contract_version: "1.0.0",
+            },
+          }),
+        );
+      }
+      if (url === "/api/v1/validation/companies/sec%3A0001318605" && method === "POST") {
+        return Promise.resolve(jsonResponse({ company_id: "sec:0001318605", passed: true }));
+      }
+      if (url === "/api/v1/analysis/companies/sec%3A0001318605" && method === "POST") {
+        return Promise.resolve(jsonResponse(metrics, 201));
+      }
+      if (url === "/api/v1/risk/companies/sec%3A0001318605" && method === "POST") {
+        return Promise.resolve(jsonResponse(findings, 201));
+      }
+      if (url === "/api/v1/peers/companies/sec%3A0001318605/suggestions") {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === "/api/v1/evidence/companies/sec%3A0001318605" && method === "POST") {
+        return Promise.resolve(jsonResponse({ snapshot_id: "s1", report: tslaReport }, 201));
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+
+    render(
+      <AnalysisScreen
+        company={searchCompany}
+        onOpenReport={noop}
+        onOpenEvidence={noop}
+        onOpenAssistant={noop}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Tesla, Inc. — Motor Vehicles & Passenger Car Bodies (US)"),
+    ).toBeDefined();
+    expect(screen.getAllByText("0.400000").length).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/acquisition/ingest",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
 });
