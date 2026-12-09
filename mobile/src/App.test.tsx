@@ -47,6 +47,10 @@ describe("Mobile App", () => {
     expect(healthPath).toBe("/health");
 
     render(<App />);
+    // Wait for the session check to settle so its state update stays in act.
+    await waitFor(() => {
+      expect(screen.queryByText("Checking your session…")).toBeNull();
+    });
     expect(screen.getAllByText(en.app.title)).toHaveLength(2);
     expect(screen.getAllByText(en.app.subtitle)).toHaveLength(2);
     expect(screen.getByRole("region", { name: "About this project" })).toBeDefined();

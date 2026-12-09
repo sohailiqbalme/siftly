@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { API_BASE_URL } from "../../api/apiClient";
 import "../../i18n";
@@ -51,7 +51,7 @@ describe("LoginScreen", () => {
       `${API_BASE_URL}/api/v1/auth/login`,
       expect.objectContaining({ method: "POST" }),
     );
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(onSignedIn).toHaveBeenCalledWith(sampleUser);
     });
   });
