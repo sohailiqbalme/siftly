@@ -136,14 +136,24 @@ def _row_to_finding(finding_row: RowMapping, evidence_row: RowMapping) -> RiskFi
 
 
 def list_latest_findings(db: Session, company_id: str) -> list[RiskFinding]:
-    """Return the most recent persisted run of risk findings for `company_id`."""
+    """Return the most recent persisted run of risk findings for `company_id`.
+
+    The latest snapshot that holds risk findings: other modules share the
+    analysis_snapshots table, so the newest snapshot overall may belong to
+    another module's run and must never hide this module's latest run.
+    """
     tables = _get_tables(db)
     snapshots = tables["analysis_snapshots"]
     risk_findings = tables["risk_findings"]
     evidence_records = tables["evidence_records"]
     latest_snapshot_id = db.scalar(
         sa.select(snapshots.c.id)
-        .where(snapshots.c.company_id == company_id)
+        .where(
+            snapshots.c.company_id == company_id,
+            sa.exists(
+                sa.select(risk_findings.c.id).where(risk_findings.c.snapshot_id == snapshots.c.id)
+            ),
+        )
         .order_by(snapshots.c.created_at.desc(), snapshots.c.id.desc())
         .limit(1)
     )

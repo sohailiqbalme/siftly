@@ -136,14 +136,24 @@ def _row_to_metric_result(metric_row: RowMapping, evidence_row: RowMapping) -> M
 
 
 def list_latest_metric_results(db: Session, company_id: str) -> list[MetricResult]:
-    """Return the most recent persisted run of metric results for `company_id`."""
+    """Return the most recent persisted run of metric results for `company_id`.
+
+    The latest snapshot that holds metric results: other modules share the
+    analysis_snapshots table, so the newest snapshot overall may belong to
+    another module's run and must never hide this module's latest run.
+    """
     tables = _get_tables(db)
     snapshots = tables["analysis_snapshots"]
     metric_results = tables["metric_results"]
     evidence_records = tables["evidence_records"]
     latest_snapshot_id = db.scalar(
         sa.select(snapshots.c.id)
-        .where(snapshots.c.company_id == company_id)
+        .where(
+            snapshots.c.company_id == company_id,
+            sa.exists(
+                sa.select(metric_results.c.id).where(metric_results.c.snapshot_id == snapshots.c.id)
+            ),
+        )
         .order_by(snapshots.c.created_at.desc(), snapshots.c.id.desc())
         .limit(1)
     )
