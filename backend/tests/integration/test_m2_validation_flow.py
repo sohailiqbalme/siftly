@@ -15,7 +15,13 @@ from alembic import command
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import create_app
-from app.modules.m2_validation.api import is_record_valid, list_valid_statement_ids
+from app.modules.m2_validation.api import (
+    ValidationDomainError,
+    is_record_valid,
+    list_valid_price_bars,
+    list_valid_statement_ids,
+    validate_company,
+)
 from app.modules.m2_validation.models import (
     CompanyRow,
     ExchangeRow,
@@ -345,3 +351,50 @@ def test_validation_api_endpoints_fail_closed_and_preserve_canonical_rows(
             or {}
         )
         assert after_items == before_items
+
+
+def test_list_valid_price_bars_refuses_unvalidated_bars(
+    m2_val_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """M24 (review): list_valid_price_bars is fail-closed — a bar with no passing
+    validation status never reaches a downstream module, and an unknown company
+    raises not_found instead of returning an empty list. (The read-back shape
+    re-check is defence-in-depth only: a malformed bar cannot be stored at all,
+    because the price_bars CHECK constraints mirror the PriceBar contract, and
+    the rule itself is covered by the VAL-003 unit tests.)"""
+    _, testing_session = m2_val_env
+    with testing_session() as db:
+        _seed_synthetic_company(db, company_id="sec:0000000001", ticker="TEST")
+        report = validate_company(db, "sec:0000000001")
+        assert report.passed is True
+        assert [bar.trade_date for bar in list_valid_price_bars(db, "sec:0000000001")] == [
+            date(2026, 11, 20)
+        ]
+
+        # A good bar added after validation has no status row: refused.
+        db.add(
+            PriceBarRow(
+                id="us:XNAS:TEST:2026-11-21:FAKE_TEST_PROVIDER",
+                instrument_id="us:XNAS:TEST",
+                company_id="sec:0000000001",
+                trade_date=date(2026, 11, 21),
+                currency="USD",
+                open=Decimal("102.0000"),
+                high=Decimal("106.0000"),
+                low=Decimal("100.0000"),
+                close=Decimal("104.0000"),
+                volume=6000,
+                provider="FAKE_TEST_PROVIDER",
+            )
+        )
+        db.commit()
+
+        bars = list_valid_price_bars(db, "sec:0000000001")
+        assert [bar.trade_date for bar in bars] == [date(2026, 11, 20)]
+
+    # Unknown company: not_found, never an empty list.
+    with testing_session() as db:
+        with pytest.raises(ValidationDomainError) as excinfo:
+            list_valid_price_bars(db, "sec:9999999999")
+        assert excinfo.value.code == "not_found"
+        assert excinfo.value.status_code == 404
