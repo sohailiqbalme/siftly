@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.contracts.evidence import Evidence
-from app.contracts.metrics import MetricResult
+from app.contracts.metrics import MetricResult, MetricStatus
 from app.modules.m3_analysis.domain.trends import attach_trend
 
 pytestmark = pytest.mark.unit
@@ -27,14 +27,14 @@ def _evidence() -> Evidence:
     )
 
 
-def _result(value: Decimal | None, *, status: str = "computed") -> MetricResult:
+def _result(value: Decimal | None, *, status: MetricStatus = "computed") -> MetricResult:
     """Build one synthetic TEST metric result."""
     return MetricResult(
         metric_id="MET-005",
         name="Net margin",
         company_id="comp-test",
         period_end=date(2024, 9, 30),
-        status=status,  # type: ignore[arg-type]
+        status=status,
         value=value,
         reason="" if status == "computed" else "missing input 'revenue'",
         version="1.0.0",

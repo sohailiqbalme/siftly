@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.contracts.canonical import FinancialStatement
-from app.contracts.evidence import Evidence
+from app.contracts.evidence import Evidence, OutputLabel
 from app.contracts.metrics import MetricResult, MetricStatus
 from app.modules.m3_analysis.domain.registry import MetricDefinition
 
@@ -32,7 +32,7 @@ def _build_evidence(
     result: str,
     inputs: dict[str, str],
     *,
-    output_label: str,
+    output_label: OutputLabel,
 ) -> Evidence:
     """Build the provenance record for one metric result (FR-9)."""
     return Evidence(
@@ -43,7 +43,7 @@ def _build_evidence(
         timestamp=datetime.now(UTC),
         version=FORMULA_VERSION,
         result=result,
-        output_label=output_label,  # type: ignore[arg-type]
+        output_label=output_label,
     )
 
 
@@ -56,7 +56,7 @@ def build_computed_result(
     share_price: Decimal | None,
 ) -> MetricResult:
     """Build a computed MetricResult with its Evidence record."""
-    output_label = (
+    output_label: OutputLabel = (
         "provider_retrieved" if definition.metric_id == "MET-014" else "system_calculated"
     )
     return MetricResult(
