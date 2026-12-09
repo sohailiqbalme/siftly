@@ -7,10 +7,22 @@ import pytest
 from app.contracts.assistant import ExplanationStatement
 from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmDraft, LlmPrompt
-from app.modules.m7_explain_verify.domain.call_log import log_llm_call
+from app.modules.m7_explain_verify.domain.call_log import log_llm_call, logger
 from tests.unit.m6_evidence.example_inputs import make_evidence, make_finding
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def _enabled_call_logger(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Re-enable the call-log logger for this test.
+
+    Alembic's fileConfig (alembic.ini) disables pre-existing loggers when a
+    migration runs in-process, so a test that runs after an alembic upgrade
+    would otherwise see no log records at all (same pattern as the M11
+    email-sender tests).
+    """
+    monkeypatch.setattr(logger, "disabled", False)
 
 
 def _prompt() -> LlmPrompt:
@@ -75,12 +87,16 @@ def test_fake_adapter_call_record_declares_fake_values() -> None:
 
 def test_call_log_writes_one_structured_line(
     caplog: pytest.LogCaptureFixture,
+    _enabled_call_logger: None,
 ) -> None:
     """The NFR-9 log line carries model, tokens, time and cost (M7-07)."""
     adapter = FakeLlmAdapter()
     prompt = _prompt()
     record = adapter.describe_call(prompt, adapter.explain(prompt), response_ms=1.0)
-    with caplog.at_level(logging.INFO):
+    with caplog.at_level(
+        logging.INFO,
+        logger="app.modules.m7_explain_verify.domain.call_log",
+    ):
         log_llm_call(record)
     assert len(caplog.records) == 1
     message = caplog.records[0].message

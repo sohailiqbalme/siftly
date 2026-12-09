@@ -29,6 +29,26 @@ def test_notice_key_default_is_the_shared_i18n_key() -> None:
     assert explanation.notice_key == "app.educationalNotice"
 
 
+def test_evidence_timestamp_parses_from_json_iso_string() -> None:
+    """UtcDatetime accepts an ISO string in JSON mode (needed by /verify)."""
+    from app.contracts.evidence import Evidence
+
+    evidence = Evidence.model_validate_json(
+        '{"source": "SEC_EDGAR", "filing_or_field": "accn-2024", '
+        '"formula": "net_income / revenue", "inputs": {}, '
+        '"timestamp": "2024-10-15T00:00:00Z", "version": "1.0.0", '
+        '"result": "0.120000", "output_label": "system_calculated"}'
+    )
+    assert evidence.timestamp == UTC_NOW.replace(hour=0, minute=0)
+    with pytest.raises(ValidationError):
+        Evidence.model_validate_json(
+            '{"source": "SEC_EDGAR", "filing_or_field": "accn-2024", '
+            '"formula": "x", "inputs": {}, '
+            '"timestamp": "2024-10-15T00:00:00", "version": "1.0.0", '
+            '"result": "0.12", "output_label": "system_calculated"}'
+        )
+
+
 def test_number_statement_needs_value_and_evidence_index() -> None:
     """A number statement without its check fields is rejected (M7-01)."""
     with pytest.raises(ValidationError):

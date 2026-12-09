@@ -28,5 +28,22 @@ def _require_utc_datetime(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+def _parse_utc_datetime(value: object, info: ValidationInfo) -> object:
+    """Parse ISO datetime strings (FastAPI validates bodies in python mode,
+    so JSON strings arrive here too). The naive-datetime rejection still
+    applies: the AfterValidator runs afterwards on the parsed value.
+    """
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("Invalid datetime value in JSON") from exc
+    return value
+
+
 StrictDecimal = Annotated[Decimal, BeforeValidator(_parse_strict_decimal)]
-UtcDatetime = Annotated[datetime, AfterValidator(_require_utc_datetime)]
+UtcDatetime = Annotated[
+    datetime,
+    BeforeValidator(_parse_utc_datetime),
+    AfterValidator(_require_utc_datetime),
+]

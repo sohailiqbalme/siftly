@@ -146,6 +146,10 @@ def explain_report(
         evidence.extend(
             comparison.evidence for comparison in report.peers.comparison.comparisons
         )
+    if not evidence:
+        # A report with no figures to explain falls back, never a guess:
+        # the adapter's plain intro alone is not a verified explanation.
+        return assemble_explanation([], [], [], fallback_for_report(report))
     prompt = LlmPrompt(
         subject=f"analysis report for company {company_id}",
         question=question,
