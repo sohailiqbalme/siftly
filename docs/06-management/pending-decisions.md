@@ -270,3 +270,54 @@ four per FR-19.9 (D44).
 | D42 | Voice (Step 10, D5): speech behind adapter interfaces with deterministic fake implementations (fixed canned transcript in, the same verified text out, marked for speech, no audio bytes); no provider chosen, no real STT/TTS; voice changes no answer content. | Built as proposed in the Step 10 spec. | Open |
 | D43 | Languages (Step 10, D6): per-request language (`en` default, `ur` on request; default from the user's M11 `language_preference`); answer templates in `domain/templates.py` en + ur; numbers, tickers, formulas and source names unchanged; Urdu wording of the M7 fallback/decline texts (D36) drafted in the spec, marked `TODO(supervisor)`; dynamic reason text stays in English inside Urdu sentences. | Built as proposed in the Step 10 spec. | Open |
 | D44 | API shape (Step 10, D7): `ask_question` / `ask_question_by_voice` / `list_history` / `get_history_entry` on `m8_assistant/api.py`, plus four endpoints under `/api/v1/assistant` (ask, voice, history list, history entry); login gate on all four per FR-19.9. | Built as proposed in the Step 10 spec. | Open |
+
+## 12. Step 11 decisions (D0–D8) — settled in the build, open for confirmation
+
+Recorded in `specs/m9-interface/spec.md` and in section D of the handover decisions
+list (D45–D58). What Step 11 settled: the scope is FR-15 + FR-17 + FR-18 + FR-20 +
+FR-21 as worded in the SRS; FR-1/FR-3/FR-9/FR-10/FR-14 are displayed backend
+features, not new work (D45); the 8 screens in the spec table — cover, documentation,
+search, analysis dashboard, report, evidence, assistant, account — web and mobile
+(D46); charts are plain SVG (web) / plain views (mobile) from M6 `chart_series`, no
+new dependency, null periods are gaps, never interpolated; no charting library or E2E
+framework chosen (ADR-0012 OPEN, B8 stays open) (D47); the existing i18n switch + RTL
+helpers extended to every screen, all new strings en + ur, numbers/tickers/formulas/
+sources unchanged (D48); the neutral icon set only (chart, table, document, search,
+home, book, user, back, microphone, play, stop), proven by audit tests (D49); the
+cover page is public with project information, how it works, limits and the
+educational notice, deep analysis behind login with a clear redirect message (D50);
+the documentation section renders the repo's 26 formulas + 8 risk rules plus
+how-it-works and limits, from the repo docs, in EN + UR, public (D51); voice screens
+are wired to the M8 voice endpoints, the spoken answer shown is the API's verified
+text, controls record/stop, play answer, transcript shown (D52); wireframes are drawn
+from the built screens and stored with the step's docs, never invented (D53). Found
+during the build: the analysis / risk / peers / evidence / explain read endpoints do
+NOT require login on the backend — only the M8 assistant endpoints and history do —
+while FR-19.9 says login is required for deep analysis; this step enforces the gate
+in the UI only (D54); mobile voice recording needs a native recording library, not
+chosen — the mobile record control states recording is not available in this build,
+with the reason, and mobile has no native audio playback either, so its Play button
+shows the not-available-speech message (D55); mobile register / reset / verify /
+profile screens stay web-only for now, mobile is sign-in only (D56); the Urdu wording
+of the documentation catalogue (formulas + risk rules) is drafted in this step, marked
+`TODO(supervisor)` (D57); the mobile API base URL dev default
+`http://127.0.0.1:8000` is a placeholder for the emulator, the production value is
+`TODO(supervisor)` (D58). The roadmap items "FR-20 approval + build order" (B6) and
+"React Native confirmation" (B7) stay open.
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D45 | Scope (Step 11, D0): FR-15 + FR-17 + FR-18 + FR-20 + FR-21 as worded in the SRS; FR-1/FR-3/FR-9/FR-10/FR-14 are displayed backend features, not new work. B6/B7 stay open. | Built as proposed in the Step 11 spec. | Open |
+| D46 | Screen list (Step 11, D1): 8 screens — cover (public), documentation (public), company search (login), analysis dashboard (login), report view (login), evidence view (login), assistant (login), account (existing AuthWorkspace web; mobile login screen only). | Built as proposed in the Step 11 spec. | Open |
+| D47 | Charts (Step 11, D2): plain SVG (web) / plain views (mobile) from M6 `chart_series`, no new dependency; null = gap, never interpolated; no charting library or E2E framework chosen (ADR-0012 OPEN, B8 stays open). | Built as proposed in the Step 11 spec. | Open |
+| D48 | Language + RTL (Step 11, D3): existing i18n switch + RTL helpers extended to every screen; all new strings en + ur; numbers, tickers, formulas, sources unchanged. | Built as proposed in the Step 11 spec. | Open |
+| D49 | Icons (Step 11, D4): neutral set only — chart, table, document, search, home, book, user, back, microphone, play, stop; no robot, sparkle, magic-wand, brain or AI-badge anywhere, proven by audit tests. | Built as proposed in the Step 11 spec. | Open |
+| D50 | Cover page (Step 11, D5): public, project info + how it works + limits + educational notice; deep analysis behind login with a clear redirect message. | Built as proposed in the Step 11 spec. | Open |
+| D51 | Documentation (Step 11, D6): 26 formulas + 8 risk rules + how-it-works + limits, from the repo docs, EN + UR, public. | Built as proposed in the Step 11 spec. | Open |
+| D52 | Voice screens (Step 11, D7): wired to the M8 voice endpoints; spoken answer shown is the API's verified text; controls record/stop, play answer, transcript shown. | Built as proposed in the Step 11 spec. | Open |
+| D53 | Wireframes (Step 11, D8): drawn from the built screens, stored with the step docs (`specs/m9-interface/wireframes.md`), never invented. | Built as proposed in the Step 11 spec. | Open |
+| D54 | Backend login on read endpoints (found in Step 11): the analysis / risk / peers / evidence / explain read endpoints do NOT require login on the backend — only the M8 assistant endpoints and history do. FR-19.9 says login is required for deep analysis. Is the UI gate enough, or must the backend require login on those read endpoints too? | Gate enforced in the UI only; backend unchanged. | Open |
+| D55 | Mobile voice recording + playback (Step 11): mobile voice recording needs a native recording library, not chosen — the mobile record control states recording is not available in this build, with the reason. Mobile VoicePanel also has no native audio playback; its Play button shows the not-available-speech message. Which native audio library should be chosen for recording and playback? | Record control states unavailability with the reason; typed + spoken-answer path works. | Open |
+| D56 | Mobile auth screens (Step 11): mobile register / reset / verify / profile screens stay web-only for now; mobile is sign-in only. | Mobile sign-in only. | Open |
+| D57 | Urdu documentation wording (Step 11): the Urdu wording of the documentation catalogue (formulas + risk rules) is drafted in this step. Is it correct? | Drafted wording in `packages/i18n/src/ur.json`, marked `TODO(supervisor)`. | Open |
+| D58 | Mobile API base URL (Step 11): the mobile API base URL dev default `http://127.0.0.1:8000` is a placeholder for the emulator. What is the production value? | Placeholder default in `mobile/src/api/apiClient.ts`, marked `TODO(supervisor)`. | Open |
