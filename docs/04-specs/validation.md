@@ -25,6 +25,6 @@ last_updated: 2026-12-07
 - `m1_acquisition` remains decoupled below `m2_validation` (`feature-flow` `import-linter` rule).
 
 ## 3. Open Items (`TODO(supervisor)`)
-- Near-zero denominator exclusion / materiality floor for `VAL-015` (`1,000x` scale check).
-- Rounding tolerance policy (exact `0` vs XBRL rounding margin) for `VAL-012` `gross_profit == revenue - cost_of_goods_sold`.
+- Near-zero denominator exclusion / materiality floor for `VAL-015` (`1,000x` scale check): provisional `Decimal("1000")` baseline floor in the pair branch (Step 5 Phase 0, G1) — a pair whose smaller magnitude is below the floor is not flagged; the >= 3-observation median branch is unchanged. Confirm the floor value or set a different number.
+- Rounding tolerance policy (exact `0` vs XBRL rounding margin) for `VAL-012` `gross_profit == revenue - cost_of_goods_sold`: provisional `Decimal("1")` USD tolerance (Step 5 Phase 0, G2). Confirm the tolerance or set a different number.
 - Confirmation of `400`-day staleness (`VAL-009`) and `52/53`-week fiscal year-end handling (`VAL-011`).

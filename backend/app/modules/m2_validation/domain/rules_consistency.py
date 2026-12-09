@@ -13,6 +13,16 @@ from app.contracts.canonical import (
 )
 
 SCALE_FACTOR_THRESHOLD = Decimal("1000")
+# TODO(supervisor): provisional VAL-015 materiality floor (Step 4 G1, Step 5 Phase 0).
+# With only two comparable observations a tiny baseline (e.g. $1 -> $5,000) makes the
+# 1,000x ratio meaningless, so the pair branch below skips flagging when the smaller
+# magnitude is below this floor. The >= 3-observation median branch is unchanged: a
+# 1,000x deviation from a multi-filing median is still flagged.
+VAL_015_BASELINE_FLOOR = Decimal("1000")
+# TODO(supervisor): provisional VAL-012 XBRL rounding tolerance in USD (Step 4 G2,
+# Step 5 Phase 0). Real filings round line items, so gross_profit may differ from
+# revenue - cost_of_goods_sold by up to this amount without flagging.
+VAL_012_ROUNDING_TOLERANCE_USD = Decimal("1")
 BALANCE_SHEET_STOCK_ITEMS: tuple[str, ...] = (
     "total_assets",
     "current_assets",
@@ -93,7 +103,7 @@ def rule_val_012_statement_arithmetic(statement: FinancialStatement) -> list[Qua
     gross_profit = items.get("gross_profit")
     if revenue is not None and cogs is not None and gross_profit is not None:
         expected = revenue - cogs
-        if gross_profit != expected:
+        if abs(gross_profit - expected) > VAL_012_ROUNDING_TOLERANCE_USD:
             flags.append(
                 QualityFlag(
                     code="STATEMENT_TOTAL_INCONSISTENCY",
@@ -318,6 +328,8 @@ def rule_val_015_detect_mis_scaling(
             else:
                 earlier_stmt, earlier_mag = obs[0]
                 later_stmt, later_mag = obs[1]
+                if min(earlier_mag, later_mag) < VAL_015_BASELINE_FLOOR:
+                    continue
                 ratio = _magnitude_ratio(earlier_mag, later_mag)
                 if ratio >= SCALE_FACTOR_THRESHOLD:
                     pair = (later_stmt.statement_id, field_name)

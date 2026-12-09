@@ -1,0 +1,69 @@
+---
+id: DOC-PENDING-DECISIONS
+title: Pending Decisions
+version: 0.1
+status: draft
+owner: TODO(supervisor)
+last_updated: 2026-12-09
+---
+
+# Pending Decisions
+
+The shared repo copy of the decisions that are still open. Nothing here blocks the
+build: each item has a fallback the build uses meanwhile, and the item is decided at
+the end of the project (see `DECISIONS-FOR-END-OF-PROJECT.md` in the handover folder,
+which is the fuller record — the two copies are reconciled after each push).
+
+## 1. Step 1 review items (A1–A3)
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| A1 | 11-table model vs SRS diagrams (markets / exchanges / instruments are in FR-3's text, not in Fig 3.6/3.7). Confirm the 11-table model as built, or update the diagrams. | Built as the 11-table model; diagrams unchanged. | Open |
+| A2 | Table names — ERD says `statements` / `peer_comparison_results`; build uses `financial_statements` / `peer_comparisons`. | Built names kept. | Open |
+| A3 | PriceBar OHLCV fields — diagram shows only date / close / currency. Confirm open / high / low / volume belong. | OHLCV built in. | Open |
+
+## 2. Step 4 open TODOs (status after Step 5 Phase 0, G1–G2)
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| VAL-015 floor | Confirm the provisional `Decimal("1000")` baseline floor for the pair branch of `rule_val_015_detect_mis_scaling`, or set a different number. | Provisional `Decimal("1000")` floor in `backend/app/modules/m2_validation/domain/rules_consistency.py`, marked `TODO(supervisor)`; unit test `test_val_015_pair_branch_baseline_floor` proves a $1 → $5,000 pair does not flag while a $2,000 → $2,000,000 pair still flags. | Open — provisional value in code |
+| VAL-012 tolerance | Confirm the provisional `Decimal("1")` USD rounding tolerance for `gross_profit == revenue - cost_of_goods_sold`, or set a different number. | Provisional `Decimal("1")` tolerance in the same file, marked `TODO(supervisor)`; unit test `test_val_012_one_dollar_rounding_tolerance` proves a $1 difference passes and a $2 difference flags. | Open — provisional value in code |
+| VAL-009 staleness | Confirm the 400-day staleness warning (`VAL-009`). | Kept as a warning (non-blocking). | Open |
+| VAL-011 fiscal year | Confirm 52/53-week fiscal year-end handling (`VAL-011`). | Kept as a warning (non-blocking). | Open |
+| Step 1 decisions C1–C3 | Confirm all 6 contracts finalised; Decimal precision (money NUMERIC(20,4), ratios NUMERIC(20,6)); MarketDataSource interface shape. | As built. | Open |
+
+## 3. Supervisor decisions (roadmap §5 order)
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| B1 | FR-19 wording + open numbers (M11 as built: Argon2id pinned; 12 endpoint paths; first Admin by operator CLI, no auto seed; `is_active` field; email verification OFF by default; delete removes the user row; provisional numbers — session 60 min, reset link 30 min, verification link 30 min, lockout 5 fails → 15 min, rate limits login 10/15 min per IP+email, reset 5/60 min per email, password min 8 chars). | Built exactly as listed; every number marked provisional / `TODO(supervisor)`. | Open |
+| B2 | Primary licensed price provider + Tiingo-backup / free-tier licence point. Yahoo is rejected; Tiingo is backup only. | `FakeMarketDataSource` only; no real price fetching; provider stays TBD. | Open |
+| B3 | LLM provider, model, cost budget (NFR-9). | Fake LLM fixture only; no real LLM calls anywhere in the code or tests. | Open |
+| B4 | NFR-1–NFR-10 targets (all provisional). | Built to the provisional numbers; marked `TODO(supervisor)`. | Open |
+| B5 | 30-company / 5-sector candidate list (proposed set in `config/companies.yaml`, unapproved). | Prototype set used for golden tests (≥10 companies); full list stays `TODO(supervisor)`. | Open |
+| B6 | FR-20 public cover page approval + build order. | Not built until Step 11. | Open |
+| B7 | React Native confirmation (mobile platform, proposed). | Mobile built on React Native as proposed; confirm or swap. | Open |
+| B8 | Charting library + TypeScript / E2E test tools. | No charting library picked; no E2E tool picked — both `TODO(supervisor)`. | Open |
+| B9 | SRS template confirmation (senior thesis style). | SRS follows the senior thesis style as built. | Open |
+| B10 | Workload split + M11 owner (4 members, equal split, no names yet; M11 owner open). | No member names in code or docs until the team confirms. | Open |
+| B11 | Proposal §5.3 optional scope in or out. | Optional scope not built. | Open |
+| B12 | FR-21–FR-24 wording confirmation. | Built as worded in the SRS. | Open |
+| B13 | Rate-limit / lockout numbers (FR-23.7) and backup schedule (FR-24.4). | Provisional numbers from B1 used; backup schedule `TODO(supervisor)`. | Open |
+| B14 | Exact API endpoint paths (proposed in each step's spec). | Built as proposed per step; confirm at the end. | Open |
+
+## 4. Step 5 decisions (D0–D5)
+
+Recorded in `specs/m3-analysis/spec.md` and in section D of the handover decisions
+list. Summary: formula set is the 26-formula catalogue (D0); golden-test companies
+are 10 named companies from the proposed 30-candidate list (D1); trend shape is
+`previous_value` / `change` / `direction` carried on the metric result (D2);
+"not applicable" rules are listed per formula in the spec (D3); golden tolerances
+are written in each golden test, default 2 decimal places (D4); metric persistence
+is a new `MetricResult` row per run, never an edit in place (D5). All provisional
+where marked; the full 30-company list stays `TODO(supervisor)`.
+
+## 5. Decisions for Sohail alone
+
+Where the finished build lives; old repo deletion (only on his say-so); project name
+(deferred); BYOK (deferred, not built); each push needs his explicit yes; D1
+vertical-slice adoption confirmation. See section A of the handover decisions list.

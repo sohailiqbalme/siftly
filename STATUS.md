@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-07 by engineering-agent
+Last updated: 2026-12-09 by engineering-agent
 
 ## Current phase
 Step 1 (M2 contracts + schema), Step 2 (M11 login), Step 3 (M1 data acquisition), and Step 4 (M2 3-tier validation engine + D1 outcomes) complete and verified. Next: Step 5 Financial Analysis Engine (M3), after supervisor confirmation of open items.
@@ -25,6 +25,8 @@ Step 1 (M2 contracts + schema), Step 2 (M11 login), Step 3 (M1 data acquisition)
 - Step 1 Contracts & Canonical Model 2026-12-06: Finalized all 6 approved contracts (`evidence.py`, `canonical.py`, `metrics.py`, `risk.py`, `peers.py`, `assistant.py`) with `StrictDecimal`, `UtcDatetime`, `MarketDataSource` port, and `contract_version="1.0.0"`; verified `auth.py` unchanged; implemented typed ORM models (`m2_validation/models/`) with `ImmutabilityError` guard and reversible Alembic migration `0002_m2_canonical_model`; added contract/schema/migration/immutability/Decimal-UTC tests and `docs/04-specs/contracts.md`. Flagged visual cross-check against binary SRS Fig 3.6 & Fig 3.7 (in Google Drive).
 - Step 3 Data Acquisition 2026-12-06: Verified SEC EDGAR 10 req/s limit; implemented `SecEdgarClient`, `FakeMarketDataSource` (`MarketDataSource`), `edgar_parser.py`, `data_quality.py` (`DataQualityReport`), idempotent canonical persistence, `config/companies.yaml` (proposed 30-company / 5-sector list), `/api/v1/acquisition/*` endpoints, and offline synthetic unit/integration tests.
 - Step 4 Validation Engine 2026-12-07: Implemented 3-tier validation (`VAL-001`..`VAL-015`: shape/linkage, bounds/dates/unsigned/staleness, arithmetic/currencies/D3 duplicates/D4 1,000x mis-scaling) in `m2_validation/domain/`, reversible Alembic migration `0003_m2_validation_outcomes`, fail-closed `is_record_valid` / `validation_runs` + `record_validation_statuses` tables, `/api/v1/validation/*` endpoints, and 100%-detection seeded-invalid + integration tests.
+- Warnings fix 2026-12-07: zero warnings — CI actions bumped to Node 24 runtimes (checkout v4→v5, setup-node v4→v5, setup-uv v5→v7, gitleaks-action v2→v3); pytest warnings fixed (`asyncio_default_fixture_loop_scope = "function"`, `httpx2` 2.18.0 added, per-request cookies replaced with clear-the-jar + set-on-client).
+- Step 4 follow-ups 2026-12-09 (Step 5 Phase 0, G1–G2): provisional `Decimal("1000")` baseline floor in the VAL-015 pair branch and provisional `Decimal("1")` USD rounding tolerance in VAL-012, each marked `TODO(supervisor)` with a unit test; repo pending-decisions file created (`docs/06-management/pending-decisions.md`).
 
 ## In progress
 - (empty)

@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Step 4 Validation Engine (M2): Implemented 3-tier validation rules (`VAL-001`..`VAL-015`) with duplicate (`D3`) and 1,000x mis-scaling (`D4`) detection, reversible Alembic migration `0003_m2_validation_outcomes` (`validation_runs`, `record_validation_statuses`), fail-closed `m2_validation/api.py` facade, `/api/v1/validation/*` routes, `docs/04-specs/validation.md`, and 100%-detection seeded-invalid + integration tests.
 
 ### Fixed
+- Warnings fix 2026-12-07: zero warnings — CI actions bumped to Node 24 runtimes (checkout v4→v5, setup-node v4→v5, setup-uv v5→v7, gitleaks-action v2→v3); pytest warnings fixed (`asyncio_default_fixture_loop_scope = "function"`, `httpx2` 2.18.0 added, per-request cookies replaced with clear-the-jar + set-on-client).
+- Step 4 follow-ups 2026-12-09 (Step 5 Phase 0): provisional `Decimal("1000")` baseline floor in the VAL-015 pair branch and provisional `Decimal("1")` USD rounding tolerance in VAL-012, each marked `TODO(supervisor)` with a unit test.
 - Reversed `import-linter` `feature-flow` layers so downstream modules sit above upstream modules, plus AST `api.py`-only boundary enforcement.
 - Unified `X-Request-Id` across JSON logs and HTTP responses, added bilingual `ErrorResponse` (`message_ur`), and added global 404/422/500 handlers.
 - Added `extra="ignore"` to `Settings` and aligned default `database_url` with `.env.example` / `docker-compose.yml`.

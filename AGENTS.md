@@ -43,7 +43,7 @@ The LLM only explains validated results. A claim verifier checks every statement
 | Backend server / HTTP | uvicorn / httpx | 0.55.0 / 0.29.0 |
 | Backend lint/format | Ruff | 0.17.6 |
 | Backend types | mypy (strict) | 2.4.1 |
-| Backend tests | pytest / pytest-cov / pytest-asyncio | 9.2.0 / 7.1.0 / 1.5.0 |
+| Backend tests | pytest / pytest-cov / pytest-asyncio / httpx2 | 9.2.0 / 7.1.0 / 1.5.0 / 2.18.0 |
 | Backend module checks | import-linter | 2.17 |
 | Frontend language | TypeScript | 5.9.3 |
 | Frontend build / UI | Vite / React | 7.3.8 / 19.3.1 |

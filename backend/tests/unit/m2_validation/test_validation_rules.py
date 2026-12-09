@@ -526,3 +526,89 @@ def test_seeded_invalid_records_achieve_100_percent_detection() -> None:
     ]
     flagged_count = sum(1 for rec_id in seeded_ids if status_by_id[rec_id] is False)
     assert flagged_count == len(seeded_ids) == 8
+
+
+def test_val_015_pair_branch_baseline_floor() -> None:
+    """VAL-015 G1: a tiny-baseline pair ($1 -> $5,000) does not flag; a material pair does."""
+    tiny_first = _test_statement(
+        statement_id="stmt-tiny-2024",
+        period_end=date(2024, 9, 30),
+        filed_at=datetime(2024, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("1.0000")},
+    )
+    tiny_second = _test_statement(
+        statement_id="stmt-tiny-2025",
+        period_end=date(2025, 9, 30),
+        filed_at=datetime(2025, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("5000.0000")},
+    )
+    tiny_bundle = validate_company_bundle(
+        company=_test_company(),
+        instruments=[_test_instrument()],
+        statements=[tiny_first, tiny_second],
+        price_bars=[_test_price_bar()],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        statement_record_ids={0: "stmt-tiny-2024", 1: "stmt-tiny-2025"},
+        reference_date=REF_DATE,
+    )
+    assert "SUSPECTED_SCALE_ERROR" not in {f.code for f in tiny_bundle.report.flags}
+
+    material_first = _test_statement(
+        statement_id="stmt-mat-2024",
+        period_end=date(2024, 9, 30),
+        filed_at=datetime(2024, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("2000.0000")},
+    )
+    material_second = _test_statement(
+        statement_id="stmt-mat-2025",
+        period_end=date(2025, 9, 30),
+        filed_at=datetime(2025, 10, 15, tzinfo=UTC),
+        items={"revenue": Decimal("2000000.0000")},
+    )
+    material_bundle = validate_company_bundle(
+        company=_test_company(),
+        instruments=[_test_instrument()],
+        statements=[material_first, material_second],
+        price_bars=[_test_price_bar()],
+        market_codes={"US"},
+        exchange_to_market={"XNAS": "US"},
+        statement_record_ids={0: "stmt-mat-2024", 1: "stmt-mat-2025"},
+        reference_date=REF_DATE,
+    )
+    assert "SUSPECTED_SCALE_ERROR" in {f.code for f in material_bundle.report.flags}
+
+
+def test_val_012_one_dollar_rounding_tolerance() -> None:
+    """VAL-012 G2: a $1 gross-profit rounding difference passes; a $2 difference flags."""
+    rounded = _test_statement(
+        statement_id="stmt-rounded",
+        items={
+            "revenue": Decimal("1000.0000"),
+            "cost_of_goods_sold": Decimal("400.0000"),
+            "gross_profit": Decimal("599.0000"),
+        },
+    )
+    rounded_report = validate_statement(
+        rounded,
+        company=_test_company(fye_month=9),
+        market_currency="USD",
+        reference_date=date(2027, 2, 1),
+    )
+    assert "STATEMENT_TOTAL_INCONSISTENCY" not in {f.code for f in rounded_report.flags}
+
+    mismatched = _test_statement(
+        statement_id="stmt-mismatch",
+        items={
+            "revenue": Decimal("1000.0000"),
+            "cost_of_goods_sold": Decimal("400.0000"),
+            "gross_profit": Decimal("598.0000"),
+        },
+    )
+    mismatch_report = validate_statement(
+        mismatched,
+        company=_test_company(fye_month=9),
+        market_currency="USD",
+        reference_date=date(2027, 2, 1),
+    )
+    assert "STATEMENT_TOTAL_INCONSISTENCY" in {f.code for f in mismatch_report.flags}
