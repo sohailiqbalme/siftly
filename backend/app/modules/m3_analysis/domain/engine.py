@@ -5,7 +5,10 @@ from collections.abc import Sequence
 from app.contracts.canonical import Company, FinancialStatement, PriceBar
 from app.contracts.metrics import MetricResult
 from app.modules.m3_analysis.domain.errors import MetricUnavailable
-from app.modules.m3_analysis.domain.inputs import FormulaInputs, latest_close_on_or_before
+from app.modules.m3_analysis.domain.inputs import (
+    FormulaInputs,
+    latest_close_on_or_before_sorted,
+)
 from app.modules.m3_analysis.domain.outcome import (
     build_computed_result,
     build_unavailable_result,
@@ -30,6 +33,9 @@ def calculate_company_metrics(
     ordered_statements = sorted(
         statements, key=lambda stmt: (stmt.period_end, stmt.filed_at, stmt.statement_id)
     )
+    # One ascending sort of the price bars for the whole run; each statement
+    # then binary-searches it instead of copying + scanning the list again.
+    ordered_bars = tuple(sorted(price_bars, key=lambda bar: bar.trade_date))
     groups: dict[str, list[FinancialStatement]] = {}
     for stmt in ordered_statements:
         groups.setdefault(stmt.period_type, []).append(stmt)
@@ -41,7 +47,7 @@ def calculate_company_metrics(
         for index, stmt in enumerate(group):
             prior = group[index - 1] if index >= 1 else None
             prior2 = group[index - 2] if index >= 2 else None
-            share_price = latest_close_on_or_before(tuple(price_bars), stmt.period_end)
+            share_price = latest_close_on_or_before_sorted(ordered_bars, stmt.period_end)
             for definition in definitions:
                 if company.sector in definition.exclude_sectors:
                     result = build_unavailable_result(

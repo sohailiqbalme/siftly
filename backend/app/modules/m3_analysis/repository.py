@@ -49,7 +49,11 @@ def _get_tables(db: Session) -> dict[str, sa.Table]:
 
 
 def save_metric_results(db: Session, company_id: str, results: Sequence[MetricResult]) -> str:
-    """Persist one run of metric results under a new snapshot id; never edits rows."""
+    """Persist one run of metric results under a new snapshot id; never edits rows.
+
+    Evidence and metric rows go in as two bulk multi-row inserts (one
+    executemany per table), not one single-row insert per result.
+    """
     tables = _get_tables(db)
     snapshot_id = str(uuid4())
     now = _utc_now()
@@ -64,45 +68,46 @@ def save_metric_results(db: Session, company_id: str, results: Sequence[MetricRe
             created_at=now,
         )
     )
-    for result in results:
-        evidence_id = str(uuid4())
-        db.execute(
-            tables["evidence_records"]
-            .insert()
-            .values(
-                id=evidence_id,
-                snapshot_id=snapshot_id,
-                source=result.evidence.source,
-                filing_or_field=result.evidence.filing_or_field,
-                formula=result.evidence.formula,
-                inputs=dict(result.evidence.inputs),
-                timestamp=_ensure_utc(result.evidence.timestamp),
-                version=result.evidence.version,
-                result=result.evidence.result,
-                output_label=result.evidence.output_label,
-                contract_version=result.evidence.contract_version,
-                created_at=now,
+    if results:
+        evidence_values: list[dict[str, object]] = []
+        metric_values: list[dict[str, object]] = []
+        for result in results:
+            evidence_id = str(uuid4())
+            evidence_values.append(
+                {
+                    "id": evidence_id,
+                    "snapshot_id": snapshot_id,
+                    "source": result.evidence.source,
+                    "filing_or_field": result.evidence.filing_or_field,
+                    "formula": result.evidence.formula,
+                    "inputs": dict(result.evidence.inputs),
+                    "timestamp": _ensure_utc(result.evidence.timestamp),
+                    "version": result.evidence.version,
+                    "result": result.evidence.result,
+                    "output_label": result.evidence.output_label,
+                    "contract_version": result.evidence.contract_version,
+                    "created_at": now,
+                }
             )
-        )
-        db.execute(
-            tables["metric_results"]
-            .insert()
-            .values(
-                id=str(uuid4()),
-                snapshot_id=snapshot_id,
-                company_id=company_id,
-                evidence_id=evidence_id,
-                metric_id=result.metric_id,
-                name=result.name,
-                period_end=result.period_end,
-                status=result.status,
-                value=result.value,
-                unit=result.unit,
-                reason=result.reason,
-                version=result.version,
-                created_at=now,
+            metric_values.append(
+                {
+                    "id": str(uuid4()),
+                    "snapshot_id": snapshot_id,
+                    "company_id": company_id,
+                    "evidence_id": evidence_id,
+                    "metric_id": result.metric_id,
+                    "name": result.name,
+                    "period_end": result.period_end,
+                    "status": result.status,
+                    "value": result.value,
+                    "unit": result.unit,
+                    "reason": result.reason,
+                    "version": result.version,
+                    "created_at": now,
+                }
             )
-        )
+        db.execute(tables["evidence_records"].insert(), evidence_values)
+        db.execute(tables["metric_results"].insert(), metric_values)
     db.commit()
     return snapshot_id
 

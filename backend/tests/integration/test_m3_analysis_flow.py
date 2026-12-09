@@ -29,6 +29,9 @@ from app.modules.m2_validation.models import (
     MetricResultRow,
     PriceBarRow,
 )
+from app.modules.m3_analysis import repository as m3_repository
+from app.modules.m3_analysis.api import calculate_metrics
+from app.modules.m3_analysis.repository import list_latest_metric_results
 from tests.unit.m3_analysis.example_inputs import (
     EXAMPLE_CURRENT,
     EXAMPLE_PRIOR,
@@ -243,3 +246,23 @@ def test_persisted_metric_rows_are_immutable_and_superseded_not_edited(
         with pytest.raises(ImmutabilityError):
             db.flush()
         db.rollback()
+
+
+def test_save_metric_results_bulk_persists_a_full_run(
+    m3_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """Bulk save persists all 78 results of a run; read-back matches, trends kept."""
+    _client, testing_session = m3_env
+    with testing_session() as db:
+        _seed_company(db)
+        validate_company(db, COMPANY_ID)
+        results = calculate_metrics(db, COMPANY_ID)
+        assert len(results) == 78
+        snapshot_id = m3_repository.save_metric_results(db, COMPANY_ID, results)
+        assert snapshot_id
+        stored = list_latest_metric_results(db, COMPANY_ID)
+    assert len(stored) == 78
+    latest = {r.metric_id: r for r in stored if r.period_end == date(2024, 9, 30)}
+    assert latest["MET-005"].value == Decimal("0.12")
+    assert latest["MET-005"].direction == "up"
+    assert latest["MET-024"].value == Decimal("7")

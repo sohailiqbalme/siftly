@@ -145,3 +145,11 @@ def test_evidence_must_not_be_invented_by_the_check() -> None:
     assert check_evidence(evidence, expected_result="0.120000") is None
     assert isinstance(evidence, Evidence)
     assert evidence.result == "0.120000"
+
+
+def test_extreme_figure_that_cannot_quantize_is_a_gap() -> None:
+    """A numeric result too extreme for the stored precision never matches."""
+    huge = "123456789012345678901234567890.123456"
+    assert check_evidence(make_evidence(result=huge), expected_result=huge) == (
+        f"evidence result '{huge}' does not match the figure value '{huge}'"
+    )

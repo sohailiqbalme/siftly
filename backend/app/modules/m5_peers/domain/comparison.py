@@ -6,6 +6,7 @@ minimum → `insufficient_peers`; any peer unavailable → `not_comparable`."""
 
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Literal
 
 from app.contracts.peers import PeerMetricComparison, PeerValue
 from app.modules.m5_peers.domain.inputs import PeerMetricInput, PeerMetricInputs
@@ -18,13 +19,19 @@ from app.modules.m5_peers.domain.outcome import build_metric_comparison
 MIN_PEERS = 3
 
 
+# The contract Literals (app.contracts.peers.PeerMetricComparison) spelled out
+# here so the outcome is type-checked at construction, not cast at the edge.
+ComparisonStatus = Literal["comparable", "insufficient_peers", "not_comparable"]
+TargetPosition = Literal["above_median", "below_median", "at_median", "not_comparable"]
+
+
 @dataclass(frozen=True)
 class MetricComparisonOutcome:
     """The numbers and flags one metric comparison produced (FR-8)."""
 
-    status: str
+    status: ComparisonStatus
     reason: str
-    target_position: str
+    target_position: TargetPosition
     peer_median: Decimal | None
     peer_min: Decimal | None
     peer_max: Decimal | None
@@ -136,9 +143,25 @@ def compare_one_metric(
     values = [value.value for value in peer_values if value.value is not None]
     median = peer_median(values)
     low, high = peer_range(values)
-    assert target_value is not None
+    if target_value is None:
+        # Unreachable: a missing or uncomputed target returns
+        # `not_comparable` above, and a computed result always carries a
+        # value. The explicit check (not assert) keeps the guarantee
+        # under `python -O`.
+        return MetricComparisonOutcome(
+            status="not_comparable",
+            reason=f"{inputs.metric_id} has no target value to compare",
+            target_position="not_comparable",
+            peer_median=None,
+            peer_min=None,
+            peer_max=None,
+            peer_values=peer_values,
+            fiscal_year_mismatch_flagged=flag,
+            target_value=None,
+            difference=None,
+        )
     difference = target_value - median
-    position = (
+    position: TargetPosition = (
         "above_median" if difference > 0 else "below_median" if difference < 0 else "at_median"
     )
     return MetricComparisonOutcome(

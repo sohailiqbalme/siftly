@@ -66,11 +66,11 @@ def build_metric_comparison(
         metric_id=inputs.metric_id,
         name=inputs.name,
         target_company_id=inputs.target_company.company_id,
-        target_position=outcome.target_position,  # type: ignore[arg-type]
+        target_position=outcome.target_position,
         peer_median=outcome.peer_median,
         peer_min=outcome.peer_min,
         peer_max=outcome.peer_max,
-        status=outcome.status,  # type: ignore[arg-type]
+        status=outcome.status,
         reason=outcome.reason,
         fiscal_year_mismatch_flagged=outcome.fiscal_year_mismatch_flagged,
         peer_values=list(outcome.peer_values),

@@ -147,3 +147,16 @@ def test_builder_uses_the_given_report_id_and_timestamp() -> None:
     report = _build(report_id="report-custom", created_at=created)
     assert report.report_id == "report-custom"
     assert report.created_at == created
+
+
+def test_builder_marks_an_empty_run_not_available_with_a_reason() -> None:
+    """A run that produced no rows is not_available, never available-but-empty."""
+    report = _build(metrics=[])
+    assert report.metrics.status == "not_available"
+    assert report.metrics.reason == "metric run produced no results for this company"
+    assert report.metrics.results == []
+    assert report.metrics.chart_series == []
+    report = _build(findings=[])
+    assert report.findings.status == "not_available"
+    assert report.findings.reason == "risk run produced no findings for this company"
+    assert report.findings.findings == []

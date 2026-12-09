@@ -31,9 +31,14 @@ def _results_match(evidence_result: str, expected_result: str) -> bool:
     except InvalidOperation:
         # Not numbers (for example a status string): exact match only.
         return evidence_result == expected_result
-    return evidence_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP) == (
-        expected_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP)
-    )
+    try:
+        return evidence_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP) == (
+            expected_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP)
+        )
+    except InvalidOperation:
+        # Numbers too extreme to quantize at the stored precision (more
+        # significant digits than the decimal context holds): not a match.
+        return False
 
 
 def check_evidence(evidence: Evidence | None, *, expected_result: str | None) -> str | None:

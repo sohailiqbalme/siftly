@@ -88,3 +88,11 @@ def test_evidence_falls_back_when_there_is_no_target_result_at_all() -> None:
     assert comparison.evidence.filing_or_field == "metrics for comp-target"
     assert comparison.evidence.inputs["target_value"] == "not available"
     assert comparison.evidence.inputs["target_period_end"] == "none"
+
+
+def test_outcome_status_and_position_are_the_contract_literals() -> None:
+    """Status and target position flow through as the contract's Literal values."""
+    inputs = make_inputs(Decimal("0.12"), [Decimal("0.10")])
+    comparison = build_metric_comparison(inputs, compare_one_metric(inputs))
+    assert comparison.status == "insufficient_peers"
+    assert comparison.target_position == "not_comparable"

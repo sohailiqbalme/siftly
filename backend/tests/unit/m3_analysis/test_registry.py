@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.modules.m3_analysis.domain import registry
 from app.modules.m3_analysis.domain.registry import metric_definitions
 
 pytestmark = pytest.mark.unit
@@ -25,3 +26,34 @@ def test_registry_excludes_financials_only_for_altman() -> None:
     for metric_id, definition in definitions.items():
         if metric_id != "MET-025":
             assert definition.exclude_sectors == ()
+
+
+def test_registry_definitions_are_cached_once_per_process() -> None:
+    """Repeated calls return the same built definitions, not a rebuild."""
+    assert metric_definitions() is metric_definitions()
+
+
+def test_registry_rejects_unit_with_no_config_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A unit for a metric id missing from metrics.yaml fails loudly at load."""
+    monkeypatch.setitem(registry.METRIC_UNITS, "MET-999", "ratio")
+    metric_definitions.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="no metrics.yaml entry"):
+            metric_definitions()
+    finally:
+        metric_definitions.cache_clear()
+
+
+def test_registry_rejects_formula_text_with_no_config_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Formula text for a metric id missing from metrics.yaml fails loudly."""
+    monkeypatch.setitem(registry.FORMULA_TEXT, "MET-999", "made-up formula")
+    metric_definitions.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="no metrics.yaml entry"):
+            metric_definitions()
+    finally:
+        metric_definitions.cache_clear()

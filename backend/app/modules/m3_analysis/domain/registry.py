@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import lru_cache
 
 from app.core.config import load_domain_config
 from app.modules.m3_analysis.domain import (
@@ -124,10 +125,28 @@ class MetricDefinition:
     calculate: FormulaFunction
 
 
+@lru_cache(maxsize=1)
 def metric_definitions() -> tuple[MetricDefinition, ...]:
-    """Load all 26 metric definitions from config/metrics.yaml (SSOT for names)."""
+    """Load all 26 metric definitions from config/metrics.yaml (SSOT for names).
+
+    Built once per process: the definitions never change at runtime. Call
+    ``metric_definitions.cache_clear()`` in tests that change the registry
+    inputs (config or the unit/formula tables) before calling this again.
+    Units and formula text still live in METRIC_UNITS / FORMULA_TEXT below,
+    but they are validated here against the metrics.yaml ids in both
+    directions, so a code-side entry with no config entry (or vice versa)
+    fails loudly at load instead of drifting silently.
+    """
     cfg = load_domain_config("metrics.yaml")
     entries = cfg.get("metrics", [])
+    yaml_ids = {str(entry["id"]) for entry in entries}
+    extra_units = set(METRIC_UNITS) - yaml_ids
+    extra_formulas = set(FORMULA_TEXT) - yaml_ids
+    if extra_units or extra_formulas:
+        raise ValueError(
+            "Metric units/formula text with no metrics.yaml entry: "
+            f"units={sorted(extra_units)} formulas={sorted(extra_formulas)}"
+        )
     definitions: list[MetricDefinition] = []
     for entry in entries:
         metric_id = str(entry["id"])

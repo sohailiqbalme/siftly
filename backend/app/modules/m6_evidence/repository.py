@@ -35,14 +35,14 @@ def _get_tables(db: Session) -> dict[str, sa.Table]:
 
 
 def _report_to_json(report: CompanyReport) -> dict[str, object]:
-    """Serialise a report to a plain JSON-safe dict, Decimals as strings.
+    """Serialise a report to a plain JSON-safe dict in a single pass.
 
-    `StrictDecimal` rejects floats, so `model_dump(mode="json")` cannot
-    round-trip: Decimals become floats and fail validation on read-back.
-    Strings parse back to the exact same Decimal in JSON mode.
+    `model_dump(mode="json")` renders Decimals as strings and dates as ISO
+    strings, so the stored JSON round-trips Decimal-exact through
+    `model_validate_json` on read. (The read path still goes through JSON:
+    strict mode rejects those same strings in python-mode validation.)
     """
-    dumped = report.model_dump(mode="python")
-    return json.loads(json.dumps(dumped, default=str))  # type: ignore[no-any-return]
+    return report.model_dump(mode="json")
 
 
 def _report_from_json(data: dict[str, object]) -> CompanyReport:

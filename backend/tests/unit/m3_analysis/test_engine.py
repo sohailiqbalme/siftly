@@ -150,3 +150,53 @@ def test_engine_one_failed_formula_never_aborts_the_run() -> None:
     assert latest["MET-003"].status == "insufficient_data"
     assert latest["MET-009"].status == "computed"
     assert latest["MET-009"].value == Decimal("2")
+
+
+def test_engine_share_price_ignores_price_bar_order() -> None:
+    """Unsorted price bars give the same share price as sorted ones.
+
+    P/E is 120 / (120 / 10) = 10 with the 2024-09-27 close of 120; picking
+    the last bar in list order instead would give the 2024-03-28 close of
+    100 and a P/E of 8.33.
+    """
+    bars = [
+        PriceBar(
+            instrument_id="us:XNAS:TEST",
+            company_id="comp-test",
+            trade_date=date(2024, 6, 28),
+            currency="USD",
+            open=Decimal("110"),
+            high=Decimal("110"),
+            low=Decimal("110"),
+            close=Decimal("110"),
+            volume=1000,
+            provider="SYNTHETIC",
+        ),
+        PriceBar(
+            instrument_id="us:XNAS:TEST",
+            company_id="comp-test",
+            trade_date=date(2024, 9, 27),
+            currency="USD",
+            open=Decimal("120"),
+            high=Decimal("120"),
+            low=Decimal("120"),
+            close=Decimal("120"),
+            volume=1000,
+            provider="SYNTHETIC",
+        ),
+        PriceBar(
+            instrument_id="us:XNAS:TEST",
+            company_id="comp-test",
+            trade_date=date(2024, 3, 28),
+            currency="USD",
+            open=Decimal("100"),
+            high=Decimal("100"),
+            low=Decimal("100"),
+            close=Decimal("100"),
+            volume=1000,
+            provider="SYNTHETIC",
+        ),
+    ]
+    results = calculate_company_metrics(_company(), _three_period_statements(), bars)
+    latest = {r.metric_id: r for r in results if r.period_end == date(2024, 9, 30)}
+    assert latest["MET-020"].value == Decimal("10")

@@ -1,5 +1,6 @@
 # m3_analysis — shared input lookup and resolution for the formula functions.
 
+from bisect import bisect_right
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -105,12 +106,29 @@ def require_share_price(inputs: "FormulaInputs") -> Decimal:
 
 
 def latest_close_on_or_before(price_bars: tuple[PriceBar, ...], period_end: date) -> Decimal | None:
-    """Latest stored close on or before `period_end`; None when no bar exists."""
-    latest: Decimal | None = None
-    for bar in price_bars:
-        if bar.trade_date <= period_end:
-            latest = bar.close
-    return latest
+    """Latest stored close on or before `period_end`; None when no bar exists.
+
+    Bars need not arrive sorted: the latest bar is picked by trade_date,
+    never by list position.
+    """
+    eligible = [bar for bar in price_bars if bar.trade_date <= period_end]
+    if not eligible:
+        return None
+    return max(eligible, key=lambda bar: bar.trade_date).close
+
+
+def latest_close_on_or_before_sorted(
+    sorted_bars: tuple[PriceBar, ...], period_end: date
+) -> Decimal | None:
+    """Latest stored close on or before `period_end`, binary-searched.
+
+    `sorted_bars` must already be sorted ascending by trade_date (one sort
+    per engine run, not one copy + scan per statement).
+    """
+    index = bisect_right(sorted_bars, period_end, key=lambda bar: bar.trade_date)
+    if index == 0:
+        return None
+    return sorted_bars[index - 1].close
 
 
 def resolve_dividends_per_share(items: Mapping[str, Decimal], metric_id: str) -> Decimal:

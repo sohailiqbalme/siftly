@@ -10,6 +10,7 @@ from app.modules.m3_analysis.domain.errors import MetricUnavailable
 from app.modules.m3_analysis.domain.inputs import (
     divide,
     latest_close_on_or_before,
+    latest_close_on_or_before_sorted,
     require_input,
     resolve_interest_bearing_debt,
     resolve_tax_rate,
@@ -77,3 +78,30 @@ def test_latest_close_uses_the_last_bar_on_or_before_period_end() -> None:
     )
     assert latest_close_on_or_before(bars, date(2024, 9, 30)) == Decimal("110")
     assert latest_close_on_or_before(bars, date(2024, 9, 1)) is None
+
+
+def test_latest_close_ignores_bar_order() -> None:
+    """The latest close is picked by trade_date, never by list position."""
+    bars = (
+        _price_bar("110", date(2024, 6, 28)),
+        _price_bar("120", date(2024, 9, 27)),
+        _price_bar("100", date(2024, 3, 28)),
+    )
+    assert latest_close_on_or_before(bars, date(2024, 9, 30)) == Decimal("120")
+
+
+def test_latest_close_sorted_matches_the_scan() -> None:
+    """The binary-searched lookup agrees with the scan on sorted bars."""
+    bars = tuple(
+        sorted(
+            (
+                _price_bar("110", date(2024, 6, 28)),
+                _price_bar("120", date(2024, 9, 27)),
+                _price_bar("100", date(2024, 3, 28)),
+            ),
+            key=lambda bar: bar.trade_date,
+        )
+    )
+    assert latest_close_on_or_before_sorted(bars, date(2024, 9, 30)) == Decimal("120")
+    assert latest_close_on_or_before_sorted(bars, date(2024, 6, 28)) == Decimal("110")
+    assert latest_close_on_or_before_sorted(bars, date(2024, 1, 1)) is None
