@@ -44,9 +44,6 @@ export function ReportScreen({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setReport(null);
-    setError(null);
     void fetchReport(company.company_id).then(
       (data) => {
         if (active) {

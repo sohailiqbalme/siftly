@@ -62,9 +62,6 @@ export function AssistantScreen({ company, onBack }: { company: Company; onBack:
 
   useEffect(() => {
     let active = true;
-    setHistoryLoading(true);
-    setHistory(null);
-    setHistoryError(null);
     void fetchHistory().then(
       (entries) => {
         if (active) {
