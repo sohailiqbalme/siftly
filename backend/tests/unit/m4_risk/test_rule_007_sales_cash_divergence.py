@@ -1,0 +1,120 @@
+# m4_risk — unit tests for RULE-007 sales/cash divergence (FR-5).
+
+from decimal import Decimal
+
+import pytest
+
+from app.modules.m4_risk.domain.rule_007_sales_cash_divergence import (
+    evaluate_sales_cash_divergence,
+)
+from tests.unit.m4_risk.example_inputs import make_inputs
+
+pytestmark = pytest.mark.unit
+
+
+def _items(*, revenue: Decimal, cash: Decimal, receivables: Decimal) -> dict[str, Decimal]:
+    """One period's statement items for RULE-007 tests."""
+    return {
+        "revenue": revenue,
+        "operating_cash_flow": cash,
+        "trade_receivables": receivables,
+    }
+
+
+def test_divergence_fires_when_revenue_rises_and_cash_falls() -> None:
+    """RULE-007: revenue 900 -> 1000 and cash 160 -> 150 fires."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("150"), receivables=Decimal("110")
+            ),
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.rule_id == "RULE-007"
+    assert finding.triggered is True
+    assert "revenue rose from 900 to 1000" in finding.reason
+    assert "operating cash flow fell from 160 to 150" in finding.reason
+
+
+def test_divergence_fires_when_receivables_grow_faster_than_revenue() -> None:
+    """RULE-007: receivables +50% vs revenue +11% fires even when cash rises."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("180"), receivables=Decimal("150")
+            ),
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.triggered is True
+    assert "receivables grew by" in finding.reason
+    assert "revenue grew by" in finding.reason
+
+
+def test_divergence_does_not_fire_when_nothing_diverges() -> None:
+    """RULE-007: revenue and cash both rising, receivables slower, is a clean pass."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("180"), receivables=Decimal("105")
+            ),
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.label == "neutral_observation"
+    assert finding.triggered is False
+
+
+def test_divergence_equal_receivables_growth_does_not_fire() -> None:
+    """RULE-007: receivables growing exactly as fast as revenue does not fire."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("180"), receivables=Decimal("110")
+            ),
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("99")
+            ),
+        )
+    )
+    assert finding.triggered is False
+
+
+def test_divergence_zero_prior_revenue_leaves_the_growth_leg_unjudged() -> None:
+    """RULE-007: prior revenue of zero makes the growth leg unevaluable, not a guess."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items=_items(
+                revenue=Decimal("1000"), cash=Decimal("180"), receivables=Decimal("110")
+            ),
+            prior_items=_items(
+                revenue=Decimal("0"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.triggered is False
+    assert "Not judged" in finding.reason
+    assert "prior-period value is zero" in finding.reason
+
+
+def test_divergence_missing_receivables_is_insufficient_data() -> None:
+    """RULE-007: a missing receivables figure cannot be judged."""
+    finding = evaluate_sales_cash_divergence(
+        make_inputs(
+            current_items={"revenue": Decimal("1000"), "operating_cash_flow": Decimal("150")},
+            prior_items=_items(
+                revenue=Decimal("900"), cash=Decimal("160"), receivables=Decimal("100")
+            ),
+        )
+    )
+    assert finding.label == "neutral_observation"
+    assert finding.triggered is False
+    assert "Insufficient data" in finding.reason
+    assert "trade_receivables this period was not reported" in finding.reason
