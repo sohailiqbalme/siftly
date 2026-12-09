@@ -1,0 +1,162 @@
+# m4_risk — unit tests for threshold parsing and loading (FR-6).
+
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+import yaml
+
+from app.modules.m4_risk.domain.thresholds import load_thresholds, parse_thresholds
+
+pytestmark = pytest.mark.unit
+
+
+def test_parse_thresholds_reads_nulls_as_unset() -> None:
+    """The real config state parses: every threshold None, version kept."""
+    raw = yaml.safe_load(
+        (Path(__file__).resolve().parents[4] / "config" / "risk_rules.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    parsed = parse_thresholds(raw)
+    assert parsed.version == "0.1.0-provisional"
+    assert parsed.min_current_ratio is None
+    assert parsed.min_quick_ratio is None
+    assert parsed.min_net_margin is None
+    assert parsed.max_debt_to_equity is None
+    assert parsed.min_interest_coverage is None
+    assert parsed.min_fcf_margin is None
+    assert parsed.consecutive_declining_periods is None
+
+
+def test_parse_thresholds_reads_set_values() -> None:
+    """A test-only mapping with numbers parses to Decimals (fixture only)."""
+    parsed = parse_thresholds(
+        {
+            "threshold_version": "0.1.0-test",
+            "rules": [
+                {
+                    "id": "RULE-001",
+                    "thresholds": {"min_current_ratio": 1.5, "min_quick_ratio": 1},
+                },
+                {"id": "RULE-002", "thresholds": {"min_net_margin": 0.05}},
+                {
+                    "id": "RULE-003",
+                    "thresholds": {"max_debt_to_equity": 2, "min_interest_coverage": 3},
+                },
+                {"id": "RULE-004", "thresholds": {"min_fcf_margin": 0.02}},
+                {"id": "RULE-005", "thresholds": {"consecutive_declining_periods": 2}},
+                {"id": "RULE-006", "thresholds": {}},
+                {"id": "RULE-007", "thresholds": {}},
+                {"id": "RULE-008", "thresholds": {}},
+            ],
+        }
+    )
+    assert parsed.min_current_ratio == Decimal("1.5")
+    assert parsed.min_quick_ratio == Decimal("1")
+    assert parsed.min_net_margin == Decimal("0.05")
+    assert parsed.max_debt_to_equity == Decimal("2")
+    assert parsed.min_interest_coverage == Decimal("3")
+    assert parsed.min_fcf_margin == Decimal("0.02")
+    assert parsed.consecutive_declining_periods == 2
+
+
+def test_parse_thresholds_rejects_unknown_rule() -> None:
+    """An unknown rule id in the config is an error, never silently ignored."""
+    raw = {
+        "threshold_version": "0.1.0-test",
+        "rules": [{"id": "RULE-999", "thresholds": {}}],
+    }
+    with pytest.raises(ValueError, match="Unknown rule id"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_missing_rule() -> None:
+    """A config missing one of the 8 rules is an error."""
+    raw = {
+        "threshold_version": "0.1.0-test",
+        "rules": [{"id": "RULE-001", "thresholds": {}}],
+    }
+    with pytest.raises(ValueError, match="missing rule"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_unknown_threshold_key() -> None:
+    """An unknown threshold key for a rule is an error."""
+    raw = {
+        "threshold_version": "0.1.0-test",
+        "rules": [
+            {"id": "RULE-001", "thresholds": {"min_current_ratio": 1, "bogus_key": 2}},
+            {"id": "RULE-002", "thresholds": {}},
+            {"id": "RULE-003", "thresholds": {}},
+            {"id": "RULE-004", "thresholds": {}},
+            {"id": "RULE-005", "thresholds": {}},
+            {"id": "RULE-006", "thresholds": {}},
+            {"id": "RULE-007", "thresholds": {}},
+            {"id": "RULE-008", "thresholds": {}},
+        ],
+    }
+    with pytest.raises(ValueError, match="Unknown threshold key"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_non_numeric_value() -> None:
+    """A threshold that is not a number is an error."""
+    raw = {
+        "threshold_version": "0.1.0-test",
+        "rules": [
+            {"id": "RULE-001", "thresholds": {"min_current_ratio": "high"}},
+            {"id": "RULE-002", "thresholds": {}},
+            {"id": "RULE-003", "thresholds": {}},
+            {"id": "RULE-004", "thresholds": {}},
+            {"id": "RULE-005", "thresholds": {}},
+            {"id": "RULE-006", "thresholds": {}},
+            {"id": "RULE-007", "thresholds": {}},
+            {"id": "RULE-008", "thresholds": {}},
+        ],
+    }
+    with pytest.raises(ValueError, match="not a number"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_zero_period_count() -> None:
+    """RULE-005 needs at least 1 declining period; 0 is an error."""
+    raw = {
+        "threshold_version": "0.1.0-test",
+        "rules": [
+            {"id": "RULE-001", "thresholds": {}},
+            {"id": "RULE-002", "thresholds": {}},
+            {"id": "RULE-003", "thresholds": {}},
+            {"id": "RULE-004", "thresholds": {}},
+            {"id": "RULE-005", "thresholds": {"consecutive_declining_periods": 0}},
+            {"id": "RULE-006", "thresholds": {}},
+            {"id": "RULE-007", "thresholds": {}},
+            {"id": "RULE-008", "thresholds": {}},
+        ],
+    }
+    with pytest.raises(ValueError, match="at least 1"):
+        parse_thresholds(raw)
+
+
+def test_load_thresholds_reads_a_changed_config_value(tmp_path: Path) -> None:
+    """FR-6: a threshold changed in config is used, with no code change."""
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "risk_rules.yaml").write_text(
+        'threshold_version: "0.2.0-test"\n'
+        "rules:\n"
+        "  - id: RULE-001\n    thresholds: {min_current_ratio: 1.25, min_quick_ratio: null}\n"
+        "  - id: RULE-002\n    thresholds: {min_net_margin: null}\n"
+        "  - id: RULE-003\n"
+        "    thresholds: {min_interest_coverage: null, max_debt_to_equity: null}\n"
+        "  - id: RULE-004\n    thresholds: {min_fcf_margin: null}\n"
+        "  - id: RULE-005\n    thresholds: {consecutive_declining_periods: null}\n"
+        "  - id: RULE-006\n    thresholds: {}\n"
+        "  - id: RULE-007\n    thresholds: {}\n"
+        "  - id: RULE-008\n    thresholds: {}\n",
+        encoding="utf-8",
+    )
+    loaded = load_thresholds(config_dir=config_dir)
+    assert loaded.version == "0.2.0-test"
+    assert loaded.min_current_ratio == Decimal("1.25")
+    assert loaded.min_quick_ratio is None
