@@ -1,4 +1,48 @@
 {
+  "analysis": {
+    "dataQualityHeading": "Data quality",
+    "direction": "Direction",
+    "directionDown": "Down",
+    "directionFlat": "Flat",
+    "directionUp": "Up",
+    "evidenceHeading": "Evidence",
+    "explainFinding": "Explain this finding",
+    "explainReport": "Explain this report",
+    "explanationHeading": "Explanation",
+    "findingsHeading": "Risk findings",
+    "heading": "Company analysis",
+    "labelNeutral": "Neutral observation",
+    "labelRiskFinding": "Risk finding",
+    "loading": "Loading analysis…",
+    "metricsHeading": "Metrics",
+    "noFindings": "No findings for this company yet.",
+    "noMetrics": "No metrics for this company yet.",
+    "noPeers": "No peer comparison for this company yet.",
+    "noReport": "No report for this company yet.",
+    "noSuggestedPeers": "No suggested peers.",
+    "notAvailable": "Not available",
+    "notTriggered": "Not triggered",
+    "peerMax": "Peer maximum",
+    "peerMedian": "Peer median",
+    "peerMin": "Peer minimum",
+    "peerStatusComparable": "Comparable",
+    "peerStatusInsufficientPeers": "Insufficient peers",
+    "peerStatusNotComparable": "Not comparable",
+    "peersHeading": "Peer comparison",
+    "period": "Period",
+    "positionAbove": "Above median",
+    "positionAt": "At median",
+    "positionBelow": "Below median",
+    "positionNotComparable": "Not comparable",
+    "statusComputed": "Computed",
+    "statusInsufficientData": "Insufficient data",
+    "statusNotApplicable": "Not applicable",
+    "suggestedPeers": "Suggested peers",
+    "trendsHeading": "Trends",
+    "triggered": "Triggered",
+    "value": "Value",
+    "viewEvidence": "View evidence"
+  },
   "app": {
     "educationalNotice": "Educational decision-support tool only — not regulated investment advice.",
     "restartNotice": "Restart the app to apply the new language direction.",
@@ -6,6 +50,22 @@
     "subtitle": "Evidence-grounded fundamental analysis for companies in any market.",
     "switchLanguage": "Switch to Urdu",
     "title": "Investment Analysis"
+  },
+  "assistant": {
+    "answerHeading": "Answer",
+    "askButton": "Ask",
+    "citationsHeading": "Cited evidence",
+    "heading": "Assistant",
+    "historyHeading": "Your history",
+    "inputMethodSpoken": "Spoken",
+    "inputMethodTyped": "Typed",
+    "loading": "Thinking…",
+    "loadingHistory": "Loading history…",
+    "noCitations": "No cited evidence.",
+    "noHistory": "No questions yet.",
+    "notAvailable": "The assistant is not available for this company.",
+    "questionLabel": "Your question",
+    "questionPlaceholder": "Ask about this company's analysis…"
   },
   "auth": {
     "accountAccess": "Account access",
@@ -60,5 +120,418 @@
     "verificationNotice": "Registration creates a verification link. Check your email or paste the verification token below.",
     "verifyEmail": "Verify email",
     "verifyHeading": "Verify email"
+  },
+  "common": {
+    "back": "Back",
+    "loading": "Loading…"
+  },
+  "cover": {
+    "heading": "About this project",
+    "howHeading": "How it works",
+    "howSteps": [
+      "Data: filings and market data are collected through data adapters.",
+      "Validation: every value is checked before it is used.",
+      "Metrics: 26 formulas are calculated from the validated data.",
+      "Risk and peers: 8 risk rules run, and the company is compared with its peers (median and range only).",
+      "Evidence: every figure carries its provenance — source, formula, inputs and result.",
+      "Explanation: the assistant explains the verified results only, and every statement is checked against its evidence."
+    ],
+    "limitsHeading": "What it does not do",
+    "limitsText": "This is an educational decision-support tool. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice.",
+    "loginHeading": "Deep analysis needs an account",
+    "loginText": "The cover page and the documentation are open to everyone. To search companies and view analysis, reports and the assistant, sign in or create a free account.",
+    "projectHeading": "Project",
+    "projectText": "IIUI BSCS Final Year Project F-23-020 — AI-Based Investment Analysis and Decision Support System. Team: Sohail Iqbal, Umar Hassan, Farhan Abid, Ubaid Azam. Supervisor: Dr. Jibran Mir.",
+    "whatHeading": "What it does",
+    "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number."
+  },
+  "docs": {
+    "example": "Example",
+    "exampleNote": "Illustrative numbers, not a real company.",
+    "formula": "Formula",
+    "formulas": [
+      {
+        "example": "Revenue rose from $900m to $1,000m: (1,000 - 900) / 900 = 11.1%.",
+        "formula": "(Revenue this period - Revenue last period) / Revenue last period",
+        "id": "revenue_growth",
+        "inputs": "Revenue from the income statement, this period and last period.",
+        "measures": "How fast sales are growing from one period to the next.",
+        "name": "Revenue growth",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income rose from $100m to $120m: (120 - 100) / 100 = 20.0%.",
+        "formula": "(Net income this period - Net income last period) / Net income last period",
+        "id": "net_income_growth",
+        "inputs": "Net income from the income statement, this period and last period.",
+        "measures": "How fast profit after tax is growing from one period to the next.",
+        "name": "Net income growth",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Gross profit $400m on revenue $1,000m: 400 / 1,000 = 40.0%.",
+        "formula": "Gross profit / Revenue",
+        "id": "gross_margin",
+        "inputs": "Gross profit and revenue from the income statement.",
+        "measures": "How much of each rupee/dollar of sales is left after the direct cost of what was sold.",
+        "name": "Gross margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Operating income $200m on revenue $1,000m: 200 / 1,000 = 20.0%.",
+        "formula": "Operating income (EBIT) / Revenue",
+        "id": "operating_margin",
+        "inputs": "Operating income and revenue from the income statement.",
+        "measures": "How much of each rupee/dollar of sales is left after operating costs, before interest and tax.",
+        "name": "Operating margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on revenue $1,000m: 120 / 1,000 = 12.0%.",
+        "formula": "Net income / Revenue",
+        "id": "net_margin",
+        "inputs": "Net income and revenue from the income statement.",
+        "measures": "How much of each rupee/dollar of sales is left as profit after all costs, interest and tax.",
+        "name": "Net margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on average equity $570m: 120 / 570 = 21.1%.",
+        "formula": "Net income / Average shareholders' equity",
+        "id": "return_on_equity",
+        "inputs": "Net income from the income statement; equity from the balance sheet, this period and last period.",
+        "measures": "How much profit the company makes for each rupee/dollar the owners have put in.",
+        "name": "Return on equity (ROE)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on average assets $1,450m: 120 / 1,450 = 8.3%.",
+        "formula": "Net income / Average total assets",
+        "id": "return_on_assets",
+        "inputs": "Net income from the income statement; total assets from the balance sheet, this period and last period.",
+        "measures": "How much profit the company makes for each rupee/dollar of assets it owns.",
+        "name": "Return on assets (ROA)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "NOPAT is $200m x (1 - 25%) = $150m. Invested capital is $600m + $400m = $1,000m. 150 / 1,000 = 15.0%.",
+        "formula": "NOPAT / Invested capital, where NOPAT = EBIT x (1 - tax rate) and Invested capital = Equity + Interest-bearing debt",
+        "id": "return_on_invested_capital",
+        "inputs": "EBIT and tax rate from the income statement; equity and interest-bearing debt from the balance sheet.",
+        "measures": "How much profit the company makes on all the money invested in it, owners' money and borrowed money together.",
+        "name": "Return on invested capital (ROIC)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Current assets $500m / current liabilities $250m = 2.0.",
+        "formula": "Current assets / Current liabilities",
+        "id": "current_ratio",
+        "inputs": "Current assets and current liabilities from the balance sheet.",
+        "measures": "Whether the company can pay its short-term bills with its short-term assets.",
+        "name": "Current ratio",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "($500m - $150m) / $250m = 1.4.",
+        "formula": "(Current assets - Inventory) / Current liabilities",
+        "id": "quick_ratio",
+        "inputs": "Current assets, inventory and current liabilities from the balance sheet.",
+        "measures": "Whether the company can pay its short-term bills without selling its stock (inventory) first.",
+        "name": "Quick ratio",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Debt $400m / equity $600m = 0.67.",
+        "formula": "Interest-bearing debt / Shareholders' equity",
+        "id": "debt_to_equity",
+        "inputs": "Interest-bearing debt and equity from the balance sheet.",
+        "measures": "How much the company owes compared with what the owners have put in.",
+        "name": "Debt-to-equity",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Debt $400m / total assets $1,500m = 26.7%.",
+        "formula": "Interest-bearing debt / Total assets",
+        "id": "debt_to_assets",
+        "inputs": "Interest-bearing debt and total assets from the balance sheet.",
+        "measures": "How much of the company's assets are paid for with borrowed money.",
+        "name": "Debt-to-assets",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "EBIT $200m / interest $20m = 10.0 times.",
+        "formula": "EBIT / Interest expense",
+        "id": "interest_coverage",
+        "inputs": "EBIT and interest expense from the income statement.",
+        "measures": "How many times the company's operating profit covers its interest bill.",
+        "name": "Interest coverage",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Operating cash flow is $180m, taken from the cash flow statement. It is a reported figure, not calculated.",
+        "formula": "Taken from the cash flow statement. It is a reported figure, not calculated by the system.",
+        "id": "operating_cash_flow",
+        "inputs": "Operating cash flow from the cash flow statement.",
+        "measures": "The cash the business itself brings in from its normal work, before investing and borrowing.",
+        "name": "Operating cash flow",
+        "source": "[3] SEC beginners' guide to financial statements."
+      },
+      {
+        "example": "Operating cash flow $180m - capital spending $60m = $120m.",
+        "formula": "Operating cash flow - Capital spending (capex)",
+        "id": "free_cash_flow",
+        "inputs": "Operating cash flow and capital spending from the cash flow statement.",
+        "measures": "The cash left after the company has paid for the equipment and property it needs to keep running.",
+        "name": "Free cash flow (FCF)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Free cash flow $120m / revenue $1,000m = 12.0%.",
+        "formula": "Free cash flow / Revenue",
+        "id": "free_cash_flow_margin",
+        "inputs": "Free cash flow (see above) and revenue from the income statement.",
+        "measures": "How much of each rupee/dollar of sales is left as free cash.",
+        "name": "Free cash flow margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Revenue $1,000m / average assets $1,450m = 0.69.",
+        "formula": "Revenue / Average total assets",
+        "id": "asset_turnover",
+        "inputs": "Revenue from the income statement; total assets from the balance sheet, this period and last period.",
+        "measures": "How much sales the company makes for each rupee/dollar of assets it owns.",
+        "name": "Asset turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Cost of goods sold $600m / average inventory $140m = 4.3.",
+        "formula": "Cost of goods sold / Average inventory",
+        "id": "inventory_turnover",
+        "inputs": "Cost of goods sold from the income statement; inventory from the balance sheet, this period and last period.",
+        "measures": "How many times the company sells and replaces its stock in a period.",
+        "name": "Inventory turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Revenue $1,000m / average receivables $110m = 9.1.",
+        "formula": "Revenue / Average trade receivables",
+        "id": "receivables_turnover",
+        "inputs": "Revenue from the income statement; trade receivables from the balance sheet, this period and last period.",
+        "measures": "How many times the company collects the money its customers owe it in a period.",
+        "name": "Receivables turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Earnings per share is $120m / 10.0m shares = $12.00. Price $120 / $12.00 = 10.0.",
+        "formula": "Share price / Earnings per share, where Earnings per share = Net income / Shares outstanding",
+        "id": "price_to_earnings",
+        "inputs": "Share price from the market-data provider; net income and shares outstanding from the filing.",
+        "measures": "How much investors pay for each rupee/dollar of yearly profit.",
+        "name": "Price-to-earnings (P/E)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Book value per share is $600m / 10.0m shares = $60.00. Price $120 / $60.00 = 2.0.",
+        "formula": "Share price / Book value per share, where Book value per share = Equity / Shares outstanding",
+        "id": "price_to_book",
+        "inputs": "Share price from the market-data provider; equity and shares outstanding from the filing.",
+        "measures": "How much investors pay for each rupee/dollar of the company's book value.",
+        "name": "Price-to-book (P/B)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Enterprise value is $1,200m + $400m - $100m = $1,500m. EBITDA is $200m + $50m = $250m. 1,500 / 250 = 6.0.",
+        "formula": "Enterprise value / EBITDA, where Enterprise value = Market value of shares + Debt - Cash and EBITDA = EBIT + Depreciation and amortisation",
+        "id": "ev_ebitda",
+        "inputs": "Share price from the market-data provider; debt, cash, EBIT, depreciation and amortisation from the filing.",
+        "measures": "How much the whole company is valued at, compared with its yearly operating cash earnings.",
+        "name": "EV/EBITDA",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Dividend per share $3.00 / price $120 = 2.5%.",
+        "formula": "Dividend per share / Share price",
+        "id": "dividend_yield",
+        "inputs": "Dividend per share from the filing or the market-data provider; share price from the market-data provider.",
+        "measures": "How much cash dividend the investor gets each year for each rupee/dollar of share price.",
+        "name": "Dividend yield",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "In the example the company scores 7 of 9. It passes signals 1, 2, 3, 4, 6, 8 and 9. It fails signal 5 (debt rose from $380m to $400m) and signal 7 (shares rose from 9.5m to 10.0m).",
+        "formula": "F-Score = sum of 9 signals: (1) Return on assets > 0; (2) Operating cash flow > 0; (3) Return on assets higher than last period; (4) Operating cash flow > Net income; (5) Long-term debt lower than last period; (6) Current ratio higher than last period; (7) No new shares issued; (8) Gross margin higher than last period; (9) Asset turnover higher than last period.",
+        "id": "piotroski_f_score",
+        "inputs": "Net income, total assets, operating cash flow, long-term debt, current assets, current liabilities, shares outstanding, gross profit and revenue, this period and last period.",
+        "measures": "Nine simple yes/no signals from past statements. A higher score means a stronger company on these signals. Each signal is 1 point if true, 0 if false. Score 0-9.",
+        "name": "Piotroski F-Score",
+        "source": "[5] Piotroski (2000)."
+      },
+      {
+        "example": "X1 = 250 / 1,500 = 0.167; X2 = 300 / 1,500 = 0.200; X3 = 200 / 1,500 = 0.133; X4 = 1,200 / 900 = 1.333; X5 = 1,000 / 1,500 = 0.667. Z = 1.2(0.167) + 1.4(0.200) + 3.3(0.133) + 0.6(1.333) + 1.0(0.667) = 2.39. That is in the grey zone (1.81 to 2.99).",
+        "formula": "Z = 1.2 x X1 + 1.4 x X2 + 3.3 x X3 + 0.6 x X4 + 1.0 x X5, where X1 = Working capital / Total assets, X2 = Retained earnings / Total assets, X3 = EBIT / Total assets, X4 = Market value of equity / Total liabilities, X5 = Revenue / Total assets.",
+        "id": "altman_z_score",
+        "inputs": "Working capital, retained earnings, EBIT, revenue and total assets from the filing; market value of equity from the share price and shares outstanding.",
+        "measures": "A combined score that estimates the chance of financial distress. Higher is safer. Above 2.99 is the safe zone, 1.81 to 2.99 is the grey zone, below 1.81 is the distress zone. Built for manufacturing companies; it does not apply to banks and other financial companies.",
+        "name": "Altman Z-Score",
+        "source": "[24] Altman (1968)."
+      },
+      {
+        "example": "(120 - 180) / 1,450 = -4.1%. Cash flow is higher than profit, so accruals are negative.",
+        "formula": "(Net income - Operating cash flow) / Average total assets",
+        "id": "sloan_accrual_ratio",
+        "inputs": "Net income from the income statement; operating cash flow from the cash flow statement; total assets from the balance sheet, this period and last period.",
+        "measures": "How much of the profit is accruals (accounting profit) rather than cash. When profit is much higher than cash flow, the earnings are less likely to last. A negative value means cash flow is higher than profit.",
+        "name": "Sloan accrual ratio",
+        "source": "[4] Sloan (1996)."
+      }
+    ],
+    "formulasHeading": "Formula catalogue",
+    "formulasIntro": "Every metric the system calculates, with its definition, formula, inputs, source and one worked example. Worked examples use made-up numbers for one example company — they are illustrative, not a real company.",
+    "heading": "Documentation",
+    "howHeading": "How the system works",
+    "inputs": "Inputs",
+    "intro": "How this system works, the full formula catalogue, and the risk rules. Everything here matches the code exactly.",
+    "limitsHeading": "Limits",
+    "limitsText": "This is an educational tool. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice. Peer comparison shows the median and range only — no ranking, no best company.",
+    "referencesHeading": "References",
+    "referencesText": "[3] SEC beginners' guide to financial statements. [4] Sloan (1996). [5] Piotroski (2000). [24] Altman (1968). [25] Graham and Dodd, Security Analysis (1934).",
+    "riskRules": [
+      {
+        "checks": "Checks whether the company can pay its short-term bills.",
+        "id": "RULE-001",
+        "name": "Liquidity risk",
+        "source": "FR-5; [25].",
+        "test": "Current ratio is below its config value, or quick ratio is below its config value.",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "Checks whether the company is losing money or its profit is very thin.",
+        "id": "RULE-002",
+        "name": "Profitability risk",
+        "source": "FR-5; [25].",
+        "test": "Net margin is below its config value, or net income is negative.",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "Checks whether the company owes too much compared with what the owners put in.",
+        "id": "RULE-003",
+        "name": "Leverage risk",
+        "source": "FR-5; [25].",
+        "test": "Debt-to-equity is above its config value, or interest coverage is below its config value.",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "Checks whether the company is left with no free cash after paying for what it needs.",
+        "id": "RULE-004",
+        "name": "Free cash flow risk",
+        "source": "FR-5; [25].",
+        "test": "Free cash flow is negative, or free cash flow margin is below its config value.",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "Checks whether margins are falling over recent periods.",
+        "id": "RULE-005",
+        "name": "Margin pressure",
+        "source": "FR-5; [25].",
+        "test": "Gross margin or operating margin falls for a set number of periods in a row (number of periods is a config value).",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "Checks the opposite signal: net income rises while operating cash flow falls in the same period.",
+        "id": "RULE-006",
+        "name": "Divergence — profit up, cash down",
+        "source": "FR-5; [4] Sloan (1996).",
+        "test": "Net income rises from last period and operating cash flow falls from last period.",
+        "threshold": "none"
+      },
+      {
+        "checks": "Checks the opposite signal: revenue rises while operating cash flow falls, or receivables grow faster than revenue.",
+        "id": "RULE-007",
+        "name": "Divergence — sales up, cash down",
+        "source": "FR-5; [4] Sloan (1996).",
+        "test": "Revenue rises from last period and operating cash flow falls, or receivables growth is higher than revenue growth.",
+        "threshold": "none"
+      },
+      {
+        "checks": "Checks whether the data behind a metric or a rule is missing, stale or inconsistent.",
+        "id": "RULE-008",
+        "name": "Data quality",
+        "source": "FR-5; FR-3.",
+        "test": "A needed input is missing, a filing is stale, or a check in FR-3 fails for that input.",
+        "threshold": "none"
+      }
+    ],
+    "riskRulesHeading": "Risk rules",
+    "riskRulesIntro": "Each of the 8 risk rules, with what it checks, its test, its threshold and its source. A threshold that is not final is marked provisional and confirmed with the supervisor.",
+    "source": "Source",
+    "test": "Test",
+    "threshold": "Threshold",
+    "thresholdNone": "No threshold. The test is a direction check.",
+    "thresholdProvisional": "Config value, provisional — confirm with supervisor.",
+    "whatItChecks": "What it checks",
+    "whatItMeasures": "What it measures"
+  },
+  "evidence": {
+    "filing": "Filing or field",
+    "formula": "Formula",
+    "heading": "Figure evidence",
+    "inputs": "Inputs",
+    "loading": "Loading evidence…",
+    "notAvailable": "No evidence for this figure.",
+    "outputCalculated": "System-calculated value",
+    "outputLabel": "Output label",
+    "outputLlm": "LLM-generated text",
+    "outputProvider": "Provider-retrieved value",
+    "outputRule": "Rule-produced finding",
+    "result": "Result",
+    "source": "Source",
+    "version": "Version"
+  },
+  "gate": {
+    "message": "Deep analysis needs a login. Sign in or create an account to continue.",
+    "title": "Sign in required"
+  },
+  "nav": {
+    "account": "Account",
+    "analysis": "Analysis",
+    "cover": "Cover",
+    "docs": "Documentation",
+    "search": "Search"
+  },
+  "report": {
+    "dataQualitySection": "Data quality",
+    "findingsSection": "Findings",
+    "heading": "Company report",
+    "loading": "Loading report…",
+    "metricsSection": "Metrics and trends",
+    "notAvailable": "No report is stored for this company yet.",
+    "peersSection": "Peer comparison",
+    "provenanceComplete": "Provenance complete",
+    "provenanceGaps": "Provenance gaps",
+    "viewEvidence": "View evidence"
+  },
+  "search": {
+    "button": "Search",
+    "heading": "Search companies",
+    "label": "Company name or ticker",
+    "loading": "Searching…",
+    "noResults": "No companies found.",
+    "placeholder": "Type a company name",
+    "resultsHeading": "Results",
+    "select": "Open analysis"
+  },
+  "voice": {
+    "heading": "Voice",
+    "notAvailableAudio": "No audio was produced for this answer.",
+    "notAvailableMobileRecording": "Voice recording is not available in this build yet.",
+    "notAvailableRecording": "Voice recording is not available in this browser.",
+    "notAvailableSpeech": "Reading aloud is not available on this device.",
+    "playAnswer": "Read answer aloud",
+    "record": "Record question",
+    "recording": "Recording…",
+    "speakAnswer": "Speak the answer",
+    "speakTextHeading": "Spoken answer",
+    "stop": "Stop recording",
+    "transcriptHeading": "Transcript"
   }
 }

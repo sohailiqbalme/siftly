@@ -1,4 +1,48 @@
 {
+  "analysis": {
+    "dataQualityHeading": "ڈیٹا کا معیار",
+    "direction": "سمت",
+    "directionDown": "نیچے",
+    "directionFlat": "برابر",
+    "directionUp": "اوپر",
+    "evidenceHeading": "ثبوت",
+    "explainFinding": "اس نتیجے کی وضاحت کریں",
+    "explainReport": "اس رپورٹ کی وضاحت کریں",
+    "explanationHeading": "وضاحت",
+    "findingsHeading": "خطرے کے نتائج",
+    "heading": "کمپنی کا تجزیہ",
+    "labelNeutral": "غیر جانبدار مشاہدہ",
+    "labelRiskFinding": "خطرے کا نتیجہ",
+    "loading": "تجزیہ لوڈ ہو رہا ہے…",
+    "metricsHeading": "پیمانے",
+    "noFindings": "اس کمپنی کے لیے ابھی کوئی نتیجہ نہیں ہے۔",
+    "noMetrics": "اس کمپنی کے لیے ابھی کوئی پیمانہ نہیں ہے۔",
+    "noPeers": "اس کمپنی کے لیے ابھی کوئی موازنہ نہیں ہے۔",
+    "noReport": "اس کمپنی کے لیے ابھی کوئی رپورٹ نہیں ہے۔",
+    "noSuggestedPeers": "کوئی تجویز کردہ ہم عصر نہیں۔",
+    "notAvailable": "دستیاب نہیں",
+    "notTriggered": "فعال نہیں ہوا",
+    "peerMax": "ہم عصروں میں زیادہ سے زیادہ",
+    "peerMedian": "ہم عصروں کا وسط",
+    "peerMin": "ہم عصروں میں کم سے کم",
+    "peerStatusComparable": "موازنہ ہو سکتا ہے",
+    "peerStatusInsufficientPeers": "ہم عصر ناکافی ہیں",
+    "peerStatusNotComparable": "موازنہ نہیں ہو سکتا",
+    "peersHeading": "ہم عصر کمپنیوں سے موازنہ",
+    "period": "مدت",
+    "positionAbove": "وسط سے اوپر",
+    "positionAt": "وسط پر",
+    "positionBelow": "وسط سے نیچے",
+    "positionNotComparable": "موازنہ نہیں ہو سکتا",
+    "statusComputed": "حساب شدہ",
+    "statusInsufficientData": "ڈیٹا ناکافی ہے",
+    "statusNotApplicable": "لاگو نہیں ہوتا",
+    "suggestedPeers": "تجویز کردہ ہم عصر",
+    "trendsHeading": "رجحانات",
+    "triggered": "فعال ہوا",
+    "value": "قدر",
+    "viewEvidence": "ثبوت دیکھیں"
+  },
   "app": {
     "educationalNotice": "یہ صرف تعلیمی فیصلہ سازی کا معاون ٹول ہے — سرمایہ کاری کا مشورہ نہیں۔",
     "restartNotice": "زبان کی نئی سمت لاگو کرنے کے لیے ایپ دوبارہ شروع کریں۔",
@@ -6,6 +50,22 @@
     "subtitle": "کسی بھی مارکیٹ کی کمپنیوں کے لیے شواہد پر مبنی بنیادی تجزیہ۔",
     "switchLanguage": "انگریزی میں بدلیں",
     "title": "سرمایہ کاری کا تجزیہ"
+  },
+  "assistant": {
+    "answerHeading": "جواب",
+    "askButton": "پوچھیں",
+    "citationsHeading": "حوالہ شدہ ثبوت",
+    "heading": "معاون",
+    "historyHeading": "آپ کی تاریخ",
+    "inputMethodSpoken": "بولا ہوا",
+    "inputMethodTyped": "لکھا ہوا",
+    "loading": "سوچ رہا ہے…",
+    "loadingHistory": "تاریخ لوڈ ہو رہی ہے…",
+    "noCitations": "کوئی حوالہ شدہ ثبوت نہیں۔",
+    "noHistory": "ابھی کوئی سوال نہیں۔",
+    "notAvailable": "اس کمپنی کے لیے معاون دستیاب نہیں ہے۔",
+    "questionLabel": "آپ کا سوال",
+    "questionPlaceholder": "اس کمپنی کے تجزیے کے بارے میں پوچھیں…"
   },
   "auth": {
     "accountAccess": "اکاؤنٹ تک رسائی",
@@ -60,5 +120,418 @@
     "verificationNotice": "رجسٹریشن کے بعد تصدیقی لنک جاری کیا جاتا ہے۔ نیچے ٹوکن درج کر کے ای میل کی تصدیق کریں۔",
     "verifyEmail": "ای میل کی تصدیق کریں",
     "verifyHeading": "ای میل کی تصدیق"
+  },
+  "common": {
+    "back": "واپس",
+    "loading": "لوڈ ہو رہا ہے…"
+  },
+  "cover": {
+    "heading": "اس منصوبے کے بارے میں",
+    "howHeading": "یہ کیسے کام کرتا ہے",
+    "howSteps": [
+      "ڈیٹا: فائلنگ اور مارکیٹ ڈیٹا ڈیٹا اڈاپٹر کے ذریعے جمع کیا جاتا ہے۔",
+      "جانچ: ہر قدر استعمال سے پہلے چیک کی جاتی ہے۔",
+      "پیمانے: تصدیق شدہ ڈیٹا سے 26 فارمولے حساب کیے جاتے ہیں۔",
+      "خطرہ اور ہم عصر: 8 خطرے کے اصول چلتے ہیں، اور کمپنی کا موازنہ ہم عصروں سے ہوتا ہے (صرف وسط اور حد)۔",
+      "ثبوت: ہر عدد کے ساتھ اس کا ماخذ ہوتا ہے — ماخذ، فارمولا، ان پٹس اور نتیجہ۔",
+      "وضاحت: معاون صرف تصدیق شدہ نتائج کی وضاحت کرتا ہے، اور ہر بیان ثبوت سے چیک ہوتا ہے۔"
+    ],
+    "limitsHeading": "یہ کیا نہیں کرتا",
+    "limitsText": "یہ ایک تعلیمی فیصلہ سازی کا معاون ٹول ہے۔ یہ خریدنے، بیچنے یا رکھنے کا مشورہ نہیں دیتا، قیمت کی پیش گوئی نہیں کرتا، تجارت نہیں کرتا، اور ذاتی مشورہ نہیں دیتا۔",
+    "loginHeading": "گہرے تجزیے کے لیے اکاؤنٹ ضروری ہے",
+    "loginText": "تعارفی صفحہ اور دستاویزات سب کے لیے کھلی ہیں۔ کمپنیاں تلاش کرنے اور تجزیہ، رپورٹس اور معاون دیکھنے کے لیے لاگ ان کریں یا مفت اکاؤنٹ بنائیں۔",
+    "projectHeading": "منصوبہ",
+    "projectText": "آئی آئی یو آئی بی ایس سی ایس فائنل ایئر پروجیکٹ F-23-020 — AI-Based Investment Analysis and Decision Support System۔ ٹیم: سہیل اقبال، عمر حسن، فرحان عابد، عبید اعظم۔ نگران: ڈاکٹر جبران میر۔",
+    "whatHeading": "یہ کیا کرتا ہے",
+    "whatText": "یہ سسٹم کسی بھی مارکیٹ کی کمپنیوں کے لیے شواہد پر مبنی بنیادی تجزیہ دیتا ہے۔ یہ کمپنی کی فائلنگ پڑھتا ہے، ڈیٹا چیک کرتا ہے، مالی پیمانے حساب کرتا ہے، خطرے کے اصول لگاتا ہے، ہم عصر کمپنیوں سے موازنہ کرتا ہے، اور ہر عدد کے حوالے کے ساتھ نتائج کی وضاحت کرتا ہے۔"
+  },
+  "docs": {
+    "example": "Example",
+    "exampleNote": "وضاحت کے لیے فرضی اعداد، کسی اصلی کمپنی کے نہیں۔",
+    "formula": "Formula",
+    "formulas": [
+      {
+        "example": "Revenue rose from $900m to $1,000m: (1,000 - 900) / 900 = 11.1%.",
+        "formula": "(Revenue this period - Revenue last period) / Revenue last period",
+        "id": "revenue_growth",
+        "inputs": "آمدنی، آمدنی کے گوشوارے سے، اس مدت اور پچھلی مدت کی۔",
+        "measures": "فروخت ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہی ہے۔",
+        "name": "Revenue growth",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income rose from $100m to $120m: (120 - 100) / 100 = 20.0%.",
+        "formula": "(Net income this period - Net income last period) / Net income last period",
+        "id": "net_income_growth",
+        "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے، اس مدت اور پچھلی مدت کی۔",
+        "measures": "ٹیکس کے بعد منافع ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہا ہے۔",
+        "name": "Net income growth",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Gross profit $400m on revenue $1,000m: 400 / 1,000 = 40.0%.",
+        "formula": "Gross profit / Revenue",
+        "id": "gross_margin",
+        "inputs": "مجموعی منافع اور آمدنی، آمدنی کے گوشوارے سے۔",
+        "measures": "فروخت کے ہر روپے/ڈالر میں سے بیچی گئی چیز کی براہ راست لاگت کے بعد کتنا بچتا ہے۔",
+        "name": "Gross margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Operating income $200m on revenue $1,000m: 200 / 1,000 = 20.0%.",
+        "formula": "Operating income (EBIT) / Revenue",
+        "id": "operating_margin",
+        "inputs": "آپریٹنگ آمدنی اور آمدنی، آمدنی کے گوشوارے سے۔",
+        "measures": "فروخت کے ہر روپے/ڈالر میں سے آپریٹنگ لاگت کے بعد، سود اور ٹیکس سے پہلے، کتنا بچتا ہے۔",
+        "name": "Operating margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on revenue $1,000m: 120 / 1,000 = 12.0%.",
+        "formula": "Net income / Revenue",
+        "id": "net_margin",
+        "inputs": "خالص آمدنی اور آمدنی، آمدنی کے گوشوارے سے۔",
+        "measures": "فروخت کے ہر روپے/ڈالر میں سے تمام لاگت، سود اور ٹیکس کے بعد منافع کے طور پر کتنا بچتا ہے۔",
+        "name": "Net margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on average equity $570m: 120 / 570 = 21.1%.",
+        "formula": "Net income / Average shareholders' equity",
+        "id": "return_on_equity",
+        "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ حصص یافتگان کی ملکیت، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
+        "measures": "کمپنی مالکان کے لگائے ہوئے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
+        "name": "Return on equity (ROE)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Net income $120m on average assets $1,450m: 120 / 1,450 = 8.3%.",
+        "formula": "Net income / Average total assets",
+        "id": "return_on_assets",
+        "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
+        "measures": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
+        "name": "Return on assets (ROA)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "NOPAT is $200m x (1 - 25%) = $150m. Invested capital is $600m + $400m = $1,000m. 150 / 1,000 = 15.0%.",
+        "formula": "NOPAT / Invested capital, where NOPAT = EBIT x (1 - tax rate) and Invested capital = Equity + Interest-bearing debt",
+        "id": "return_on_invested_capital",
+        "inputs": "EBIT اور ٹیکس کی شرح، آمدنی کے گوشوارے سے؛ ملکیت اور سود والا قرض، بیلنس شیٹ سے۔",
+        "measures": "کمپنی اس میں لگائے گئے تمام پیسے پر کتنا منافع کماتی ہے، مالکان کا پیسہ اور ادھار لیا ہوا پیسہ دونوں۔",
+        "name": "Return on invested capital (ROIC)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Current assets $500m / current liabilities $250m = 2.0.",
+        "formula": "Current assets / Current liabilities",
+        "id": "current_ratio",
+        "inputs": "موجودہ اثاثے اور موجودہ واجبات، بیلنس شیٹ سے۔",
+        "measures": "کیا کمپنی اپنے قلیل مدتی اثاثوں سے اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "name": "Current ratio",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "($500m - $150m) / $250m = 1.4.",
+        "formula": "(Current assets - Inventory) / Current liabilities",
+        "id": "quick_ratio",
+        "inputs": "موجودہ اثاثے، انوینٹری اور موجودہ واجبات، بیلنس شیٹ سے۔",
+        "measures": "کیا کمپنی اپنا اسٹاک (انوینٹری) بیچے بغیر اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "name": "Quick ratio",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Debt $400m / equity $600m = 0.67.",
+        "formula": "Interest-bearing debt / Shareholders' equity",
+        "id": "debt_to_equity",
+        "inputs": "سود والا قرض اور حصص یافتگان کی ملکیت، بیلنس شیٹ سے۔",
+        "measures": "کمپنی مالکان کے لگائے ہوئے پیسے کے مقابلے میں کتنا قرض لیتی ہے۔",
+        "name": "Debt-to-equity",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Debt $400m / total assets $1,500m = 26.7%.",
+        "formula": "Interest-bearing debt / Total assets",
+        "id": "debt_to_assets",
+        "inputs": "سود والا قرض اور کل اثاثے، بیلنس شیٹ سے۔",
+        "measures": "کمپنی کے اثاثوں کا کتنا حصہ ادھار پیسے سے خریدا گیا ہے۔",
+        "name": "Debt-to-assets",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "EBIT $200m / interest $20m = 10.0 times.",
+        "formula": "EBIT / Interest expense",
+        "id": "interest_coverage",
+        "inputs": "EBIT اور سود کا خرچ، آمدنی کے گوشوارے سے۔",
+        "measures": "کمپنی کا آپریٹنگ منافع اس کے سود کے بل کو کتنی بار پورا کرتا ہے۔",
+        "name": "Interest coverage",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Operating cash flow is $180m, taken from the cash flow statement. It is a reported figure, not calculated.",
+        "formula": "Taken from the cash flow statement. It is a reported figure, not calculated by the system.",
+        "id": "operating_cash_flow",
+        "inputs": "آپریٹنگ کیش فلو، کیش فلو گوشوارے سے۔",
+        "measures": "کاروبار اپنے عام کام سے کتنی نقدی لاتا ہے، سرمایہ کاری اور ادھار سے پہلے۔",
+        "name": "Operating cash flow",
+        "source": "[3] SEC beginners' guide to financial statements."
+      },
+      {
+        "example": "Operating cash flow $180m - capital spending $60m = $120m.",
+        "formula": "Operating cash flow - Capital spending (capex)",
+        "id": "free_cash_flow",
+        "inputs": "آپریٹنگ کیش فلو اور سرمایہ کاری کا خرچ، کیش فلو گوشوارے سے۔",
+        "measures": "کمپنی کے پاس وہ سازوسامان اور جائیداد خریدنے کے بعد کتنی نقدی بچتی ہے جو اسے چلتے رہنے کے لیے چاہیے۔",
+        "name": "Free cash flow (FCF)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Free cash flow $120m / revenue $1,000m = 12.0%.",
+        "formula": "Free cash flow / Revenue",
+        "id": "free_cash_flow_margin",
+        "inputs": "مفت کیش فلو (اوپر دیکھیں) اور آمدنی، آمدنی کے گوشوارے سے۔",
+        "measures": "فروخت کے ہر روپے/ڈالر میں سے مفت نقدی کے طور پر کتنا بچتا ہے۔",
+        "name": "Free cash flow margin",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Revenue $1,000m / average assets $1,450m = 0.69.",
+        "formula": "Revenue / Average total assets",
+        "id": "asset_turnover",
+        "inputs": "آمدنی، آمدنی کے گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
+        "measures": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنی فروخت کرتی ہے۔",
+        "name": "Asset turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Cost of goods sold $600m / average inventory $140m = 4.3.",
+        "formula": "Cost of goods sold / Average inventory",
+        "id": "inventory_turnover",
+        "inputs": "بیچی گئی اشیاء کی لاگت، آمدنی کے گوشوارے سے؛ انوینٹری، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
+        "measures": "کمپنی ایک مدت میں اپنا اسٹاک کتنی بار بیچتی اور بدلتی ہے۔",
+        "name": "Inventory turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Revenue $1,000m / average receivables $110m = 9.1.",
+        "formula": "Revenue / Average trade receivables",
+        "id": "receivables_turnover",
+        "inputs": "آمدنی، آمدنی کے گوشوارے سے؛ تجارتی وصولیاں، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
+        "measures": "کمپنی ایک مدت میں اپنے گاہکوں سے واجب پیسہ کتنی بار وصول کرتی ہے۔",
+        "name": "Receivables turnover",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Earnings per share is $120m / 10.0m shares = $12.00. Price $120 / $12.00 = 10.0.",
+        "formula": "Share price / Earnings per share, where Earnings per share = Net income / Shares outstanding",
+        "id": "price_to_earnings",
+        "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ خالص آمدنی اور جاری حصص، فائلنگ سے۔",
+        "measures": "سرمایہ کار سالانہ منافع کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
+        "name": "Price-to-earnings (P/E)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Book value per share is $600m / 10.0m shares = $60.00. Price $120 / $60.00 = 2.0.",
+        "formula": "Share price / Book value per share, where Book value per share = Equity / Shares outstanding",
+        "id": "price_to_book",
+        "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ ملکیت اور جاری حصص، فائلنگ سے۔",
+        "measures": "سرمایہ کار کمپنی کی کتابی قدر کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
+        "name": "Price-to-book (P/B)",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Enterprise value is $1,200m + $400m - $100m = $1,500m. EBITDA is $200m + $50m = $250m. 1,500 / 250 = 6.0.",
+        "formula": "Enterprise value / EBITDA, where Enterprise value = Market value of shares + Debt - Cash and EBITDA = EBIT + Depreciation and amortisation",
+        "id": "ev_ebitda",
+        "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ قرض، نقدی، EBIT، فرسودگی اور amortization، فائلنگ سے۔",
+        "measures": "پوری کمپنی کی قدر اس کی سالانہ آپریٹنگ نقد آمدنی کے مقابلے میں کتنی ہے۔",
+        "name": "EV/EBITDA",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "Dividend per share $3.00 / price $120 = 2.5%.",
+        "formula": "Dividend per share / Share price",
+        "id": "dividend_yield",
+        "inputs": "فی حصص منافع، فائلنگ یا مارکیٹ ڈیٹا فراہم کنندہ سے؛ حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے۔",
+        "measures": "سرمایہ کار کو ہر سال حصص کی قیمت کے ہر روپے/ڈالر پر کتنا نقد منافع ملتا ہے۔",
+        "name": "Dividend yield",
+        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+      },
+      {
+        "example": "In the example the company scores 7 of 9. It passes signals 1, 2, 3, 4, 6, 8 and 9. It fails signal 5 (debt rose from $380m to $400m) and signal 7 (shares rose from 9.5m to 10.0m).",
+        "formula": "F-Score = sum of 9 signals: (1) Return on assets > 0; (2) Operating cash flow > 0; (3) Return on assets higher than last period; (4) Operating cash flow > Net income; (5) Long-term debt lower than last period; (6) Current ratio higher than last period; (7) No new shares issued; (8) Gross margin higher than last period; (9) Asset turnover higher than last period.",
+        "id": "piotroski_f_score",
+        "inputs": "خالص آمدنی، کل اثاثے، آپریٹنگ کیش فلو، طویل مدتی قرض، موجودہ اثاثے، موجودہ واجبات، جاری حصص، مجموعی منافع اور آمدنی، اس مدت اور پچھلی مدت کی۔",
+        "measures": "ماضی کے گوشواروں سے نو سادہ ہاں/نہیں اشارے۔ زیادہ اسکور کا مطلب ان اشاروں پر مضبوط کمپنی ہے۔ ہر اشارہ درست ہونے پر 1 پوائنٹ، غلط پر 0۔ اسکور 0–9۔",
+        "name": "Piotroski F-Score",
+        "source": "[5] Piotroski (2000)."
+      },
+      {
+        "example": "X1 = 250 / 1,500 = 0.167; X2 = 300 / 1,500 = 0.200; X3 = 200 / 1,500 = 0.133; X4 = 1,200 / 900 = 1.333; X5 = 1,000 / 1,500 = 0.667. Z = 1.2(0.167) + 1.4(0.200) + 3.3(0.133) + 0.6(1.333) + 1.0(0.667) = 2.39. That is in the grey zone (1.81 to 2.99).",
+        "formula": "Z = 1.2 x X1 + 1.4 x X2 + 3.3 x X3 + 0.6 x X4 + 1.0 x X5, where X1 = Working capital / Total assets, X2 = Retained earnings / Total assets, X3 = EBIT / Total assets, X4 = Market value of equity / Total liabilities, X5 = Revenue / Total assets.",
+        "id": "altman_z_score",
+        "inputs": "ورکنگ کیپٹل، برقرار آمدنی، EBIT، آمدنی اور کل اثاثے، فائلنگ سے؛ حصص کی مارکیٹ قدر، حصص کی قیمت اور جاری حصص سے۔",
+        "measures": "ایک مشترکہ اسکور جو مالی پریشانی کے امکان کا اندازہ لگاتا ہے۔ زیادہ محفوظ ہے۔ 2.99 سے اوپر محفوظ زون، 1.81 سے 2.99 درمیانی زون، 1.81 سے نیچے پریشانی کا زون۔ یہ مینوفیکچرنگ کمپنیوں کے لیے بنایا گیا ہے؛ یہ بینکوں اور دیگر مالی کمپنیوں پر لاگو نہیں ہوتا۔",
+        "name": "Altman Z-Score",
+        "source": "[24] Altman (1968)."
+      },
+      {
+        "example": "(120 - 180) / 1,450 = -4.1%. Cash flow is higher than profit, so accruals are negative.",
+        "formula": "(Net income - Operating cash flow) / Average total assets",
+        "id": "sloan_accrual_ratio",
+        "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ آپریٹنگ کیش فلو، کیش فلو گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
+        "measures": "منافع کا کتنا حصہ accruals (حسابی منافع) ہے بجائے نقدی کے۔ جب منافع کیش فلو سے بہت زیادہ ہو تو آمدنی کے قائم رہنے کا امکان کم ہوتا ہے۔ منفی قدر کا مطلب ہے کیش فلو منافع سے زیادہ ہے۔",
+        "name": "Sloan accrual ratio",
+        "source": "[4] Sloan (1996)."
+      }
+    ],
+    "formulasHeading": "فارمولا فہرست",
+    "formulasIntro": "ہر پیمانہ جو سسٹم حساب کرتا ہے، اس کی تعریف، فارمولا، ان پٹس، ماخذ اور ایک چھوٹی مثال کے ساتھ۔ مثالوں میں فرضی اعداد ایک فرضی کمپنی کے لیے ہیں — یہ وضاحت کے لیے ہیں، کسی اصلی کمپنی کے نہیں۔",
+    "heading": "دستاویزات",
+    "howHeading": "سسٹم کیسے کام کرتا ہے",
+    "inputs": "ان پٹس",
+    "intro": "یہ سسٹم کیسے کام کرتا ہے، مکمل فارمولا فہرست، اور خطرے کے اصول۔ یہاں ہر چیز کوڈ سے بالکل ملتی ہے۔",
+    "limitsHeading": "حدود",
+    "limitsText": "یہ ایک تعلیمی ٹول ہے۔ یہ خریدنے، بیچنے یا رکھنے کا مشورہ نہیں دیتا، قیمت کی پیش گوئی نہیں کرتا، تجارت نہیں کرتا، اور ذاتی مشورہ نہیں دیتا۔ ہم عصر کمپنیوں سے موازنہ صرف وسط اور حد دکھاتا ہے — کوئی درجہ بندی نہیں، کوئی بہترین کمپنی نہیں۔",
+    "referencesHeading": "حوالہ جات",
+    "referencesText": "[3] SEC beginners' guide to financial statements. [4] Sloan (1996). [5] Piotroski (2000). [24] Altman (1968). [25] Graham and Dodd, Security Analysis (1934).",
+    "riskRules": [
+      {
+        "checks": "چیک کرتا ہے کہ کیا کمپنی اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "id": "RULE-001",
+        "name": "Liquidity risk",
+        "source": "FR-5; [25].",
+        "test": "موجودہ تناسب اپنی کنفیگ قدر سے کم ہے، یا فوری تناسب اپنی کنفیگ قدر سے کم ہے۔",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "چیک کرتا ہے کہ کیا کمپنی نقصان میں ہے یا اس کا منافع بہت کم ہے۔",
+        "id": "RULE-002",
+        "name": "Profitability risk",
+        "source": "FR-5; [25].",
+        "test": "خالص مارجن اپنی کنفیگ قدر سے کم ہے، یا خالص آمدنی منفی ہے۔",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "چیک کرتا ہے کہ کیا کمپنی مالکان کے لگائے ہوئے پیسے کے مقابلے میں بہت زیادہ قرض لیتی ہے۔",
+        "id": "RULE-003",
+        "name": "Leverage risk",
+        "source": "FR-5; [25].",
+        "test": "قرض سے ملکیت کا تناسب اپنی کنفیگ قدر سے زیادہ ہے، یا سود کی کوریج اپنی کنفیگ قدر سے کم ہے۔",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "چیک کرتا ہے کہ کیا کمپنی کے پاس اپنی ضروری چیزیں خریدنے کے بعد کوئی مفت نقدی نہیں بچتی۔",
+        "id": "RULE-004",
+        "name": "Free cash flow risk",
+        "source": "FR-5; [25].",
+        "test": "مفت کیش فلو منفی ہے، یا مفت کیش فلو مارجن اپنی کنفیگ قدر سے کم ہے۔",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "چیک کرتا ہے کہ کیا مارجن حالیہ مدتوں میں گر رہے ہیں۔",
+        "id": "RULE-005",
+        "name": "Margin pressure",
+        "source": "FR-5; [25].",
+        "test": "مجموعی مارجن یا آپریٹنگ مارجن لگاتار کئی مدتوں تک گرتا ہے (مدتوں کی تعداد کنفیگ قدر ہے)۔",
+        "threshold": "provisional"
+      },
+      {
+        "checks": "الٹا اشارہ چیک کرتا ہے: خالص آمدنی بڑھتی ہے جبکہ آپریٹنگ کیش فلو اسی مدت میں گرتا ہے۔",
+        "id": "RULE-006",
+        "name": "Divergence — profit up, cash down",
+        "source": "FR-5; [4] Sloan (1996).",
+        "test": "خالص آمدنی پچھلی مدت سے بڑھتی ہے اور آپریٹنگ کیش فلو پچھلی مدت سے گرتا ہے۔",
+        "threshold": "none"
+      },
+      {
+        "checks": "الٹا اشارہ چیک کرتا ہے: آمدنی بڑھتی ہے جبکہ آپریٹنگ کیش فلو گرتا ہے، یا وصولیاں آمدنی سے تیزی سے بڑھتی ہیں۔",
+        "id": "RULE-007",
+        "name": "Divergence — sales up, cash down",
+        "source": "FR-5; [4] Sloan (1996).",
+        "test": "آمدنی پچھلی مدت سے بڑھتی ہے اور آپریٹنگ کیش فلو گرتا ہے، یا وصولیوں کی نمو آمدنی کی نمو سے زیادہ ہے۔",
+        "threshold": "none"
+      },
+      {
+        "checks": "چیک کرتا ہے کہ کیا کسی پیمانے یا اصول کے پیچھے ڈیٹا غائب، پرانا یا متضاد ہے۔",
+        "id": "RULE-008",
+        "name": "Data quality",
+        "source": "FR-5; FR-3.",
+        "test": "ایک ضروری ان پٹ غائب ہے، فائلنگ پرانی ہے، یا FR-3 کی جانچ اس ان پٹ کے لیے ناکام ہوتی ہے۔",
+        "threshold": "none"
+      }
+    ],
+    "riskRulesHeading": "خطرے کے اصول",
+    "riskRulesIntro": "8 خطرے کے اصولوں میں سے ہر ایک، اس کی جانچ، اس کی حد اور اس کا ماخذ کے ساتھ۔ جو حد حتمی نہیں ہے اسے عارضی لکھا گیا ہے اور نگران سے اس کی تصدیق ہوگی۔",
+    "source": "ماخذ",
+    "test": "ٹیسٹ",
+    "threshold": "حد",
+    "thresholdNone": "کوئی حد نہیں۔ ٹیسٹ سمت کی جانچ ہے۔",
+    "thresholdProvisional": "کنفیگ کی قدر، عارضی — نگران سے تصدیق ہوگی۔",
+    "whatItChecks": "یہ کیا چیک کرتا ہے",
+    "whatItMeasures": "یہ کیا ناپتا ہے"
+  },
+  "evidence": {
+    "filing": "فائلنگ یا فیلڈ",
+    "formula": "فارمولا",
+    "heading": "عدد کا ثبوت",
+    "inputs": "ان پٹس",
+    "loading": "ثبوت لوڈ ہو رہا ہے…",
+    "notAvailable": "اس عدد کا کوئی ثبوت نہیں ہے۔",
+    "outputCalculated": "سسٹم سے حساب شدہ قدر",
+    "outputLabel": "آؤٹ پٹ کی قسم",
+    "outputLlm": "ایل ایل ایم سے بنا متن",
+    "outputProvider": "فراہم کنندہ سے حاصل کردہ قدر",
+    "outputRule": "اصول سے بنا نتیجہ",
+    "result": "نتیجہ",
+    "source": "ماخذ",
+    "version": "ورژن"
+  },
+  "gate": {
+    "message": "گہرے تجزیے کے لیے لاگ ان ضروری ہے۔ جاری رکھنے کے لیے لاگ ان کریں یا نیا اکاؤنٹ بنائیں۔",
+    "title": "لاگ ان ضروری ہے"
+  },
+  "nav": {
+    "account": "اکاؤنٹ",
+    "analysis": "تجزیہ",
+    "cover": "تعارف",
+    "docs": "دستاویزات",
+    "search": "تلاش"
+  },
+  "report": {
+    "dataQualitySection": "ڈیٹا کا معیار",
+    "findingsSection": "نتائج",
+    "heading": "کمپنی کی رپورٹ",
+    "loading": "رپورٹ لوڈ ہو رہی ہے…",
+    "metricsSection": "پیمانے اور رجحانات",
+    "notAvailable": "اس کمپنی کے لیے ابھی کوئی رپورٹ محفوظ نہیں ہے۔",
+    "peersSection": "ہم عصر کمپنیوں سے موازنہ",
+    "provenanceComplete": "ماخذ مکمل ہے",
+    "provenanceGaps": "ماخذ میں کمی",
+    "viewEvidence": "ثبوت دیکھیں"
+  },
+  "search": {
+    "button": "تلاش کریں",
+    "heading": "کمپنیاں تلاش کریں",
+    "label": "کمپنی کا نام یا ٹکر",
+    "loading": "تلاش جاری ہے…",
+    "noResults": "کوئی کمپنی نہیں ملی۔",
+    "placeholder": "کمپنی کا نام لکھیں",
+    "resultsHeading": "نتائج",
+    "select": "تجزیہ کھولیں"
+  },
+  "voice": {
+    "heading": "آواز",
+    "notAvailableAudio": "اس جواب کے لیے کوئی آڈیو نہیں بنی۔",
+    "notAvailableMobileRecording": "اس ورژن میں ابھی آواز ریکارڈ کرنا دستیاب نہیں ہے۔",
+    "notAvailableRecording": "اس براؤزر میں آواز ریکارڈ کرنا دستیاب نہیں ہے۔",
+    "notAvailableSpeech": "اس ڈیوائس پر جواب سنانا دستیاب نہیں ہے۔",
+    "playAnswer": "جواب سنائیں",
+    "record": "سوال ریکارڈ کریں",
+    "recording": "ریکارڈنگ جاری ہے…",
+    "speakAnswer": "جواب بولیں",
+    "speakTextHeading": "بولا ہوا جواب",
+    "stop": "ریکارڈنگ روکیں",
+    "transcriptHeading": "نقل"
   }
 }
