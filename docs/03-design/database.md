@@ -42,6 +42,9 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 ## Implemented Tables (Step 8 / M6 — `0004_m6_reports.py`)
 - **`reports`**: `id` (PK, = report id = snapshot id, FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `report_json` (JSON: the assembled `CompanyReport`, Decimals stored as strings), `created_at` (immutable).
 
+## Implemented Tables (Step 10 / M8 — `0005_m8_assistant_history.py`)
+- **`assistant_history`**: `id` (PK), `user_id` (FK → `users.id` ON DELETE CASCADE), `company_id` (FK → `companies.id` ON DELETE CASCADE), `question`, `input_method` (`typed` | `spoken`), `language` (`en` | `ur`), `answer_json` (JSON: the full `VerifiedExplanation`, Decimals as strings), `created_at` (immutable, append-only).
+
 ## Persistence Flows (Step 3 / M1 Ingestion)
 - M1 (`m1_acquisition/repository.py`) persists ingested data idempotently into `markets`, `exchanges`, `companies`, `instruments`, `financial_statements`, and `price_bars` via SQLAlchemy Core table reflection (respecting `import-linter` direction `m2 -> m1`).
 - Re-running ingestion for the same `(company_id, filing_type, period_end, provider)` or `(instrument_id, trade_date, provider)` creates zero duplicate rows.
@@ -49,5 +52,7 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 > **Step 4 / M2 validation outcome persistence (`0003_m2_validation_outcomes`):** Adds `validation_runs` (stored serialized `DataQualityReport` history per company) and `record_validation_statuses` (fail-closed `is_valid` status keyed by `(record_type, record_id)`). Canonical source rows (`companies`, `instruments`, `financial_statements`, `price_bars`) are never mutated during validation.
 
 > **Step 8 / M6 report persistence (`0004_m6_reports`):** Adds `reports` (one immutable row per report run: `id` = report id = snapshot id, `company_id`, `report_json`, `created_at`). A report is pure assembly from the latest persisted M3/M4/M5/M2 runs; a second run writes new rows under a new snapshot id, never an edit. Read-back selects the latest snapshot holding report rows (EXISTS pattern).
+
+> **Step 10 / M8 assistant history (`0005_m8_assistant_history`):** Adds `assistant_history` (one immutable, append-only row per ask: `user_id` FK → `users.id` ON DELETE CASCADE, `company_id` FK → `companies.id` ON DELETE CASCADE, `question`, `input_method`, `language`, `answer_json` holding the full `VerifiedExplanation` with Decimals as strings, `created_at`). History rows are keyed by user, not by snapshot, so the snapshot EXISTS read-back pattern does not apply here; an interleave regression test proves other modules' snapshot writes never affect the history listing.
 
 > **Human verification note (still owed):** Visual field-list cross-check against binary Fig 3.6 (class diagram) and Fig 3.7 (ERD) in the external Google Drive SRS Word file (`15OKkJGtAsU7qRi57VGucTQ4caPXgLFOz`) has not happened yet. It was originally a gate before Step 3, but Step 3 (and Steps 4–5) already built on these tables, so the check is now overdue rather than a gate — do it next and record the result in `STATUS.md`.

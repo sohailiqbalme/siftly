@@ -73,7 +73,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/explain/companies/{company_id}/findings/{rule_id}` — explain one persisted risk finding, verified against its Evidence, returns `VerifiedExplanation` (`answer_text`, `mode`, `claims`, `cited_evidence`, `notice_key`) (`404` standard error if unknown company, rule, or no persisted finding; `422` `insufficient_data` if the company has no validated statements; optional `{"question": "..."}` body — an out-of-scope question returns mode `scope_declined`)
   - `POST /api/v1/explain/companies/{company_id}/reports` — explain the latest report, verified against every figure's Evidence, returns `VerifiedExplanation` (same error shape; a report with no figures returns the deterministic fallback)
   - `POST /api/v1/explain/verify` — verify a caller-supplied draft (`{"statements": [...], "evidence": [...], "findings": [...]}`) against its evidence, returns `VerifiedExplanation` (any blocked claim switches the whole answer to the deterministic template)
-- Evidence, assistant (M8): `TODO`, built in Step 10.
+- **Assistant (FR-12, FR-13, FR-16, FR-17, M8 — implemented under `/api/v1/assistant`):**
+  - `POST /api/v1/assistant/companies/{company_id}/ask` (user) — ask a question about one company, returns `AssistantAnswer` (verified `VerifiedExplanation` + `history_id` + `input_method`; `404` standard error if unknown; `422` `insufficient_data` if the company has no validated statements; an out-of-scope question returns mode `scope_declined`; a question with no supporting evidence returns a "not available" answer, never a guess)
+  - `POST /api/v1/assistant/companies/{company_id}/voice` (user) — ask by voice (`{"audio_base64": "..."}`); transcribes through the speech adapter, then the same ask flow, returns `AssistantAnswer` with `speak_text` taken from the verified answer
+  - `GET /api/v1/assistant/history` (user) — own question history, owner-scoped (`?limit=20&offset=0`, limit max 100)
+  - `GET /api/v1/assistant/history/{entry_id}` (user) — one saved entry; another user's entry returns `404`
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),

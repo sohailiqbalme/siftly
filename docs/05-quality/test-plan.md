@@ -25,3 +25,7 @@ Architecture, unit, integration, golden, invariant, security, slow (pytest marke
   returns "not available", never a guess (M3); a saved analysis or assistant history
   request without login is rejected (M11); a peer comparison never returns a ranking or
   a "best company" (M5).
+- Invariant tests (un-skipped, Step 10): an assistant answer never shows a number without
+  its metric, period, formula and source (M8) — every decimal in the answer text is backed
+  by a cited Evidence result, formula, or input value, and every cited record carries a
+  formula, source and filing reference.

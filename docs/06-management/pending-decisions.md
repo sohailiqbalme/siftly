@@ -225,3 +225,48 @@ parses ISO strings (FastAPI validates bodies in python mode), mirroring the exis
 | D34 | FR-14 notice ownership (Step 9, D5): is the notice owned as the shared translatable string `app.educationalNotice` (en + ur), carried on every explanation as `notice_key`? | Built as proposed; Step 11 renders it. | Open |
 | D35 | API shape (Step 9, D6): endpoint paths under `/api/v1/explain` (`POST /companies/{id}/findings/{rule_id}`, `POST /companies/{id}/reports`, `POST /verify`). | Built as proposed in the Step 9 spec. | Open |
 | D36 | English-only template/decline text (Step 9): the deterministic fallback templates and the scope-guard decline text are English-only in this step. What is the Urdu wording for each? | English text in the domain layer (`TODO(supervisor)`); translation is one change per text. | Open |
+
+## 11. Step 10 decisions (D0–D7) — settled in the build, open for confirmation
+
+Recorded in `specs/m8-assistant/spec.md` and in section D of the handover decisions
+list (D37–D44). What Step 10 settled: the scope is FR-12 + FR-13 + FR-16 + FR-17
+(assistant's part: answers in EN + UR) as worded in the SRS; FR-15 and FR-18 belong to
+Step 11 / M9 and the full UI language switch belongs to Step 11 (D37); question
+classification is deterministic (plain keyword/intent rules, no model decides routing)
+with intents metric / finding / comparison / definition / summary / unmatched, metric
+names from the 26 catalogue names + aliases + ids, longest phrase first, Urdu intent
+words, period from a 4-digit year or latest (D38); every number carries metric, period,
+formula and source in the text and in `cited_evidence`, the answer shape is the existing
+`VerifiedExplanation` plus `AssistantAnswer` and `AssistantHistoryEntry` in
+`backend/app/contracts/assistant.py` (no new contract file), every intent's answer is a
+deterministic M8 draft verified by M7 `verify_statements`, M7's `explain_report` /
+`explain_finding` are used for the scope guard only because their drafts do not cite
+metric, period, formula and source in the text, and comparison peers are named in the
+request else the first 3 suggested by M5 (D22's `MIN_PEERS = 3`) (D39); the scope guard
+is called for every question through M7's `explain_report` before any other load, the
+decline text is M7's (D33), and one discarded generation per question is the accepted
+cost of reusing the guard through `api.py` only (D40); history is persisted per user in
+a new table `assistant_history` (migration `0005`), one immutable append-only row per
+ask, readable only by its owner, login required, kept until the account is deleted (FK
+cascade), list `limit` default 20 / max 100 / `offset` default 0 (D41); speech sits
+behind adapter interfaces with deterministic fake implementations (fixed canned
+transcript in, the same verified text out, marked for speech, no audio bytes), no
+provider chosen, voice changes no answer content (D42); per-request language (`en`
+default, `ur` on request, default from the user's M11 `language_preference`), answer
+templates in `domain/templates.py` en + ur, numbers/tickers/formulas/sources unchanged,
+the Urdu wording of the M7 fallback/decline texts (D36) is drafted in the spec and
+marked `TODO(supervisor)`, and dynamic reason text stays in English inside Urdu
+sentences (D43); the API is `ask_question` / `ask_question_by_voice` / `list_history` /
+`get_history_entry` plus four endpoints under `/api/v1/assistant`, login gate on all
+four per FR-19.9 (D44).
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D37 | Scope (Step 10, D0): FR-12 + FR-13 + FR-16 + FR-17 (assistant's part: answers in EN + UR) as worded in the SRS; FR-15 and FR-18 belong to Step 11 / M9; the full UI language switch belongs to Step 11. | Built as proposed in the Step 10 spec. | Open |
+| D38 | Question classification (Step 10, D1): deterministic classifier (plain keyword/intent rules, no model decides routing); intents metric / finding / comparison / definition / summary / unmatched; metric names from the 26 catalogue names + aliases + ids, longest phrase first; Urdu intent words; period from a 4-digit year or latest. | Built as proposed in the Step 10 spec. | Open |
+| D39 | Cited answers (Step 10, D2): every number carries metric, period, formula and source in the text and in `cited_evidence`; answer shape is the existing `VerifiedExplanation` plus `AssistantAnswer` and `AssistantHistoryEntry` in `backend/app/contracts/assistant.py`, no new contract file; every intent's answer is a deterministic M8 draft verified by M7 `verify_statements`; M7's `explain_report` / `explain_finding` used for the scope guard only; comparison peers named in the request else the first 3 suggested by M5 (D22's `MIN_PEERS = 3`). | Built as proposed in the Step 10 spec. | Open |
+| D40 | Scope-guard wiring (Step 10, D3): M7's scope guard called for every assistant question through M7's `explain_report` before any other load; decline text is M7's (D33); one discarded generation per question is the accepted cost of reusing the guard through `api.py` only; no new guard logic in M8. | Built as proposed; when a real provider is chosen, M7 should expose the guard as its own api function so M8 stops paying for it. | Open |
+| D41 | History (Step 10, D4): questions + verified answers persisted per user in a new table `assistant_history` (migration `0005`), one immutable append-only row per ask, readable only by its owner, login required (M11); retention kept until the account is deleted (FK cascade); history list `limit` default 20, max 100, `offset` default 0. | Built as proposed in the Step 10 spec. | Open |
+| D42 | Voice (Step 10, D5): speech behind adapter interfaces with deterministic fake implementations (fixed canned transcript in, the same verified text out, marked for speech, no audio bytes); no provider chosen, no real STT/TTS; voice changes no answer content. | Built as proposed in the Step 10 spec. | Open |
+| D43 | Languages (Step 10, D6): per-request language (`en` default, `ur` on request; default from the user's M11 `language_preference`); answer templates in `domain/templates.py` en + ur; numbers, tickers, formulas and source names unchanged; Urdu wording of the M7 fallback/decline texts (D36) drafted in the spec, marked `TODO(supervisor)`; dynamic reason text stays in English inside Urdu sentences. | Built as proposed in the Step 10 spec. | Open |
+| D44 | API shape (Step 10, D7): `ask_question` / `ask_question_by_voice` / `list_history` / `get_history_entry` on `m8_assistant/api.py`, plus four endpoints under `/api/v1/assistant` (ask, voice, history list, history entry); login gate on all four per FR-19.9. | Built as proposed in the Step 10 spec. | Open |
