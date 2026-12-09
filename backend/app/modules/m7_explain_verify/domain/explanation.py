@@ -43,9 +43,7 @@ def assemble_explanation(
             cited_evidence=list(evidence),
             generated_at=datetime.now(UTC),
         )
-    answer = " ".join(
-        _display_text(statement) for statement in statements
-    )
+    answer = " ".join(_display_text(statement) for statement in statements)
     return VerifiedExplanation(
         answer_text=answer,
         mode="llm_verified",

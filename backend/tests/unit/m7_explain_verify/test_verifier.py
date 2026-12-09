@@ -65,9 +65,7 @@ def test_number_statement_blocked_when_evidence_result_is_text() -> None:
     """A free-text evidence result can never support a number (M7-02)."""
     evidence = [make_evidence(result="test rule result")]
     statements = [
-        ExplanationStatement(
-            kind="number", text="The result is 5.", value="5", evidence_index=0
-        )
+        ExplanationStatement(kind="number", text="The result is 5.", value="5", evidence_index=0)
     ]
     (check,) = verify_statements(statements, evidence)
     assert check.supported is False

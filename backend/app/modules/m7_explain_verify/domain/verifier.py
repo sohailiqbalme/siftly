@@ -15,9 +15,7 @@ from app.modules.m7_explain_verify.domain.number_match import (
 )
 
 
-def _check_number(
-    statement: ExplanationStatement, evidence: list[Evidence]
-) -> ClaimCheckResult:
+def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> ClaimCheckResult:
     """A number claim needs an in-range Evidence result that matches it."""
     index = statement.evidence_index
     assert index is not None  # Contract validator: a number statement has one.

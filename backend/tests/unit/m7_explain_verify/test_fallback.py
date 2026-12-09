@@ -28,9 +28,7 @@ def test_fallback_for_evidence_lists_each_record() -> None:
     text = fallback_for_evidence(evidence)
     assert "0.120000" in text
     assert "0.100000" in text
-    assert fallback_for_evidence([]) == (
-        "No verified evidence is available for this explanation."
-    )
+    assert fallback_for_evidence([]) == ("No verified evidence is available for this explanation.")
 
 
 def test_fallback_for_finding_uses_only_evidence() -> None:
@@ -139,9 +137,7 @@ def test_empty_draft_falls_back() -> None:
 def test_assembly_rejects_mismatched_statements_and_checks() -> None:
     """Statements and checks that do not line up are a programmer error (M7-03)."""
     with pytest.raises(ValueError, match="line up one-to-one"):
-        assemble_explanation(
-            [ExplanationStatement(kind="plain", text="Hi.")], [], [], "fallback."
-        )
+        assemble_explanation([ExplanationStatement(kind="plain", text="Hi.")], [], [], "fallback.")
 
 
 def test_fallback_uses_metric_values_not_trends() -> None:

@@ -24,9 +24,7 @@ def explain_company_finding(
     db: Session = Depends(get_db),
 ) -> VerifiedExplanation:
     """Explain one persisted risk finding, verified against its Evidence (FR-11)."""
-    return api.explain_finding(
-        db, company_id, rule_id, question=body.question if body else None
-    )
+    return api.explain_finding(db, company_id, rule_id, question=body.question if body else None)
 
 
 @router.post(
@@ -40,9 +38,7 @@ def explain_company_report(
     db: Session = Depends(get_db),
 ) -> VerifiedExplanation:
     """Explain the latest report, verified against every figure's Evidence (FR-11)."""
-    return api.explain_report(
-        db, company_id, question=body.question if body else None
-    )
+    return api.explain_report(db, company_id, question=body.question if body else None)
 
 
 @router.post(

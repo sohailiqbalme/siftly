@@ -32,9 +32,7 @@ def test_explain_finding_happy_path_is_verified() -> None:
     db = MagicMock()
     finding = make_finding("RULE-001", triggered=True)
     patches = _patched_company(db)
-    patches.append(
-        patch.object(m7_api, "list_latest_findings", return_value=[finding])
-    )
+    patches.append(patch.object(m7_api, "list_latest_findings", return_value=[finding]))
     with patches[0], patches[1], patches[2]:
         explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001")
     assert explanation.mode == "llm_verified"
@@ -61,13 +59,9 @@ def test_explain_finding_tampered_draft_falls_back() -> None:
         )
     )
     patches = _patched_company(db)
-    patches.append(
-        patch.object(m7_api, "list_latest_findings", return_value=[finding])
-    )
+    patches.append(patch.object(m7_api, "list_latest_findings", return_value=[finding]))
     with patches[0], patches[1], patches[2]:
-        explanation = m7_api.explain_finding(
-            db, COMPANY_ID, "RULE-001", adapter=tampered
-        )
+        explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001", adapter=tampered)
     assert explanation.mode == "deterministic_fallback"
     assert "99" not in explanation.answer_text
     assert "RULE-001" in explanation.answer_text
@@ -77,9 +71,7 @@ def test_explain_finding_tampered_draft_falls_back() -> None:
 def test_explain_finding_scope_decline_needs_no_database() -> None:
     """An out-of-scope question is declined before any load (M7-04, M7-08)."""
     db = MagicMock()
-    with patch.object(
-        m7_api, "get_company", side_effect=AssertionError("must not load")
-    ):
+    with patch.object(m7_api, "get_company", side_effect=AssertionError("must not load")):
         explanation = m7_api.explain_finding(
             db, COMPANY_ID, "RULE-001", question="Should I buy this company?"
         )

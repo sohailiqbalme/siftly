@@ -16,8 +16,7 @@ logger = logging.getLogger(__name__)
 def log_llm_call(record: LlmCallRecord) -> None:
     """Log one LLM call with its NFR-9 fields."""
     logger.info(
-        "llm_call model=%s version=%s tokens=%d response_ms=%.1f "
-        "estimated_cost=%s %s",
+        "llm_call model=%s version=%s tokens=%d response_ms=%.1f estimated_cost=%s %s",
         record.model_name,
         record.model_version,
         record.tokens_used,

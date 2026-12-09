@@ -143,9 +143,7 @@ def explain_report(
         findings = list(report.findings.findings)
         evidence.extend(finding.evidence for finding in findings)
     if report.peers.status == "available" and report.peers.comparison is not None:
-        evidence.extend(
-            comparison.evidence for comparison in report.peers.comparison.comparisons
-        )
+        evidence.extend(comparison.evidence for comparison in report.peers.comparison.comparisons)
     if not evidence:
         # A report with no figures to explain falls back, never a guess:
         # the adapter's plain intro alone is not a verified explanation.
