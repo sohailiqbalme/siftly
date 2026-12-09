@@ -143,9 +143,9 @@ describe("ReportScreen", () => {
     );
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(screen.getAllByText("0.400000")).toHaveLength(2);
+    expect(screen.getAllByText("0.400000")).toHaveLength(3);
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
-    fireEvent.click(screen.getAllByRole("button", { name: "View evidence" })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: /View evidence/ })[0] as HTMLElement);
     expect(onOpenEvidence).toHaveBeenCalledWith(
       testCompany,
       "r-1",

@@ -33,11 +33,29 @@ describe("TrendChart", () => {
     const lines = container.querySelectorAll("polyline");
     expect(lines).toHaveLength(1);
     expect(lines[0]?.getAttribute("points")?.split(" ")).toHaveLength(2);
-    // Value labels show the API strings exactly as returned.
-    expect(screen.getByText("0.300000")).toBeDefined();
-    expect(screen.getByText("0.400000")).toBeDefined();
+    // Value labels show the API strings exactly as returned, and the
+    // y-axis repeats the min/max values.
+    expect(screen.getAllByText("0.300000")).toHaveLength(2);
+    expect(screen.getAllByText("0.400000")).toHaveLength(2);
     // Period labels are all shown, including the gap period.
     expect(screen.getByText("2025")).toBeDefined();
+  });
+
+  test("draws a visible ring marker for a single-point series", () => {
+    const singlePoint: ChartSeries = {
+      metric_id: "gross_margin",
+      name: "Gross margin",
+      unit: "ratio",
+      periods: ["2025"],
+      values: ["0.400000"],
+      labels: ["2025"],
+    };
+    const { container } = render(<TrendChart series={singlePoint} />);
+    expect(screen.getByRole("img", { name: "Gross margin" })).toBeDefined();
+    // No line for one point, but the point itself is drawn with a ring.
+    expect(container.querySelectorAll("polyline")).toHaveLength(0);
+    expect(container.querySelectorAll("circle")).toHaveLength(2);
+    expect(screen.getAllByText("0.400000")).toHaveLength(2);
   });
 
   test("shows not available when every value is null", () => {

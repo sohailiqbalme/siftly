@@ -34,7 +34,9 @@ describe("EvidenceScreen", () => {
   test("shows the full Evidence record for the figure", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(JSON.stringify(testEvidence), { status: 200 }));
+      .mockImplementation(() =>
+        Promise.resolve(new Response(JSON.stringify(testEvidence), { status: 200 })),
+      );
     render(
       <EvidenceScreen
         company={testCompany}
@@ -44,6 +46,8 @@ describe("EvidenceScreen", () => {
       />,
     );
     expect(await screen.findByText("Figure evidence")).toBeDefined();
+    // The subtitle shows the human metric name and period, not the raw id.
+    expect(screen.getByText("TEST Company — Gross margin — 2025-12-31")).toBeDefined();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/evidence/companies/test-company-1/reports/r-1/figures/metric%3Agross_margin%3A2025-12-31",
       expect.any(Object),

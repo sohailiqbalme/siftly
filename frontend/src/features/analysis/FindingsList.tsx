@@ -41,13 +41,18 @@ export function FindingsList({
             {reportId ? (
               <button
                 type="button"
+                aria-label={`${t("analysis.viewEvidence")}: ${finding.name}`}
                 onClick={() => onOpenEvidence(company, reportId, findingFigureId(finding))}
               >
                 {t("analysis.viewEvidence")}
               </button>
             ) : null}{" "}
             {onExplainFinding ? (
-              <button type="button" onClick={() => onExplainFinding(finding.rule_id)}>
+              <button
+                type="button"
+                aria-label={`${t("analysis.explainFinding")}: ${finding.name}`}
+                onClick={() => onExplainFinding(finding.rule_id)}
+              >
                 {t("analysis.explainFinding")}
               </button>
             ) : null}

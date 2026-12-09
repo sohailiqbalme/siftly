@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { ApiError, searchCompanies, type Company } from "../../api/apiClient";
@@ -10,6 +10,15 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
+  const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  // Announce the result count and move focus to the results heading when
+  // results arrive, so the new content is not silent.
+  useEffect(() => {
+    if (companies !== null && companies.length > 0) {
+      resultsHeadingRef.current?.focus();
+    }
+  }, [companies]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,14 +80,21 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
           <p role="status">{t("search.noResults")}</p>
         ) : (
           <>
-            <h3>{t("search.resultsHeading")}</h3>
+            <p role="status">{t("search.resultsCount", { count: companies.length })}</p>
+            <h3 ref={resultsHeadingRef} tabIndex={-1}>
+              {t("search.resultsHeading")}
+            </h3>
             <ul>
               {companies.map((company) => (
                 <li key={company.company_id}>
                   <p>
                     {company.name} — {company.sector} ({company.market_code})
                   </p>
-                  <button type="button" onClick={() => onSelect(company)}>
+                  <button
+                    type="button"
+                    aria-label={`${t("search.select")}: ${company.name}`}
+                    onClick={() => onSelect(company)}
+                  >
                     {t("search.select")}
                   </button>
                 </li>

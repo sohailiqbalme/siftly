@@ -22,31 +22,34 @@ export function PeerTable({ comparison }: { comparison: PeerComparison }) {
     return <p>{t("analysis.noPeers")}</p>;
   }
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>{t("analysis.metricsHeading")}</th>
-          <th>{t("analysis.peersHeading")}</th>
-          <th>{t("analysis.peerMedian")}</th>
-          <th>{t("analysis.peerMin")}</th>
-          <th>{t("analysis.peerMax")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {comparison.comparisons.map((peer) => (
-          <tr key={peer.metric_id}>
-            <td>{peer.name}</td>
-            <td>
-              {t(PEER_STATUS_KEYS[peer.status] ?? "")}
-              {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
-              {peer.reason ? ` — ${peer.reason}` : ""}
-            </td>
-            <td>{peer.peer_median ?? "—"}</td>
-            <td>{peer.peer_min ?? "—"}</td>
-            <td>{peer.peer_max ?? "—"}</td>
+    <div className="table-scroll">
+      <table>
+        <caption>{t("analysis.peersHeading")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("analysis.metricsHeading")}</th>
+            <th scope="col">{t("analysis.peersHeading")}</th>
+            <th scope="col">{t("analysis.peerMedian")}</th>
+            <th scope="col">{t("analysis.peerMin")}</th>
+            <th scope="col">{t("analysis.peerMax")}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {comparison.comparisons.map((peer) => (
+            <tr key={peer.metric_id}>
+              <td>{peer.name}</td>
+              <td>
+                {t(PEER_STATUS_KEYS[peer.status] ?? "")}
+                {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
+                {peer.reason ? ` — ${peer.reason}` : ""}
+              </td>
+              <td>{peer.peer_median ?? "—"}</td>
+              <td>{peer.peer_min ?? "—"}</td>
+              <td>{peer.peer_max ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

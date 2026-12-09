@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MIN_PASSWORD_LENGTH, registerAccount, type UserProfile } from "./authClient";
 
@@ -21,6 +21,9 @@ export function RegisterForm({
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -39,6 +42,15 @@ export function RegisterForm({
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
+      // Announced via role="alert" below; move focus to the first field
+      // that needs fixing.
+      if (nextErrors.name) {
+        nameRef.current?.focus();
+      } else if (nextErrors.email) {
+        emailRef.current?.focus();
+      } else {
+        passwordRef.current?.focus();
+      }
       return;
     }
     setSubmitting(true);
@@ -65,6 +77,7 @@ export function RegisterForm({
           type="text"
           name="name"
           autoComplete="name"
+          ref={nameRef}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -75,13 +88,18 @@ export function RegisterForm({
           required
         />
       </label>
-      {errors.name ? <p id="register-name-error">{errors.name}</p> : null}
+      {errors.name ? (
+        <p id="register-name-error" role="alert">
+          {errors.name}
+        </p>
+      ) : null}
       <label>
         {t("auth.email")}
         <input
           type="email"
           name="email"
           autoComplete="email"
+          ref={emailRef}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -92,13 +110,18 @@ export function RegisterForm({
           required
         />
       </label>
-      {errors.email ? <p id="register-email-error">{errors.email}</p> : null}
+      {errors.email ? (
+        <p id="register-email-error" role="alert">
+          {errors.email}
+        </p>
+      ) : null}
       <label>
         {t("auth.password")}
         <input
           type="password"
           name="password"
           autoComplete="new-password"
+          ref={passwordRef}
           minLength={MIN_PASSWORD_LENGTH}
           value={password}
           onChange={(e) => {
@@ -111,7 +134,11 @@ export function RegisterForm({
         />
       </label>
       <p id="register-password-hint">{t("auth.passwordMinHint", { min: MIN_PASSWORD_LENGTH })}</p>
-      {errors.password ? <p id="register-password-error">{errors.password}</p> : null}
+      {errors.password ? (
+        <p id="register-password-error" role="alert">
+          {errors.password}
+        </p>
+      ) : null}
       <button type="submit" disabled={submitting}>
         {submitting ? t("auth.pleaseWait") : t("auth.createAccount")}
       </button>

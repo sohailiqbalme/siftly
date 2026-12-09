@@ -49,7 +49,8 @@
     "skipToContent": "Skip to content",
     "subtitle": "Evidence-grounded fundamental analysis for companies in any market.",
     "switchLanguage": "Switch to Urdu",
-    "title": "Investment Analysis"
+    "title": "Investment Analysis",
+    "viewNeedsCompany": "Choose a company from Search first to open this view."
   },
   "assistant": {
     "answerHeading": "Answer",
@@ -146,6 +147,7 @@
     "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number."
   },
   "docs": {
+    "contentsHeading": "Contents",
     "example": "Example",
     "exampleNote": "Illustrative numbers, not a real company.",
     "formula": "Formula",
@@ -496,6 +498,7 @@
     "analysis": "Analysis",
     "cover": "Cover",
     "docs": "Documentation",
+    "mainNavigation": "Main navigation",
     "search": "Search"
   },
   "report": {
@@ -517,6 +520,8 @@
     "loading": "Searching…",
     "noResults": "No companies found.",
     "placeholder": "Type a company name",
+    "resultsCount_one": "Found 1 company.",
+    "resultsCount_other": "Found {{count}} companies.",
     "resultsHeading": "Results",
     "select": "Open analysis"
   },
@@ -532,6 +537,7 @@
     "speakAnswer": "Speak the answer",
     "speakTextHeading": "Spoken answer",
     "stop": "Stop recording",
+    "stopSpeaking": "Stop reading aloud",
     "transcriptHeading": "Transcript"
   }
 }

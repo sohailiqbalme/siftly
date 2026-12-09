@@ -92,8 +92,8 @@ const PATHS: Record<IconName, JSX.Element> = {
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <span
-      role="img"
-      aria-label={`icon-${name}`}
+      aria-hidden="true"
+      className={`icon icon-${name}`}
       style={{ display: "inline-flex", width: size, height: size }}
     >
       <svg

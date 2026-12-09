@@ -66,12 +66,16 @@ export function ReportScreen({
           <h3>{t("report.metricsSection")}</h3>
           {report.metrics.status === "available" ? (
             <>
-              <MetricTable
-                metrics={report.metrics.results ?? []}
-                reportId={report.report_id}
-                company={company}
-                onOpenEvidence={onOpenEvidence}
-              />
+              {(report.metrics.results ?? []).length === 0 ? (
+                <p>{t("analysis.noMetrics")}</p>
+              ) : (
+                <MetricTable
+                  metrics={report.metrics.results ?? []}
+                  reportId={report.report_id}
+                  company={company}
+                  onOpenEvidence={onOpenEvidence}
+                />
+              )}
               {report.metrics.chart_series?.map((series) => (
                 <div key={series.metric_id}>
                   <h4>{series.name}</h4>
@@ -85,12 +89,16 @@ export function ReportScreen({
 
           <h3>{t("report.findingsSection")}</h3>
           {report.findings.status === "available" ? (
-            <FindingsList
-              findings={report.findings.findings ?? []}
-              reportId={report.report_id}
-              company={company}
-              onOpenEvidence={onOpenEvidence}
-            />
+            (report.findings.findings ?? []).length === 0 ? (
+              <p>{t("analysis.noFindings")}</p>
+            ) : (
+              <FindingsList
+                findings={report.findings.findings ?? []}
+                reportId={report.report_id}
+                company={company}
+                onOpenEvidence={onOpenEvidence}
+              />
+            )
           ) : (
             <p>{report.findings.reason}</p>
           )}

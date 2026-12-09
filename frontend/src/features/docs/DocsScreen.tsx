@@ -39,6 +39,28 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
       <h2>{t("docs.heading")}</h2>
       <p>{t("docs.intro")}</p>
 
+      <nav aria-label={t("docs.contentsHeading")}>
+        <h3>{t("docs.contentsHeading")}</h3>
+        <ul>
+          <li>
+            <a href="#docs-formulas">{t("docs.formulasHeading")}</a>
+          </li>
+          {formulas.map((formula) => (
+            <li key={formula.id}>
+              <a href={`#formula-${formula.id}`}>{formula.name}</a>
+            </li>
+          ))}
+          <li>
+            <a href="#docs-risk-rules">{t("docs.riskRulesHeading")}</a>
+          </li>
+          {riskRules.map((rule) => (
+            <li key={rule.id}>
+              <a href={`#rule-${rule.id}`}>{rule.name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <h3>{t("docs.howHeading")}</h3>
       <ol>
         {steps.map((step) => (
@@ -46,10 +68,10 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
         ))}
       </ol>
 
-      <h3>{t("docs.formulasHeading")}</h3>
+      <h3 id="docs-formulas">{t("docs.formulasHeading")}</h3>
       <p>{t("docs.formulasIntro")}</p>
       {formulas.map((formula) => (
-        <article key={formula.id}>
+        <article key={formula.id} id={`formula-${formula.id}`}>
           <h4>
             {formula.name} ({formula.id})
           </h4>
@@ -70,10 +92,10 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
         </article>
       ))}
 
-      <h3>{t("docs.riskRulesHeading")}</h3>
+      <h3 id="docs-risk-rules">{t("docs.riskRulesHeading")}</h3>
       <p>{t("docs.riskRulesIntro")}</p>
       {riskRules.map((rule) => (
-        <article key={rule.id}>
+        <article key={rule.id} id={`rule-${rule.id}`}>
           <h4>
             {rule.name} ({rule.id})
           </h4>

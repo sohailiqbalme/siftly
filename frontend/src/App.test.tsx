@@ -126,7 +126,7 @@ describe("App", () => {
     });
     fireEvent.click(document.querySelector('form button[type="submit"]') as HTMLElement);
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Open analysis" }));
+    fireEvent.click(screen.getByRole("button", { name: /Open analysis/ }));
     expect(await screen.findByText(/TEST Company — TEST sector/)).toBeDefined();
   });
 
@@ -134,7 +134,7 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Documentation/ }));
     expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
-    expect(screen.getByText("Formula catalogue")).toBeDefined();
+    expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
   });
 
   test("en and ur translation bundles have identical keys", () => {

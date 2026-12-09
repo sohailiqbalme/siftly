@@ -5,9 +5,11 @@ import { loginAccount, type UserProfile } from "./authClient";
 export function LoginForm({
   onSuccess,
   onError,
+  hasAuthError,
 }: {
   onSuccess: (user: UserProfile) => void;
   onError: (err: unknown) => void;
+  hasAuthError?: boolean;
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
@@ -41,6 +43,8 @@ export function LoginForm({
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={hasAuthError === true}
+          aria-describedby={hasAuthError ? "auth-error" : undefined}
           required
         />
       </label>
@@ -52,6 +56,8 @@ export function LoginForm({
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={hasAuthError === true}
+          aria-describedby={hasAuthError ? "auth-error" : undefined}
           required
         />
       </label>

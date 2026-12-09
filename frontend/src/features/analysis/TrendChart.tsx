@@ -42,6 +42,14 @@ export function TrendChart({ series }: { series: ChartSeries }) {
     PAD_LEFT + (index * (WIDTH - PAD_LEFT - PAD_RIGHT)) / Math.max(points.length - 1, 1);
   const yFor = (value: number) =>
     span === 0 ? HEIGHT / 2 : PAD_TOP + ((max - value) / span) * (HEIGHT - PAD_TOP - PAD_BOTTOM);
+  const minPoint = points.find((p) => p.value === min);
+  const maxPoint = points.find((p) => p.value === max);
+  // Text alternative for the chart: one sentence listing every period/value
+  // pair, so the values are available without the picture.
+  const dataId = `trend-data-${series.metric_id}`;
+  const dataText = `${series.name}: ${points
+    .map((p) => `${p.period}: ${p.raw ?? t("analysis.notAvailable")}`)
+    .join("; ")}.`;
 
   // Runs of consecutive points with a value; each run is one polyline.
   const runs: { index: number; value: number }[][] = [];
@@ -61,45 +69,79 @@ export function TrendChart({ series }: { series: ChartSeries }) {
   }
 
   return (
-    <svg
-      role="img"
-      aria-label={series.name}
-      width={WIDTH}
-      height={HEIGHT}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-    >
-      {runs
-        .filter((segment) => segment.length > 1)
-        .map((segment) => (
-          <polyline
-            key={`line-${segment[0]?.index}`}
-            points={segment.map((p) => `${xFor(p.index)},${yFor(p.value)}`).join(" ")}
-            fill="none"
-            stroke="#005fcc"
-            strokeWidth={2}
-          />
+    <>
+      <svg
+        role="img"
+        aria-label={series.name}
+        aria-describedby={dataId}
+        width="100%"
+        style={{ height: "auto", maxWidth: WIDTH }}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      >
+        <line
+          x1={PAD_LEFT}
+          y1={PAD_TOP}
+          x2={PAD_LEFT}
+          y2={HEIGHT - PAD_BOTTOM}
+          stroke="#767676"
+          strokeWidth={1}
+        />
+        {maxPoint?.raw ? (
+          <text x={PAD_LEFT - 6} y={yFor(max) + 4} textAnchor="end" fontSize={13}>
+            {maxPoint.raw}
+          </text>
+        ) : null}
+        {span > 0 && minPoint?.raw ? (
+          <text x={PAD_LEFT - 6} y={yFor(min) + 4} textAnchor="end" fontSize={13}>
+            {minPoint.raw}
+          </text>
+        ) : null}
+        {runs
+          .filter((segment) => segment.length > 1)
+          .map((segment) => (
+            <polyline
+              key={`line-${segment[0]?.index}`}
+              points={segment.map((p) => `${xFor(p.index)},${yFor(p.value)}`).join(" ")}
+              fill="none"
+              stroke="#005fcc"
+              strokeWidth={2}
+            />
+          ))}
+        {points.map((point, index) =>
+          point.value === null ? null : (
+            <g key={`point-${point.period}`}>
+              {numeric.length === 1 ? (
+                <circle
+                  cx={xFor(index)}
+                  cy={yFor(point.value)}
+                  r={8}
+                  fill="none"
+                  stroke="#005fcc"
+                  strokeWidth={2}
+                />
+              ) : null}
+              <circle cx={xFor(index)} cy={yFor(point.value)} r={4} fill="#005fcc" />
+              <text x={xFor(index)} y={yFor(point.value) - 10} textAnchor="middle" fontSize={13}>
+                {point.raw}
+              </text>
+            </g>
+          ),
+        )}
+        {points.map((point, index) => (
+          <text
+            key={`period-${point.period}`}
+            x={xFor(index)}
+            y={HEIGHT - 8}
+            textAnchor="middle"
+            fontSize={13}
+          >
+            {point.period}
+          </text>
         ))}
-      {points.map((point, index) =>
-        point.value === null ? null : (
-          <g key={`point-${point.period}`}>
-            <circle cx={xFor(index)} cy={yFor(point.value)} r={4} fill="#005fcc" />
-            <text x={xFor(index)} y={yFor(point.value) - 10} textAnchor="middle" fontSize={11}>
-              {point.raw}
-            </text>
-          </g>
-        ),
-      )}
-      {points.map((point, index) => (
-        <text
-          key={`period-${point.period}`}
-          x={xFor(index)}
-          y={HEIGHT - 8}
-          textAnchor="middle"
-          fontSize={11}
-        >
-          {point.period}
-        </text>
-      ))}
-    </svg>
+      </svg>
+      <p id={dataId} className="visually-hidden">
+        {dataText}
+      </p>
+    </>
   );
 }

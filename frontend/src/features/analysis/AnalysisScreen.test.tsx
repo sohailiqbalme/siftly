@@ -178,7 +178,7 @@ describe("AnalysisScreen", () => {
   });
 
   test("renders metrics, findings, peers, data quality and the trend chart", async () => {
-    installFetch();
+    const fetchMock = installFetch();
     render(
       <AnalysisScreen
         company={testCompany}
@@ -188,8 +188,21 @@ describe("AnalysisScreen", () => {
       />,
     );
     expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
-    // Metric values are shown exactly as the API returned them (table + chart label).
-    expect(screen.getAllByText("0.400000")).toHaveLength(2);
+    // Metrics, findings and peers all come from the single report fetch;
+    // the separate metrics/findings/peer endpoints are never called.
+    const calledUrls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(
+      calledUrls.filter(
+        (url) =>
+          url.startsWith("/api/v1/analysis/") ||
+          url.startsWith("/api/v1/risk/") ||
+          (url.startsWith("/api/v1/peers/") && !url.endsWith("/suggestions")),
+      ),
+    ).toEqual([]);
+    expect(calledUrls).toContain("/api/v1/evidence/companies/test-company-1");
+    // Metric values are shown exactly as the API returned them (table +
+    // chart value label + chart y-axis label).
+    expect(screen.getAllByText("0.400000")).toHaveLength(3);
     // "Gross margin" appears in the metrics table, the peers table and the chart heading.
     expect(screen.getAllByText("Gross margin")).toHaveLength(3);
     // A non-computed metric shows its status and reason, never a number.
@@ -199,7 +212,7 @@ describe("AnalysisScreen", () => {
     expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);
     // Findings, peers (median/range) and data quality.
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
-    expect(screen.getAllByText("0.350000")).toHaveLength(2);
+    expect(screen.getAllByText("0.350000")).toHaveLength(3);
     expect(screen.getByText("Provenance complete")).toBeDefined();
     // The trend chart renders from chart_series.
     expect(screen.getByRole("img", { name: "Gross margin" })).toBeDefined();
@@ -220,15 +233,17 @@ describe("AnalysisScreen", () => {
     await screen.findByText("TEST Company — TEST sector (TEST)");
     fireEvent.click(screen.getByRole("button", { name: "Explain this report" }));
     expect(await screen.findByText("TEST explanation with no numbers.")).toBeDefined();
+    // The explanation panel takes focus when it appears.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Explanation" }));
     expect(
       screen.getByText("Educational decision-support tool only — not regulated investment advice."),
     ).toBeDefined();
   });
 
-  test("a failed metrics load does not hide the peer comparison", async () => {
+  test("a failed report load shows the error and hides the sections", async () => {
     installFetch({
-      "/api/v1/analysis/companies/test-company-1": jsonResponse(
-        { error: "not_found", message: "No metrics stored yet.", request_id: "req-1" },
+      "/api/v1/evidence/companies/test-company-1": jsonResponse(
+        { error: "not_found", message: "No report stored yet.", request_id: "req-1" },
         404,
       ),
     });
@@ -241,8 +256,10 @@ describe("AnalysisScreen", () => {
       />,
     );
     await waitFor(() => {
-      expect(screen.getByText("No metrics stored yet.")).toBeDefined();
+      expect(screen.getByText("No report stored yet.")).toBeDefined();
     });
-    expect(screen.getAllByText("0.350000")).toHaveLength(2);
+    // Metrics, findings and peers all derive from the report, so none show.
+    expect(screen.queryByText("0.350000")).toBeNull();
+    expect(screen.queryByText(/Liquidity risk/)).toBeNull();
   });
 });

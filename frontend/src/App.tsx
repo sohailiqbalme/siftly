@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
@@ -27,6 +27,18 @@ type View =
 
 const GATED_VIEWS: View[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
 
+const VIEW_TITLE_KEYS: Record<View, string | null> = {
+  cover: null,
+  docs: "nav.docs",
+  search: "nav.search",
+  analysis: "analysis.heading",
+  report: "report.heading",
+  evidence: "evidence.heading",
+  assistant: "assistant.heading",
+  voice: "voice.heading",
+  account: "auth.accountAccess",
+};
+
 const NAV_VIEWS: { view: View; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
   { view: "cover", icon: "home", labelKey: "nav.cover" },
   { view: "docs", icon: "book", labelKey: "nav.docs" },
@@ -47,12 +59,30 @@ export default function App() {
   const [figureId, setFigureId] = useState<string | null>(null);
   const [evidenceReturn, setEvidenceReturn] = useState<"analysis" | "report">("analysis");
   const [gateShown, setGateShown] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const firstViewRef = useRef(true);
 
   useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
     document.documentElement.lang = activeLanguage;
-    document.title = t("app.title");
-  }, [activeLanguage, t]);
+  }, [activeLanguage]);
+
+  // One title per view (the cover keeps the plain app title).
+  useEffect(() => {
+    const titleKey = VIEW_TITLE_KEYS[view];
+    document.title = titleKey ? `${t("app.title")} — ${t(titleKey)}` : t("app.title");
+  }, [view, t]);
+
+  // Focus moves to the main landmark on every view change so keyboard and
+  // screen-reader users land on the new screen. The first render is
+  // skipped so loading the page does not steal focus.
+  useEffect(() => {
+    if (firstViewRef.current) {
+      firstViewRef.current = false;
+      return;
+    }
+    mainRef.current?.focus();
+  }, [view]);
 
   const switchLanguage = () => {
     const nextLanguage = activeLanguage === "en" ? "ur" : "en";
@@ -94,14 +124,14 @@ export default function App() {
       <a href="#main-content" className="skip-link">
         {t("app.skipToContent")}
       </a>
-      <main id="main-content">
+      <main id="main-content" ref={mainRef} tabIndex={-1}>
         <header>
           <h1>{t("app.title")}</h1>
           <p>{t("app.subtitle")}</p>
           <button type="button" onClick={switchLanguage}>
             {t("app.switchLanguage")}
           </button>
-          <nav aria-label={t("nav.cover")}>
+          <nav aria-label={t("nav.mainNavigation")}>
             {NAV_VIEWS.map((item) => (
               <button
                 key={item.view}
@@ -164,6 +194,16 @@ export default function App() {
         ) : null}
         {view === "voice" && company ? (
           <VoicePanel key={company.company_id} company={company} onBack={() => goTo("assistant")} />
+        ) : null}
+        {((view === "analysis" || view === "report" || view === "assistant" || view === "voice") &&
+          !company) ||
+        (view === "evidence" && (!company || !reportId || !figureId)) ? (
+          <p role="status">
+            {t("app.viewNeedsCompany")}{" "}
+            <button type="button" onClick={() => goTo("search")}>
+              {t("nav.search")}
+            </button>
+          </p>
         ) : null}
       </main>
     </>

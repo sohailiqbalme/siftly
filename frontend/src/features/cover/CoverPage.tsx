@@ -8,7 +8,7 @@ export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
   const steps = t("cover.howSteps", { returnObjects: true }) as unknown as string[];
   return (
     <section aria-label={t("cover.heading")}>
-      <h2>{t("app.title")}</h2>
+      <h2>{t("cover.heading")}</h2>
       <p>{t("app.subtitle")}</p>
 
       <h3>{t("cover.projectHeading")}</h3>
@@ -31,7 +31,7 @@ export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
       <h3>{t("cover.loginHeading")}</h3>
       <p>{t("cover.loginText")}</p>
       <button type="button" onClick={onGoToLogin}>
-        <Icon name="user" /> {t("gate.title")}
+        <Icon name="user" /> {t("auth.signIn")}
       </button>
     </section>
   );

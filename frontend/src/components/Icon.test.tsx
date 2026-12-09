@@ -30,10 +30,12 @@ function listSourceFiles(dir: string): string[] {
 }
 
 describe("Icon", () => {
-  test("renders every allowed icon and nothing else", () => {
+  test("renders every allowed icon hidden from assistive technology", () => {
     for (const name of ICON_NAMES) {
-      const { unmount } = render(<Icon name={name} />);
-      expect(screen.getByLabelText(`icon-${name}`)).toBeDefined();
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(screen.queryByLabelText(`icon-${name}`)).toBeNull();
+      expect(container.querySelector("span")?.getAttribute("aria-hidden")).toBe("true");
+      expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
       unmount();
     }
     expect(ICON_NAMES).toHaveLength(11);

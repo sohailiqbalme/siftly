@@ -160,6 +160,61 @@ describe("VoicePanel", () => {
     expect(screen.getByText("Reading aloud is not available on this device.")).toBeDefined();
   });
 
+  test("reads the answer aloud in the current language and stops on demand", async () => {
+    installVoiceMocks();
+    type MockUtterance = {
+      text: string;
+      lang: string;
+      onend: (() => void) | null;
+      onerror: (() => void) | null;
+    };
+    class MockSpeechSynthesisUtterance implements MockUtterance {
+      text: string;
+      lang = "";
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+    const utterances: MockUtterance[] = [];
+    const speak = vi.fn((utterance: unknown) => {
+      utterances.push(utterance as MockUtterance);
+    });
+    const cancel = vi.fn();
+    vi.stubGlobal("SpeechSynthesisUtterance", MockSpeechSynthesisUtterance);
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { speak, cancel },
+      configurable: true,
+    });
+    try {
+      render(<VoicePanel company={testCompany} onBack={() => undefined} />);
+      fireEvent.click(screen.getByRole("button", { name: /Record question/ }));
+      await screen.findByText("Recording…");
+      fireEvent.click(screen.getByRole("button", { name: /Stop recording/ }));
+      expect(await screen.findByText("TEST spoken answer with no numbers.")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: /Read answer aloud/ }));
+      expect(speak).toHaveBeenCalledTimes(1);
+      expect(utterances[0]?.text).toBe("TEST speak text.");
+      expect(utterances[0]?.lang).toBe("en");
+      // While speaking, Play is disabled and a Stop button is offered.
+      expect(screen.getByRole("button", { name: /Read answer aloud/ })).toHaveProperty(
+        "disabled",
+        true,
+      );
+      expect(screen.getByRole("button", { name: /Stop reading aloud/ })).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: /Stop reading aloud/ }));
+      expect(cancel).toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: /Read answer aloud/ })).toHaveProperty(
+        "disabled",
+        false,
+      );
+    } finally {
+      Reflect.deleteProperty(window, "speechSynthesis");
+    }
+  });
+
   test("shows the API error when the voice endpoint fails", async () => {
     installVoiceMocks(404);
     render(<VoicePanel company={testCompany} onBack={() => undefined} />);

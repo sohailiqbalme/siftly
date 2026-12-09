@@ -106,8 +106,8 @@ export function AssistantScreen({
           onChange={(event) => setQuestion(event.target.value)}
           placeholder={t("assistant.questionPlaceholder")}
         />
-        <button type="submit" disabled={asking}>
-          <Icon name="search" /> {t("assistant.askButton")}
+        <button type="submit" disabled={asking || question.trim() === ""}>
+          <Icon name="document" /> {t("assistant.askButton")}
         </button>
       </form>
 

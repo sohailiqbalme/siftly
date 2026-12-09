@@ -29,7 +29,7 @@ describe("AuthWorkspace axe smoke test", () => {
     });
     expect(results.violations).toEqual([]);
     await waitFor(() => {
-      expect(document.title).toBe("Investment Analysis");
+      expect(document.title).toBe("Investment Analysis — Account access");
     });
   });
 });

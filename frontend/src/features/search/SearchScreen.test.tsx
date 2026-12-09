@@ -42,7 +42,10 @@ describe("SearchScreen", () => {
       );
     });
     expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Open analysis" }));
+    // The result count is announced, and the results heading takes focus.
+    expect(screen.getByText("Found 1 company.")).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Results" }));
+    fireEvent.click(screen.getByRole("button", { name: /Open analysis/ }));
     expect(onSelect).toHaveBeenCalledWith(testCompany);
   });
 

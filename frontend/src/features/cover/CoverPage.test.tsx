@@ -7,7 +7,7 @@ describe("CoverPage", () => {
   test("shows the project, how it works, limits and the login call to action", () => {
     const onGoToLogin = vi.fn();
     render(<CoverPage onGoToLogin={onGoToLogin} />);
-    expect(screen.getByText("Investment Analysis")).toBeDefined();
+    expect(screen.getByText("About this project")).toBeDefined();
     expect(
       screen.getByText("Evidence-grounded fundamental analysis for companies in any market."),
     ).toBeDefined();
@@ -21,7 +21,7 @@ describe("CoverPage", () => {
       screen.getByText("Educational decision-support tool only — not regulated investment advice."),
     ).toBeDefined();
     expect(screen.getByText(/sign in or create a free account/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Sign in required/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(onGoToLogin).toHaveBeenCalledTimes(1);
   });
 });

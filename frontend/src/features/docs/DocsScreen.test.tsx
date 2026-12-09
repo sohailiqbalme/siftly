@@ -11,13 +11,15 @@ describe("DocsScreen", () => {
   test("shows all 26 formulas, all 8 risk rules, limits and references", () => {
     render(<DocsScreen />);
     expect(screen.getByText("Documentation")).toBeDefined();
-    expect(screen.getByText("Formula catalogue")).toBeDefined();
-    expect(screen.getByText("Risk rules")).toBeDefined();
+    // The contents list links to the formula and rule sections and to every
+    // formula and rule, so the section headings appear twice (link + heading).
+    expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
+    expect(screen.getAllByText("Risk rules")).toHaveLength(2);
     const articles = document.querySelectorAll("article");
     expect(articles).toHaveLength(34);
-    expect(screen.getByText(/Revenue growth/)).toBeDefined();
+    expect(screen.getAllByText(/Revenue growth/)).toHaveLength(2);
     expect(screen.getByText(/\(Revenue this period - Revenue last period\)/)).toBeDefined();
-    expect(screen.getByText(/Liquidity risk/)).toBeDefined();
+    expect(screen.getAllByText(/Liquidity risk/)).toHaveLength(2);
     expect(screen.getByText(/RULE-001/)).toBeDefined();
     expect(screen.getAllByText(/Config value, provisional/)).toHaveLength(5);
     expect(screen.getByText("Limits")).toBeDefined();

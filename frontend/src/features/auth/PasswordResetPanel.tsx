@@ -74,7 +74,7 @@ export function PasswordResetPanel({
       <form onSubmit={(e) => void handleConfirm(e)}>
         <h3>{t("auth.resetConfirmHeading")}</h3>
         <p>{t("auth.resetStep2")}</p>
-        <p>{t("auth.resetTokenHint")}</p>
+        <p id="reset-token-hint">{t("auth.resetTokenHint")}</p>
         <label>
           {t("auth.token")}
           <input
@@ -83,6 +83,7 @@ export function PasswordResetPanel({
             autoComplete="one-time-code"
             value={token}
             onChange={(e) => setToken(e.target.value)}
+            aria-describedby="reset-token-hint"
             required
           />
         </label>

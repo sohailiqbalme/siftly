@@ -23,6 +23,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
   const [asking, setAsking] = useState(false);
   const [playing, setPlaying] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
   const recordingSupported =
@@ -79,17 +80,34 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
     }
   };
 
+  const stopSpeaking = () => {
+    if (typeof window.speechSynthesis !== "undefined") {
+      window.speechSynthesis.cancel();
+    }
+    audioRef.current?.pause();
+    setPlaying(false);
+  };
+
   const playAnswer = () => {
     if (!answer) return;
     if (answer.audio_base64) {
       const audio = new Audio(`data:audio/mpeg;base64,${answer.audio_base64}`);
+      audioRef.current = audio;
       setPlaying(true);
       audio.onended = () => setPlaying(false);
+      audio.onerror = () => setPlaying(false);
       void audio.play().catch(() => setPlaying(false));
       return;
     }
     if (answer.speak_text && typeof window.speechSynthesis !== "undefined") {
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.speak_text));
+      // Cancel anything still queued so repeated taps never stack speech.
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(answer.speak_text);
+      utterance.lang = i18n.language === "ur" ? "ur" : "en";
+      utterance.onend = () => setPlaying(false);
+      utterance.onerror = () => setPlaying(false);
+      setPlaying(true);
+      window.speechSynthesis.speak(utterance);
       return;
     }
     setRecordError(t("voice.notAvailableSpeech"));
@@ -139,9 +157,16 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
             </div>
           ) : null}
           {answer.audio_base64 || answer.speak_text ? (
-            <button type="button" onClick={playAnswer} disabled={playing}>
-              <Icon name="play" /> {t("voice.playAnswer")}
-            </button>
+            <>
+              <button type="button" onClick={playAnswer} disabled={playing}>
+                <Icon name="play" /> {t("voice.playAnswer")}
+              </button>{" "}
+              {playing ? (
+                <button type="button" onClick={stopSpeaking}>
+                  <Icon name="stop" /> {t("voice.stopSpeaking")}
+                </button>
+              ) : null}
+            </>
           ) : (
             <p>{t("voice.notAvailableAudio")}</p>
           )}

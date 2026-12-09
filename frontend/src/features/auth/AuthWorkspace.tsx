@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { getTextDirection } from "@siftly/i18n";
 import { AuthApiError, fetchCurrentUser, type UserProfile } from "./authClient";
 import { LoginForm } from "./LoginForm";
 import { PasswordResetPanel } from "./PasswordResetPanel";
@@ -32,6 +33,10 @@ export function AuthWorkspace({
   const [checkingSession, setCheckingSession] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
   const firstViewRef = useRef(true);
+  // Set when the tab changes from an arrow key, so the panel-focus effect
+  // below does not steal focus back from the tab the user is arrowing
+  // through. Clicks and programmatic tab changes still move focus.
+  const suppressPanelFocusRef = useRef(false);
 
   // Tell the shell about the user at the same moment the local state
   // changes, so a login gate never sees a stale signed-out user.
@@ -72,6 +77,10 @@ export function AuthWorkspace({
       firstViewRef.current = false;
       return;
     }
+    if (suppressPanelFocusRef.current) {
+      suppressPanelFocusRef.current = false;
+      return;
+    }
     panelRef.current?.focus();
   }, [tab, user]);
 
@@ -94,9 +103,13 @@ export function AuthWorkspace({
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+    // In RTL (Urdu) Left/Right swap: Left moves forward, Right moves back.
+    const isRtl = getTextDirection(i18n.language) === "rtl";
+    const forwardKey = isRtl ? "ArrowLeft" : "ArrowRight";
+    const backKey = isRtl ? "ArrowRight" : "ArrowLeft";
+    if (event.key === forwardKey || event.key === "ArrowDown") {
       nextIndex = (index + 1) % TABS.length;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+    } else if (event.key === backKey || event.key === "ArrowUp") {
       nextIndex = (index - 1 + TABS.length) % TABS.length;
     } else if (event.key === "Home") {
       nextIndex = 0;
@@ -108,6 +121,7 @@ export function AuthWorkspace({
     }
     event.preventDefault();
     const nextTab = TABS[nextIndex];
+    suppressPanelFocusRef.current = true;
     setTab(nextTab);
     document.getElementById(`auth-tab-${nextTab}`)?.focus();
   };
@@ -118,7 +132,9 @@ export function AuthWorkspace({
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {errorMessage ? (
         <>
-          <p role="alert">{errorMessage}</p>
+          <p role="alert" id="auth-error">
+            {errorMessage}
+          </p>
           {requestId ? (
             <p>
               <small>{t("auth.requestId", { id: requestId })}</small>
@@ -174,6 +190,7 @@ export function AuthWorkspace({
           >
             {tab === "login" ? (
               <LoginForm
+                hasAuthError={errorMessage !== ""}
                 onSuccess={(loggedIn) => {
                   setErrorMessage("");
                   setRequestId("");

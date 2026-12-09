@@ -96,6 +96,8 @@ describe("AssistantScreen", () => {
   test("asks a question and shows the verified answer with citations and the notice", async () => {
     const fetchMock = installFetch();
     render(<AssistantScreen company={testCompany} onBack={() => undefined} />);
+    // Ask stays disabled until there is a question to ask.
+    expect(screen.getByRole("button", { name: /Ask/ })).toHaveProperty("disabled", true);
     expect(await screen.findByText(/TEST earlier question/)).toBeDefined();
     expect(screen.queryByText(/TEST other company question/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Your question"), {

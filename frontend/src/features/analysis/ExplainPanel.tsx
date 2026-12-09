@@ -1,11 +1,30 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { VerifiedExplanation } from "../../api/apiClient";
 
-export function ExplainPanel({ explanation }: { explanation: VerifiedExplanation }) {
+export function ExplainPanel({
+  explanation,
+  focusOnMount,
+}: {
+  explanation: VerifiedExplanation;
+  focusOnMount?: boolean;
+}) {
   const { t } = useTranslation();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // When the panel appears on demand (e.g. "Explain this report"), move
+  // focus to its heading so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    if (focusOnMount) {
+      headingRef.current?.focus();
+    }
+  }, [focusOnMount]);
+
   return (
     <section aria-label={t("analysis.explanationHeading")}>
-      <h3>{t("analysis.explanationHeading")}</h3>
+      <h3 ref={headingRef} tabIndex={focusOnMount ? -1 : undefined}>
+        {t("analysis.explanationHeading")}
+      </h3>
       <p>{explanation.answer_text}</p>
       {explanation.claims && explanation.claims.length > 0 ? (
         <ul>

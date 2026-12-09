@@ -5,16 +5,10 @@ import {
   ApiError,
   explainFinding,
   explainReport,
-  fetchFindings,
-  fetchMetrics,
-  fetchPeerComparison,
   fetchPeerSuggestions,
   fetchReport,
   type Company,
   type CompanyReport,
-  type MetricResult,
-  type PeerComparison,
-  type RiskFinding,
   type VerifiedExplanation,
 } from "../../api/apiClient";
 import { ExplainPanel } from "./ExplainPanel";
@@ -36,12 +30,6 @@ export function AnalysisScreen({
 }) {
   const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(true);
-  const [metrics, setMetrics] = useState<MetricResult[] | null>(null);
-  const [metricsError, setMetricsError] = useState<ApiError | null>(null);
-  const [findings, setFindings] = useState<RiskFinding[] | null>(null);
-  const [findingsError, setFindingsError] = useState<ApiError | null>(null);
-  const [comparison, setComparison] = useState<PeerComparison | null>(null);
-  const [comparisonError, setComparisonError] = useState<ApiError | null>(null);
   const [suggestions, setSuggestions] = useState<Company[] | null>(null);
   const [report, setReport] = useState<CompanyReport | null>(null);
   const [reportError, setReportError] = useState<ApiError | null>(null);
@@ -49,32 +37,19 @@ export function AnalysisScreen({
   const [explaining, setExplaining] = useState(false);
   const [explainError, setExplainError] = useState("");
 
+  // The report already contains metrics, findings and the peer comparison,
+  // so one report fetch drives those sections; only peer suggestions are a
+  // separate call.
   useEffect(() => {
     let active = true;
     const companyId = company.company_id;
     void Promise.all([
-      fetchMetrics(companyId).then(
+      fetchReport(companyId).then(
         (data) => {
-          if (active) setMetrics(data);
+          if (active) setReport(data);
         },
         (err: unknown) => {
-          if (active && err instanceof ApiError) setMetricsError(err);
-        },
-      ),
-      fetchFindings(companyId).then(
-        (data) => {
-          if (active) setFindings(data);
-        },
-        (err: unknown) => {
-          if (active && err instanceof ApiError) setFindingsError(err);
-        },
-      ),
-      fetchPeerComparison(companyId).then(
-        (data) => {
-          if (active) setComparison(data);
-        },
-        (err: unknown) => {
-          if (active && err instanceof ApiError) setComparisonError(err);
+          if (active && err instanceof ApiError) setReportError(err);
         },
       ),
       fetchPeerSuggestions(companyId).then(
@@ -83,14 +58,6 @@ export function AnalysisScreen({
         },
         () => {
           // Suggestions are a hint only; a failure hides the list, nothing else.
-        },
-      ),
-      fetchReport(companyId).then(
-        (data) => {
-          if (active) setReport(data);
-        },
-        (err: unknown) => {
-          if (active && err instanceof ApiError) setReportError(err);
         },
       ),
     ]).finally(() => {
@@ -123,6 +90,11 @@ export function AnalysisScreen({
     );
   };
 
+  // While loading, only the loading state shows; "not available" and errors
+  // render only after loading finishes.
+  const noReport = !loading && report === null && !reportError;
+  const sectionReason = (reason: string) => reason || t("analysis.notAvailable");
+
   return (
     <section aria-label={t("analysis.heading")}>
       <h2>
@@ -133,63 +105,88 @@ export function AnalysisScreen({
           <Icon name="document" /> {t("report.heading")}
         </button>{" "}
         <button type="button" onClick={() => onOpenAssistant(company)}>
-          <Icon name="search" /> {t("assistant.heading")}
+          <Icon name="document" /> {t("assistant.heading")}
         </button>
       </p>
 
       {loading ? <p role="status">{t("analysis.loading")}</p> : null}
+      {reportError ? <p role="alert">{reportError.localizedMessage(i18n.language)}</p> : null}
 
       <h3>{t("analysis.metricsHeading")}</h3>
-      {metricsError ? <p role="alert">{metricsError.localizedMessage(i18n.language)}</p> : null}
-      {metrics === null && !metricsError && !loading ? <p>{t("analysis.notAvailable")}</p> : null}
-      {metrics !== null ? (
-        metrics.length === 0 ? (
-          <p>{t("analysis.noMetrics")}</p>
+      {report !== null ? (
+        report.metrics.status === "available" ? (
+          (report.metrics.results ?? []).length === 0 ? (
+            <p>{t("analysis.noMetrics")}</p>
+          ) : (
+            <MetricTable
+              metrics={report.metrics.results ?? []}
+              reportId={report.report_id}
+              company={company}
+              onOpenEvidence={onOpenEvidence}
+            />
+          )
         ) : (
-          <MetricTable
-            metrics={metrics}
-            reportId={report?.report_id ?? null}
-            company={company}
-            onOpenEvidence={onOpenEvidence}
-          />
+          <p>{sectionReason(report.metrics.reason)}</p>
         )
+      ) : noReport ? (
+        <p>{t("analysis.notAvailable")}</p>
       ) : null}
 
       <h3>{t("analysis.trendsHeading")}</h3>
-      {report?.metrics.chart_series && report.metrics.chart_series.length > 0 ? (
-        report.metrics.chart_series.map((series) => (
-          <div key={series.metric_id}>
-            <h4>{series.name}</h4>
-            <TrendChart series={series} />
-          </div>
-        ))
-      ) : (
-        <p>
-          {reportError ? reportError.localizedMessage(i18n.language) : t("analysis.notAvailable")}
-        </p>
-      )}
+      {report !== null ? (
+        report.metrics.chart_series && report.metrics.chart_series.length > 0 ? (
+          report.metrics.chart_series.map((series) => (
+            <div key={series.metric_id}>
+              <h4>{series.name}</h4>
+              <TrendChart series={series} />
+            </div>
+          ))
+        ) : (
+          <p>
+            {report.metrics.status === "available"
+              ? t("analysis.notAvailable")
+              : sectionReason(report.metrics.reason)}
+          </p>
+        )
+      ) : noReport ? (
+        <p>{t("analysis.notAvailable")}</p>
+      ) : null}
 
       <h3>{t("analysis.findingsHeading")}</h3>
-      {findingsError ? <p role="alert">{findingsError.localizedMessage(i18n.language)}</p> : null}
-      {findings !== null ? (
-        findings.length === 0 ? (
-          <p>{t("analysis.noFindings")}</p>
+      {report !== null ? (
+        report.findings.status === "available" ? (
+          (report.findings.findings ?? []).length === 0 ? (
+            <p>{t("analysis.noFindings")}</p>
+          ) : (
+            <FindingsList
+              findings={report.findings.findings ?? []}
+              reportId={report.report_id}
+              company={company}
+              onOpenEvidence={onOpenEvidence}
+              onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
+            />
+          )
         ) : (
-          <FindingsList
-            findings={findings}
-            reportId={report?.report_id ?? null}
-            company={company}
-            onOpenEvidence={onOpenEvidence}
-            onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
-          />
+          <p>{sectionReason(report.findings.reason)}</p>
         )
+      ) : noReport ? (
+        <p>{t("analysis.notAvailable")}</p>
       ) : null}
 
       <h3>{t("analysis.peersHeading")}</h3>
-      {comparisonError ? (
-        <p role="alert">{comparisonError.localizedMessage(i18n.language)}</p>
+      {report !== null ? (
+        report.peers.status === "available" ? (
+          report.peers.comparison ? (
+            <PeerTable comparison={report.peers.comparison} />
+          ) : (
+            <p>{t("analysis.noPeers")}</p>
+          )
+        ) : (
+          <p>{sectionReason(report.peers.reason)}</p>
+        )
+      ) : noReport ? (
+        <p>{t("analysis.notAvailable")}</p>
       ) : null}
-      {comparison !== null ? <PeerTable comparison={comparison} /> : null}
       {suggestions !== null && suggestions.length > 0 ? (
         <>
           <h4>{t("analysis.suggestedPeers")}</h4>
@@ -223,11 +220,9 @@ export function AnalysisScreen({
             </ul>
           ) : null}
         </>
-      ) : (
-        <p>
-          {reportError ? reportError.localizedMessage(i18n.language) : t("analysis.notAvailable")}
-        </p>
-      )}
+      ) : noReport ? (
+        <p>{t("analysis.notAvailable")}</p>
+      ) : null}
 
       <p>
         <button type="button" onClick={() => runExplain("report")} disabled={explaining}>
@@ -236,7 +231,7 @@ export function AnalysisScreen({
       </p>
       {explaining ? <p role="status">{t("assistant.loading")}</p> : null}
       {explainError ? <p role="alert">{explainError}</p> : null}
-      {explanation ? <ExplainPanel explanation={explanation} /> : null}
+      {explanation ? <ExplainPanel explanation={explanation} focusOnMount /> : null}
     </section>
   );
 }
