@@ -1,11 +1,52 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
+import { Icon } from "./components/Icon";
+import type { Company } from "./api/apiClient";
+import { AnalysisScreen } from "./features/analysis/AnalysisScreen";
+import { AssistantScreen } from "./features/assistant/AssistantScreen";
+import { VoicePanel } from "./features/assistant/VoicePanel";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
+import type { UserProfile } from "./features/auth/authClient";
+import { CoverPage } from "./features/cover/CoverPage";
+import { DocsScreen } from "./features/docs/DocsScreen";
+import { EvidenceScreen } from "./features/evidence/EvidenceScreen";
+import { ReportScreen } from "./features/evidence/ReportScreen";
+import { SearchScreen } from "./features/search/SearchScreen";
 
+type View =
+  | "cover"
+  | "docs"
+  | "search"
+  | "analysis"
+  | "report"
+  | "evidence"
+  | "assistant"
+  | "voice"
+  | "account";
+
+const GATED_VIEWS: View[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
+
+const NAV_VIEWS: { view: View; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
+  { view: "cover", icon: "home", labelKey: "nav.cover" },
+  { view: "docs", icon: "book", labelKey: "nav.docs" },
+  { view: "search", icon: "search", labelKey: "nav.search" },
+  { view: "account", icon: "user", labelKey: "nav.account" },
+];
+
+/** App shell: the cover page is the default view; the documentation is
+ * public; search, analysis, report, evidence, assistant and voice need a
+ * login (FR-19.9) and show a clear message instead when signed out. */
 export default function App() {
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
+  const [view, setView] = useState<View>("cover");
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [company, setCompany] = useState<Company | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [figureId, setFigureId] = useState<string | null>(null);
+  const [evidenceReturn, setEvidenceReturn] = useState<"analysis" | "report">("analysis");
+  const [gateShown, setGateShown] = useState(false);
 
   useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
@@ -20,6 +61,34 @@ export default function App() {
     void i18n.changeLanguage(nextLanguage);
   };
 
+  const goTo = (next: View) => {
+    if (GATED_VIEWS.includes(next) && !user) {
+      setGateShown(true);
+      setView("account");
+      return;
+    }
+    setGateShown(false);
+    setView(next);
+  };
+
+  const handleUserChange = useCallback((nextUser: UserProfile | null) => {
+    setUser(nextUser);
+    if (nextUser) setGateShown(false);
+  }, []);
+
+  const openEvidence = (nextCompany: Company, nextReportId: string, nextFigureId: string) => {
+    setCompany(nextCompany);
+    setReportId(nextReportId);
+    setFigureId(nextFigureId);
+    setEvidenceReturn(view === "report" ? "report" : "analysis");
+    setView("evidence");
+  };
+
+  const selectCompany = (nextCompany: Company) => {
+    setCompany(nextCompany);
+    setView("analysis");
+  };
+
   return (
     <>
       <a href="#main-content" className="skip-link">
@@ -32,8 +101,70 @@ export default function App() {
           <button type="button" onClick={switchLanguage}>
             {t("app.switchLanguage")}
           </button>
+          <nav aria-label={t("nav.cover")}>
+            {NAV_VIEWS.map((item) => (
+              <button
+                key={item.view}
+                type="button"
+                aria-current={view === item.view ? "page" : undefined}
+                onClick={() => goTo(item.view)}
+              >
+                <Icon name={item.icon} /> {t(item.labelKey)}
+              </button>
+            ))}
+          </nav>
         </header>
-        <AuthWorkspace />
+
+        {view === "cover" ? <CoverPage onGoToLogin={() => goTo("account")} /> : null}
+        {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
+        {view === "account" ? (
+          <>
+            {gateShown ? (
+              <p role="alert">
+                <strong>{t("gate.title")}</strong> — {t("gate.message")}
+              </p>
+            ) : null}
+            <AuthWorkspace onUserChange={handleUserChange} />
+          </>
+        ) : null}
+        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
+        {view === "analysis" && company ? (
+          <AnalysisScreen
+            key={company.company_id}
+            company={company}
+            onOpenReport={() => goTo("report")}
+            onOpenEvidence={openEvidence}
+            onOpenAssistant={() => goTo("assistant")}
+          />
+        ) : null}
+        {view === "report" && company ? (
+          <ReportScreen
+            key={company.company_id}
+            company={company}
+            onOpenEvidence={openEvidence}
+            onBack={() => goTo("analysis")}
+          />
+        ) : null}
+        {view === "evidence" && company && reportId && figureId ? (
+          <EvidenceScreen
+            key={`${company.company_id}:${reportId}:${figureId}`}
+            company={company}
+            reportId={reportId}
+            figureId={figureId}
+            onBack={() => goTo(evidenceReturn)}
+          />
+        ) : null}
+        {view === "assistant" && company ? (
+          <AssistantScreen
+            key={company.company_id}
+            company={company}
+            onBack={() => goTo("analysis")}
+            onOpenVoice={() => goTo("voice")}
+          />
+        ) : null}
+        {view === "voice" && company ? (
+          <VoicePanel key={company.company_id} company={company} onBack={() => goTo("assistant")} />
+        ) : null}
       </main>
     </>
   );

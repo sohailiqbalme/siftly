@@ -6,6 +6,18 @@ import App from "./App";
 import "./i18n";
 import i18n from "./i18n";
 
+const sampleUser = {
+  id: "u-1",
+  name: "Sohail Iqbal",
+  email: "sohail@example.com",
+  role: "User",
+  bio: "",
+  language_preference: "en",
+  email_verified: false,
+  is_active: true,
+  created_at: "2026-12-06T00:00:00Z",
+};
+
 function flattenKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   return Object.entries(obj)
     .flatMap(([key, value]) => {
@@ -35,36 +47,66 @@ describe("App", () => {
     await i18n.changeLanguage("en");
   });
 
-  test("shows universal subtitle in English with ltr direction by default", async () => {
+  test("shows the cover page by default with universal subtitle in English and ltr direction", async () => {
     const healthPath: keyof paths = "/health";
     expect(healthPath).toBe("/health");
 
     render(<App />);
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
-    });
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Investment Analysis" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "Investment Analysis" })).toBeDefined();
     expect(
-      screen.getByText("Evidence-grounded fundamental analysis for companies in any market."),
-    ).toBeDefined();
+      screen.getAllByText("Evidence-grounded fundamental analysis for companies in any market."),
+    ).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "About this project" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "How it works" })).toBeDefined();
     expect(document.documentElement.dir).toBe("ltr");
     expect(document.documentElement.lang).toBe("en");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("switches to Urdu with rtl direction and universal subtitle", async () => {
     render(<App />);
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
-    });
-    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
-
     fireEvent.click(screen.getByRole("button", { name: "Switch to Urdu" }));
     await waitFor(() => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect(await screen.findByText(ur.app.subtitle)).toBeDefined();
+    expect(await screen.findAllByText(ur.app.subtitle)).toHaveLength(2);
+  });
+
+  test("opens the account view and checks the session when asked", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Account/ }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
+    });
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+  });
+
+  test("shows the login gate when a signed-out visitor opens search", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Search/ }));
+    expect(await screen.findByText("Sign in required")).toBeDefined();
+    expect(screen.getByText(/Deep analysis needs a login/)).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+  });
+
+  test("a signed-in user opens search without the gate", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ user: sampleUser }), { status: 200 }),
+    );
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Account/ }));
+    expect(await screen.findByRole("heading", { name: "Your profile" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Search/ }));
+    expect(await screen.findByText("Search companies")).toBeDefined();
+    expect(screen.queryByText("Sign in required")).toBeNull();
+  });
+
+  test("opens the public documentation from the navigation", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Documentation/ }));
+    expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
+    expect(screen.getByText("Formula catalogue")).toBeDefined();
   });
 
   test("en and ur translation bundles have identical keys", () => {

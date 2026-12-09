@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import App from "../../App";
 import "../../i18n";
@@ -19,6 +19,7 @@ describe("AuthWorkspace axe smoke test", () => {
       }),
     );
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Account/ }));
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked

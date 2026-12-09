@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthApiError, fetchCurrentUser, type UserProfile } from "./authClient";
 import { LoginForm } from "./LoginForm";
@@ -18,7 +18,11 @@ const TAB_LABEL_KEYS: Record<AuthTab, string> = {
   verify: "auth.tabVerify",
 };
 
-export function AuthWorkspace() {
+export function AuthWorkspace({
+  onUserChange,
+}: {
+  onUserChange?: (user: UserProfile | null) => void;
+}) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<AuthTab>("login");
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -29,13 +33,23 @@ export function AuthWorkspace() {
   const panelRef = useRef<HTMLDivElement>(null);
   const firstViewRef = useRef(true);
 
+  // Tell the shell about the user at the same moment the local state
+  // changes, so a login gate never sees a stale signed-out user.
+  const updateUser = useCallback(
+    (next: UserProfile | null) => {
+      setUser(next);
+      onUserChange?.(next);
+    },
+    [onUserChange],
+  );
+
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
         const loaded = await fetchCurrentUser();
         if (active && loaded) {
-          setUser(loaded);
+          updateUser(loaded);
         }
       } catch {
         // Unauthenticated visitors stay on guest view.
@@ -48,7 +62,7 @@ export function AuthWorkspace() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [updateUser]);
 
   // Move focus to the new panel when the view changes, so keyboard and
   // screen-reader users land on the new content. The first render is
@@ -124,9 +138,9 @@ export function AuthWorkspace() {
             onUserUpdated={(updated) => {
               setErrorMessage("");
               setRequestId("");
-              setUser(updated);
+              updateUser(updated);
             }}
-            onSignedOut={() => setUser(null)}
+            onSignedOut={() => updateUser(null)}
             onMessage={handleMessage}
             onError={handleError}
           />
@@ -164,7 +178,7 @@ export function AuthWorkspace() {
                   setErrorMessage("");
                   setRequestId("");
                   setStatusMessage("");
-                  setUser(loggedIn);
+                  updateUser(loggedIn);
                 }}
                 onError={handleError}
               />

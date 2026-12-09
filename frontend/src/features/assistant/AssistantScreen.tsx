@@ -13,7 +13,15 @@ import { ExplainPanel } from "../analysis/ExplainPanel";
 
 /** Assistant (FR-17): ask a question about one company, see the verified
  * answer with its cited evidence, and browse the saved history for it. */
-export function AssistantScreen({ company, onBack }: { company: Company; onBack: () => void }) {
+export function AssistantScreen({
+  company,
+  onBack,
+  onOpenVoice,
+}: {
+  company: Company;
+  onBack: () => void;
+  onOpenVoice?: (company: Company) => void;
+}) {
   const { t, i18n } = useTranslation();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
@@ -25,9 +33,6 @@ export function AssistantScreen({ company, onBack }: { company: Company; onBack:
 
   useEffect(() => {
     let active = true;
-    setHistoryLoading(true);
-    setHistory(null);
-    setHistoryError(null);
     void fetchHistory().then(
       (entries) => {
         if (active) {
@@ -81,6 +86,11 @@ export function AssistantScreen({ company, onBack }: { company: Company; onBack:
         <button type="button" onClick={onBack}>
           <Icon name="back" /> {t("common.back")}
         </button>
+        {onOpenVoice ? (
+          <button type="button" onClick={() => onOpenVoice(company)}>
+            <Icon name="microphone" /> {t("voice.heading")}
+          </button>
+        ) : null}
       </p>
       <h2>
         {t("assistant.heading")} — {company.name}

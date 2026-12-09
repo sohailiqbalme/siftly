@@ -51,18 +51,6 @@ export function AnalysisScreen({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setMetrics(null);
-    setMetricsError(null);
-    setFindings(null);
-    setFindingsError(null);
-    setComparison(null);
-    setComparisonError(null);
-    setSuggestions(null);
-    setReport(null);
-    setReportError(null);
-    setExplanation(null);
-    setExplainError("");
     const companyId = company.company_id;
     void Promise.all([
       fetchMetrics(companyId).then(

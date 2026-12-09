@@ -29,9 +29,6 @@ export function EvidenceScreen({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setEvidence(null);
-    setError(null);
     void fetchFigureEvidence(company.company_id, reportId, figureId).then(
       (data) => {
         if (active) {

@@ -63,7 +63,7 @@ class MockFileReader {
   onloadend: (() => void) | null = null;
   onerror: (() => void) | null = null;
 
-  readAsDataURL(_blob: Blob) {
+  readAsDataURL() {
     this.result = "data:audio/webm;base64,QUJD";
     queueMicrotask(() => this.onloadend?.());
   }
