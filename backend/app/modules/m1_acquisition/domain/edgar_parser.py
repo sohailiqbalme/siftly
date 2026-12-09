@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from typing import Literal
 
 from app.contracts.canonical import Company, FinancialStatement, Instrument, QualityFlag
+from app.core.config import load_domain_config
 from app.modules.m1_acquisition.domain.data_quality import CORE_STATEMENT_INPUTS
 
 SUPPORTED_FORMS: tuple[Literal["10-K", "10-Q", "8-K"], ...] = ("10-K", "10-Q", "8-K")
@@ -50,6 +52,28 @@ class DirectoryEntry:
     cik10: str
     ticker: str
     name: str
+
+
+@lru_cache(maxsize=1)
+def sic_sector_mapping() -> dict[str, str]:
+    """Load the SEC SIC description -> canonical sector mapping (BUG-003).
+
+    Read from config/sic_sectors.yaml once per process; call
+    ``sic_sector_mapping.cache_clear()`` in tests that change the config
+    before parsing again. Only the descriptions listed in the file are
+    mapped — anything else falls back to the raw description (exact match,
+    the previous behaviour). The mapping is seeded with the 3 QA-verified
+    descriptions only; the team extends it for the full 30-company set.
+    """
+    cfg = load_domain_config("sic_sectors.yaml")
+    raw = cfg.get("mappings", {})
+    if not isinstance(raw, dict):
+        raise ValueError("sic_sectors.yaml 'mappings' must be a YAML mapping")
+    return {
+        str(description).strip(): str(sector).strip()
+        for description, sector in raw.items()
+        if str(description).strip() and str(sector).strip()
+    }
 
 
 def _as_dict(value: object) -> dict[str, object]:
@@ -273,6 +297,10 @@ def parse_submissions_and_facts(
 
     name = str(submissions_payload.get("name", "")).strip() or ticker.upper()
     sic_desc = str(submissions_payload.get("sicDescription", "")).strip() or "Unclassified"
+    # BUG-003: store the canonical sector so suggest_peers (exact sector
+    # match) finds peers; keep the raw SEC SIC description for provenance.
+    # Unmapped descriptions fall back to the raw description, as before.
+    sector = sic_sector_mapping().get(sic_desc, sic_desc)
     fye_month, valid_fye = _parse_fiscal_month(submissions_payload.get("fiscalYearEnd"))
     if not valid_fye:
         flags.append(
@@ -287,10 +315,14 @@ def parse_submissions_and_facts(
     company = Company(
         company_id=company_id,
         name=name,
-        sector=sic_desc,
+        sector=sector,
         market_code=market_code,
         fiscal_year_end_month=fye_month,
-        external_ids={"sec_cik": normalized_cik, "ticker": ticker.upper()},
+        external_ids={
+            "sec_cik": normalized_cik,
+            "ticker": ticker.upper(),
+            "sic_description": sic_desc,
+        },
     )
     instrument = Instrument(
         instrument_id=f"{market_code.lower()}:{exchange_mic}:{ticker.upper()}",

@@ -86,6 +86,13 @@ class SecEdgarClient:
         is released while sleeping, and the timestamp is re-checked after
         waking, so a request made by another thread during the sleep is
         honoured instead of being overwritten.
+
+        The loop also exits when the clock has not advanced across a sleep:
+        if time is not passing (a frozen or stopped clock, or a sleep that
+        returned without the clock moving), sleeping again would wait the
+        same interval forever, so the request proceeds instead of spinning
+        unboundedly. A real clock that did advance — even by less than the
+        interval, e.g. a sleep that returned early — keeps the re-check.
         """
         while True:
             with self._lock:
@@ -98,6 +105,13 @@ class SecEdgarClient:
                     self._last_request_at = now
                     return
             self._sleep(remaining)
+            if self._clock() <= now:
+                # The clock did not advance across the sleep: another sleep
+                # of the same length would wait the same interval again.
+                # Record this request at the current time and proceed.
+                with self._lock:
+                    self._last_request_at = self._clock()
+                return
 
     def _fetch_json(self, url: str) -> dict[str, object]:
         self._pace_request()

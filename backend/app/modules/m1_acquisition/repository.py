@@ -234,21 +234,32 @@ def insert_price_bars_if_absent(
 
 
 def search_stored_companies(db: Session, query: str) -> list[Company]:
-    """Search locally stored companies by name or ticker (at most 20 matches)."""
+    """Search locally stored companies by name or ticker (at most 20 matches).
+
+    The ticker match is an EXISTS subquery, not a join: a join would return
+    one row per matching instrument and need DISTINCT to dedupe, and
+    DISTINCT over the selected JSON column (companies.external_ids) has no
+    equality operator in PostgreSQL, so it crashes with
+    UndefinedFunction. The subquery returns each company once, on any
+    backend, with no DISTINCT.
+    """
     companies = _get_tables(db)["companies"]
     instruments = _get_tables(db)["instruments"]
     escaped = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     pattern = f"%{escaped}%"
     stmt = (
         sa.select(companies)
-        .outerjoin(instruments, companies.c.id == instruments.c.company_id)
         .where(
             sa.or_(
                 companies.c.name.ilike(pattern, escape="\\"),
-                instruments.c.ticker.ilike(pattern, escape="\\"),
+                sa.exists(
+                    sa.select(instruments.c.id).where(
+                        instruments.c.company_id == companies.c.id,
+                        instruments.c.ticker.ilike(pattern, escape="\\"),
+                    )
+                ),
             )
         )
-        .distinct()
         .order_by(companies.c.name.asc())
         .limit(SEARCH_STORED_COMPANIES_LIMIT)
     )

@@ -16,10 +16,12 @@ from alembic import command
 from app.contracts.canonical import (
     Company,
     FinancialStatement,
+    Instrument,
     MarketDataSource,
     PriceBar,
 )
 from app.core.config import settings
+from app.modules.m1_acquisition import repository
 from app.modules.m1_acquisition.adapters.fake_market_data_source import FakeMarketDataSource
 from app.modules.m1_acquisition.adapters.sec_edgar_client import (
     MAX_SEC_REQUESTS_PER_SECOND,
@@ -528,6 +530,48 @@ def test_search_empty_query_and_ingest_unknown_ticker(m1_db_session: Session) ->
     assert exc_info.value.status_code == 404
 
 
+def test_search_stored_companies_returns_company_once_with_many_matching_instruments(
+    m1_db_session: Session,
+) -> None:
+    """BUG-001: a company with several instruments matching one query returns once.
+
+    The old join + DISTINCT returned one row per matching instrument and
+    crashed on PostgreSQL (DISTINCT over the JSON external_ids column has
+    no equality operator). SQLite tolerates DISTINCT over JSON, so this
+    test pins the dedup behaviour, not the crash; the Postgres crash is
+    removed by the EXISTS subquery, which no Postgres test can run on
+    this VM.
+    """
+    repository.ensure_market_and_exchange(
+        m1_db_session,
+        market_code="US",
+        market_name="United States",
+        currency="USD",
+        exchange_mic="XNAS",
+        exchange_name="Nasdaq",
+    )
+    repository.upsert_company(m1_db_session, _test_company())
+    for ticker in ("TEST", "TESTA"):
+        repository.upsert_instrument(
+            m1_db_session,
+            Instrument(
+                instrument_id=f"us:XNAS:{ticker}",
+                company_id="sec:0000000001",
+                ticker=ticker,
+                exchange_mic="XNAS",
+                currency="USD",
+            ),
+        )
+    m1_db_session.commit()
+    # Both the name ("Test Synthetic Corp") and both tickers match "TEST".
+    results = repository.search_stored_companies(m1_db_session, "TEST")
+    assert [company.company_id for company in results] == ["sec:0000000001"]
+    assert results[0].name == "Test Synthetic Corp"
+    # Ticker-only match ("TESTA" is not in the company name) also returns once.
+    ticker_only = repository.search_stored_companies(m1_db_session, "TESTA")
+    assert [company.company_id for company in ticker_only] == ["sec:0000000001"]
+
+
 def test_edgar_parser_skips_unsupported_s1_filing() -> None:
     """T34: an S-1 filing is skipped (not a supported 10-K/10-Q/8-K form)."""
     submissions = make_synthetic_submissions(
@@ -657,6 +701,76 @@ def test_edgar_parser_skips_empty_8k_but_keeps_8k_with_facts() -> None:
     )
 
 
+def test_edgar_parser_maps_sic_description_to_canonical_sector() -> None:
+    """BUG-003: the 3 seeded SIC descriptions map to Technology; raw kept in external_ids."""
+    facts = make_synthetic_company_facts(
+        revenue_facts=[],
+        net_income_facts=[],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    for sic_description in (
+        "Electronic Computers",
+        "Semiconductors & Related Devices",
+        "Services-Prepackaged Software",
+    ):
+        submissions = make_synthetic_submissions(
+            name="Test Synthetic Tech Corp",
+            sic_description=sic_description,
+            fiscal_year_end="0930",
+            recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+        )
+        company, _inst, _statements, _flags = parse_submissions_and_facts(
+            cik10="0000000001",
+            ticker="TEST",
+            submissions_payload=submissions,
+            facts_payload=facts,
+        )
+        assert company.sector == "Technology"
+        assert company.external_ids["sic_description"] == sic_description
+
+
+def test_edgar_parser_falls_back_to_raw_sector_for_unmapped_sic_description() -> None:
+    """BUG-003: an unmapped SIC description is stored as the sector (previous behaviour)."""
+    facts = make_synthetic_company_facts(
+        revenue_facts=[],
+        net_income_facts=[],
+        assets_facts=[],
+        equity_facts=[],
+        ocf_facts=[],
+    )
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Pharma Corp",
+        sic_description="Pharmaceutical Preparations",
+        fiscal_year_end="1231",
+        recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+    )
+    company, _inst, _statements, _flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=submissions,
+        facts_payload=facts,
+    )
+    assert company.sector == "Pharmaceutical Preparations"
+    assert company.external_ids["sic_description"] == "Pharmaceutical Preparations"
+
+    missing = make_synthetic_submissions(
+        name="Test Synthetic Unknown Corp",
+        sic_description="",
+        fiscal_year_end="1231",
+        recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+    )
+    unknown, _inst, _statements, _flags = parse_submissions_and_facts(
+        cik10="0000000001",
+        ticker="TEST",
+        submissions_payload=missing,
+        facts_payload=facts,
+    )
+    assert unknown.sector == "Unclassified"
+    assert unknown.external_ids["sic_description"] == "Unclassified"
+
+
 def _oracle_search(entries: list[DirectoryEntry], query: str, limit: int = 20) -> list[str]:
     """The pre-index search semantics, used as an oracle for the index."""
     q = query.strip().lower()
@@ -757,6 +871,39 @@ def test_sec_pacing_rechecks_after_waking() -> None:
         client._pace_request()
     assert sleeps == [pytest.approx(0.1), pytest.approx(0.1)]
     assert client._last_request_at == pytest.approx(0.2)
+
+
+def test_sec_pacing_exits_when_clock_does_not_advance() -> None:
+    """NFR-8 regression (Round 1 m-P16): a frozen clock must not loop forever.
+
+    Same setup as the NFR-8 evaluation test: the fake clock is fixed at
+    1000.0 and the fake sleep only records, never advancing time. The
+    second _pace_request must sleep exactly once (0.1s) and return; before
+    the fix the while-True loop appended to `sleeps` unboundedly and OOMed
+    the whole test run.
+    """
+    sleeps: list[float] = []
+    clock = [1000.0]
+
+    def _fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    def _fake_clock() -> float:
+        return clock[0]
+
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={}))
+    ) as http_client:
+        client = SecEdgarClient(
+            user_agent=TEST_USER_AGENT,
+            http_client=http_client,
+            sleep_fn=_fake_sleep,
+            clock_fn=_fake_clock,
+        )
+        client._pace_request()
+        client._pace_request()
+    assert len(sleeps) == 1
+    assert sleeps[0] == pytest.approx(0.1)
 
 
 def test_directory_cache_evicts_dead_clients() -> None:

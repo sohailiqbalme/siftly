@@ -1,0 +1,18 @@
+# SEC SIC description -> canonical sector mapping (BUG-003, Round 2).
+# Applied at ingestion in
+# backend/app/modules/m1_acquisition/domain/edgar_parser.py:
+# parse_submissions_and_facts stores the canonical sector on the Company
+# record and preserves the raw SEC SIC description in
+# external_ids["sic_description"], so suggest_peers (exact sector match in
+# m5_peers) finds peers instead of returning [] for granular descriptions
+# such as "Electronic Computers".
+#
+# Status: seed only — the 3 mappings below are the QA-verified ones. The
+# team extends/confirms the mapping for the full 30-company set
+# (docs/06-management/pending-decisions.md §15, R2-01); do NOT invent
+# further mappings here. A description with no entry falls back to exact
+# match: the raw description is stored as the sector, as before.
+mappings:
+  "Electronic Computers": Technology
+  "Semiconductors & Related Devices": Technology
+  "Services-Prepackaged Software": Technology
