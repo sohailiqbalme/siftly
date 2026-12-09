@@ -1,25 +1,98 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { I18nManager } from "react-native";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
 import App from "../App";
+import i18n from "../src/i18n";
+import { API_BASE_URL } from "../src/api/apiClient";
+
+const sampleUser = {
+  id: "u-1",
+  name: "Sohail Iqbal",
+  email: "sohail@example.com",
+  role: "User",
+  bio: "",
+  language_preference: "en",
+  email_verified: false,
+  is_active: true,
+  created_at: "2026-12-06T00:00:00Z",
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status });
+}
 
 describe("Mobile App", () => {
-  test("renders universal English subtitle and switches to Urdu RTL", async () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url === `${API_BASE_URL}/api/v1/auth/me`) {
+        return Promise.resolve(
+          jsonResponse({ error: "unauthorized", message: "Login required" }, 401),
+        );
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+  });
+
+  afterEach(async () => {
+    cleanup();
+    vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
+  });
+
+  test("renders the cover page by default with universal English subtitle", async () => {
     const healthPath: keyof paths = "/health";
     expect(healthPath).toBe("/health");
 
     render(<App />);
-    expect(screen.getByText(en.app.title)).toBeDefined();
-    expect(screen.getByText(en.app.subtitle)).toBeDefined();
-    expect(screen.getByRole("region", { name: "direction-ltr" })).toBeDefined();
+    expect(screen.getAllByText(en.app.title)).toHaveLength(2);
+    expect(screen.getAllByText(en.app.subtitle)).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "About this project" })).toBeDefined();
+    expect(I18nManager.isRTL).toBe(false);
+  });
 
+  test("switches to Urdu RTL", async () => {
+    render(<App />);
     fireEvent.click(screen.getByRole("button", { name: en.app.switchLanguage }));
     await waitFor(() => {
-      expect(screen.getByRole("region", { name: "direction-rtl" })).toBeDefined();
+      expect(screen.getAllByRole("region", { name: "direction-rtl" }).length).toBeGreaterThan(0);
     });
     expect(I18nManager.isRTL).toBe(true);
-    expect(screen.getByText(ur.app.subtitle)).toBeDefined();
+    expect(screen.getAllByText(ur.app.subtitle)).toHaveLength(2);
+  });
+
+  test("shows the login gate when a signed-out visitor opens search", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText(/Deep analysis needs a login/)).toBeDefined();
+    expect(screen.getByText(/Sign in required/)).toBeDefined();
+    expect(screen.getAllByText("Sign in")).toHaveLength(2);
+  });
+
+  test("a signed-in user opens search without the gate", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url === `${API_BASE_URL}/api/v1/auth/me`) {
+        return Promise.resolve(jsonResponse({ user: sampleUser }));
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(
+      await screen.findByText("Your profile — Sohail Iqbal (sohail@example.com)"),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Search companies")).toBeDefined();
+    expect(screen.queryByText("Sign in required")).toBeNull();
+  });
+
+  test("opens the public documentation from the navigation", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
+    expect(await screen.findByText("Formula catalogue")).toBeDefined();
+    expect(screen.getAllByText("Documentation")).toHaveLength(2);
   });
 });

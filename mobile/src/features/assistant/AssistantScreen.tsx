@@ -50,7 +50,15 @@ const styles = StyleSheet.create({
 
 /** Assistant (FR-17): ask a question about one company, see the verified
  * answer with its cited evidence, and browse the saved history for it. */
-export function AssistantScreen({ company, onBack }: { company: Company; onBack: () => void }) {
+export function AssistantScreen({
+  company,
+  onBack,
+  onOpenVoice,
+}: {
+  company: Company;
+  onBack: () => void;
+  onOpenVoice?: (company: Company) => void;
+}) {
   const { t, i18n } = useTranslation();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
@@ -125,6 +133,19 @@ export function AssistantScreen({ company, onBack }: { company: Company; onBack:
         {t("assistant.heading")} — {company.name}
       </Text>
       <Text>{t("app.educationalNotice")}</Text>
+      {onOpenVoice ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("voice.heading")}
+          onPress={() => onOpenVoice(company)}
+          style={styles.button}
+        >
+          <View>
+            <Icon name="microphone" />
+            <Text style={styles.buttonText}>{t("voice.heading")}</Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.label}>{t("assistant.questionLabel")}</Text>
       <TextInput
