@@ -1,10 +1,10 @@
 ---
 id: DOC-API
 title: API Design
-version: 0.2
+version: 0.3
 status: draft
 owner: TODO
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 ---
 
 # API Design
@@ -53,7 +53,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/validation/companies/{company_id}` — run 3-tier validation on canonical DB rows, store D1 outcomes, return `DataQualityReport` (`404` standard error if unknown)
   - `POST /api/v1/validation/all` — validate all persisted companies and return batch `DataQualityReport`s
   - `GET /api/v1/validation/companies/{company_id}/report` — fetch the latest persisted `DataQualityReport`
-- Analysis, peers, evidence, assistant (M3–M8): `TODO`, built in Steps 5–10.
+- **Analysis (FR-4, FR-22, M3 — implemented under `/api/v1/analysis`):**
+  - `POST /api/v1/analysis/companies/{company_id}` (201) — calculate and persist metrics for a company, returns `MetricCalculationResponse` (`snapshot_id`, `company_id`, `results`) (`404` standard error if unknown)
+  - `GET /api/v1/analysis/companies/{company_id}` — latest persisted metrics (trends re-derived from the previous period's row)
+  - `GET /api/v1/analysis/companies/{company_id}/metrics/{metric_id}` — latest persisted value of one metric
+- Peers, evidence, assistant (M4–M8): `TODO`, built in Steps 6–10.
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),

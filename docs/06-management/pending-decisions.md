@@ -1,7 +1,7 @@
 ---
 id: DOC-PENDING-DECISIONS
 title: Pending Decisions
-version: 0.1
+version: 0.2
 status: draft
 owner: TODO(supervisor)
 last_updated: 2026-12-09
@@ -51,16 +51,30 @@ which is the fuller record — the two copies are reconciled after each push).
 | B13 | Rate-limit / lockout numbers (FR-23.7) and backup schedule (FR-24.4). | Provisional numbers from B1 used; backup schedule `TODO(supervisor)`. | Open |
 | B14 | Exact API endpoint paths (proposed in each step's spec). | Built as proposed per step; confirm at the end. | Open |
 
-## 4. Step 5 decisions (D0–D5)
+## 4. Step 5 decisions (D0–D5) — settled in the build, open for confirmation
 
 Recorded in `specs/m3-analysis/spec.md` and in section D of the handover decisions
-list. Summary: formula set is the 26-formula catalogue (D0); golden-test companies
-are 10 named companies from the proposed 30-candidate list (D1); trend shape is
-`previous_value` / `change` / `direction` carried on the metric result (D2);
-"not applicable" rules are listed per formula in the spec (D3); golden tolerances
-are written in each golden test, default 2 decimal places (D4); metric persistence
-is a new `MetricResult` row per run, never an edit in place (D5). All provisional
-where marked; the full 30-company list stays `TODO(supervisor)`.
+list. What Step 5 settled: formula set is the 26-formula catalogue (D0); golden-test
+companies are 10 named companies from the proposed 30-candidate list — AAPL, MSFT,
+NVDA, GOOGL, JNJ, JPM, BAC, AMZN, CAT, GE (D1); trend shape is `previous_value` /
+`change` / `direction` carried as optional fields on the `MetricResult` contract,
+with a validator (D2); "not applicable" rules are listed per formula in the spec
+(D3); golden tolerances are written in each golden test — ratios/multiples ±0.001,
+money ±0.01, Z-Score ±0.01, F-Score exact (D4); metric persistence is a new
+`MetricResult` row per run under a new snapshot id, never an edit in place (D5).
+All 10 golden fixtures are built and their tests pass (11 golden tests, including
+the per-formula coverage test).
+
+What Step 5 opened (section D of the handover decisions list, D9–D12):
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D9 | Golden-fixture mapping rules (a)–(aa): per-company choices for turning filing lines into fixture items — store as reported, disclose, never derive or guess. Includes: short-term debt = commercial paper / short-term debt + current portion of term debt (a); gross profit stored only when the filing reports it (b); AAPL MET-013 insufficient_data (c); MSFT MET-022 insufficient_data (d); bank mapping rules (e); NVDA split-adjusted prices ×10 (f); GOOGL short-term debt / D&A / long-term debt presentation (g–i); JNJ operating income / retained earnings / shares / net income (j–l); JPM cash / capex / short-term debt (m–o); AMZN dividends / trade receivables / D&A (p–r); CAT interest / capex / trade receivables (s–u); GE COGS sum / interest not stored / net income / continuing OCF / D&A sum (v–z); GE 2022 balance sheet on the original FY2023 10-K basis vs 2023/2024 restated for the Vernova spin-off (aa). | Each fixture's `notes` record the rule and the values used; the engine fails closed where an input is absent. | Open |
+| D10 | Apple interest expense: no interest expense is reported in Apple's 10-K, so MET-013 is `insufficient_data` for AAPL. "Cash paid for interest" is a cash figure, not interest expense, and is not used. | MET-013 `insufficient_data` for AAPL. | Open |
+| D11 | Item-key vocabulary gap: M1's XBRL map uses `capex` and `depreciation_amortization`; M3 reads `capital_expenditure` and `depreciation_and_amortisation`. Which vocabulary wins, or a mapping layer? | Fixtures feed M3 directly with M3 keys; M1↔M3 wiring is not built yet. | Open |
+| D12 | Shares outstanding (M3-08): period-end count as reported on the filing cover page (as built) vs weighted-average shares. | Period-end count used for EPS, BVPS, EV and DPS. | Open |
+
+The full 30-company list stays `TODO(supervisor)` (B5).
 
 ## 5. Decisions for Sohail alone
 
