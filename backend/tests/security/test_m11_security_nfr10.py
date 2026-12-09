@@ -265,7 +265,10 @@ def test_sec_14_15_16_17_18_reset_and_verification_token_security(
     assert r_unknown.json() == r_known.json()
     reset_tok_1 = emails.reset[0]
 
-    for _ in range(4):
+    # TC-SEC-15: 5/hr rate limit, per-IP bucket (A8 review fix) — the bucket is
+    # shared across emails from one IP, so 2 requests above + 3 here = 5, and
+    # the next request is the 6th from this IP and must be 429.
+    for _ in range(3):
         assert (
             client.post(
                 "/api/v1/auth/password/reset-request",
@@ -328,13 +331,15 @@ def test_sec_19_20_21_22_23_rbac_injection_disable_and_audit(
     )
     eve_id = reg.json()["user"]["id"]
 
-    # TC-SEC-22: SQLi payload in email safely rejected without DB error
+    # TC-SEC-22: SQLi payload in email safely rejected without DB error.
+    # Since the A4 review fix the email is an EmailStr, so the payload is
+    # rejected at request validation (422) before it reaches auth logic.
     sqli = client.post(
         "/api/v1/auth/login",
         json={"email": "' OR '1'='1", "password": "anything"},
     )
-    assert sqli.status_code == 401
-    assert sqli.json()["error"] == "invalid_credentials"
+    assert sqli.status_code == 422
+    assert sqli.json()["error"] == "validation_error"
 
     # Login as Eve
     assert (
