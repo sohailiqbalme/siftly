@@ -195,8 +195,8 @@ describe("AnalysisScreen", () => {
     // A non-computed metric shows its status and reason, never a number.
     expect(screen.getByText(/Insufficient data/)).toBeDefined();
     expect(screen.getByText(/TEST reason: no data for this period/)).toBeDefined();
-    // Evidence citation under the metric.
-    expect(screen.getByText(/TEST filing — Gross profit \/ Revenue/)).toBeDefined();
+    // Evidence citation under the metric (both fixture metrics and the finding share the test evidence).
+    expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);
     // Findings, peers (median/range) and data quality.
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
     expect(screen.getAllByText("0.350000")).toHaveLength(2);
