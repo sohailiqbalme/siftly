@@ -2,16 +2,16 @@
 - [x] T001 Complete the M4 spec in place (requirements M4-01–M4-10, GIVEN/WHEN/THEN, D0–D5, rule table, open TODOs).  (FR-5, FR-6)
 - [x] T002 Write the full plan for this module.  (FR-5, FR-6)
 - [x] T003 Write the task list for this module, each task linked to a requirement ID and a test.  (FR-5, FR-6)
-- [ ] T004 Implement `domain/inputs.py` (RuleInputs bundle), `domain/errors.py` (RiskDomainError), `domain/thresholds.py` (ThresholdSet + parse/load, no numbers in code), `domain/registry.py` (8 rule definitions, names from config/risk_rules.yaml) + unit tests.  (FR-5, FR-6, TC-M4-01) [P]
-- [ ] T005 Implement `domain/outcome.py` (build RiskFinding + Evidence, output label rule_produced) + unit tests.  (FR-5, FR-9, TC-M4-02) [P]
-- [ ] T006 Implement `domain/rule_001_liquidity.py` + `domain/rule_002_profitability.py` + unit tests (threshold-set AND threshold-null; RULE-002 threshold-free net-income leg).  (FR-5, FR-6, TC-M4-03)
-- [ ] T007 Implement `domain/rule_003_leverage.py` + `domain/rule_004_free_cash_flow.py` + unit tests (threshold-set AND threshold-null; RULE-004 threshold-free FCF leg).  (FR-5, FR-6, TC-M4-04)
-- [ ] T008 Implement `domain/rule_005_margin_pressure.py` + unit tests (fires at N consecutive falls, names declining periods, insufficient data, threshold-null).  (FR-5, FR-6, TC-M4-05)
-- [ ] T009 Implement `domain/rule_006_profit_cash_divergence.py` + `domain/rule_007_sales_cash_divergence.py` + unit tests (fire, pass, flat, missing input, zero-prior growth leg).  (FR-5, TC-M4-06)
-- [ ] T010 Implement `domain/rule_008_data_quality.py` + unit tests (missing / stale / failed / clean / no-report).  (FR-5, TC-M4-07)
-- [ ] T011 Implement `domain/engine.py` (run all 8, one-rule failure does not abort the run) + unit tests.  (FR-5, TC-M4-08)
-- [ ] T012 Implement `m4_risk/api.py` (evaluate_rules, evaluate_rule, evaluate_and_persist_rules, list_latest_findings) + `repository.py` (Core-reflection inserts + read-back, Step 1 tables only) + unit tests.  (FR-5, FR-22, TC-M4-09)
-- [ ] T013 Add `RiskFindingRow` to the Step 1 immutability guard + `insufficient_data` message in `core/errors.py`; implement `schemas.py` + `router.py` (3 endpoints), mount in `main.py`, run `make openapi types`.  (FR-22, FR-24, TC-M4-10)
-- [ ] T014 Un-skip the M4 invariant test; add integration test (calculate metrics, run rules, persist, read back; invalid statement refused; second run supersedes, old rows immutable).  (FR-5, FR-22, TC-M4-11)
-- [ ] T015 Docs + RTM + CHANGELOG + STATUS + pending-decisions update; `docs/04-specs/risk.md` companion doc; handover decisions list section D (D13–D14).  (FR-5, FR-6, FR-21, TC-M4-12)
+- [x] T004 Implement `domain/inputs.py` (RuleInputs bundle), `domain/errors.py` (RiskDomainError), `domain/thresholds.py` (ThresholdSet + parse/load, no numbers in code), `domain/registry.py` (8 rule definitions, names from config/risk_rules.yaml) + unit tests.  (FR-5, FR-6, TC-M4-01) [P]
+- [x] T005 Implement `domain/outcome.py` (build RiskFinding + Evidence, output label rule_produced) + unit tests.  (FR-5, FR-9, TC-M4-02) [P]
+- [x] T006 Implement `domain/rule_001_liquidity.py` + `domain/rule_002_profitability.py` + unit tests (threshold-set AND threshold-null; RULE-002 threshold-free net-income leg).  (FR-5, FR-6, TC-M4-03)
+- [x] T007 Implement `domain/rule_003_leverage.py` + `domain/rule_004_free_cash_flow.py` + unit tests (threshold-set AND threshold-null; RULE-004 threshold-free FCF leg).  (FR-5, FR-6, TC-M4-04)
+- [x] T008 Implement `domain/rule_005_margin_pressure.py` + unit tests (fires at N consecutive falls, names declining periods, insufficient data, threshold-null).  (FR-5, FR-6, TC-M4-05)
+- [x] T009 Implement `domain/rule_006_profit_cash_divergence.py` + `domain/rule_007_sales_cash_divergence.py` + unit tests (fire, pass, flat, missing input, zero-prior growth leg).  (FR-5, TC-M4-06)
+- [x] T010 Implement `domain/rule_008_data_quality.py` + unit tests (missing / stale / failed / clean / no-report).  (FR-5, TC-M4-07)
+- [x] T011 Implement `domain/engine.py` (run all 8, one-rule failure does not abort the run) + unit tests.  (FR-5, TC-M4-08)
+- [x] T012 Implement `m4_risk/api.py` (evaluate_rules, evaluate_rule, evaluate_and_persist_rules, list_latest_findings) + `repository.py` (Core-reflection inserts + read-back, Step 1 tables only) + unit tests.  (FR-5, FR-22, TC-M4-09)
+- [x] T013 Add `RiskFindingRow` to the Step 1 immutability guard + `insufficient_data` message in `core/errors.py`; implement `schemas.py` + `router.py` (3 endpoints), mount in `main.py`, run `make openapi types`.  (FR-22, FR-24, TC-M4-10)
+- [x] T014 Un-skip the M4 invariant test; add integration test (calculate metrics, run rules, persist, read back; invalid statement refused; second run supersedes, old rows immutable).  (FR-5, FR-22, TC-M4-11)
+- [x] T015 Docs + RTM + CHANGELOG + STATUS + pending-decisions update; `docs/04-specs/risk.md` companion doc; handover decisions list section D (D13–D14).  (FR-5, FR-6, FR-21, TC-M4-12)
 - [ ] T016 Run `make check` (exit 0, zero warnings), backend + frontend + mobile tests, `gitleaks detect` (or record why not run), banned-wording sweep; read every new/changed source file; record `docker compose up` as needing a machine with Docker.  (FR-5, FR-6, TC-M4-13)

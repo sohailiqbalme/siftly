@@ -57,7 +57,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/analysis/companies/{company_id}` (201) — calculate and persist metrics for a company, returns `MetricCalculationResponse` (`snapshot_id`, `company_id`, `results`) (`404` standard error if unknown)
   - `GET /api/v1/analysis/companies/{company_id}` — latest persisted metrics (trends re-derived from the previous period's row)
   - `GET /api/v1/analysis/companies/{company_id}/metrics/{metric_id}` — latest persisted value of one metric
-- Peers, evidence, assistant (M4–M8): `TODO`, built in Steps 6–10.
+- **Risk (FR-5, FR-6, FR-22, M4 — implemented under `/api/v1/risk`):**
+  - `POST /api/v1/risk/companies/{company_id}` (201) — evaluate all 8 risk rules for a company and persist them, returns `RiskEvaluationResponse` (`snapshot_id`, `company_id`, `findings`) (`404` standard error if unknown; `422` `insufficient_data` if the company has no validated statements)
+  - `GET /api/v1/risk/companies/{company_id}` — latest persisted risk findings
+  - `GET /api/v1/risk/companies/{company_id}/rules/{rule_id}` — evaluate one rule (no persistence; `404` for an unknown rule)
+- Peers, evidence, assistant (M5–M8): `TODO`, built in Steps 7–10.
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are created per user/account, stored hashed (never in plain text),

@@ -228,6 +228,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/risk/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Latest Findings
+         * @description Return the latest persisted risk findings for `company_id`.
+         */
+        get: operations["fetch_latest_findings_api_v1_risk_companies__company_id__get"];
+        put?: never;
+        /**
+         * Run Company Risk Rules
+         * @description Evaluate all 8 risk rules for `company_id` and persist them (new snapshot).
+         */
+        post: operations["run_company_risk_rules_api_v1_risk_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/companies/{company_id}/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch One Rule Finding
+         * @description Evaluate one risk rule for `company_id` (no persistence).
+         */
+        get: operations["fetch_one_rule_finding_api_v1_risk_companies__company_id__rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -752,7 +796,10 @@ export interface components {
          * @description Login payload (FR-19.2).
          */
         LoginRequest: {
-            /** Email */
+            /**
+             * Email
+             * Format: email
+             */
             email: string;
             /** Password */
             password: string;
@@ -842,7 +889,10 @@ export interface components {
          * @description Password reset request payload (FR-19.5).
          */
         PasswordResetRequest: {
-            /** Email */
+            /**
+             * Email
+             * Format: email
+             */
             email: string;
         };
         /**
@@ -869,10 +919,63 @@ export interface components {
         RegisterRequest: {
             /** Name */
             name: string;
-            /** Email */
+            /**
+             * Email
+             * Format: email
+             */
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * RiskEvaluationResponse
+         * @description One persisted risk evaluation run: its snapshot id and every finding.
+         */
+        RiskEvaluationResponse: {
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Findings */
+            findings: components["schemas"]["RiskFinding"][];
+        };
+        /**
+         * RiskFinding
+         * @description Structured deterministic risk or divergence finding (FR-5, FR-6).
+         */
+        RiskFinding: {
+            /** Finding Id */
+            finding_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Name */
+            name: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "risk_finding" | "neutral_observation";
+            /** Triggered */
+            triggered: boolean;
+            /** Threshold Version */
+            threshold_version: string;
+            /** Affected Periods */
+            affected_periods?: string[];
+            /** Reason */
+            reason: string;
+            evidence: components["schemas"]["Evidence"];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * UpdateProfileRequest
@@ -1352,6 +1455,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_latest_findings_api_v1_risk_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFinding"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_company_risk_rules_api_v1_risk_companies__company_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskEvaluationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fetch_one_rule_finding_api_v1_risk_companies__company_id__rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFinding"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

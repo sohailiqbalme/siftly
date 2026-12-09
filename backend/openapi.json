@@ -501,6 +501,176 @@
         }
       }
     },
+    "/api/v1/risk/companies/{company_id}": {
+      "post": {
+        "tags": [
+          "risk"
+        ],
+        "summary": "Run Company Risk Rules",
+        "description": "Evaluate all 8 risk rules for `company_id` and persist them (new snapshot).",
+        "operationId": "run_company_risk_rules_api_v1_risk_companies__company_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskEvaluationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "risk"
+        ],
+        "summary": "Fetch Latest Findings",
+        "description": "Return the latest persisted risk findings for `company_id`.",
+        "operationId": "fetch_latest_findings_api_v1_risk_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskFinding"
+                  },
+                  "title": "Response Fetch Latest Findings Api V1 Risk Companies  Company Id  Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/risk/companies/{company_id}/rules/{rule_id}": {
+      "get": {
+        "tags": [
+          "risk"
+        ],
+        "summary": "Fetch One Rule Finding",
+        "description": "Evaluate one risk rule for `company_id` (no persistence).",
+        "operationId": "fetch_one_rule_finding_api_v1_risk_companies__company_id__rules__rule_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFinding"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1525,7 +1695,7 @@
           "email": {
             "type": "string",
             "maxLength": 320,
-            "minLength": 3,
+            "format": "email",
             "title": "Email"
           },
           "password": {
@@ -1742,7 +1912,7 @@
           "email": {
             "type": "string",
             "maxLength": 320,
-            "minLength": 3,
+            "format": "email",
             "title": "Email"
           }
         },
@@ -1801,7 +1971,7 @@
           "email": {
             "type": "string",
             "maxLength": 320,
-            "minLength": 3,
+            "format": "email",
             "title": "Email"
           },
           "password": {
@@ -1820,6 +1990,116 @@
         ],
         "title": "RegisterRequest",
         "description": "Registration payload (FR-19.1)."
+      },
+      "RiskEvaluationResponse": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "company_id": {
+            "type": "string",
+            "title": "Company Id"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "company_id",
+          "findings"
+        ],
+        "title": "RiskEvaluationResponse",
+        "description": "One persisted risk evaluation run: its snapshot id and every finding."
+      },
+      "RiskFinding": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Finding Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rule Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "risk_finding",
+              "neutral_observation"
+            ],
+            "title": "Label"
+          },
+          "triggered": {
+            "type": "boolean",
+            "title": "Triggered"
+          },
+          "threshold_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Threshold Version"
+          },
+          "affected_periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Affected Periods"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "rule_id",
+          "name",
+          "company_id",
+          "period_end",
+          "label",
+          "triggered",
+          "threshold_version",
+          "reason",
+          "evidence"
+        ],
+        "title": "RiskFinding",
+        "description": "Structured deterministic risk or divergence finding (FR-5, FR-6)."
       },
       "UpdateProfileRequest": {
         "properties": {

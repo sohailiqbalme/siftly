@@ -76,7 +76,30 @@ What Step 5 opened (section D of the handover decisions list, D9–D12):
 
 The full 30-company list stays `TODO(supervisor)` (B5).
 
-## 5. Decisions for Sohail alone
+## 5. Step 6 decisions (D0–D5) — settled in the build, open for confirmation
+
+Recorded in `specs/m4-risk/spec.md` and in section D of the handover decisions
+list (D13–D14). What Step 6 settled: the rule set is the 8-rule catalogue
+(D0); a null threshold returns a neutral observation stating the threshold is
+not set, with no risk judgement on that leg, while the two threshold-free
+legs (RULE-002 negative net income, RULE-004 negative free cash flow) are
+still judged (D1 + refinement); rule inputs are M3 `MetricResult`s for
+RULE-001–RULE-005, validated statement items (M3-side keys) for
+RULE-006/RULE-007, and the FR-3 validation result for RULE-008 (D2); labels
+are `risk_finding` for a fired rule and `neutral_observation` otherwise
+(D3); persistence is a new `RiskFinding` row per run under a new snapshot
+id, never an edit (D4); the API is `evaluate_rules` / `evaluate_rule` /
+`evaluate_and_persist_rules` / `list_latest_findings` plus three
+`/api/v1/risk` endpoints (D5). No new migration was needed (Step 1
+`risk_findings` table). All thresholds stay null in
+`config/risk_rules.yaml` (`TODO(supervisor)`).
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D13 | Null-threshold refinement (Step 6, D1): RULE-002 net-income-negative and RULE-004 FCF-negative legs are still judged when the threshold is null; every threshold-dependent leg returns "threshold not set" with no judgement. | Built as proposed in the Step 6 spec; threshold-free legs fire. | Open |
+| D14 | Period matching (Step 6): M4 matches metric results to statements by `period_end` (same matching M3 read-back uses); annual and quarterly filings sharing one period-end date are not distinguished. | Annual 10-K data used; no such collision in the test data. | Open |
+
+## 6. Decisions for Sohail alone
 
 Where the finished build lives; old repo deletion (only on his say-so); project name
 (deferred); BYOK (deferred, not built); each push needs his explicit yes; D1
