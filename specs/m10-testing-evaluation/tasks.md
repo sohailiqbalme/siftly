@@ -9,7 +9,7 @@
 - [x] T008 Write the fault-test set (`fault_cases.py`) and the NFR-4 measurement tests (provider down, invalid data, failed verification, timeout/retry, unknown company, no-data ask). (R-04)
 - [x] T009 Write the timing harness (`timing.py`) and the NFR-2 measurement tests (saved-report open, new analysis, assistant answer p90) under stated conditions. (R-02)
 - [x] T010 Write the NFR-1 measurement test (golden run, 11/11 within the written rounding limit). (R-01)
-- [ ] T011 Write the NFR-5 checklist tests (keys server-side, HTTPS, typed schemas, no personal data to the LLM — proved from the call path, hashed passwords, token expiry, rate limit, audit log, API-key rules, threat model, dependency scanning, gitleaks). (R-05)
+- [x] T011 Write the NFR-5 checklist tests (keys server-side, HTTPS, typed schemas, no personal data to the LLM — proved from the call path, hashed passwords, token expiry, rate limit, audit log, API-key rules, threat model, dependency scanning, gitleaks). (R-05)
 - [ ] T012 Write the NFR-7 measurement: coverage run for the M3/M4/M5 engines against the 80% bar + the test inventory (edge + missing-data tests per formula and per rule). (R-07)
 - [ ] T013 Write the NFR-8 measurement test (10 req/s cap, pacing, SEC User-Agent and HTTPS, from the code). (R-08)
 - [ ] T014 Write the NFR-9 measurement test (call-log capture: model, version, tokens, response time, cost per analysis and per question — zero with the fake adapter). (R-09)
