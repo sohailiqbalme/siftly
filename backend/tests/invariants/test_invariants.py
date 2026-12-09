@@ -32,10 +32,30 @@ pytestmark = pytest.mark.invariant
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.skip(reason="M7 not built yet: claim verifier blocks LLM numbers with no Evidence")
 def test_llm_number_without_evidence_is_blocked() -> None:
-    """An LLM number with no Evidence record is blocked (M7)."""
-    raise AssertionError("placeholder only")
+    """An LLM number with no Evidence record is blocked (M7, FR-11).
+
+    A number statement whose evidence index has no record is blocked,
+    recorded as unsupported, and the answer falls back to the
+    deterministic template — the unverified number is never displayed.
+    """
+    from app.contracts.assistant import ExplanationStatement
+    from app.modules.m7_explain_verify import api as m7_api
+
+    statements = [
+        ExplanationStatement(
+            kind="number",
+            text="Net margin is 0.12.",
+            value="0.12",
+            evidence_index=0,
+        )
+    ]
+    explanation = m7_api.verify_statements(statements, [])
+    assert explanation.mode == "deterministic_fallback"
+    assert "0.12" not in explanation.answer_text
+    assert len(explanation.claims) == 1
+    assert explanation.claims[0].supported is False
+    assert "no evidence at index 0" in explanation.claims[0].reason
 
 
 def test_every_risk_rule_returns_its_evidence() -> None:
