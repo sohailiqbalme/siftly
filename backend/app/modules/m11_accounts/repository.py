@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.modules.m11_accounts.domain.token_service import ensure_utc, utc_now
@@ -155,6 +155,15 @@ def create_one_time_token(
     return row
 
 
+def count_active_admins(db: Session) -> int:
+    """Return the number of active Admin-role users (last-admin guard, FR-19.8)."""
+    stmt = select(func.count()).where(
+        UserRow.role == "Admin",
+        UserRow.is_active.is_(True),
+    )
+    return int(db.scalars(stmt).one())
+
+
 def consume_one_time_token(
     db: Session,
     *,
@@ -162,19 +171,24 @@ def consume_one_time_token(
     purpose: str,
     now: datetime | None = None,
 ) -> OneTimeTokenRow | None:
-    """Atomically validate and mark used a single-use token if unused and unexpired."""
-    stmt = select(OneTimeTokenRow).where(
-        OneTimeTokenRow.token_hash == token_hash,
-        OneTimeTokenRow.purpose == purpose,
-    )
-    row = db.scalars(stmt).first()
-    if row is None or row.used_at is not None:
-        return None
+    """Atomically validate and mark used a single-use token if unused and unexpired.
+
+    One UPDATE ... WHERE used_at IS NULL ... RETURNING statement, so two
+    concurrent consumes cannot both succeed (M2 review fix).
+    """
     current = ensure_utc(now) if now is not None else utc_now()
-    if ensure_utc(row.expires_at) <= current:
-        return None
-    row.used_at = current
-    return row
+    stmt = (
+        update(OneTimeTokenRow)
+        .where(
+            OneTimeTokenRow.token_hash == token_hash,
+            OneTimeTokenRow.purpose == purpose,
+            OneTimeTokenRow.used_at.is_(None),
+            OneTimeTokenRow.expires_at > current,
+        )
+        .values(used_at=current)
+        .returning(OneTimeTokenRow)
+    )
+    return db.execute(stmt).scalars().first()
 
 
 def record_audit_event(

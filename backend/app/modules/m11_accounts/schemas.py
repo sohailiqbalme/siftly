@@ -1,6 +1,6 @@
 """M11 HTTP request and response Pydantic schemas."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.contracts.auth import LanguagePreference, User
 
@@ -11,7 +11,7 @@ class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=120)
-    email: str = Field(min_length=3, max_length=320)
+    email: EmailStr = Field(max_length=320)
     password: str = Field(min_length=1, max_length=256)
 
 
@@ -20,7 +20,7 @@ class LoginRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(min_length=3, max_length=320)
+    email: EmailStr = Field(max_length=320)
     password: str = Field(min_length=1, max_length=256)
 
 
@@ -38,7 +38,7 @@ class PasswordResetRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(min_length=3, max_length=320)
+    email: EmailStr = Field(max_length=320)
 
 
 class PasswordResetConfirmRequest(BaseModel):

@@ -33,6 +33,15 @@ class AuthDomainError(Exception):
         self.status_code = status_code
 
 
+# Fixed Argon2id hash of a password that is never a real credential. Verifying
+# against it on the unknown-email login path costs the same as a real verify,
+# so login timing does not reveal whether an email exists (A1 review fix).
+_DUMMY_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$12k9FONdUE38uvdYaRKZJA"
+    "$lQGrLW3kwVcUeb1Ofr9qjyc08LR1BDpcmMhBNpATb8I"
+)
+
+
 def _normalize_email(email: str) -> str:
     return email.strip().lower()
 
@@ -114,6 +123,8 @@ def login_user(
 
     user_row = repository.get_user_by_email(db, normalized_email)
     if user_row is None:
+        # Dummy verify so unknown-email timing matches a real password check.
+        verify_password(password, _DUMMY_PASSWORD_HASH)
         raise AuthDomainError("invalid_credentials", 401)
 
     now = utc_now()
@@ -226,10 +237,11 @@ def request_password_reset(
     email: str,
     rate_limiter: AuthRateLimiter,
     email_sender: EmailSender,
+    client_ip: str = "unknown",
 ) -> None:
     """Send password-reset link if active account exists; never leak existence (FR-19.5)."""
     normalized_email = _normalize_email(email)
-    if not rate_limiter.allow_reset_request(normalized_email):
+    if not rate_limiter.allow_reset_request(normalized_email, client_ip):
         raise AuthDomainError("rate_limited", 429)
 
     user_row = repository.get_user_by_email(db, normalized_email)
@@ -345,15 +357,27 @@ def list_all_users(db: Session) -> list[User]:
 
 
 def disable_user_account(db: Session, *, target_user_id: str, actor_user_id: str) -> User:
-    """Disable a user account and revoke all active sessions (Admin only, FR-19.8)."""
-    del actor_user_id
+    """Disable a user account and revoke all active sessions (Admin only, FR-19.8).
+
+    Refuses self-disable and disabling the last active admin. The actor is
+    recorded in the audit log as a second event row under the actor's own
+    user_id; the audit table has no actor column (schema change is a
+    developer decision), so no actor column is added here.
+    """
     user_row = repository.get_user_by_id(db, target_user_id)
     if user_row is None:
         raise AuthDomainError("not_found", 404)
+    if target_user_id == actor_user_id:
+        raise AuthDomainError("forbidden", 403)
+    if user_row.role == "Admin" and repository.count_active_admins(db) <= 1:
+        raise AuthDomainError("forbidden", 403)
     user_row.is_active = False
     repository.revoke_all_user_sessions(db, user_row.id)
     repository.record_audit_event(
         db, user_id=user_row.id, event="account_disable", result="success"
+    )
+    repository.record_audit_event(
+        db, user_id=actor_user_id, event="admin_account_disable", result="success"
     )
     db.commit()
     return _to_user_contract(user_row)

@@ -61,10 +61,15 @@ def _clear_session_cookie(response: Response) -> None:
 @router.post("/register", status_code=201, response_model=AuthUserResponse)
 def register(
     payload: RegisterRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
+    rate_limiter: Annotated[AuthRateLimiter, Depends(get_auth_rate_limiter)],
     email_sender: Annotated[EmailSender, Depends(get_email_sender)],
 ) -> AuthUserResponse:
     """Create a new User account and issue an email-verification link (FR-19.1)."""
+    client_ip = request.client.host if request.client is not None else "unknown"
+    if not rate_limiter.allow_register(client_ip, payload.email):
+        raise AuthDomainError("rate_limited", 429)
     user = auth_service.register_user(
         db,
         name=payload.name,
@@ -142,16 +147,19 @@ def change_password(
 @router.post("/password/reset-request", response_model=AuthMessageResponse)
 def request_password_reset(
     payload: PasswordResetRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
     rate_limiter: Annotated[AuthRateLimiter, Depends(get_auth_rate_limiter)],
     email_sender: Annotated[EmailSender, Depends(get_email_sender)],
 ) -> AuthMessageResponse:
     """Request a password-reset link; response is identical for unknown emails (FR-19.5)."""
+    client_ip = request.client.host if request.client is not None else "unknown"
     auth_service.request_password_reset(
         db,
         email=payload.email,
         rate_limiter=rate_limiter,
         email_sender=email_sender,
+        client_ip=client_ip,
     )
     return AuthMessageResponse(
         message="If an account with that email exists, a reset link has been sent.",
@@ -162,9 +170,14 @@ def request_password_reset(
 @router.post("/password/reset-confirm", response_model=AuthMessageResponse)
 def confirm_password_reset(
     payload: PasswordResetConfirmRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
+    rate_limiter: Annotated[AuthRateLimiter, Depends(get_auth_rate_limiter)],
 ) -> AuthMessageResponse:
     """Confirm a single-use password-reset token and set a new password (FR-19.5)."""
+    client_ip = request.client.host if request.client is not None else "unknown"
+    if not rate_limiter.allow_token_attempt(client_ip, payload.token):
+        raise AuthDomainError("rate_limited", 429)
     auth_service.confirm_password_reset(
         db,
         token=payload.token,
@@ -179,9 +192,14 @@ def confirm_password_reset(
 @router.post("/verify-email", response_model=AuthUserResponse)
 def verify_email(
     payload: VerifyEmailRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
+    rate_limiter: Annotated[AuthRateLimiter, Depends(get_auth_rate_limiter)],
 ) -> AuthUserResponse:
     """Verify email address via single-use expiring token (FR-19.11)."""
+    client_ip = request.client.host if request.client is not None else "unknown"
+    if not rate_limiter.allow_token_attempt(client_ip, payload.token):
+        raise AuthDomainError("rate_limited", 429)
     user = auth_service.verify_email(db, token=payload.token)
     return AuthUserResponse(user=user)
 

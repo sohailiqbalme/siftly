@@ -7,13 +7,20 @@ from app.core.config import load_domain_config
 
 _HASHER = PasswordHasher()
 
+# Minimum password length, loaded once per process (P7 review fix: the YAML
+# file was re-parsed on every password check).
+_MIN_PASSWORD_LENGTH: int | None = None
+
 
 def get_min_password_length() -> int:
     """Return provisional minimum password length from config (TODO(supervisor))."""
-    cfg = load_domain_config("rate_limits.yaml")
-    policy = cfg.get("password_policy", {})
-    raw = policy.get("min_length", 8)
-    return int(raw) if isinstance(raw, int) and raw > 0 else 8
+    global _MIN_PASSWORD_LENGTH
+    if _MIN_PASSWORD_LENGTH is None:
+        cfg = load_domain_config("rate_limits.yaml")
+        policy = cfg.get("password_policy", {})
+        raw = policy.get("min_length", 8)
+        _MIN_PASSWORD_LENGTH = int(raw) if isinstance(raw, int) and raw > 0 else 8
+    return _MIN_PASSWORD_LENGTH
 
 
 def validate_password_policy(password: str) -> bool:

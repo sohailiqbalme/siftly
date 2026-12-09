@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from app.core.config import load_domain_config
 from app.core.security import SlidingWindowRateLimiter
+from app.modules.m11_accounts.domain.token_service import hash_token
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,7 @@ def load_auth_limits() -> AuthLimitsConfig:
 
 
 class AuthRateLimiter:
-    """Enforces provisional per-IP+email login and per-email reset rate limits."""
+    """Enforces per-IP+email login/register and per-email+IP reset/token rate limits."""
 
     def __init__(self, limits: AuthLimitsConfig | None = None) -> None:
         self.limits = limits if limits is not None else load_auth_limits()
@@ -42,7 +43,19 @@ class AuthRateLimiter:
             max_requests=self.limits.login_max_requests,
             window_seconds=self.limits.login_window_seconds,
         )
+        self._register_limiter = SlidingWindowRateLimiter(
+            max_requests=self.limits.login_max_requests,
+            window_seconds=self.limits.login_window_seconds,
+        )
         self._reset_limiter = SlidingWindowRateLimiter(
+            max_requests=self.limits.reset_max_requests,
+            window_seconds=self.limits.reset_window_seconds,
+        )
+        self._reset_ip_limiter = SlidingWindowRateLimiter(
+            max_requests=self.limits.reset_max_requests,
+            window_seconds=self.limits.reset_window_seconds,
+        )
+        self._token_limiter = SlidingWindowRateLimiter(
             max_requests=self.limits.reset_max_requests,
             window_seconds=self.limits.reset_window_seconds,
         )
@@ -52,7 +65,21 @@ class AuthRateLimiter:
         key = f"login:{client_ip}:{email.strip().lower()}"
         return self._login_limiter.allow(key)
 
-    def allow_reset_request(self, email: str) -> bool:
-        """Return True if password-reset request is within rate limit for normalized email."""
-        key = f"reset:{email.strip().lower()}"
-        return self._reset_limiter.allow(key)
+    def allow_register(self, client_ip: str, email: str) -> bool:
+        """Return True if registration is within rate limit for IP + normalized email."""
+        key = f"register:{client_ip}:{email.strip().lower()}"
+        return self._register_limiter.allow(key)
+
+    def allow_reset_request(self, email: str, client_ip: str = "unknown") -> bool:
+        """Return True if reset request is within limit for normalized email AND client IP."""
+        email_key = f"reset:{email.strip().lower()}"
+        ip_key = f"reset-ip:{client_ip}"
+        return self._reset_ip_limiter.allow(ip_key) and self._reset_limiter.allow(email_key)
+
+    def allow_token_attempt(self, client_ip: str, token: str) -> bool:
+        """Return True if a token-confirm attempt is within limit for IP + token hash.
+
+        The raw token is never used as a key; only its SHA-256 hash is stored.
+        """
+        key = f"token-confirm:{client_ip}:{hash_token(token)}"
+        return self._token_limiter.allow(key)
