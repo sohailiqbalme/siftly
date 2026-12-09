@@ -22,8 +22,10 @@ from app.main import create_app
 from app.modules.m3_analysis.domain.engine import calculate_company_metrics
 from app.modules.m3_analysis.domain.errors import MetricUnavailable
 from app.modules.m3_analysis.domain.profitability import calculate_net_margin
+from app.modules.m4_risk.domain.engine import evaluate_all_rules
 from app.modules.m11_accounts.api import require_current_user
 from tests.unit.m3_analysis.example_inputs import make_inputs
+from tests.unit.m4_risk.example_inputs import make_inputs as make_m4_inputs
 
 pytestmark = pytest.mark.invariant
 
@@ -36,10 +38,23 @@ def test_llm_number_without_evidence_is_blocked() -> None:
     raise AssertionError("placeholder only")
 
 
-@pytest.mark.skip(reason="M4 not built yet: risk rules must return their evidence")
 def test_every_risk_rule_returns_its_evidence() -> None:
     """Every risk rule returns its evidence (M4)."""
-    raise AssertionError("placeholder only")
+    findings = evaluate_all_rules(make_m4_inputs())
+    assert len(findings) == 8
+    assert {finding.rule_id for finding in findings} == {f"RULE-00{index}" for index in range(1, 9)}
+    for finding in findings:
+        assert finding.finding_id
+        assert finding.rule_id
+        assert finding.reason
+        assert finding.threshold_version
+        assert finding.evidence.source
+        assert finding.evidence.filing_or_field
+        assert finding.evidence.formula
+        assert finding.evidence.result
+        assert finding.evidence.version
+        assert finding.evidence.output_label == "rule_produced"
+        assert finding.evidence.inputs is not None
 
 
 def test_metric_with_missing_input_returns_not_available() -> None:
