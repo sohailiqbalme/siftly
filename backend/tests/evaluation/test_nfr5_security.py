@@ -228,6 +228,8 @@ def test_nfr5_threat_model_and_dependency_scanning_are_in_place() -> None:
     assert "uvx pip-audit" in ci
     assert "npm audit --audit-level=high" in ci
     assert "gitleaks/gitleaks-action" in ci
+    assert "token storage choice" not in doc, "security-privacy.md still says token storage is undecided"
+    assert "Token storage is decided" in doc
     env_example = (REPO_DIR / ".env.example").read_text(encoding="utf-8")
     for key in ("DATABASE_URL", "POSTGRES_PASSWORD", "LLM_API_KEY", "SEC_USER_AGENT"):
         line = next(item for item in env_example.splitlines() if item.startswith(key + "="))

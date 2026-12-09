@@ -17,7 +17,7 @@
 - [x] T016 Write the harness self-tests (`test_harness.py`): deliberately wrong expected value must FAIL; set-shape checks (50 questions, unique ids, all companies seeded, every probe has a control). (R-03)
 - [x] T017 Write the user-study protocol (`docs/05-quality/user-study-protocol.md`: tasks, questionnaire, timing sheet, participant bar) + the protocol-exists test; NFR-6 recorded BLOCKED. (R-06)
 - [x] T018 Write the open-LLM comparison protocol (`docs/05-quality/open-llm-comparison-protocol.md`: same questions, same scoring) + the protocol-exists test; NFR-3 leg 3 recorded BLOCKED, `TODO(supervisor)`. (R-03)
-- [ ] T019 Complete `docs/05-quality/evaluation-plan.md` in place; correct `test-plan.md` (invariants un-skipped) and `security-privacy.md` (threat-model review); add the NFR-1–NFR-10 rows to the RTM. (R-05, R-07)
+- [x] T019 Complete `docs/05-quality/evaluation-plan.md` in place; correct `test-plan.md` (invariants un-skipped) and `security-privacy.md` (threat-model review); add the NFR-1–NFR-10 rows to the RTM. (R-05, R-07)
 - [ ] T020 Write the evaluation report (`docs/05-quality/evaluation-report.md`): one row per NFR with target / measured / result / evidence link, one section per NFR with method + conditions, open findings (incl. D54 and every BLOCKED item with reason + owner), final release checklist. (R-01–R-10)
 - [ ] T021 Record new decisions D59+ in `docs/06-management/pending-decisions.md` §13 and in the handover decisions list (section D). (R-01–R-10)
 - [ ] T022 Run `make check` (exit 0, zero warnings, zero "not wrapped in act"), backend + frontend + mobile tests green, `gitleaks detect` clean, banned-wording sweep; read every new/changed file file by file. Update STATUS.md + CHANGELOG.md. (R-01–R-10)
