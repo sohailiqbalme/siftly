@@ -90,3 +90,28 @@ export function Pressable({
     </button>
   );
 }
+
+export function TextInput({
+  value,
+  onChangeText,
+  placeholder,
+  accessibilityLabel,
+  style,
+}: {
+  value?: string;
+  onChangeText?: (text: string) => void;
+  placeholder?: string;
+  accessibilityLabel?: string;
+  style?: Record<string, unknown>;
+}) {
+  return (
+    <input
+      type="text"
+      aria-label={accessibilityLabel ?? placeholder}
+      placeholder={placeholder}
+      value={value ?? ""}
+      style={style}
+      onChange={(event) => onChangeText?.(event.target.value)}
+    />
+  );
+}
