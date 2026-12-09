@@ -18,8 +18,6 @@ from alembic import command
 from app.core.config import settings
 from app.core.db import get_db
 from app.main import create_app
-from app.modules.m11_accounts.api import get_auth_rate_limiter
-from app.modules.m11_accounts.domain.rate_limiter import AuthLimitsConfig, AuthRateLimiter
 from app.modules.m2_validation.api import validate_company
 from app.modules.m2_validation.models import (
     CompanyRow,
@@ -31,6 +29,8 @@ from app.modules.m2_validation.models import (
 )
 from app.modules.m3_analysis.api import calculate_and_persist_metrics
 from app.modules.m4_risk.api import evaluate_and_persist_rules
+from app.modules.m11_accounts.api import get_auth_rate_limiter
+from app.modules.m11_accounts.domain.rate_limiter import AuthLimitsConfig, AuthRateLimiter
 from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT, EXAMPLE_PRIOR
 
 pytestmark = pytest.mark.integration

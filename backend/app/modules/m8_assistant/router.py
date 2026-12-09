@@ -10,10 +10,10 @@ from app.contracts.assistant import AssistantAnswer, AssistantHistoryEntry
 from app.contracts.auth import User
 from app.core.db import get_db
 from app.core.errors import ErrorResponse
-from app.modules.m11_accounts.api import require_current_user
 from app.modules.m8_assistant import api
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from app.modules.m8_assistant.schemas import AskRequest, VoiceAskRequest
+from app.modules.m11_accounts.api import require_current_user
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
