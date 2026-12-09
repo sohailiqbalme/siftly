@@ -337,12 +337,12 @@ and found these gaps. Each one is an open finding, not a hidden TODO.
 | D63 | Backup/restore + rollback + staging (Step 12, NFR-4 F08–F10): there is no backup/restore code, no rollback run and no staging environment. What is the backup schedule, how is a broken release rolled back, and where is staging? (The backup schedule is already B13.) | No backup/restore code; no staging environment. | Open |
 | D64 | Docker check on the Mac (Step 12, NFR-7): Docker is not installed on this VM, so the container start was never run. Who runs `docker compose up` on the Mac, and when? | Commands in `docker-compose.yml`; run pending on the Mac. | Open |
 
-## 14. Agent Review Team 2026-12-09 (second pass) — developer findings / decisions (D-M01–D-M14)
+## 14. Agent Review Team 2026-12-09 (second pass) — developer findings / decisions (D-M01–D-M15)
 
 From `REVIEW-2026-12-09-TRIAGE-2.md` ("MAJOR — developer finding / decision /
 remaining"). These were not fixed in the review loop because each one changes
 behaviour, needs a supervisor number, or needs a decision outside the loop.
-Each row is keyed by its triage ID (D-M01…D-M14); where an item is already
+Each row is keyed by its triage ID (D-M01…D-M15); where an item is already
 tracked under another ID, that ID is named.
 
 | # | Decision | Fallback / state | Status |
@@ -361,3 +361,14 @@ tracked under another ID, that ID is named.
 | D-M12 | `POST /validation/all` is an unbounded synchronous batch. | As built. | Open — same question as R04 (pass-1 M20) |
 | D-M13 | `ingest_company` always fetches SEC submissions + facts + 5y prices, even when already ingested. | Always fetches as built. | Open — conditional/ETag fetching is a freshness design decision |
 | D-M14 | Register returns 409 `email_exists`, revealing registered emails, while reset hides existence. | 409 stays. | Open — same question as R05 (pass-1 M3) |
+| D-M15 | `VoiceAskRequest.audio_base64` (M8, FR-16) has no max-length bound. A 256/1000-char cap would reject real MediaRecorder audio (base64 of even a short recording is far longer). | Unbounded as built (`min_length=1` only). | Open — needs a max-recording-length product/supervisor decision before any bound is set; do not invent one |
+
+## 15. Agent Review Team 2026-12-09 (Round 2) — QA decisions (R2-01…)
+
+From `REVIEW-2026-12-09-TRIAGE-2.md` ("QA merge — Mac Docker report", BUG-003).
+Recorded here because the fix ships a seeded mapping the team/supervisor
+must confirm and extend; nothing further is invented.
+
+| # | Decision | Fallback / state | Status |
+|---|----------|------------------|--------|
+| R2-01 [BUG-003] | SEC SIC description → canonical sector mapping at ingestion (`config/sic_sectors.yaml`): only the 3 QA-verified descriptions are seeded (Electronic Computers, Semiconductors & Related Devices, Services-Prepackaged Software → Technology); the raw description is preserved in `external_ids["sic_description"]`; unmapped descriptions fall back to exact match (the raw description is stored as the sector). Who confirms the 3 seeded mappings and extends the mapping for the full 30-company set? | Seeded with 3 mappings only; no further mappings invented. Companies ingested before the mapping keep their granular stored sector until re-ingested. | Open — team/supervisor confirmation |

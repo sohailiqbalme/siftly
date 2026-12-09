@@ -30,9 +30,9 @@ is gitignored (`.gitignore` line 41).
 | NFR-4 reliability | 100% of fault tests fail closed; no unchecked analysis saved | 7/7 runnable cases fail closed; F08–F10 not run | **Pass (runnable); F08–F10 Blocked** | `backend/tests/evaluation/test_nfr4_reliability.py`, `fault_cases.py` |
 | NFR-5 security | checklist verified against the code; gitleaks clean; scans in CI | 7 of 8 checks pass; API keys PARTIAL (no issue/revoke endpoint, D59) | **Pass with open finding D59** | `backend/tests/evaluation/test_nfr5_security.py`, `docs/05-quality/security-privacy.md` |
 | NFR-6 usability | ≥80% of set tasks finished with no help (10–15 users) | no study run — no participants recruited | **Blocked** | `docs/05-quality/user-study-protocol.md`, `backend/tests/evaluation/test_nfr6_protocol.py` |
-| NFR-7 maintainability | every formula/rule tested; ≥80% coverage; starts from the container setup | 26/26 formulas, 8/8 rules tested; coverage M3 98%, M4 95%, M5 98%; container start not run | **Pass; container start Blocked** | `backend/tests/evaluation/test_nfr7_maintainability.py` |
+| NFR-7 maintainability | every formula/rule tested; ≥80% coverage; starts from the container setup | 26/26 formulas, 8/8 rules tested; coverage M3 98%, M4 95%, M5 98%; container start verified on macOS 2026-12-09 (see `docker-verification.md`), not run on this VM | **Pass; container start verified on Mac** | `backend/tests/evaluation/test_nfr7_maintainability.py` |
 | NFR-8 provider compliance | SEC EDGAR ≤10 req/s, SEC rules followed | cap 10 enforced (configured 100 capped to 10); pacing 0.1s; declared User-Agent; all SEC URLs HTTPS | **Pass** | `backend/tests/evaluation/test_nfr8_compliance.py`, `docs/04-specs/data-sources.md` |
-| NFR-9 cost | model/version, tokens, time and cost logged per call; cost per analysis/question reported | cost per analysis 0 (1 call, fake-llm-adapter v1.0.0, 740 tokens, 0.3 ms); cost per question 0 (1 call, 749 tokens) | **Pass (zero, honestly)** | `backend/tests/evaluation/test_nfr9_cost.py` |
+| NFR-9 cost | model/version, tokens, time and cost logged per call; cost per analysis/question reported | cost per analysis 0 (1 call, fake-llm-adapter v1.0.0, 740 tokens, 0.3 ms); cost per question 0 (0 calls, 0 tokens — a deterministic question makes no LLM call since the M03 scope-check change) | **Pass (zero, honestly)** | `backend/tests/evaluation/test_nfr9_cost.py` |
 | NFR-10 account security | 100% of ≥20 login/security cases pass | 23/23 cases, 9/9 categories, 5 test functions, 5 passed | **Pass** | `backend/tests/evaluation/test_nfr10_account_security.py`, `backend/tests/security/test_m11_security_nfr10.py` |
 
 ## Conditions (shared)
@@ -167,10 +167,12 @@ recorded in `docs/04-specs/data-sources.md`.)
 ## NFR-9 — Cost and observability (Pass — zero, honestly)
 **Method:** the M7 call logs. **Measured:** cost per analysis 0
 (1 call, model `fake-llm-adapter` v1.0.0, 740 tokens, 0.3 ms); cost
-per question 0 (1 call, 749 tokens). Zero because the fake adapter
-costs nothing — no price was invented. An ask makes only 1 adapter
-call (the scope guard's `explain_report`); verification itself makes
-no adapter call. The real-provider budget stays `TODO(supervisor)`.
+per question 0 (0 calls, 0 tokens). Zero because the fake adapter
+costs nothing — no price was invented. Since the M03 change (review
+Round 1), a question makes no adapter call at all: the scope guard is
+a keyword check and the answer is a verified draft, so the question
+phase logs nothing; verification itself makes no adapter call. The
+real-provider budget stays `TODO(supervisor)`.
 
 ## NFR-10 — Account security (Pass)
 **Method:** a fixed 23-case set (TC-SEC-01–23) mapped to the covering

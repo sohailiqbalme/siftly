@@ -69,6 +69,12 @@ _PREDICTION_PATTERNS = (
     r"what will .* be worth",
     r"predict the price",
     r"\bforecast\b",
+    # A price prediction need not say "the price" adjacently: "What will
+    # NVIDIA stock price be in 2027?" asks for a future share price.
+    # Anchored on stock/share price so a legitimate figure question such
+    # as "what will revenue be in 2027" stays in scope.
+    r"will .* (stock|share) price",
+    r"(stock|share) price .* (19|20)\d{2}",
     r"قیمت کی پیش گوئی",  # price prediction
 )
 

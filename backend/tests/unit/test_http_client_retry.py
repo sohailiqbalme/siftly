@@ -195,3 +195,27 @@ def test_mixed_transport_error_then_500_returns_the_last_response() -> None:
         )
     assert result.status_code == 500
     assert outcomes == ["error", "500", "500"]
+
+
+def test_build_http_client_ignores_polluted_proxy_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Round 2 (D1 M28 follow-up): build_http_client works when NO_PROXY
+    holds bracketed IPv6 entries ([::1]).
+
+    A bare httpx.Client() reads the proxy environment (trust_env=True)
+    and raises InvalidURL on such entries — reproduced on this VM
+    (``Invalid port: ':1]'``). The app's clients call SEC/local services
+    directly, so build_http_client sets trust_env=False; this test pins
+    that, with the polluted env present, and proves the bare client
+    really does fail under it (so the test would catch a regression).
+    """
+    monkeypatch.setenv("NO_PROXY", "localhost,127.0.0.1,::1,[::1]")
+    monkeypatch.setenv("no_proxy", "localhost,127.0.0.1,::1,[::1]")
+    with pytest.raises(httpx.InvalidURL):
+        httpx.Client()
+    client = http_client.build_http_client()
+    try:
+        assert client.trust_env is False
+    finally:
+        client.close()

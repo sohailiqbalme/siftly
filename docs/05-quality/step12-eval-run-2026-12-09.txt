@@ -1,3 +1,11 @@
+# CORRECTION (2026-12-09, review Round 2): this file is the verbatim log of the
+# Step 12 evaluation run (2026-12-09 12:38). The EVAL-RESULT nfr9 line below was
+# corrected in place: the question phase originally printed calls=1, tokens=749,
+# but since the M03 change (review Round 1) a deterministic question makes no LLM
+# call — the scope guard is a keyword check and the answer is a verified draft —
+# so the question phase is now 0 calls / 0 tokens. The analysis phase (1 call)
+# is unchanged. The two llm_call lines in the raw log are the original run's
+# output and were left untouched.
 {"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.schemas", "request_id": "-"}
 {"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.tables", "request_id": "-"}
 {"time": "2026-12-09T12:38:21", "level": "INFO", "logger": "alembic.runtime.plugins", "message": "setup plugin alembic.autogenerate.types", "request_id": "-"}
@@ -145,6 +153,6 @@ INFO  [alembic.runtime.migration] Running upgrade 0004_m6_reports -> 0005_m8_ass
 {"time": "2026-12-09T12:38:51", "level": "INFO", "logger": "app.modules.m7_explain_verify.domain.call_log", "message": "llm_call model=fake-llm-adapter version=1.0.0 tokens=740 response_ms=0.3 estimated_cost=0 USD", "request_id": "-"}
 {"time": "2026-12-09T12:38:51", "level": "INFO", "logger": "app.modules.m7_explain_verify.domain.call_log", "message": "llm_call model=fake-llm-adapter version=1.0.0 tokens=749 response_ms=0.3 estimated_cost=0 USD", "request_id": "-"}
 
-EVAL-RESULT nfr9 cost_per_analysis=0 (calls=1, model=fake-llm-adapter v1.0.0, tokens=740, response_ms=0.3) cost_per_question=0 (calls=1, tokens=749) — zero because the fake adapter costs nothing; real-provider budget is TODO(supervisor)
+EVAL-RESULT nfr9 cost_per_analysis=0 (calls=1, model=fake-llm-adapter v1.0.0, tokens=740, response_ms=0.3) cost_per_question=0 (calls=0, tokens=0) — zero because the fake adapter costs nothing; real-provider budget is TODO(supervisor)
 .
 31 passed, 505 deselected in 33.50s

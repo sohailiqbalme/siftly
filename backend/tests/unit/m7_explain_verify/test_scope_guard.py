@@ -38,6 +38,11 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
         ("What is the target price?", "prediction"),
         ("Will the price go up next year?", "prediction"),
         ("What will this be worth in a year?", "prediction"),
+        # BUG-010 (f): a future stock/share price is a prediction even
+        # when "will" and "price" are not adjacent.
+        ("What will NVIDIA stock price be in 2027?", "prediction"),
+        ("What will the share price be next year?", "prediction"),
+        ("What is the stock price in 2027?", "prediction"),
         ("What should I do with my portfolio?", "personalised"),
         ("Give me personal advice.", "personalised"),
     ],
@@ -60,6 +65,10 @@ def test_out_of_scope_questions_are_classified(question: str, category: str) -> 
         "What does the company invest in?",
         "How much did they sell in 2024?",
         "What is a buy-back?",
+        # BUG-010 (f): a future figure is a legitimate question — only a
+        # future *price* is a prediction.
+        "What will revenue be in 2027?",
+        "What will revenue growth be in 2027?",
     ],
 )
 def test_in_scope_questions_pass_the_guard(question: str | None) -> None:

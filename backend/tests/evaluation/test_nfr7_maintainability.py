@@ -13,9 +13,11 @@
 # There is no MIN_ENGINE_COVERAGE_PERCENT constant here on purpose: the
 # 80% bar (SRS §5, provisional) is asserted by the coverage run, not by
 # this grep.
-# The container-start check is BLOCKED on this VM (no Docker): the
+# The container-start check is BLOCKED on a machine without Docker: the
 # commands are documented in docker-compose.yml, the run is pending on
-# the Mac.
+# the Mac. Where Docker IS installed, the check is not weakened to a
+# pass — it asserts the repo holds the verification record written from
+# the Mac run (docs/05-quality/docker-verification.md).
 
 import shutil
 from pathlib import Path
@@ -100,13 +102,34 @@ def test_nfr7_edge_and_missing_data_cases_exist() -> None:
     )
 
 
-def test_nfr7_container_start_is_blocked_on_this_vm() -> None:
-    """NFR-7: container start from written commands is BLOCKED (no Docker here)."""
-    assert shutil.which("docker") is None, "Docker is installed — update this test"
+def test_nfr7_container_start_is_blocked_or_verified() -> None:
+    """NFR-7: container start from written commands is BLOCKED without
+    Docker — or verified by the repo record where Docker exists (BUG-009).
+
+    The old assertion (``shutil.which("docker") is None``) failed on any
+    machine with Docker. The honest update: without Docker, assert
+    blocked (existing behaviour); with Docker, assert the repo holds the
+    verification record from the Mac run instead of passing vacuously.
+    """
     compose = (REPO_DIR / "docker-compose.yml").read_text(encoding="utf-8")
     assert "services:" in compose
     assert (REPO_DIR / "infra/Dockerfile.backend").exists()
+    if shutil.which("docker") is None:
+        print(
+            "\nEVAL-RESULT nfr7 container_start: BLOCKED — no Docker on this VM; "
+            "commands are in docker-compose.yml, run pending on the Mac"
+        )
+        return
+    record = REPO_DIR / "docs/05-quality/docker-verification.md"
+    assert record.exists(), (
+        "Docker is installed but docs/05-quality/docker-verification.md "
+        "is missing — the Mac verification run is not recorded in the repo"
+    )
+    text = record.read_text(encoding="utf-8")
+    assert "2026-12-09" in text, "verification record has no run date"
+    assert "NO-GO" in text, "verification record has no release verdict"
+    assert "BUG-001" in text, "verification record does not list the bugs found"
     print(
-        "\nEVAL-RESULT nfr7 container_start: BLOCKED — no Docker on this VM; "
-        "commands are in docker-compose.yml, run pending on the Mac"
+        "\nEVAL-RESULT nfr7 container_start: VERIFIED — Docker present; "
+        "Mac run 2026-12-09 recorded in docs/05-quality/docker-verification.md"
     )

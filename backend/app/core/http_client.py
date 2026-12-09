@@ -17,11 +17,19 @@ def build_http_client(
     headers: Mapping[str, str] | None = None,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> httpx.Client:
-    """Create a configured httpx client with explicit timeout."""
+    """Create a configured httpx client with explicit timeout.
+
+    trust_env=False: the client must not read proxy settings from the
+    environment. A NO_PROXY holding bracketed IPv6 entries (e.g. [::1])
+    makes a bare httpx.Client() raise InvalidURL at construction, and
+    the SEC/local calls this client makes go direct, never through a
+    proxy — so no proxy behaviour is lost by ignoring the environment.
+    """
     return httpx.Client(
         headers=dict(headers) if headers is not None else None,
         timeout=httpx.Timeout(timeout_seconds),
         follow_redirects=False,
+        trust_env=False,
     )
 
 
