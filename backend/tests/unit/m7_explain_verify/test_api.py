@@ -1,5 +1,6 @@
 """Unit tests for the M7 API facade (FR-11, FR-13, FR-22, M7-06, M7-08)."""
 
+from contextlib import AbstractContextManager
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -19,7 +20,7 @@ pytestmark = pytest.mark.unit
 COMPANY_ID = "comp-test"
 
 
-def _patched_company(db: MagicMock) -> list:
+def _patched_company(db: MagicMock) -> list[AbstractContextManager[object]]:
     """Patch the company + validated-statements checks to succeed."""
     return [
         patch.object(m7_api, "get_company", return_value=MagicMock()),
