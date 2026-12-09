@@ -29,12 +29,13 @@ type AppView =
 
 const GATED_VIEWS: AppView[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
 
-const NAV_VIEWS: { view: AppView; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
-  { view: "cover", icon: "home", labelKey: "nav.cover" },
-  { view: "docs", icon: "book", labelKey: "nav.docs" },
-  { view: "search", icon: "search", labelKey: "nav.search" },
-  { view: "account", icon: "user", labelKey: "nav.account" },
-];
+const NAV_VIEWS: { view: AppView; icon: "home" | "book" | "search" | "user"; labelKey: string }[] =
+  [
+    { view: "cover", icon: "home", labelKey: "nav.cover" },
+    { view: "docs", icon: "book", labelKey: "nav.docs" },
+    { view: "search", icon: "search", labelKey: "nav.search" },
+    { view: "account", icon: "user", labelKey: "nav.account" },
+  ];
 
 const styles = StyleSheet.create({
   button: {
