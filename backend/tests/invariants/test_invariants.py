@@ -232,8 +232,7 @@ def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
             values_match_at_stored_precision(token, record.result)
             or token in record.formula
             or any(
-                values_match_at_stored_precision(token, value)
-                for value in record.inputs.values()
+                values_match_at_stored_precision(token, value) for value in record.inputs.values()
             )
             for record in explanation.cited_evidence
         )

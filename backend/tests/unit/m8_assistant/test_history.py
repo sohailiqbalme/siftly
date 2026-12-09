@@ -56,7 +56,9 @@ def _make_answer(*, text: str = "Test answer.") -> VerifiedExplanation:
     )
 
 
-def _make_entry(*, user_id: str = USER_A, question: str = "What is the net margin?") -> AssistantHistoryEntry:
+def _make_entry(
+    *, user_id: str = USER_A, question: str = "What is the net margin?"
+) -> AssistantHistoryEntry:
     """Build one history entry for the TEST company."""
     return new_history_entry(
         user_id=user_id,

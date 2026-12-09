@@ -210,9 +210,7 @@ def _answer_definitions(
         )
     selected, missing = _select_results(results, classification.metric_ids, None)
     if not selected:
-        return _not_available(
-            language, reason=f"no result for {', '.join(missing)} has been saved"
-        )
+        return _not_available(language, reason=f"no result for {', '.join(missing)} has been saved")
     drafts = [draft_builder.draft_for_definitions(language, selected)]
     if classification.rule_ids:
         try:
@@ -244,18 +242,14 @@ def _answer_comparison(
             raise AssistantDomainError(exc.code, exc.status_code) from exc
         peer_ids = [peer.company_id for peer in suggested[:_SUGGESTED_PEER_COUNT]]
     if not peer_ids:
-        return _not_available(
-            language, reason="no peer companies are available for comparison"
-        )
+        return _not_available(language, reason="no peer companies are available for comparison")
     try:
         comparison = compare_peers(db, company_id, peer_ids)
     except PeerDomainError as exc:
         raise AssistantDomainError(exc.code, exc.status_code) from exc
     comparisons = comparison.comparisons
     if classification.metric_ids:
-        comparisons = [
-            item for item in comparisons if item.metric_id in classification.metric_ids
-        ]
+        comparisons = [item for item in comparisons if item.metric_id in classification.metric_ids]
     if not comparisons:
         return _not_available(language, reason="no peer comparison is available")
     results = _load_latest_metrics_or_none(db, company_id)

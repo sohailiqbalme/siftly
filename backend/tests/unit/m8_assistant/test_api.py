@@ -94,9 +94,7 @@ def test_ask_out_of_scope_question_is_declined_without_loading() -> None:
     db = MagicMock()
     with (
         patch.object(m8_api, "explain_report", return_value=_declined_guard()),
-        patch.object(
-            m8_api, "list_latest_metrics", side_effect=AssertionError("must not load")
-        ),
+        patch.object(m8_api, "list_latest_metrics", side_effect=AssertionError("must not load")),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Should I buy this company?")
     assert answer.answer.mode == "scope_declined"
@@ -112,9 +110,7 @@ def test_ask_urdu_question_returns_urdu_answer_with_unchanged_numbers() -> None:
         patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
-        answer = m8_api.ask_question(
-            db, USER, COMPANY_ID, "What is the net margin?", language="ur"
-        )
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?", language="ur")
     assert answer.answer.mode == "llm_verified"
     assert answer.answer.language == "ur"
     assert "برائے" in answer.answer.answer_text
@@ -191,9 +187,7 @@ def test_ask_with_an_invalid_language_is_422() -> None:
     """An unsupported language is rejected before any load (M8-06, M8-08)."""
     db = MagicMock()
     with pytest.raises(AssistantDomainError) as exc_info:
-        m8_api.ask_question(
-            db, USER, COMPANY_ID, "What is the net margin?", language="fr"
-        )
+        m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?", language="fr")
     assert exc_info.value.code == "validation_error"
     assert exc_info.value.status_code == 422
 
@@ -240,9 +234,7 @@ def test_ask_comparison_uses_suggested_peers() -> None:
         patch.object(m8_api, "compare_peers", return_value=comparison),
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
-        answer = m8_api.ask_question(
-            db, USER, COMPANY_ID, "Compare the net margin with peers."
-        )
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "Compare the net margin with peers.")
     assert answer.answer.mode == "llm_verified"
     assert "0.120000" in answer.answer.answer_text
     assert "0.100000" in answer.answer.answer_text
@@ -279,9 +271,7 @@ def test_ask_with_speak_answer_marks_the_verified_text_for_speech() -> None:
 def test_list_history_clamps_the_limit() -> None:
     """A history list over the maximum is clamped, not rejected (M8-04)."""
     db = MagicMock()
-    with patch.object(
-        m8_api.repository, "list_entries", return_value=[]
-    ) as list_entries:
+    with patch.object(m8_api.repository, "list_entries", return_value=[]) as list_entries:
         assert m8_api.list_history(db, USER, limit=500) == []
     _, kwargs = list_entries.call_args
     assert kwargs["limit"] == 100

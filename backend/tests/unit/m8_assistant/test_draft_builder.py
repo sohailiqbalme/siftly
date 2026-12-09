@@ -46,9 +46,7 @@ def test_finding_draft_verifies_evaluative_and_number_claims() -> None:
     draft = draft_builder.draft_for_findings("en", [finding])
     assert draft.statements[0].kind == "evaluative"
     assert draft.statements[1].kind == "number"
-    explanation = m7_api.verify_statements(
-        draft.statements, draft.evidence, draft.findings
-    )
+    explanation = m7_api.verify_statements(draft.statements, draft.evidence, draft.findings)
     assert explanation.mode == "llm_verified"
     assert "RULE-001" in explanation.answer_text
 

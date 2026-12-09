@@ -27,9 +27,7 @@ SUPPORTED_LANGUAGES: tuple[str, str] = ("en", "ur")
 _TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
         "not_available": "No verified evidence is available for this question.",
-        "not_available_reason": (
-            "No verified evidence is available for this question: {reason}."
-        ),
+        "not_available_reason": ("No verified evidence is available for this question: {reason}."),
         "unmatched": (
             "I can't answer that question from this company's analysis. "
             "I can explain its figures and findings, using only the verified evidence."
@@ -38,9 +36,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "{name} ({metric_id}) for {period_end}: {value}. "
             "Formula: {formula}. Source: {source}, {filing_or_field}."
         ),
-        "metric_unavailable": (
-            "{name} ({metric_id}) for {period_end}: not available — {reason}."
-        ),
+        "metric_unavailable": ("{name} ({metric_id}) for {period_end}: not available — {reason}."),
         "definition": "{name} ({metric_id}): {formula}.",
         "recorded_value": "The recorded value is {value}.",
         # Mirrors M7's fallback_for_finding wording so single-rule and
@@ -59,9 +55,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
     # TODO(supervisor): confirm the Urdu wording of every template below (D43).
     "ur": {
         "not_available": "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں۔",
-        "not_available_reason": (
-            "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں: {reason}۔"
-        ),
+        "not_available_reason": ("اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں: {reason}۔"),
         "unmatched": (
             "میں اس سوال کا جواب اس کمپنی کے تجزیے سے نہیں دے سکتا۔ "
             "میں اس کے اعداد و شمار اور نتائج کی وضاحت کر سکتا ہوں، "
@@ -77,9 +71,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "{name} ({metric_id}) برائے {period_end}: {value}۔ "
             "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔"
         ),
-        "metric_unavailable": (
-            "{name} ({metric_id}) برائے {period_end}: دستیاب نہیں — {reason}۔"
-        ),
+        "metric_unavailable": ("{name} ({metric_id}) برائے {period_end}: دستیاب نہیں — {reason}۔"),
         "definition": "{name} ({metric_id}): {formula}۔",
         "recorded_value": "ریکارڈ شدہ قدر {value} ہے۔",
         "finding": (
@@ -91,9 +83,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "ہم عصر کمپنیوں کا وسط {median} (حد {minimum} سے {maximum} تک)۔ "
             "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔"
         ),
-        "comparison_unavailable": (
-            "{name} ({metric_id}): موازنہ ممکن نہیں — {reason}۔"
-        ),
+        "comparison_unavailable": ("{name} ({metric_id}): موازنہ ممکن نہیں — {reason}۔"),
     },
 }
 
@@ -156,9 +146,7 @@ def metric_line(language: str, result: MetricResult) -> str:
 
 def definition_line(language: str, name: str, metric_id: str, formula: str) -> str:
     """One definition line: the name, id and formula from its Evidence."""
-    return _text(language, "definition").format(
-        name=name, metric_id=metric_id, formula=formula
-    )
+    return _text(language, "definition").format(name=name, metric_id=metric_id, formula=formula)
 
 
 def recorded_value_text(language: str, value: str) -> str:

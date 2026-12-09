@@ -53,9 +53,7 @@ def test_not_available_text_with_and_without_reason() -> None:
         "No verified evidence is available for this question."
     )
     assert "some reason" in templates.not_available_text("en", "some reason")
-    assert "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں" in templates.not_available_text(
-        "ur"
-    )
+    assert "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں" in templates.not_available_text("ur")
 
 
 def test_urdu_decline_is_drafted_and_english_comes_from_m7() -> None:

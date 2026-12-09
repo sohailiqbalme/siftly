@@ -92,9 +92,7 @@ def test_spoken_answer_is_the_same_verified_text_in_urdu() -> None:
         patch.object(m8_api, "explain_report", return_value=_in_scope_guard()),
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
-        answer = m8_api.ask_question_by_voice(
-            db, USER, COMPANY_ID, FAKE_AUDIO, language="ur"
-        )
+        answer = m8_api.ask_question_by_voice(db, USER, COMPANY_ID, FAKE_AUDIO, language="ur")
     assert answer.answer.language == "ur"
     assert "برائے" in answer.answer.answer_text
     assert answer.speak_text == answer.answer.answer_text

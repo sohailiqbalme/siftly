@@ -205,9 +205,7 @@ def classify_question(question: str) -> QuestionClassification:
             rule_ids=rule_ids,
             period_year=period_year,
         )
-    if _has_definition_word(lowered) and (
-        metric_ids or rule_ids or _has_rule_words(lowered)
-    ):
+    if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):
         return QuestionClassification(
             intent="definition",
             metric_ids=metric_ids,
@@ -219,9 +217,7 @@ def classify_question(question: str) -> QuestionClassification:
             intent="metric", metric_ids=metric_ids, period_year=period_year
         )
     if _has_rule_words(lowered):
-        return QuestionClassification(
-            intent="finding", rule_ids=rule_ids, period_year=period_year
-        )
+        return QuestionClassification(intent="finding", rule_ids=rule_ids, period_year=period_year)
     if any(_contains_word(lowered, word) for word in _SUMMARY_WORDS):
         return QuestionClassification(intent="summary", period_year=period_year)
     return QuestionClassification(intent="unmatched", period_year=period_year)
