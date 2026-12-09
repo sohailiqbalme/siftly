@@ -7,6 +7,12 @@
 # question. With the fake adapter the cost is zero — reported as zero
 # with the reason (the fake costs nothing; no price is invented). The
 # real-provider budget stays TODO(supervisor).
+#
+# A deterministic question makes no LLM call at all: the assistant
+# answers from verified drafts (M8) and the scope guard is a keyword
+# check (M7), so since review Round 2 (M03) the question phase is
+# measured as zero calls, zero cost — the report build the old scope
+# check triggered is gone by design.
 
 import logging
 import re
@@ -67,22 +73,25 @@ def test_nfr9_call_log_records_model_tokens_time_and_cost(
                 "What is the net margin of AAPL in 2024?",
             )
         question_calls = _call_records(caplog.text)
-    for label, calls in (("analysis", analysis_calls), ("question", question_calls)):
-        assert len(calls) >= 1, label
-        for record in calls:
-            assert record["model"] == "fake-llm-adapter", record
-            assert record["version"] == "1.0.0", record
-            assert int(record["tokens"]) > 0, record
-            assert float(record["response_ms"]) >= 0, record
-            assert Decimal(record["estimated_cost"]) == Decimal("0"), record
+    for record in analysis_calls:
+        assert record["model"] == "fake-llm-adapter", record
+        assert record["version"] == "1.0.0", record
+        assert int(record["tokens"]) > 0, record
+        assert float(record["response_ms"]) >= 0, record
+        assert Decimal(record["estimated_cost"]) == Decimal("0"), record
+    # A deterministic question makes no LLM call (M03): the scope guard
+    # is a keyword check and the answer is a verified draft, so the
+    # question phase logs nothing and costs nothing.
+    assert question_calls == [], question_calls
     analysis_cost = sum(Decimal(r["estimated_cost"]) for r in analysis_calls)
     question_cost = sum(Decimal(r["estimated_cost"]) for r in question_calls)
+    assert question_cost == Decimal("0")
     print(
         f"\nEVAL-RESULT nfr9 cost_per_analysis={analysis_cost} "
         f"(calls={len(analysis_calls)}, model={analysis_calls[0]['model']} "
         f"v{analysis_calls[0]['version']}, tokens={analysis_calls[0]['tokens']}, "
         f"response_ms={analysis_calls[0]['response_ms']}) "
         f"cost_per_question={question_cost} (calls={len(question_calls)}, "
-        f"tokens={question_calls[0]['tokens']}) — zero because the fake "
+        f"tokens=0) — zero because the fake "
         "adapter costs nothing; real-provider budget is TODO(supervisor)"
     )

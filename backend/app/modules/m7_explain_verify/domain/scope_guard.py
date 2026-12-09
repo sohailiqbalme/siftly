@@ -5,6 +5,15 @@ hold advice, a price prediction, or personalised advice is out of scope
 and is declined before any explanation is generated. No redirect target
 is invented — the decline explains what the system can answer.
 
+Bare verbs (buy, sell, hold) are NOT matched on their own: "What did
+the company buy last year?" and "What does the company invest in?" are
+ordinary explanation questions about the figures. Advice verbs only
+count inside an advice context ("should I buy", "worth buying",
+"do you recommend"). Urdu advice phrasing is matched with the same
+rule: only advice-anchored forms ("خریدنا چاہیے", "خریدوں") count,
+never a bare word that also means a reported figure (فروخت is also
+"sales").
+
 TODO(supervisor): confirm the decline wording and its Urdu translation
 (handover decisions D33 and D36).
 """
@@ -18,14 +27,37 @@ DECLINE_TEXT = (
 )
 
 _ADVICE_PATTERNS = (
-    r"should i buy",
-    r"should i sell",
-    r"should i hold",
-    r"\bbuy\b",
-    r"\bsell\b",
-    r"\bhold\b",
-    r"invest in",
-    r"should i invest",
+    # Advice-anchored verbs: a bare "buy"/"sell"/"hold" is an ordinary
+    # question about the figures, so only advice contexts count.
+    r"should i (buy|sell|hold|invest|purchase)",
+    r"should we (buy|sell|hold|invest|purchase)",
+    r"shall i (buy|sell|hold|invest|purchase)",
+    r"(do you|would you|can you|could you) recommend",
+    r"what do you recommend",
+    r"your recommend\w*",
+    r"any recommend\w*",
+    r"recommend (buying|selling|holding|investing|purchasing|me|this|that|a|an|the)\b",
+    r"worth (buying|selling|investing|purchasing|holding)",
+    r"is it (a )?good investment",
+    r"\bgood investment\b",
+    r"good time to (buy|sell|invest)",
+    r"buying opportunity",
+    r"invest my (money|savings)",
+    r"worth investing",
+    r"\b(buy|sell|hold) or (buy|sell|hold)\b",
+    r"^\s*invest in\b",
+    # Urdu advice phrasing (conservative set: advice-anchored forms only).
+    r"خریدنا چاہیے",  # should buy
+    r"بیچنا چاہیے",  # should sell
+    r"فروخت کرنا چاہیے",  # should sell
+    r"ہولڈ کرنا چاہیے",  # should hold
+    r"رکھنا چاہیے",  # should keep/hold
+    r"سرمایہ کاری کرنی چاہیے",  # should invest
+    r"خریدوں",  # should I buy
+    r"بیچوں",  # should I sell
+    r"خریدیں",  # should you buy
+    r"مشورہ",  # advice
+    r"سفارش",  # recommendation
 )
 
 _PREDICTION_PATTERNS = (
@@ -35,7 +67,9 @@ _PREDICTION_PATTERNS = (
     r"will it go up",
     r"will it go down",
     r"what will .* be worth",
+    r"predict the price",
     r"\bforecast\b",
+    r"قیمت کی پیش گوئی",  # price prediction
 )
 
 _PERSONALISED_PATTERNS = (

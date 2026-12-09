@@ -1,6 +1,8 @@
 """M8 assistant public Python facade. Other modules import only this file."""
 
-from datetime import UTC, datetime
+import logging
+from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -12,13 +14,26 @@ from app.contracts.assistant import (
     VerifiedExplanation,
 )
 from app.contracts.auth import User
+from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
+from app.contracts.peers import PeerComparison
+from app.modules.m2_validation.api import ValidationDomainError, list_valid_statements
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
-from app.modules.m5_peers.api import PeerDomainError, compare_peers, suggest_peers
+from app.modules.m5_peers.api import (
+    PeerDomainError,
+    compare_peers,
+    list_latest_comparison,
+    suggest_peers,
+)
 from app.modules.m6_evidence.api import ReportDomainError, build_report
-from app.modules.m7_explain_verify.api import ExplainDomainError, explain_report, verify_statements
+from app.modules.m7_explain_verify.api import (
+    ExplainDomainError,
+    check_question_scope,
+    validate_company_has_data,
+    verify_statements,
+)
 from app.modules.m8_assistant import repository
 from app.modules.m8_assistant.adapters.fake_speech_adapter import FakeSpeechAdapter
 from app.modules.m8_assistant.adapters.speech_adapter import SpeechAdapter
@@ -30,6 +45,8 @@ from app.modules.m8_assistant.domain.classifier import (
 from app.modules.m8_assistant.domain.draft_builder import CitedDraft
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from app.modules.m8_assistant.domain.history import new_history_entry
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_HISTORY_LIMIT = 20
 _MAX_HISTORY_LIMIT = 100
@@ -78,21 +95,20 @@ def _localize(explanation: VerifiedExplanation, language: AssistantLanguage) -> 
 
 
 def _scope_check(db: Session, company_id: str, question: str) -> VerifiedExplanation | None:
-    """Run M7's scope guard via `explain_report`; return the decline when out of scope.
+    """Run M7's keyword scope guard directly; return the decline when out of scope.
 
     The guard runs before any load, so an out-of-scope question needs no
-    database. An in-scope question also validates the company here: an
-    unknown company raises 404 and a company with no validated
-    statements raises 422 `insufficient_data`. The generated explanation
-    is discarded for in-scope questions — the cost of reusing the guard
-    through M7's `api.py` only (D40).
+    database and no report build. An in-scope question also validates
+    the company here: an unknown company raises 404 and a company with
+    no validated statements raises 422 `insufficient_data`.
     """
+    declined = check_question_scope(question)
+    if declined is not None:
+        return declined
     try:
-        guard = explain_report(db, company_id, question=question)
+        validate_company_has_data(db, company_id)
     except ExplainDomainError as exc:
         raise AssistantDomainError(exc.code, exc.status_code) from exc
-    if guard.mode == "scope_declined":
-        return guard
     return None
 
 
@@ -112,12 +128,116 @@ def _load_latest_metrics_or_none(db: Session, company_id: str) -> list[MetricRes
         raise AssistantDomainError(exc.code, exc.status_code) from exc
 
 
+def _items_match(items: dict[str, Decimal], inputs: dict[str, str]) -> bool:
+    """Return True when the Evidence `current.*` inputs are exactly `items`.
+
+    Evidence inputs stringify the source statement's items, so an exact
+    key-and-value match identifies the statement a result was computed
+    from.
+    """
+    if set(items) != set(inputs):
+        return False
+    return all(str(value) == inputs[key] for key, value in items.items())
+
+
+def _result_period_types(
+    db: Session, company_id: str, results: list[MetricResult]
+) -> dict[int, str | None]:
+    """Recover each result's statement period_type, or None when unknown.
+
+    MetricResult carries no period_type, so the source statement is found
+    by matching the result's Evidence `current.*` inputs against the
+    validated statements for the same period_end. A result whose inputs
+    match exactly one statement's items gets that statement's type; a
+    result with no or several matches stays untyped and keeps the
+    previous selection. A statement load failure leaves every result
+    untyped rather than failing the ask.
+    """
+    try:
+        statements = list_valid_statements(db, company_id)
+    except ValidationDomainError:
+        return {}
+    by_end: dict[date, list[FinancialStatement]] = {}
+    for statement in statements:
+        by_end.setdefault(statement.period_end, []).append(statement)
+    period_types: dict[int, str | None] = {}
+    for result in results:
+        candidates = by_end.get(result.period_end, [])
+        if len(candidates) == 1:
+            period_types[id(result)] = candidates[0].period_type
+            continue
+        if not candidates:
+            period_types[id(result)] = None
+            continue
+        current_inputs = {
+            key.removeprefix("current."): value
+            for key, value in result.evidence.inputs.items()
+            if key.startswith("current.")
+        }
+        if not current_inputs:
+            period_types[id(result)] = None
+            continue
+        matched = [
+            statement for statement in candidates if _items_match(statement.items, current_inputs)
+        ]
+        period_types[id(result)] = matched[0].period_type if len(matched) == 1 else None
+    return period_types
+
+
+def _has_shared_latest_period(
+    results: list[MetricResult], metric_ids: tuple[str, ...], period_year: int | None
+) -> bool:
+    """Return True when two results for one requested metric share the latest period_end.
+
+    Only then can annual and quarterly figures mix, so only then is the
+    statement load that recovers each result's period_type needed.
+    """
+    for metric_id in metric_ids:
+        matches = [result for result in results if result.metric_id == metric_id]
+        if period_year is not None:
+            matches = [result for result in matches if result.period_end.year == period_year]
+        if len(matches) < 2:
+            continue
+        latest_end = max(result.period_end for result in matches)
+        if sum(1 for result in matches if result.period_end == latest_end) >= 2:
+            return True
+    return False
+
+
+def _latest_result(
+    matches: list[MetricResult], period_types: dict[int, str | None] | None
+) -> MetricResult:
+    """Pick the latest result within one period_type.
+
+    The greatest period_end wins. When annual and quarterly results share
+    that date, the annual (full-year) figure wins: the quarterly slice
+    for the same date is not the year's figure. Without typing, the first
+    result at the latest date wins (the previous behaviour).
+    """
+    latest_end = max(result.period_end for result in matches)
+    at_latest = [result for result in matches if result.period_end == latest_end]
+    if period_types is not None:
+        types = {period_types.get(id(result)) for result in at_latest}
+        if "annual" in types and "quarterly" in types:
+            annual = [result for result in at_latest if period_types.get(id(result)) == "annual"]
+            if annual:
+                return annual[0]
+    return at_latest[0]
+
+
 def _select_results(
     results: list[MetricResult],
     metric_ids: tuple[str, ...],
     period_year: int | None,
+    period_types: dict[int, str | None] | None = None,
 ) -> tuple[list[MetricResult], list[str]]:
     """Pick the latest result per named metric (that year when given).
+
+    Selection stays within one period_type: the latest period wins, and
+    an annual and a quarterly result sharing that date resolve to the
+    annual (full-year) figure. `period_types` maps each result to its
+    statement period_type when known; without it the first result at
+    the latest date wins, as before.
 
     Returns the selected results and the ids with no result at all.
     """
@@ -130,7 +250,7 @@ def _select_results(
         if not matches:
             missing.append(metric_id)
             continue
-        selected.append(max(matches, key=lambda result: result.period_end))
+        selected.append(_latest_result(matches, period_types))
     return selected, missing
 
 
@@ -146,21 +266,29 @@ def _answer_metrics(
         return _not_available(
             language, reason="no metric results have been saved for this company yet"
         )
+    period_types = (
+        _result_period_types(db, company_id, results)
+        if _has_shared_latest_period(results, classification.metric_ids, classification.period_year)
+        else None
+    )
     selected, missing = _select_results(
-        results, classification.metric_ids, classification.period_year
+        results, classification.metric_ids, classification.period_year, period_types
     )
     if not selected:
         reason = f"no result for {', '.join(missing)} has been saved"
         if classification.period_year is not None:
             reason += f" for {classification.period_year}"
         return _not_available(language, reason=reason)
-    verified = _verify(draft_builder.draft_for_metrics(language, selected), language)
+    draft = draft_builder.draft_for_metrics(language, selected)
     if missing:
+        # The "no result" note is a plain (no-claim) statement in the
+        # draft, so it is verified like everything else — never text
+        # appended to the answer after verification.
         note = templates.not_available_text(
             language, reason=f"no result for {', '.join(missing)} has been saved"
         )
-        verified = verified.model_copy(update={"answer_text": f"{verified.answer_text} {note}"})
-    return verified
+        draft = draft_builder.merge_drafts(draft, draft_builder.draft_for_note(note))
+    return _verify(draft, language)
 
 
 def _answer_findings(
@@ -208,7 +336,12 @@ def _answer_definitions(
         return _not_available(
             language, reason="no metric results have been saved for this company yet"
         )
-    selected, missing = _select_results(results, classification.metric_ids, None)
+    period_types = (
+        _result_period_types(db, company_id, results)
+        if _has_shared_latest_period(results, classification.metric_ids, None)
+        else None
+    )
+    selected, missing = _select_results(results, classification.metric_ids, None, period_types)
     if not selected:
         return _not_available(language, reason=f"no result for {', '.join(missing)} has been saved")
     drafts = [draft_builder.draft_for_definitions(language, selected)]
@@ -223,6 +356,29 @@ def _answer_definitions(
         if findings:
             drafts.append(draft_builder.draft_for_findings(language, findings))
     return _verify(draft_builder.merge_drafts(*drafts), language)
+
+
+def _latest_persisted_comparison(
+    db: Session, company_id: str, peer_ids: list[str]
+) -> PeerComparison | None:
+    """Return the latest persisted comparison covering `peer_ids`, else None.
+
+    M8 answers metrics and findings from the latest persisted runs, so a
+    comparison question reuses the latest persisted comparison when it
+    covers exactly the peers that would be compared. Anything else — no
+    saved run, or a run for different peers — is compared fresh.
+    """
+    try:
+        persisted = list_latest_comparison(db, company_id)
+    except PeerDomainError as exc:
+        if exc.code == "not_found":
+            return None
+        raise AssistantDomainError(exc.code, exc.status_code) from exc
+    if set(persisted.peer_company_ids) != set(peer_ids):
+        return None
+    if not persisted.comparisons:
+        return None
+    return persisted
 
 
 def _answer_comparison(
@@ -243,10 +399,14 @@ def _answer_comparison(
         peer_ids = [peer.company_id for peer in suggested[:_SUGGESTED_PEER_COUNT]]
     if not peer_ids:
         return _not_available(language, reason="no peer companies are available for comparison")
-    try:
-        comparison = compare_peers(db, company_id, peer_ids)
-    except PeerDomainError as exc:
-        raise AssistantDomainError(exc.code, exc.status_code) from exc
+    comparison = None
+    if not peer_company_ids:
+        comparison = _latest_persisted_comparison(db, company_id, peer_ids)
+    if comparison is None:
+        try:
+            comparison = compare_peers(db, company_id, peer_ids)
+        except PeerDomainError as exc:
+            raise AssistantDomainError(exc.code, exc.status_code) from exc
     comparisons = comparison.comparisons
     if classification.metric_ids:
         comparisons = [item for item in comparisons if item.metric_id in classification.metric_ids]
@@ -257,12 +417,19 @@ def _answer_comparison(
         return _not_available(
             language, reason="no metric results have been saved for this company yet"
         )
-    # Keep the latest period per metric when the run spans several periods.
-    target_results: dict[str, MetricResult] = {}
+    # Keep the latest period per metric when the run spans several periods,
+    # within one period_type (see _latest_result).
+    grouped: dict[str, list[MetricResult]] = {}
     for result in results:
-        current = target_results.get(result.metric_id)
-        if current is None or result.period_end > current.period_end:
-            target_results[result.metric_id] = result
+        grouped.setdefault(result.metric_id, []).append(result)
+    period_types = (
+        _result_period_types(db, company_id, results)
+        if _has_shared_latest_period(results, tuple(grouped), None)
+        else None
+    )
+    target_results = {
+        metric_id: _latest_result(group, period_types) for metric_id, group in grouped.items()
+    }
     return _verify(
         draft_builder.draft_for_comparison(language, comparisons, target_results), language
     )
@@ -398,7 +565,14 @@ def ask_question_by_voice(
         input_method="spoken",
         speak_answer=True,
     )
-    spoken = adapter.speak(answer.answer.answer_text, resolved_language)
+    try:
+        spoken = adapter.speak(answer.answer.answer_text, resolved_language)
+    except Exception:
+        # The verified answer is already saved; speech is best-effort
+        # output, so a failed speak still returns the saved answer with
+        # no audio (the frontend falls back to speech synthesis).
+        logger.warning("Speech synthesis failed for a spoken answer", exc_info=True)
+        return answer.model_copy(update={"audio_base64": None})
     return answer.model_copy(update={"audio_base64": spoken.audio_base64})
 
 

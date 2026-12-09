@@ -100,3 +100,9 @@ def test_unknown_language_fails_closed() -> None:
     """An unsupported language raises instead of rendering in English (M8-06)."""
     with pytest.raises(ValueError, match="Unsupported language"):
         templates.not_available_text("fr")
+
+
+def test_unknown_template_key_raises_value_error_naming_the_key() -> None:
+    """An unknown template key raises ValueError, not a bare KeyError (m-P31)."""
+    with pytest.raises(ValueError, match="Unknown template: no_such_key"):
+        templates._text("en", "no_such_key")

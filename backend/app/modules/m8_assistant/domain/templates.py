@@ -89,11 +89,14 @@ _TEMPLATES: dict[str, dict[str, str]] = {
 
 
 def _text(language: str, key: str) -> str:
-    """Return one template, failing closed on an unknown language."""
+    """Return one template, failing closed on an unknown language or key."""
     templates = _TEMPLATES.get(language)
     if templates is None:
         raise ValueError(f"Unsupported language: {language}")
-    return templates[key]
+    text = templates.get(key)
+    if text is None:
+        raise ValueError(f"Unknown template: {key}")
+    return text
 
 
 def not_available_text(language: str, reason: str = "") -> str:

@@ -7,7 +7,12 @@ ask. Persistence lives in `repository.py`.
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from app.contracts.assistant import AssistantHistoryEntry, InputMethod, VerifiedExplanation
+from app.contracts.assistant import (
+    AssistantHistoryEntry,
+    AssistantLanguage,
+    InputMethod,
+    VerifiedExplanation,
+)
 
 
 def new_history_entry(
@@ -16,7 +21,7 @@ def new_history_entry(
     company_id: str,
     question: str,
     input_method: InputMethod,
-    language: str,
+    language: AssistantLanguage,
     answer: VerifiedExplanation,
 ) -> AssistantHistoryEntry:
     """Build one history entry with a fresh id and timestamp."""
@@ -26,7 +31,7 @@ def new_history_entry(
         company_id=company_id,
         question=question,
         input_method=input_method,
-        language=language,  # type: ignore[arg-type]
+        language=language,
         answer=answer,
         created_at=datetime.now(UTC),
     )

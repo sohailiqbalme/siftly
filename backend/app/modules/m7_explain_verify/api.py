@@ -62,7 +62,19 @@ def _generate_explanation(
     return assemble_explanation(draft.statements, checks, prompt.evidence, fallback_text)
 
 
-def _validate_company_has_data(db: Session, company_id: str) -> None:
+def check_question_scope(question: str | None) -> VerifiedExplanation | None:
+    """Return the scope-declined explanation when `question` is out of scope, else None.
+
+    Keyword-only guard (FR-13): no report is built and no LLM is called,
+    so callers that only need the scope decision (M8) use this instead
+    of `explain_report`.
+    """
+    if classify_question(question) is not None:
+        return _declined_explanation()
+    return None
+
+
+def validate_company_has_data(db: Session, company_id: str) -> None:
     """Check the company exists and has validated statements, before any read-back.
 
     Unknown company raises `not_found` (404); a company with no validated
@@ -102,9 +114,10 @@ def explain_finding(
     adapter: LlmAdapter | None = None,
 ) -> VerifiedExplanation:
     """Explain one persisted risk finding, verified against its Evidence."""
-    if classify_question(question) is not None:
-        return _declined_explanation()
-    _validate_company_has_data(db, company_id)
+    declined = check_question_scope(question)
+    if declined is not None:
+        return declined
+    validate_company_has_data(db, company_id)
     try:
         findings = list_latest_findings(db, company_id)
     except RiskDomainError as exc:
@@ -128,9 +141,10 @@ def explain_report(
     adapter: LlmAdapter | None = None,
 ) -> VerifiedExplanation:
     """Explain the latest report, verified against every figure's Evidence."""
-    if classify_question(question) is not None:
-        return _declined_explanation()
-    _validate_company_has_data(db, company_id)
+    declined = check_question_scope(question)
+    if declined is not None:
+        return declined
+    validate_company_has_data(db, company_id)
     try:
         report = build_report(db, company_id)
     except ReportDomainError as exc:
@@ -159,7 +173,9 @@ def explain_report(
 
 __all__ = [
     "ExplainDomainError",
+    "check_question_scope",
     "explain_finding",
     "explain_report",
+    "validate_company_has_data",
     "verify_statements",
 ]

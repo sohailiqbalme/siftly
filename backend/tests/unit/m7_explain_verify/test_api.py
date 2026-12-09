@@ -81,6 +81,17 @@ def test_explain_finding_scope_decline_needs_no_database() -> None:
     assert explanation.cited_evidence == []
 
 
+def test_check_question_scope_needs_no_database_or_report() -> None:
+    """The direct scope guard decides with no load and no LLM call (M03)."""
+    assert m7_api.check_question_scope("What is the net margin?") is None
+    assert m7_api.check_question_scope(None) is None
+    declined = m7_api.check_question_scope("Should I buy this company?")
+    assert declined is not None
+    assert declined.mode == "scope_declined"
+    assert "buy, sell or hold advice" in declined.answer_text
+    assert declined.cited_evidence == []
+
+
 def test_explain_finding_unknown_company_is_404() -> None:
     """An unknown company returns 404, not a guessed explanation (M7-08)."""
     db = MagicMock()

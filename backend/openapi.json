@@ -1369,6 +1369,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100,
               "minimum": 1,
               "default": 20,
               "title": "Limit"
@@ -1935,6 +1936,7 @@
         "properties": {
           "question": {
             "type": "string",
+            "maxLength": 1000,
             "minLength": 1,
             "title": "Question"
           },
@@ -2618,6 +2620,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 1000,
                 "minLength": 1
               },
               {
@@ -4039,6 +4042,7 @@
               "$ref": "#/components/schemas/ExplanationStatement"
             },
             "type": "array",
+            "maxItems": 256,
             "minItems": 1,
             "title": "Statements"
           },

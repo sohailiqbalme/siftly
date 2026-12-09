@@ -46,6 +46,16 @@ def test_period_year_is_extracted() -> None:
     assert classify_question("What is the net margin?").period_year is None
 
 
+def test_period_year_needs_a_period_context() -> None:
+    """A year in a citation or model name is not a period (M08)."""
+    assert classify_question("What is the Altman Z-Score (Altman, 1968)?").period_year is None
+    assert classify_question("Explain the Piotroski 2000 F-score.").period_year is None
+    assert classify_question("What is the net margin for 2024?").period_year == 2024
+    assert classify_question("Show the 2023 results for net margin.").period_year == 2023
+    assert classify_question("What was the net margin in FY2024?").period_year == 2024
+    assert classify_question("What was the net margin for fiscal 2023?").period_year == 2023
+
+
 def test_finding_question_names_the_rule() -> None:
     """A question naming a rule classifies as finding with its id (M8-01)."""
     result = classify_question("Explain RULE-001.")

@@ -4,6 +4,7 @@
 from decimal import Decimal
 
 from app.contracts.risk import RiskFinding
+from app.modules.m4_risk.domain.errors import RiskDomainError
 from app.modules.m4_risk.domain.inputs import RuleInputs, statement_item
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
 from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
@@ -81,12 +82,18 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             source=source,
             filing_or_field=filing_or_field,
         )
-    assert revenue_now is not None
-    assert revenue_prior is not None
-    assert cash_now is not None
-    assert cash_prior is not None
-    assert receivables_now is not None
-    assert receivables_prior is not None
+    if (
+        revenue_now is None
+        or revenue_prior is None
+        or cash_now is None
+        or cash_prior is None
+        or receivables_now is None
+        or receivables_prior is None
+    ):
+        # Unreachable: every None above was already recorded in `missing`
+        # and returned as an insufficient-data finding. The explicit
+        # check (not assert) keeps the guarantee under `python -O`.
+        raise RiskDomainError("internal_error", 500)
     fired: list[str] = []
     not_judged: list[str] = []
     passed: list[str] = []

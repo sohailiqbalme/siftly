@@ -18,8 +18,15 @@ from app.modules.m7_explain_verify.domain.number_match import (
 def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> ClaimCheckResult:
     """A number claim needs an in-range Evidence result that matches it."""
     index = statement.evidence_index
-    assert index is not None  # Contract validator: a number statement has one.
-    assert statement.value is not None
+    if index is None or statement.value is None:
+        # No assert: the contract validator normally guarantees both, but
+        # under `python -O` an assert would vanish and a bad draft would
+        # crash the check instead of being blocked.
+        return ClaimCheckResult(
+            claim_text=statement.text,
+            supported=False,
+            reason="number statement has no value or evidence index",
+        )
     if index < 0 or index >= len(evidence):
         return ClaimCheckResult(
             claim_text=statement.text,
@@ -45,8 +52,15 @@ def _check_evaluative(
     statement: ExplanationStatement, findings: list[RiskFinding]
 ) -> ClaimCheckResult:
     """An evaluative claim needs a finding with the claimed id and label."""
-    assert statement.finding_id is not None  # Contract validator.
-    assert statement.label is not None
+    if statement.finding_id is None or statement.label is None:
+        # No assert: the contract validator normally guarantees both, but
+        # under `python -O` an assert would vanish and a bad draft would
+        # crash the check instead of being blocked.
+        return ClaimCheckResult(
+            claim_text=statement.text,
+            supported=False,
+            reason="evaluative statement has no finding id or label",
+        )
     for finding in findings:
         if finding.finding_id == statement.finding_id:
             if finding.label == statement.label:

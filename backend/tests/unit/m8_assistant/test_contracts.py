@@ -10,6 +10,7 @@ from app.contracts.assistant import (
     AssistantHistoryEntry,
     VerifiedExplanation,
 )
+from app.modules.m8_assistant.schemas import AskRequest
 from tests.unit.m6_evidence.example_inputs import make_evidence
 
 pytestmark = pytest.mark.unit
@@ -93,3 +94,10 @@ def test_history_entry_rejects_an_empty_question() -> None:
             answer=_make_explanation(),
             created_at=UTC_NOW,
         )
+
+
+def test_ask_request_question_has_a_length_bound() -> None:
+    """A question over 1000 characters is rejected (m-P20)."""
+    assert AskRequest(question="x" * 1000).question == "x" * 1000
+    with pytest.raises(ValidationError):
+        AskRequest(question="x" * 1001)

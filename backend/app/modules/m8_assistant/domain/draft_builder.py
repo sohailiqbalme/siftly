@@ -67,6 +67,16 @@ def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
     return CitedDraft(statements=statements, evidence=evidence, findings=findings)
 
 
+def draft_for_note(text: str) -> CitedDraft:
+    """One plain (no-claim) statement, e.g. a "no result" note for the answer.
+
+    Plain statements carry no number or finding claim, so verification
+    passes them through unchanged — the note is part of the verified
+    draft, never text appended to the answer after verification.
+    """
+    return CitedDraft(statements=[ExplanationStatement(kind="plain", text=text)], evidence=[])
+
+
 def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
     """One cited line per metric: a number claim when computed, plain text when not."""
     statements: list[ExplanationStatement] = []

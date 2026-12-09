@@ -8,7 +8,7 @@ from app.contracts.assistant import AssistantLanguage
 class AskRequest(BaseModel):
     """One assistant question (FR-12, FR-17)."""
 
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=1000)
     language: AssistantLanguage | None = None
     peer_company_ids: list[str] | None = None
     speak_answer: bool = False

@@ -71,6 +71,35 @@ def test_number_statement_blocked_when_evidence_result_is_text() -> None:
     assert check.supported is False
 
 
+def test_malformed_number_statement_is_blocked_not_a_crash() -> None:
+    """A number statement with no value or evidence index is blocked (m-P30).
+
+    The contract validator normally forbids such a statement, so it is
+    built with `model_construct` here; the check must return
+    unsupported, never raise (an assert would vanish under `python -O`).
+    """
+    evidence = [make_evidence(result="0.120000")]
+    malformed = ExplanationStatement.model_construct(
+        kind="number", text="Net margin is 0.12.", value=None, evidence_index=None
+    )
+    (check,) = verify_statements([malformed], evidence)
+    assert check.supported is False
+    assert "no value or evidence index" in check.reason
+
+
+def test_malformed_evaluative_statement_is_blocked_not_a_crash() -> None:
+    """An evaluative statement with no finding id or label is blocked (m-P30)."""
+    malformed = ExplanationStatement.model_construct(
+        kind="evaluative",
+        text="This is a risk finding.",
+        finding_id=None,
+        label=None,
+    )
+    (check,) = verify_statements([malformed], [])
+    assert check.supported is False
+    assert "no finding id or label" in check.reason
+
+
 def test_evaluative_statement_matches_finding_label() -> None:
     """An evaluative claim matching a finding's label is supported (M7-02)."""
     finding = make_finding("RULE-001", triggered=True)

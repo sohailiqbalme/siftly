@@ -1,6 +1,7 @@
 # m4_risk — RULE-006 divergence: net income up, operating cash flow down (FR-5).
 
 from app.contracts.risk import RiskFinding
+from app.modules.m4_risk.domain.errors import RiskDomainError
 from app.modules.m4_risk.domain.inputs import RuleInputs, statement_item
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
 from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
@@ -61,10 +62,11 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             source=source,
             filing_or_field=filing_or_field,
         )
-    assert net_income_now is not None
-    assert net_income_prior is not None
-    assert cash_now is not None
-    assert cash_prior is not None
+    if net_income_now is None or net_income_prior is None or cash_now is None or cash_prior is None:
+        # Unreachable: every None above was already recorded in `missing`
+        # and returned as an insufficient-data finding. The explicit
+        # check (not assert) keeps the guarantee under `python -O`.
+        raise RiskDomainError("internal_error", 500)
     income_up = net_income_now > net_income_prior
     cash_down = cash_now < cash_prior
     if income_up and cash_down:

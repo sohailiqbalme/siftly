@@ -77,7 +77,30 @@ _FINDING_WORDS: tuple[str, ...] = ("risk", "finding", "findings", "خطرہ")
 
 _RULE_ID_PATTERN = re.compile(r"\bRULE-00[1-8]\b", re.IGNORECASE)
 _METRIC_ID_PATTERN = re.compile(r"\bMET-0\d\d\b", re.IGNORECASE)
-_YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
+# A year counts as a period only in a period context: after a period
+# preposition ("for 2024", "in 2023", "fiscal 2024", "FY2024"), or
+# before a period noun ("2024 results"). A bare year never counts, so a
+# citation or model name ("Altman, 1968", "Piotroski 2000") is not
+# mistaken for the period the question asks about.
+_YEAR_PATTERN = re.compile(
+    r"(?:\bfor\b|\bin\b|\bof\b|\bfrom\b|\bduring\b|\byear\b|\bfy\b|\bfiscal\b)"
+    r"\s*(19\d{2}|20\d{2})\b"
+    r"|\bfy(19\d{2}|20\d{2})\b"
+    r"|\b(19\d{2}|20\d{2})"
+    r"\s+(results|figures|report|period|annual|quarterly|numbers|data)\b"
+)
+
+
+def _period_year(question: str) -> int | None:
+    """Return the year the question asks about, or None when it names none.
+
+    Only a year in a period context counts (see `_YEAR_PATTERN`).
+    """
+    match = _YEAR_PATTERN.search(question)
+    if match is None:
+        return None
+    year = next(group for group in match.groups() if group is not None and group.isdigit())
+    return int(year)
 
 
 @dataclass(frozen=True)
@@ -125,16 +148,20 @@ def _blank_phrase(lowered: str, phrase: str) -> str:
     return pattern.sub(lambda match: " " * len(match.group(0)), lowered)
 
 
-def _match_metrics(lowered: str) -> tuple[str, ...]:
-    """Return the catalogue metric ids named in the question, in order."""
+def _match_metrics(lowered: str, phrases: list[tuple[str, str]]) -> tuple[str, ...]:
+    """Return the catalogue metric ids named in the question, in order.
+
+    `phrases` is the catalogue phrase list built once per classification
+    by the caller, longest phrase first.
+    """
     matched: list[str] = []
     remaining = lowered
-    known_ids = {metric_id for _, metric_id in _metric_phrases()}
+    known_ids = {metric_id for _, metric_id in phrases}
     for match in _METRIC_ID_PATTERN.finditer(lowered):
         metric_id = match.group(0).upper()
         if metric_id in known_ids and metric_id not in matched:
             matched.append(metric_id)
-    for phrase, metric_id in _metric_phrases():
+    for phrase, metric_id in phrases:
         if metric_id in matched:
             continue
         if _contains_word(remaining, phrase):
@@ -145,7 +172,7 @@ def _match_metrics(lowered: str) -> tuple[str, ...]:
     for word in _BARE_WORD_FAMILIES:
         if not _contains_word_or_plural(lowered, word):
             continue
-        for phrase, metric_id in _metric_phrases():
+        for phrase, metric_id in phrases:
             if word in phrase.split() and metric_id not in matched:
                 matched.append(metric_id)
     # Bare-word matches are reported in catalogue order, not phrase order.
@@ -194,9 +221,8 @@ def classify_question(question: str) -> QuestionClassification:
     word is `summary`; anything else is `unmatched`.
     """
     lowered = question.lower()
-    year_match = _YEAR_PATTERN.search(lowered)
-    period_year = int(year_match.group(1)) if year_match else None
-    metric_ids = _match_metrics(lowered)
+    period_year = _period_year(lowered)
+    metric_ids = _match_metrics(lowered, _metric_phrases())
     rule_ids = _match_rules(lowered)
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
         return QuestionClassification(

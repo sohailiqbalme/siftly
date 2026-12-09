@@ -12,6 +12,7 @@ from app.contracts.assistant import (
     LlmCallRecord,
     VerifiedExplanation,
 )
+from app.modules.m7_explain_verify.schemas import ExplainRequest, VerifyRequest
 
 pytestmark = pytest.mark.unit
 
@@ -102,3 +103,18 @@ def test_llm_call_record_rejects_negative_tokens_and_cost() -> None:
     )
     assert record.estimated_cost == Decimal("0")
     assert record.currency == "USD"
+
+
+def test_explain_request_question_has_a_length_bound() -> None:
+    """An explanation question over 1000 characters is rejected (m-P20)."""
+    assert ExplainRequest(question="x" * 1000).question == "x" * 1000
+    with pytest.raises(ValidationError):
+        ExplainRequest(question="x" * 1001)
+
+
+def test_verify_request_statements_have_a_count_bound() -> None:
+    """A draft over 256 statements is rejected (m-P20)."""
+    plain = ExplanationStatement(kind="plain", text="Background.")
+    assert len(VerifyRequest(statements=[plain] * 256).statements) == 256
+    with pytest.raises(ValidationError):
+        VerifyRequest(statements=[plain] * 257)
