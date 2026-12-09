@@ -360,6 +360,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explain/companies/{company_id}/findings/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Company Finding
+         * @description Explain one persisted risk finding, verified against its Evidence (FR-11).
+         */
+        post: operations["explain_company_finding_api_v1_explain_companies__company_id__findings__rule_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/explain/companies/{company_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Company Report
+         * @description Explain the latest report, verified against every figure's Evidence (FR-11).
+         */
+        post: operations["explain_company_report_api_v1_explain_companies__company_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/explain/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Draft Statements
+         * @description Verify a caller-supplied draft against its evidence (FR-11).
+         */
+        post: operations["verify_draft_statements_api_v1_explain_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -625,6 +685,23 @@ export interface components {
             labels?: string[];
         };
         /**
+         * ClaimCheckResult
+         * @description Verification outcome for one numerical or evaluative claim (FR-11, M7).
+         */
+        ClaimCheckResult: {
+            /** Claim Text */
+            claim_text: string;
+            /** Supported */
+            supported: boolean;
+            /** Supporting Evidence Index */
+            supporting_evidence_index?: number | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
          * Company
          * @description Canonical listed company entity supporting any market, sector, and fiscal year-end.
          */
@@ -824,6 +901,45 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * ExplainRequest
+         * @description Optional user question for an explanation (FR-11, FR-13).
+         */
+        ExplainRequest: {
+            /** Question */
+            question?: string | null;
+        };
+        /**
+         * ExplanationStatement
+         * @description One statement in a generated explanation draft (FR-11, M7).
+         *
+         *     The verifier checks each kind against its supporting evidence:
+         *     a `number` statement must match an Evidence result, an `evaluative`
+         *     statement must match a finding's label, a `causal` statement must be
+         *     flagged as a hypothesis, and a `plain` statement carries no claim.
+         */
+        ExplanationStatement: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "number" | "evaluative" | "causal" | "plain";
+            /** Text */
+            text: string;
+            /** Value */
+            value?: string | null;
+            /** Evidence Index */
+            evidence_index?: number | null;
+            /** Finding Id */
+            finding_id?: string | null;
+            /** Label */
+            label?: ("risk_finding" | "neutral_observation") | null;
+            /**
+             * Hypothesis
+             * @default false
+             */
+            hypothesis: boolean;
         };
         /**
          * FinancialStatement
@@ -1410,12 +1526,62 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * VerifiedExplanation
+         * @description Final explanation or assistant answer after claim verification (FR-11, FR-12).
+         */
+        VerifiedExplanation: {
+            /** Answer Text */
+            answer_text: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "llm_verified" | "deterministic_fallback" | "scope_declined";
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "ur";
+            /** Claims */
+            claims?: components["schemas"]["ClaimCheckResult"][];
+            /** Cited Evidence */
+            cited_evidence?: components["schemas"]["Evidence"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Notice Key
+             * @default app.educationalNotice
+             */
+            notice_key: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
          * VerifyEmailRequest
          * @description Single-use email verification payload (FR-19.11).
          */
         VerifyEmailRequest: {
             /** Token */
             token: string;
+        };
+        /**
+         * VerifyRequest
+         * @description A caller-supplied draft plus its evidence and findings to verify (FR-11).
+         */
+        VerifyRequest: {
+            /** Statements */
+            statements: components["schemas"]["ExplanationStatement"][];
+            /** Evidence */
+            evidence?: components["schemas"]["Evidence"][];
+            /** Findings */
+            findings?: components["schemas"]["RiskFinding"][];
         };
     };
     responses: never;
@@ -2160,6 +2326,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explain_company_finding_api_v1_explain_companies__company_id__findings__rule_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedExplanation"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    explain_company_report_api_v1_explain_companies__company_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedExplanation"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_draft_statements_api_v1_explain_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifiedExplanation"];
                 };
             };
             /** @description Validation Error */

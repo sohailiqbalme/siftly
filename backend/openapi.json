@@ -1017,6 +1017,197 @@
         }
       }
     },
+    "/api/v1/explain/companies/{company_id}/findings/{rule_id}": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Explain Company Finding",
+        "description": "Explain one persisted risk finding, verified against its Evidence (FR-11).",
+        "operationId": "explain_company_finding_api_v1_explain_companies__company_id__findings__rule_id__post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ExplainRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedExplanation"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/explain/companies/{company_id}/reports": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Explain Company Report",
+        "description": "Explain the latest report, verified against every figure's Evidence (FR-11).",
+        "operationId": "explain_company_report_api_v1_explain_companies__company_id__reports_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ExplainRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedExplanation"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/explain/verify": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Verify Draft Statements",
+        "description": "Verify a caller-supplied draft against its evidence (FR-11).",
+        "operationId": "verify_draft_statements_api_v1_explain_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifiedExplanation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -1581,6 +1772,42 @@
         "title": "ChartSeries",
         "description": "Chart-ready series for one metric: periods, values and labels (FR-10)."
       },
+      "ClaimCheckResult": {
+        "properties": {
+          "claim_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Claim Text"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported"
+          },
+          "supporting_evidence_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporting Evidence Index"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_text",
+          "supported"
+        ],
+        "title": "ClaimCheckResult",
+        "description": "Verification outcome for one numerical or evaluative claim (FR-11, M7)."
+      },
       "Company": {
         "properties": {
           "company_id": {
@@ -1933,6 +2160,104 @@
         ],
         "title": "Evidence",
         "description": "Provenance record attached to every displayed value, finding, or statement (FR-9)."
+      },
+      "ExplainRequest": {
+        "properties": {
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "title": "ExplainRequest",
+        "description": "Optional user question for an explanation (FR-11, FR-13)."
+      },
+      "ExplanationStatement": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "evaluative",
+              "causal",
+              "plain"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "evidence_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Index"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "risk_finding",
+                  "neutral_observation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "hypothesis": {
+            "type": "boolean",
+            "title": "Hypothesis",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "ExplanationStatement",
+        "description": "One statement in a generated explanation draft (FR-11, M7).\n\nThe verifier checks each kind against its supporting evidence:\na `number` statement must match an Evidence result, an `evaluative`\nstatement must match a finding's label, a `causal` statement must be\nflagged as a hypothesis, and a `plain` statement carries no claim."
       },
       "FinancialStatement": {
         "properties": {
@@ -3173,6 +3498,72 @@
         ],
         "title": "ValidationError"
       },
+      "VerifiedExplanation": {
+        "properties": {
+          "answer_text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Answer Text"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "llm_verified",
+              "deterministic_fallback",
+              "scope_declined"
+            ],
+            "title": "Mode"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ur"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimCheckResult"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "cited_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Cited Evidence"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "notice_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Notice Key",
+            "default": "app.educationalNotice"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer_text",
+          "mode",
+          "generated_at"
+        ],
+        "title": "VerifiedExplanation",
+        "description": "Final explanation or assistant answer after claim verification (FR-11, FR-12)."
+      },
       "VerifyEmailRequest": {
         "properties": {
           "token": {
@@ -3189,6 +3580,38 @@
         ],
         "title": "VerifyEmailRequest",
         "description": "Single-use email verification payload (FR-19.11)."
+      },
+      "VerifyRequest": {
+        "properties": {
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ExplanationStatement"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Statements"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statements"
+        ],
+        "title": "VerifyRequest",
+        "description": "A caller-supplied draft plus its evidence and findings to verify (FR-11)."
       }
     }
   }
