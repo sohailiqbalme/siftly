@@ -1,0 +1,114 @@
+import type { JSX } from "react";
+
+// The only icons in the web app (FR-18). Neutral finance and navigation
+// icons only: chart, table, document, search, home, book, user, back,
+// microphone (voice input) and play/stop (voice output). No AI-character
+// icon anywhere — see Icon.test.tsx, which scans the sources for the
+// banned names.
+export const ICON_NAMES = [
+  "chart",
+  "table",
+  "document",
+  "search",
+  "home",
+  "book",
+  "user",
+  "back",
+  "microphone",
+  "play",
+  "stop",
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];
+
+const PATHS: Record<IconName, JSX.Element> = {
+  chart: (
+    <>
+      <path d="M5 20v-6" />
+      <path d="M11 20V6" />
+      <path d="M17 20v-9" />
+      <path d="M3 20h18" />
+    </>
+  ),
+  table: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18" />
+      <path d="M3 15h18" />
+      <path d="M9 3v18" />
+      <path d="M15 3v18" />
+    </>
+  ),
+  document: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+      <path d="M9 13h6" />
+      <path d="M9 17h6" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M9 22V12h6v10" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
+      <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
+    </>
+  ),
+  user: (
+    <>
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </>
+  ),
+  back: (
+    <>
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </>
+  ),
+  microphone: (
+    <>
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <path d="M12 19v4" />
+      <path d="M8 23h8" />
+    </>
+  ),
+  play: <polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none" />,
+  stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none" />,
+};
+
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <span
+      role="img"
+      aria-label={`icon-${name}`}
+      style={{ display: "inline-flex", width: size, height: size }}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {PATHS[name]}
+      </svg>
+    </span>
+  );
+}
