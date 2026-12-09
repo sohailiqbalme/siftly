@@ -76,9 +76,9 @@ describe("SearchScreen", () => {
   test("search is disabled while the query is empty", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
     render(<SearchScreen onSelect={() => undefined} />);
-    expect(
-      (screen.getByRole("button", { name: "Search" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByRole("button", { name: "Search" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(fetchMock).not.toHaveBeenCalled();
   });
