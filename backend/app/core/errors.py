@@ -17,6 +17,10 @@ DEFAULT_MESSAGES: dict[str, tuple[str, str]] = {
         "The requested resource was not found.",
         "مطلوبہ ریسورس نہیں ملا۔",
     ),
+    "insufficient_data": (
+        "The data needed for this check is not available.",
+        "اس جانچ کے لیے درکار ڈیٹا دستیاب نہیں ہے۔",
+    ),
     "validation_error": (
         "The request input is invalid.",
         "درخواست کی معلومات درست نہیں ہیں۔",
