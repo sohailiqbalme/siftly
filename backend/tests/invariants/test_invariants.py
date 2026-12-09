@@ -213,3 +213,86 @@ def test_peer_comparison_never_returns_a_ranking() -> None:
             "at_median",
             "not_comparable",
         }
+
+
+def test_report_never_shows_a_figure_without_its_evidence() -> None:
+    """A report never shows a figure without its Evidence record (M6)."""
+    from app.modules.m6_evidence.domain.evidence_view import find_figure_evidence
+    from app.modules.m6_evidence.domain.figure_ids import (
+        finding_figure_id,
+        metric_figure_id,
+        peer_figure_id,
+    )
+    from app.modules.m6_evidence.domain.provenance import collect_provenance_gaps
+    from app.modules.m6_evidence.domain.report_builder import build_report
+    from tests.unit.m6_evidence.example_inputs import (
+        COMPANY_ID,
+        CREATED_AT,
+        REPORT_ID,
+        make_comparison,
+        make_data_quality_report,
+        make_finding,
+        make_metric,
+    )
+
+    metrics = [
+        make_metric("MET-005", Decimal("0.120000")),
+        make_metric(
+            "MET-013", None, status="insufficient_data", reason="no interest expense"
+        ),
+    ]
+    findings = [make_finding(), make_finding("RULE-002", triggered=True)]
+    comparison = make_comparison()
+    report = build_report(
+        report_id=REPORT_ID,
+        company_id=COMPANY_ID,
+        created_at=CREATED_AT,
+        metrics=metrics,
+        findings=findings,
+        comparison=comparison,
+        data_quality=make_data_quality_report(),
+    )
+    assert collect_provenance_gaps(metrics, findings, comparison) == []
+    assert report.data_quality.provenance_complete is True
+
+    figure_ids = [
+        metric_figure_id(result.metric_id, result.period_end)
+        for result in report.metrics.results
+    ]
+    figure_ids += [finding_figure_id(finding.rule_id) for finding in report.findings.findings]
+    assert report.peers.comparison is not None
+    figure_ids += [
+        peer_figure_id(metric.metric_id) for metric in report.peers.comparison.comparisons
+    ]
+    assert figure_ids, "Expected at least one figure in the report"
+    for figure_id in figure_ids:
+        evidence = find_figure_evidence(report, figure_id)
+        assert evidence is not None, f"Figure without evidence: {figure_id}"
+        assert evidence.source
+        assert evidence.filing_or_field
+        assert evidence.formula
+        assert evidence.result
+        assert evidence.version
+        assert evidence.output_label in {
+            "provider_retrieved",
+            "system_calculated",
+            "rule_produced",
+            "llm_generated",
+        }
+        assert evidence.timestamp.tzinfo is not None
+
+    # A report built from no runs has no figures — and still no figure
+    # without evidence, because no section is silently invented.
+    empty = build_report(
+        report_id="report-empty",
+        company_id=COMPANY_ID,
+        created_at=CREATED_AT,
+        metrics=None,
+        findings=None,
+        comparison=None,
+        data_quality=None,
+    )
+    assert empty.metrics.results == []
+    assert empty.findings.findings == []
+    assert empty.peers.comparison is None
+    assert collect_provenance_gaps([], [], None) == []
