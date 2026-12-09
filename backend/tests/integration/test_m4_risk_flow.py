@@ -25,6 +25,7 @@ from app.modules.m2_validation.models import (
     PriceBarRow,
     RiskFindingRow,
 )
+from app.modules.m4_risk import api as risk_api
 from tests.unit.m3_analysis.example_inputs import (
     EXAMPLE_CURRENT,
     EXAMPLE_PRIOR,
@@ -264,3 +265,57 @@ def test_persisted_finding_rows_are_immutable_and_superseded_not_edited(
         with pytest.raises(ImmutabilityError):
             db.flush()
         db.rollback()
+
+
+def test_interleaved_m3_and_m4_runs_each_read_back_their_own_latest(
+    m4_env: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """M3 and M4 share the analysis_snapshots table: a later run of one module
+    must not hide the other module's latest run from its own read-back."""
+    client, testing_session = m4_env
+    with testing_session() as db:
+        _seed_company(db)
+        report = validate_company(db, COMPANY_ID)
+        assert report.passed is True
+
+    analysis = client.post(f"/api/v1/analysis/companies/{COMPANY_ID}")
+    assert analysis.status_code == 201
+    assert len(analysis.json()["results"]) == 78
+
+    risk = client.post(f"/api/v1/risk/companies/{COMPANY_ID}")
+    assert risk.status_code == 201
+    assert len(risk.json()["findings"]) == 8
+
+    # The M4 run must not hide the M3 run: analysis read-back still finds it.
+    fetched_analysis = client.get(f"/api/v1/analysis/companies/{COMPANY_ID}")
+    assert fetched_analysis.status_code == 200
+    assert len(fetched_analysis.json()) == 78
+
+    # And a later M3 run must not hide the M4 run either.
+    again = client.post(f"/api/v1/analysis/companies/{COMPANY_ID}")
+    assert again.status_code == 201
+    fetched_risk = client.get(f"/api/v1/risk/companies/{COMPANY_ID}")
+    assert fetched_risk.status_code == 200
+    assert len(fetched_risk.json()) == 8
+
+
+def test_evaluate_rule_with_broken_config_raises_not_not_found(
+    m4_env: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A config error while loading thresholds propagates (a 500 at the HTTP
+    layer via the catch-all handler), never misreported as not_found: the
+    unknown-rule check happens before inputs are loaded. (Asserted at the
+    api level because the fixture's TestClient re-raises server exceptions.)"""
+    _, testing_session = m4_env
+    with testing_session() as db:
+        _seed_company(db)
+        report = validate_company(db, COMPANY_ID)
+        assert report.passed is True
+
+        def _broken_load_thresholds() -> object:
+            raise ValueError("risk_rules.yaml is missing rule(s): ['RULE-001']")
+
+        monkeypatch.setattr("app.modules.m4_risk.api.load_thresholds", _broken_load_thresholds)
+        with pytest.raises(ValueError, match="risk_rules.yaml is missing"):
+            risk_api.evaluate_rule(db, COMPANY_ID, "RULE-001")

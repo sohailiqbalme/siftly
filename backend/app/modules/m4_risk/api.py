@@ -13,7 +13,11 @@ from app.modules.m2_validation.api import (
 )
 from app.modules.m3_analysis.api import AnalysisDomainError, calculate_metrics
 from app.modules.m4_risk import repository
-from app.modules.m4_risk.domain.engine import evaluate_all_rules, evaluate_one_rule
+from app.modules.m4_risk.domain.engine import (
+    RULE_FUNCTIONS,
+    evaluate_all_rules,
+    evaluate_one_rule,
+)
 from app.modules.m4_risk.domain.errors import RiskDomainError
 from app.modules.m4_risk.domain.inputs import RuleInputs
 from app.modules.m4_risk.domain.thresholds import load_thresholds
@@ -71,11 +75,15 @@ def evaluate_rules(db: Session, company_id: str) -> list[RiskFinding]:
 
 
 def evaluate_rule(db: Session, company_id: str, rule_id: str) -> RiskFinding:
-    """Evaluate one catalogue rule for `company_id` or raise 404 for an unknown rule."""
-    try:
-        return evaluate_one_rule(rule_id, _load_rule_inputs(db, company_id))
-    except ValueError as exc:
-        raise RiskDomainError("not_found", 404) from exc
+    """Evaluate one catalogue rule for `company_id` or raise 404 for an unknown rule.
+
+    The rule id is checked before inputs are loaded, so a failure while
+    loading (for example a malformed thresholds config raising ValueError)
+    is never misreported as "rule not found".
+    """
+    if rule_id not in RULE_FUNCTIONS:
+        raise RiskDomainError("not_found", 404)
+    return evaluate_one_rule(rule_id, _load_rule_inputs(db, company_id))
 
 
 def evaluate_and_persist_rules(db: Session, company_id: str) -> tuple[str, list[RiskFinding]]:

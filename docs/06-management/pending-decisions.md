@@ -98,6 +98,7 @@ id, never an edit (D4); the API is `evaluate_rules` / `evaluate_rule` /
 |---|---|---|---|
 | D13 | Null-threshold refinement (Step 6, D1): RULE-002 net-income-negative and RULE-004 FCF-negative legs are still judged when the threshold is null; every threshold-dependent leg returns "threshold not set" with no judgement. | Built as proposed in the Step 6 spec; threshold-free legs fire. | Open |
 | D14 | Period matching (Step 6): M4 matches metric results to statements by `period_end` (same matching M3 read-back uses); annual and quarterly filings sharing one period-end date are not distinguished. | Annual 10-K data used; no such collision in the test data. | Open |
+| D21 | Gap handling (Step 6 verification): RULE-005 consecutive falls and the RULE-006/007 prior-period comparison use the previous *available* computed value / validated statement — a missing or non-computed middle period does not break the run. | Built as previous-available; no adjacency check. Confirm whether a gap must break the run. | Open |
 
 ## 6. Decisions for Sohail alone
 
