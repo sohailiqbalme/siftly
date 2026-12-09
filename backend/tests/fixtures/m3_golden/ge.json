@@ -1,0 +1,822 @@
+{
+  "company": {
+    "company_id": "sec:0000040545",
+    "external_ids": {
+      "sec_cik": "0000040545",
+      "ticker": "GE"
+    },
+    "fiscal_year_end_month": 12,
+    "market_code": "US",
+    "name": "General Electric Company",
+    "sector": "Industrials"
+  },
+  "expected": {
+    "2022-12-31": {
+      "MET-001": {
+        "reason": "missing prior-period statement for MET-001",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-002": {
+        "reason": "missing prior-period statement for MET-002",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-003": {
+        "reason": "missing input 'gross_profit' for MET-003",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-004": {
+        "reason": "missing input 'operating_income' for MET-004",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-005": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.01153093791825388654380726861"
+      },
+      "MET-006": {
+        "reason": "missing prior-period statement for MET-006",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-007": {
+        "reason": "missing prior-period statement for MET-007",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-008": {
+        "reason": "missing input 'operating_income' for MET-008",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-009": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "1.181192846160071214696123655"
+      },
+      "MET-010": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.8799263575301448571659787974"
+      },
+      "MET-011": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.7140016619183285849952516619"
+      },
+      "MET-012": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.1273967307559928197361941425"
+      },
+      "MET-013": {
+        "reason": "missing input 'operating_income' for MET-013",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-014": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "4027"
+      },
+      "MET-015": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "3365"
+      },
+      "MET-016": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.1154809705206081197021174371"
+      },
+      "MET-017": {
+        "reason": "missing prior-period statement for MET-017",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-018": {
+        "reason": "missing input 'inventory' for MET-018",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-019": {
+        "reason": "missing input 'trade_receivables' for MET-019",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-020": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "175.2124988479958333333333334"
+      },
+      "MET-021": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "1.747133179395969848053181387"
+      },
+      "MET-022": {
+        "reason": "missing input 'operating_income' for MET-022",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-023": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.005919929256845380697700662477"
+      },
+      "MET-024": {
+        "reason": "missing prior-period statement for MET-024",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-025": {
+        "reason": "missing input 'operating_income' for MET-025",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-026": {
+        "reason": "missing prior-period statement for MET-026",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      }
+    },
+    "2023-12-31": {
+      "MET-001": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.2130821236143999450907718178"
+      },
+      "MET-002": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "27.22023809523809523809523810"
+      },
+      "MET-003": {
+        "reason": "missing input 'gross_profit' for MET-003",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-004": {
+        "reason": "missing input 'operating_income' for MET-004",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-005": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.2567162047772310065194494927",
+          "direction": "up",
+          "previous_value": "0.01153093791825388654380726861"
+        },
+        "value": "0.2682471426954848930632567613"
+      },
+      "MET-006": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.3103815119723727065909425686"
+      },
+      "MET-007": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.05236489751512490646166930369"
+      },
+      "MET-008": {
+        "reason": "missing input 'operating_income' for MET-008",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-009": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.144415352450650524705178404",
+          "direction": "up",
+          "previous_value": "1.181192846160071214696123655"
+        },
+        "value": "1.325608198610721739401302059"
+      },
+      "MET-010": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.1876374215559218655702140816",
+          "direction": "up",
+          "previous_value": "0.8799263575301448571659787974"
+        },
+        "value": "1.067563779086066722736192879"
+      },
+      "MET-011": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.0350039214119637187671101233",
+          "direction": "up",
+          "previous_value": "0.7140016619183285849952516619"
+        },
+        "value": "0.7490055833302923037623617852"
+      },
+      "MET-012": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.0089604930179662761701237443",
+          "direction": "down",
+          "previous_value": "0.1273967307559928197361941425"
+        },
+        "value": "0.1184362377380265435660703982"
+      },
+      "MET-013": {
+        "reason": "missing input 'operating_income' for MET-013",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-014": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "582",
+          "direction": "up",
+          "previous_value": "4027"
+        },
+        "value": "4609"
+      },
+      "MET-015": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "382",
+          "direction": "up",
+          "previous_value": "3365"
+        },
+        "value": "3747"
+      },
+      "MET-016": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.0094778020245121595346397863",
+          "direction": "down",
+          "previous_value": "0.1154809705206081197021174371"
+        },
+        "value": "0.1060031684960959601674776508"
+      },
+      "MET-017": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.1952113897241758272101968516"
+      },
+      "MET-018": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "1.979633225458468176914778857"
+      },
+      "MET-019": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "3.884395604395604395604395604"
+      },
+      "MET-020": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-163.4720119454225892919918443",
+          "direction": "down",
+          "previous_value": "175.2124988479958333333333334"
+        },
+        "value": "11.74048690257324404134148914"
+      },
+      "MET-021": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "2.315316071058341723672542073",
+          "direction": "up",
+          "previous_value": "1.747133179395969848053181387"
+        },
+        "value": "4.062449250454311571725723460"
+      },
+      "MET-022": {
+        "reason": "missing input 'operating_income' for MET-022",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-023": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.002791265909820886196815348521",
+          "direction": "down",
+          "previous_value": "0.005919929256845380697700662477"
+        },
+        "value": "0.003128663347024494500885313956"
+      },
+      "MET-024": {
+        "reason": "Piotroski F-Score needs three periods for MET-024",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-025": {
+        "reason": "missing input 'operating_income' for MET-025",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-026": {
+        "reason": "",
+        "status": "computed",
+        "trend": null,
+        "value": "0.02691142644918832199828248438"
+      }
+    },
+    "2024-12-31": {
+      "MET-001": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.1181969815978785011618366588",
+          "direction": "down",
+          "previous_value": "0.2130821236143999450907718178"
+        },
+        "value": "0.09488514201652144392893515899"
+      },
+      "MET-002": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-27.52882278201303723345486687",
+          "direction": "down",
+          "previous_value": "27.22023809523809523809523810"
+        },
+        "value": "-0.3085846867749419953596287703"
+      },
+      "MET-003": {
+        "reason": "missing input 'gross_profit' for MET-003",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-004": {
+        "reason": "missing input 'operating_income' for MET-004",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-005": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.0988502123042906395363072496",
+          "direction": "down",
+          "previous_value": "0.2682471426954848930632567613"
+        },
+        "value": "0.1693969303911942535269495117"
+      },
+      "MET-006": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.0298809236741589938943974836",
+          "direction": "down",
+          "previous_value": "0.3103815119723727065909425686"
+        },
+        "value": "0.2805005882982137126965450850"
+      },
+      "MET-007": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.00813334981575909887834721490",
+          "direction": "down",
+          "previous_value": "0.05236489751512490646166930369"
+        },
+        "value": "0.04423154769936580758332208879"
+      },
+      "MET-008": {
+        "reason": "missing input 'operating_income' for MET-008",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-009": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.231313013683994593553430461",
+          "direction": "down",
+          "previous_value": "1.325608198610721739401302059"
+        },
+        "value": "1.094295184926727145847871598"
+      },
+      "MET-010": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.2571427509399862389027432395",
+          "direction": "down",
+          "previous_value": "1.067563779086066722736192879"
+        },
+        "value": "0.8104210281460804838334496395"
+      },
+      "MET-011": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.2474270503166935301741494339",
+          "direction": "up",
+          "previous_value": "0.7490055833302923037623617852"
+        },
+        "value": "0.9964326336469858339365112191"
+      },
+      "MET-012": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.0380766743945055337443080329",
+          "direction": "up",
+          "previous_value": "0.1184362377380265435660703982"
+        },
+        "value": "0.1565129121325320773103784311"
+      },
+      "MET-013": {
+        "reason": "missing input 'operating_income' for MET-013",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-014": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "1208",
+          "direction": "up",
+          "previous_value": "4609"
+        },
+        "value": "5817"
+      },
+      "MET-015": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "1038",
+          "direction": "up",
+          "previous_value": "3747"
+        },
+        "value": "4785"
+      },
+      "MET-016": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.0176338528464703154771918753",
+          "direction": "up",
+          "previous_value": "0.1060031684960959601674776508"
+        },
+        "value": "0.1236370213425662756446695261"
+      },
+      "MET-017": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.0659004710233616171292984932",
+          "direction": "up",
+          "previous_value": "0.1952113897241758272101968516"
+        },
+        "value": "0.2611118607475374443394953448"
+      },
+      "MET-018": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.714221708879648961667811047",
+          "direction": "up",
+          "previous_value": "1.979633225458468176914778857"
+        },
+        "value": "2.693854934338117138582589904"
+      },
+      "MET-019": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "1.731915526064415920750269902",
+          "direction": "up",
+          "previous_value": "3.884395604395604395604395604"
+        },
+        "value": "5.616311130460020316354665506"
+      },
+      "MET-020": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "15.57512005327941001601055479",
+          "direction": "up",
+          "previous_value": "11.74048690257324404134148914"
+        },
+        "value": "27.31560695585265405735204393"
+      },
+      "MET-021": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "5.196216823507533118585516331",
+          "direction": "up",
+          "previous_value": "4.062449250454311571725723460"
+        },
+        "value": "9.258666073961844690311239791"
+      },
+      "MET-022": {
+        "reason": "missing input 'operating_income' for MET-022",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-023": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "0.003586367530126413826952086368",
+          "direction": "up",
+          "previous_value": "0.003128663347024494500885313956"
+        },
+        "value": "0.006715030877150908327837400324"
+      },
+      "MET-024": {
+        "reason": "missing input 'gross_profit' for MET-024",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-025": {
+        "reason": "missing input 'operating_income' for MET-025",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
+      },
+      "MET-026": {
+        "reason": "",
+        "status": "computed",
+        "trend": {
+          "change": "-0.02192559457764602001474450030",
+          "direction": "down",
+          "previous_value": "0.02691142644918832199828248438"
+        },
+        "value": "0.004985831871542301983537984078"
+      }
+    }
+  },
+  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09.",
+  "notes": [
+    "Money in $ millions as reported in the filing, except shares_outstanding in millions of shares and dividends_per_share in $ per share.",
+    "gross_profit is NOT stored: GE reports no gross profit line (decision (b)). MET-003 and Piotroski signal 4 (gross margin) are therefore insufficient_data for GE.",
+    "No operating income line is reported: the Statement of Earnings (Loss) goes from total costs and expenses to other income; segment profit in Note 25 is segment-level, not consolidated operating income. MET-004, MET-008, MET-013, MET-022 and MET-024 are therefore insufficient_data for GE.",
+    "interest_expense is NOT stored: the line is 'Interest and other financial charges' (1,339 / 1,029 / 986), not interest expense (decision (w)). MET-013 is insufficient_data regardless (no operating income). 'Cash paid for interest' (1,561 / 1,067 / 969) is a cash figure, not interest expense, and is NOT used, per decision (c).",
+    "cost_of_goods_sold is the sum of the two reported cost-of-sales lines, 'Cost of equipment sold' and 'Cost of services sold' (decision (v)): 8,151 + 10,836 = 18,987 (2022); 9,900 + 13,039 = 22,939 (2023); 10,341 + 13,967 = 24,308 (2024).",
+    "net_income is 'Net earnings (loss) attributable to the Company', including discontinued operations per decision (l) and the CAT attributable-profit precedent (decision (x)). It is paired with 'Total shareholders' equity' (excludes noncontrolling interests) for a consistent ROE.",
+    "operating_cash_flow is cash from operating activities - continuing operations (decision (y)): the discontinued-operations cash flows belong to the spun-off HealthCare and Vernova businesses.",
+    "depreciation_and_amortisation is the sum of the two clean D&A lines, 'Depreciation and amortization of property, plant and equipment' and 'Amortization of intangible assets' (decision (z)): 846 + 338 = 1,184 (2022); 797 + 382 = 1,179 (2023); 834 + 350 = 1,184 (2024). The PP&E part is confirmed by the Note 6 segment depreciation totals (834 / 797 / 846) and the intangibles part by Note 7 ('Consolidated amortization expense was $350 million, $382 million and $338 million').",
+    "trade_receivables is the Note 4 'Customer receivables' figure (decision (u) analog), not the combined 'Current receivables' balance-sheet line.",
+    "short_term_debt is the 'Short-term borrowings' balance-sheet line, which already includes the current portion of long-term borrowings per Note 10 (decision (a)): current portion 1,952 + 87 = 2,039 in 2024; 1,044 + 27 + 37 other short-term = 1,108 in 2023.",
+    "cash_and_equivalents is the balance-sheet line 'Cash, cash equivalents and restricted cash'. It excludes run-off Insurance cash ($934 million at Dec 31, 2024 and $784 million at Dec 31, 2023, Note 9), which sits in 'All other assets'; the cash-flow statement's continuing-operations cash (14,553 / 15,993) is higher by exactly that insurance cash. MET-022 is insufficient_data for GE (no operating income), so the choice affects no computed value.",
+    "SCOPE BREAK (decision (aa)): the 2022 balance-sheet values come from the FY2023 10-K as originally reported, when GE Vernova was still inside continuing operations (current receivables 14,831 including Vernova, total assets 188,851). The 2023 and 2024 balance-sheet values come from the FY2024 10-K, restated for the April 2024 Vernova spin-off (Vernova in discontinued operations; assets of discontinued operations 47,927 at Dec 31, 2023). Income-statement and cash-flow values for all three years come from the FY2024 10-K on the restated continuing-operations (GE Aerospace) basis. Year-over-year balance-sheet comparisons spanning 2022 to 2023 mix scopes; stored as reported, not smoothed. Restatement differences for 2023: total assets 173,300 (FY2024 restated) vs 163,045 (FY2023 original); current assets 42,556 vs 59,799; retained earnings 86,553 vs 86,527.",
+    "Other income (loss) in 2023 includes a $5,846 million gain on equity securities (the GE HealthCare stake); nothing adjusted.",
+    "GE HealthCare was spun off in January 2023 and GE Vernova in April 2024; both sit in discontinued operations. The company is now GE Aerospace. Retained earnings fell 2023 to 2024 despite $6,556 million net earnings because of the Vernova spin-off distribution.",
+    "The 1-for-8 reverse split was July 2021, before all three price closes, so no price adjustment is needed (unlike NVDA).",
+    "filed_at is not taken from the filing: the golden test derives it mechanically as period_end + 45 days. It does not affect any value.",
+    "Expected values are added by the independent calculator (/tmp/m3_golden_calc.py) from docs/04-specs/formulas.md, never from the engine code."
+  ],
+  "periods": [
+    {
+      "filing": {
+        "accession": "0000040545-24-000027",
+        "form": "10-K",
+        "statements": "Statement of Earnings (Loss), Statement of Financial Position (2023/2022 columns), Statement of Cash Flows",
+        "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054524000027/ge-20231231.htm"
+      },
+      "fiscal_year": 2022,
+      "item_sources": {
+        "capital_expenditure": "Statement of Cash Flows (FY2024 10-K, restated) - Additions to property, plant and equipment and internal-use software",
+        "cash_and_equivalents": "Statement of Financial Position (FY2023 10-K) - Cash, cash equivalents and restricted cash",
+        "cost_of_goods_sold": "Statement of Earnings (Loss) (FY2024 10-K, restated) - Cost of equipment sold 8,151 + Cost of services sold 10,836",
+        "current_assets": "Statement of Financial Position (FY2023 10-K) - Current assets",
+        "current_liabilities": "Statement of Financial Position (FY2023 10-K) - Current liabilities",
+        "depreciation_and_amortisation": "Statement of Cash Flows (FY2024 10-K, restated) - Depreciation and amortization of property, plant and equipment 846 + Amortization of intangible assets 338",
+        "dividends_paid": "Statement of Cash Flows (FY2024 10-K, restated) - Dividends paid to shareholders",
+        "dividends_per_share": "Statement of Changes in Shareholders' Equity (FY2024 10-K) - Dividends declared per common share",
+        "income_tax_expense": "Statement of Earnings (Loss) (FY2024 10-K, restated) - Benefit (provision) for income taxes",
+        "inventory": "Statement of Financial Position (FY2023 10-K) - Inventories, including deferred inventory costs",
+        "long_term_debt": "Statement of Financial Position (FY2023 10-K) - Long-term borrowings",
+        "net_income": "Statement of Earnings (Loss) (FY2024 10-K, restated) - Net earnings (loss) attributable to the Company",
+        "operating_cash_flow": "Statement of Cash Flows (FY2024 10-K, restated) - Cash from operating activities - continuing operations",
+        "pre_tax_income": "Statement of Earnings (Loss) (FY2024 10-K, restated) - Earnings from continuing operations before income taxes",
+        "retained_earnings": "Statement of Financial Position (FY2023 10-K) - Retained earnings",
+        "revenue": "Statement of Earnings (Loss) (FY2024 10-K, restated) - Total revenue",
+        "shareholders_equity": "Statement of Financial Position (FY2023 10-K) - Total GE shareholders' equity",
+        "shares_outstanding": "Note 16 Shareholders' Equity (FY2023 10-K) - Common stock shares outstanding at December 31, 2022: 1,089,107,878",
+        "short_term_debt": "Statement of Financial Position (FY2023 10-K) - Short-term borrowings",
+        "total_assets": "Statement of Financial Position (FY2023 10-K) - Total assets",
+        "total_liabilities": "Statement of Financial Position (FY2023 10-K) - Total liabilities",
+        "trade_receivables": "Note 4 Current and Long-Term Receivables (FY2023 10-K) - Customer receivables"
+      },
+      "items": {
+        "capital_expenditure": "662",
+        "cash_and_equivalents": "15810",
+        "cost_of_goods_sold": "18987",
+        "current_assets": "58384",
+        "current_liabilities": "49428",
+        "depreciation_and_amortisation": "1184",
+        "dividends_paid": "639",
+        "dividends_per_share": "0.32",
+        "income_tax_expense": "169",
+        "inventory": "14891",
+        "long_term_debt": "20320",
+        "net_income": "336",
+        "operating_cash_flow": "4027",
+        "pre_tax_income": "1522",
+        "retained_earnings": "82983",
+        "revenue": "29139",
+        "shareholders_equity": "33696",
+        "shares_outstanding": "1089.107878",
+        "short_term_debt": "3739",
+        "total_assets": "188851",
+        "total_liabilities": "153938",
+        "trade_receivables": "11803"
+      },
+      "period_end": "2022-12-31"
+    },
+    {
+      "filing": {
+        "accession": "0000040545-25-000015",
+        "form": "10-K",
+        "statements": "Statement of Earnings (Loss), Statement of Financial Position (2024/2023 columns), Statement of Cash Flows",
+        "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054525000015/ge-20241231.htm"
+      },
+      "fiscal_year": 2023,
+      "item_sources": {
+        "capital_expenditure": "Statement of Cash Flows - Additions to property, plant and equipment and internal-use software",
+        "cash_and_equivalents": "Statement of Financial Position - Cash, cash equivalents and restricted cash",
+        "cost_of_goods_sold": "Statement of Earnings (Loss) - Cost of equipment sold 9,900 + Cost of services sold 13,039",
+        "current_assets": "Statement of Financial Position - Current assets",
+        "current_liabilities": "Statement of Financial Position - Current liabilities",
+        "depreciation_and_amortisation": "Statement of Cash Flows - Depreciation and amortization of property, plant and equipment 797 + Amortization of intangible assets 382",
+        "dividends_paid": "Statement of Cash Flows - Dividends paid to shareholders",
+        "dividends_per_share": "Statement of Changes in Shareholders' Equity - Dividends declared per common share",
+        "income_tax_expense": "Statement of Earnings (Loss) - Benefit (provision) for income taxes",
+        "inventory": "Statement of Financial Position - Inventories, including deferred inventory costs",
+        "long_term_debt": "Statement of Financial Position - Long-term borrowings",
+        "net_income": "Statement of Earnings (Loss) - Net earnings (loss) attributable to the Company",
+        "operating_cash_flow": "Statement of Cash Flows - Cash from operating activities - continuing operations",
+        "pre_tax_income": "Statement of Earnings (Loss) - Earnings from continuing operations before income taxes",
+        "retained_earnings": "Statement of Financial Position - Retained earnings",
+        "revenue": "Statement of Earnings (Loss) - Total revenue",
+        "shareholders_equity": "Statement of Financial Position - Total shareholders' equity",
+        "shares_outstanding": "Note 16 Shareholders' Equity - Common stock shares outstanding at December 31, 2023: 1,088,415,995",
+        "short_term_debt": "Statement of Financial Position - Short-term borrowings",
+        "total_assets": "Statement of Financial Position - Total assets",
+        "total_liabilities": "Statement of Financial Position - Total liabilities",
+        "trade_receivables": "Note 4 Current and Long-Term Receivables - Customer receivables"
+      },
+      "items": {
+        "capital_expenditure": "862",
+        "cash_and_equivalents": "15204",
+        "cost_of_goods_sold": "22939",
+        "current_assets": "42556",
+        "current_liabilities": "32103",
+        "depreciation_and_amortisation": "1179",
+        "dividends_paid": "589",
+        "dividends_per_share": "0.32",
+        "income_tax_expense": "994",
+        "inventory": "8284",
+        "long_term_debt": "19417",
+        "net_income": "9482",
+        "operating_cash_flow": "4609",
+        "pre_tax_income": "10441",
+        "retained_earnings": "86553",
+        "revenue": "35348",
+        "shareholders_equity": "27403",
+        "shares_outstanding": "1088.415995",
+        "short_term_debt": "1108",
+        "total_assets": "173300",
+        "total_liabilities": "144695",
+        "trade_receivables": "6397"
+      },
+      "period_end": "2023-12-31"
+    },
+    {
+      "filing": {
+        "accession": "0000040545-25-000015",
+        "form": "10-K",
+        "statements": "Statement of Earnings (Loss), Statement of Financial Position (2024/2023 columns), Statement of Cash Flows",
+        "url": "https://www.sec.gov/Archives/edgar/data/40545/000004054525000015/ge-20241231.htm"
+      },
+      "fiscal_year": 2024,
+      "item_sources": {
+        "capital_expenditure": "Statement of Cash Flows - Additions to property, plant and equipment and internal-use software",
+        "cash_and_equivalents": "Statement of Financial Position - Cash, cash equivalents and restricted cash",
+        "cost_of_goods_sold": "Statement of Earnings (Loss) - Cost of equipment sold 10,341 + Cost of services sold 13,967",
+        "current_assets": "Statement of Financial Position - Current assets",
+        "current_liabilities": "Statement of Financial Position - Current liabilities",
+        "depreciation_and_amortisation": "Statement of Cash Flows - Depreciation and amortization of property, plant and equipment 834 + Amortization of intangible assets 350",
+        "dividends_paid": "Statement of Cash Flows - Dividends paid to shareholders",
+        "dividends_per_share": "Statement of Changes in Shareholders' Equity - Dividends declared per common share",
+        "income_tax_expense": "Statement of Earnings (Loss) - Benefit (provision) for income taxes",
+        "inventory": "Statement of Financial Position - Inventories, including deferred inventory costs",
+        "long_term_debt": "Statement of Financial Position - Long-term borrowings",
+        "net_income": "Statement of Earnings (Loss) - Net earnings (loss) attributable to the Company",
+        "operating_cash_flow": "Statement of Cash Flows - Cash from operating activities - continuing operations",
+        "pre_tax_income": "Statement of Earnings (Loss) - Earnings from continuing operations before income taxes",
+        "retained_earnings": "Statement of Financial Position - Retained earnings",
+        "revenue": "Statement of Earnings (Loss) - Total revenue",
+        "shareholders_equity": "Statement of Financial Position - Total shareholders' equity",
+        "shares_outstanding": "Note 16 Shareholders' Equity - Common stock shares outstanding at December 31, 2024: 1,073,692,183",
+        "short_term_debt": "Statement of Financial Position - Short-term borrowings",
+        "total_assets": "Statement of Financial Position - Total assets",
+        "total_liabilities": "Statement of Financial Position - Total liabilities",
+        "trade_receivables": "Note 4 Current and Long-Term Receivables - Customer receivables"
+      },
+      "items": {
+        "capital_expenditure": "1032",
+        "cash_and_equivalents": "13619",
+        "cost_of_goods_sold": "24308",
+        "current_assets": "37635",
+        "current_liabilities": "34392",
+        "depreciation_and_amortisation": "1184",
+        "dividends_paid": "1008",
+        "dividends_per_share": "1.12",
+        "income_tax_expense": "962",
+        "inventory": "9763",
+        "long_term_debt": "17234",
+        "net_income": "6556",
+        "operating_cash_flow": "5817",
+        "pre_tax_income": "7620",
+        "retained_earnings": "80488",
+        "revenue": "38702",
+        "shareholders_equity": "19342",
+        "shares_outstanding": "1073.692183",
+        "short_term_debt": "2039",
+        "total_assets": "123140",
+        "total_liabilities": "103576",
+        "trade_receivables": "7385"
+      },
+      "period_end": "2024-12-31"
+    }
+  ],
+  "prices": [
+    {
+      "close": "54.0547",
+      "source": "Nasdaq Historical Data API (api.nasdaq.com) - close on the last trading day on or before the 2022-12-31 period end",
+      "trade_date": "2022-12-30"
+    },
+    {
+      "close": "102.2801",
+      "source": "Nasdaq Historical Data API (api.nasdaq.com) - close on the last trading day on or before the 2023-12-31 period end",
+      "trade_date": "2023-12-29"
+    },
+    {
+      "close": "166.79",
+      "source": "Nasdaq Historical Data API (api.nasdaq.com) - close on the last trading day on or before the 2024-12-31 period end",
+      "trade_date": "2024-12-31"
+    }
+  ]
+}
