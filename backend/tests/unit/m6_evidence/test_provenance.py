@@ -50,6 +50,26 @@ def test_result_mismatch_is_a_gap() -> None:
     )
 
 
+def test_result_match_uses_the_stored_precision() -> None:
+    """Trailing zeros and sub-precision remainders are the same stored figure."""
+    assert check_evidence(make_evidence(result="0.12"), expected_result="0.120000") is None
+    assert (
+        check_evidence(
+            make_evidence(result="0.1111111111111111111111111111"),
+            expected_result="0.111111",
+        )
+        is None
+    )
+    assert (
+        check_evidence(make_evidence(result="0.111112"), expected_result="0.111111")
+        == "evidence result '0.111112' does not match the figure value '0.111111'"
+    )
+    assert (
+        check_evidence(make_evidence(result="insufficient_data"), expected_result="computed")
+        == "evidence result 'insufficient_data' does not match the figure value 'computed'"
+    )
+
+
 def test_finding_carries_no_value_match() -> None:
     """A finding's result is free text, so no value match is asserted for it."""
     assert check_evidence(make_evidence(result="test rule result"), expected_result=None) is None

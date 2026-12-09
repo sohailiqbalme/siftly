@@ -47,7 +47,12 @@ no `llm_generated` output (that belongs to Steps 9–10).
   displayed value where the producing module defines one — a computed
   metric's result is `str(value)`, an unavailable metric's result is its
   status, a peer comparison's result is `str(peer_median)` when a median
-  exists and its status otherwise. (A finding's result is the rule's
+  exists and its status otherwise. The match is compared as values at the
+  system's stored precision (NUMERIC(20,6), Step 1), not as strings:
+  Evidence records the exact computed result while the stored figure is
+  that result at 6 decimal places, so "0.12" vs "0.120000" and
+  "0.1111111111..." vs "0.111111" are the same stored figure; anything
+  further apart is a real mismatch. (A finding's result is the rule's
   free-text result, so no value match is asserted for findings.) A figure
   with missing or incomplete provenance is listed as a `ProvenanceGap`
   (`figure_id`, `reason`) in the report's data-quality section. The
@@ -200,5 +205,12 @@ fixtures.
   per metric); no charting library is picked (B8 stays open) (M6-06).
   `TODO(supervisor)`.
 - D28: confirm the endpoint paths (M6-09). `TODO(supervisor)`.
+- D29 (found by the Step 8 integration tests): M3/M5 Evidence results
+  carry the full-precision computed value while the stored figure is
+  NUMERIC(20,6), so the strings never match exactly (for example
+  evidence `0.1111111111...` vs stored figure `0.111111`). M6 compares
+  them as values at the stored precision. Confirm whether M3/M5 should
+  quantize evidence results to the stored precision at build time so the
+  strings match exactly. `TODO(supervisor)`.
 - See `docs/01-requirements/srs.md` section 5 and
   `docs/00-charter/understanding.md`.
