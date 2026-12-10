@@ -78,16 +78,16 @@ Phase 2 — screens (brief order; [P] = parallelisable once Phase 1 lands)
 - [x] T051 Phase 2 `make check`; commit locally
 
 Phase 3 — tests, Docker, CI
-- [ ] T060 Vitest coverage ≥80% lines (`npm run test:coverage`) (V3-29)
-- [ ] T061 Playwright config + smoke tests (login, peers, company report
+- [x] T060 Vitest coverage ≥80% lines (`npm run test:coverage`) (V3-29)
+- [x] T061 Playwright config + smoke tests (login, peers, company report
   + chips, assistant + badge, API failure shows "Not available", no
   invented data present anywhere in the app) (V3-30)
-- [ ] T062 `infra/Dockerfile.frontend-prod` + `infra/nginx-frontend.conf`
+- [x] T062 `infra/Dockerfile.frontend-prod` + `infra/nginx-frontend.conf`
   (multi-stage, security headers) (V3-31)
-- [ ] T063 Extend `.github/workflows/ci.yml`: Playwright job + prod
+- [x] T063 Extend `.github/workflows/ci.yml`: Playwright job + prod
   build check (merge-blocking behaviour unchanged) (V3-32)
-- [ ] T064 Update `docs/07-delivery/deployment.md` (prod frontend build +
+- [x] T064 Update `docs/07-delivery/deployment.md` (prod frontend build +
   deploy notes) (V3-31)
-- [ ] T065 `npm audit --audit-level=high` clean or recorded (V3-34)
+- [x] T065 `npm audit --audit-level=high` clean or recorded (V3-34) — recorded: the audit endpoint is blocked on this VM (registry policy 403 policy_denied); CI runs the audit on GitHub runners
 - [ ] T066 Final `make check` + Playwright run; STATUS.md + CHANGELOG.md;
   commit locally (V3-29–V3-34)

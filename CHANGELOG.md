@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Frontend v3 rebuild (replaces the Step 11 web screens): 10 screens with the number-line atlas design, dark violet-ink theme, one real-backend API client, no sample data anywhere — screens with no real backend source render "Not available" naming the missing source plus Retry. Playwright smoke tests (6), production frontend Docker image with nginx, CI Playwright job. Decisions D65–D71 recorded.
 - (Nothing yet — post-release work goes here.)
 
 ### Changed
