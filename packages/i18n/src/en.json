@@ -501,7 +501,17 @@
     "thresholdNone": "No threshold. The test is a direction check.",
     "thresholdProvisional": "Config value, provisional — not final yet.",
     "whatItChecks": "What it checks",
-    "whatItMeasures": "What it measures"
+    "whatItMeasures": "What it measures",
+    "formulaGroups": [
+      "Growth",
+      "Profitability",
+      "Liquidity",
+      "Leverage",
+      "Cash flow",
+      "Efficiency",
+      "Valuation",
+      "Named models"
+    ]
   },
   "evidence": {
     "filed": "filed {{date}}",
@@ -678,7 +688,15 @@
     "verifierPassed": "Verifier: all figures matched",
     "verifierFailed": "I can't verify that — here's what is verified instead",
     "numberLinesHeading": "Where it sits",
-    "keyFiguresHeading": "Key figures"
+    "keyFiguresHeading": "Key figures",
+    "priceLabel": "Price",
+    "marketCapLabel": "Market cap",
+    "epsGrowthLabel": "EPS growth (1Y)",
+    "qualityLabel": "Quality",
+    "growthLabel": "Growth",
+    "fairValueCautious": "Cautious",
+    "fairValueBase": "Base",
+    "fairValueOptimistic": "Optimistic"
   },
   "market": {
     "heading": "Is risk building up?",

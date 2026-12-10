@@ -501,7 +501,17 @@
     "thresholdNone": "کوئی حد نہیں۔ ٹیسٹ سمت کی جانچ ہے۔",
     "thresholdProvisional": "کنفیگ کی قدر، عارضی — ابھی حتمی نہیں۔",
     "whatItChecks": "یہ کیا چیک کرتا ہے",
-    "whatItMeasures": "یہ کیا ناپتا ہے"
+    "whatItMeasures": "یہ کیا ناپتا ہے",
+    "formulaGroups": [
+      "نمو",
+      "منافع",
+      "لیکویڈیٹی",
+      "لیوریج",
+      "نقد بہاؤ",
+      "کارکردگی",
+      "قیمت کا تعین",
+      "نامزد ماڈلز"
+    ]
   },
   "evidence": {
     "filed": "دائر {{date}}",
@@ -684,7 +694,15 @@
     "verifierPassed": "تصدیق کنندہ: تمام اعداد مل گئے",
     "verifierFailed": "میں اس کی تصدیق نہیں کر سکتا — یہ ہے جو تصدیق شدہ ہے",
     "numberLinesHeading": "یہ کہاں کھڑی ہے",
-    "keyFiguresHeading": "اہم اعداد"
+    "keyFiguresHeading": "اہم اعداد",
+    "priceLabel": "قیمت",
+    "marketCapLabel": "مارکیٹ کیپ",
+    "epsGrowthLabel": "ای پی ایس میں اضافہ (1 سال)",
+    "qualityLabel": "معیار",
+    "growthLabel": "نمو",
+    "fairValueCautious": "محتاط",
+    "fairValueBase": "بنیادی",
+    "fairValueOptimistic": "پر امید"
   },
   "market": {
     "heading": "کیا خطرہ بڑھ رہا ہے؟",
