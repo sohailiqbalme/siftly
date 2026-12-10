@@ -2,7 +2,6 @@
   "dependencies": {
     "@siftly/api-types": "*",
     "@siftly/i18n": "*",
-    "@tanstack/react-table": "^9.3.1",
     "i18next": "25.10.10",
     "lucide-react": "^1.89.0",
     "react": "19.3.1",
