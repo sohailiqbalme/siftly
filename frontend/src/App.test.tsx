@@ -132,7 +132,7 @@ describe("App", () => {
 
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Investment Analysis" })).toBeDefined();
-    expect(screen.getByText("See what the numbers actually say.")).toBeDefined();
+    expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
     const nav = screen.getByRole("navigation");
     for (const pill of ["Market", "Peers", "Company", "Assistant", "Sources", "Documentation"]) {
       expect(within(nav).getByRole("button", { name: new RegExp(pill) })).toBeDefined();
@@ -181,7 +181,8 @@ describe("App", () => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect(screen.getByText(ur.app.subtitle)).toBeDefined();
+    // The cover is a lazy screen: its content arrives after the chunk loads.
+    expect(await screen.findByText(ur.app.subtitle)).toBeDefined();
   });
 
   test("switches to Urdu with rtl direction and universal subtitle", async () => {
@@ -191,7 +192,7 @@ describe("App", () => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect(screen.getByText(ur.app.subtitle)).toBeDefined();
+    expect(await screen.findByText(ur.app.subtitle)).toBeDefined();
   });
 
   test("opens the account view and checks the session when asked", async () => {
@@ -356,7 +357,7 @@ describe("App", () => {
 
   test("the cover Create account button opens the register tab", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("heading", { name: "Create account" })).toBeDefined();
     expect(screen.getByRole("tab", { name: "Register" }).getAttribute("aria-selected")).toBe(
       "true",

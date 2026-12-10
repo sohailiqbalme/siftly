@@ -22,5 +22,15 @@ export default defineConfig(({ mode }) => {
         "/api": apiProxyTarget,
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Recharts is imported only by the lazily-loaded company chart
+          // (M-P3-11): keep it in its own chunk so it never lands in the
+          // initial bundle.
+          manualChunks: { recharts: ["recharts"] },
+        },
+      },
+    },
   };
 });

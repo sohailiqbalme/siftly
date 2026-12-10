@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, getCompany, getPeers, saveAnalysis } from "../../api/client";
 import type { CompanyDetail, Figure, PeerMetric } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
@@ -22,6 +21,34 @@ import {
  */
 
 const CHART_HEIGHT = 260;
+
+// The chart library loads only with the company chart (M-P3-11): it is
+// not in the initial bundle. React.lazy needs a default export, so the
+// dynamic import wraps the Recharts chart in one.
+const CompanyTrailChart = lazy(() =>
+  import("recharts").then((recharts) => ({
+    default: function CompanyTrailChartInner({
+      data,
+      label,
+    }: {
+      data: { point: number; value: number | null }[];
+      label: string;
+    }) {
+      const { Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } = recharts;
+      return (
+        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+          <LineChart data={data}>
+            <XAxis dataKey="point" />
+            <YAxis domain={["auto", "auto"]} />
+            <Tooltip />
+            <Legend />
+            <Line type="monotone" dataKey="value" name={label} connectNulls={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      );
+    },
+  })),
+);
 
 function KeyFigure({
   label,
@@ -330,20 +357,9 @@ export function CompanyReportScreen({
                 aria-label={`${chartMetric.label}, ${t("numberLine.trail5y")}`}
                 aria-describedby="company-chart-text"
               >
-                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                  <LineChart data={chartData}>
-                    <XAxis dataKey="point" />
-                    <YAxis domain={["auto", "auto"]} />
-                    <Tooltip />
-                    <Legend />
-                    <Line
-                      type="monotone"
-                      dataKey="value"
-                      name={chartMetric.label}
-                      connectNulls={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+                  <CompanyTrailChart data={chartData} label={chartMetric.label} />
+                </Suspense>
               </div>
               <p id="company-chart-text" className="small muted">
                 {chartText}

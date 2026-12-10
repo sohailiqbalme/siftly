@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
@@ -9,16 +9,43 @@ import {
   setUnauthorizedHandler,
   type UserProfile,
 } from "./api/client";
-import { AssistantChatScreen } from "./features/assistant/AssistantChatScreen";
-import { AuthWorkspace } from "./features/auth/AuthWorkspace";
-import { CompanyReportScreen } from "./features/company/CompanyReportScreen";
-import { CoverPage } from "./features/cover/CoverPage";
-import { DocsScreen } from "./features/docs/DocsScreen";
-import { MarketScreen } from "./features/market/MarketScreen";
-import { PeersScreen } from "./features/peers/PeersScreen";
-import { SavedScreen } from "./features/saved/SavedScreen";
-import { SearchScreen } from "./features/search/SearchScreen";
-import { SourcesScreen } from "./features/sources/SourcesScreen";
+
+// Every screen loads on demand (M-P3-11): the initial bundle carries the
+// shell only, and each screen arrives as its own chunk when first opened.
+const AssistantChatScreen = lazy(() =>
+  import("./features/assistant/AssistantChatScreen").then((m) => ({
+    default: m.AssistantChatScreen,
+  })),
+);
+const AuthWorkspace = lazy(() =>
+  import("./features/auth/AuthWorkspace").then((m) => ({ default: m.AuthWorkspace })),
+);
+const CompanyReportScreen = lazy(() =>
+  import("./features/company/CompanyReportScreen").then((m) => ({
+    default: m.CompanyReportScreen,
+  })),
+);
+const CoverPage = lazy(() =>
+  import("./features/cover/CoverPage").then((m) => ({ default: m.CoverPage })),
+);
+const DocsScreen = lazy(() =>
+  import("./features/docs/DocsScreen").then((m) => ({ default: m.DocsScreen })),
+);
+const MarketScreen = lazy(() =>
+  import("./features/market/MarketScreen").then((m) => ({ default: m.MarketScreen })),
+);
+const PeersScreen = lazy(() =>
+  import("./features/peers/PeersScreen").then((m) => ({ default: m.PeersScreen })),
+);
+const SavedScreen = lazy(() =>
+  import("./features/saved/SavedScreen").then((m) => ({ default: m.SavedScreen })),
+);
+const SearchScreen = lazy(() =>
+  import("./features/search/SearchScreen").then((m) => ({ default: m.SearchScreen })),
+);
+const SourcesScreen = lazy(() =>
+  import("./features/sources/SourcesScreen").then((m) => ({ default: m.SourcesScreen })),
+);
 
 type View =
   | "cover"
@@ -305,56 +332,60 @@ export default function App() {
 
         {view === "search" && notice ? <p role="status">{notice}</p> : null}
 
-        {view === "cover" ? (
-          <CoverPage
-            user={user}
-            onGoToLogin={() => goToAccount("login")}
-            onGoToRegister={() => goToAccount("register")}
-            onGoToSearch={() => goTo("search")}
-            onGoToDocs={() => goTo("docs")}
-          />
-        ) : null}
-        {view === "market" ? <MarketScreen /> : null}
-        {view === "peers" ? (
-          <PeersScreen
-            watchlist={watchlist}
-            onToggleWatchlist={toggleWatchlist}
-            onAskQuestion={askQuestion}
-            onSelectCompany={noteCompany}
-          />
-        ) : null}
-        {view === "company" && ticker ? (
-          <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
-        ) : null}
-        {view === "assistant" ? (
-          <AssistantChatScreen
-            key={ticker ?? "none"}
-            ticker={ticker}
-            companyName={ticker}
-            initialQuestion={assistantQuestion ?? undefined}
-            onSelectCompany={() => goTo("search")}
-          />
-        ) : null}
-        {view === "sources" ? <SourcesScreen /> : null}
-        {view === "saved" ? (
-          <SavedScreen onBrowseCompanies={() => goTo("search")} onOpenLive={selectCompany} />
-        ) : null}
-        {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
-        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
-        {view === "account" ? (
-          <>
-            {gateShown ? (
-              <p role="alert">
-                <strong>{t("gate.title")}</strong> — {t("gate.message")}
-              </p>
-            ) : null}
-            <AuthWorkspace
-              key={accountTab}
-              initialTab={accountTab}
-              onUserChange={handleUserChange}
+        {/* Screens arrive as their own chunks (M-P3-11); the fallback is
+          the existing translated loading text. */}
+        <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+          {view === "cover" ? (
+            <CoverPage
+              user={user}
+              onGoToLogin={() => goToAccount("login")}
+              onGoToRegister={() => goToAccount("register")}
+              onGoToSearch={() => goTo("search")}
+              onGoToDocs={() => goTo("docs")}
             />
-          </>
-        ) : null}
+          ) : null}
+          {view === "market" ? <MarketScreen /> : null}
+          {view === "peers" ? (
+            <PeersScreen
+              watchlist={watchlist}
+              onToggleWatchlist={toggleWatchlist}
+              onAskQuestion={askQuestion}
+              onSelectCompany={noteCompany}
+            />
+          ) : null}
+          {view === "company" && ticker ? (
+            <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
+          ) : null}
+          {view === "assistant" ? (
+            <AssistantChatScreen
+              key={ticker ?? "none"}
+              ticker={ticker}
+              companyName={ticker}
+              initialQuestion={assistantQuestion ?? undefined}
+              onSelectCompany={() => goTo("search")}
+            />
+          ) : null}
+          {view === "sources" ? <SourcesScreen /> : null}
+          {view === "saved" ? (
+            <SavedScreen onBrowseCompanies={() => goTo("search")} onOpenLive={selectCompany} />
+          ) : null}
+          {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
+          {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
+          {view === "account" ? (
+            <>
+              {gateShown ? (
+                <p role="alert">
+                  <strong>{t("gate.title")}</strong> — {t("gate.message")}
+                </p>
+              ) : null}
+              <AuthWorkspace
+                key={accountTab}
+                initialTab={accountTab}
+                onUserChange={handleUserChange}
+              />
+            </>
+          ) : null}
+        </Suspense>
 
         <footer>
           <p className="muted small">{t("app.educationalNotice")}</p>
