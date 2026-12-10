@@ -341,7 +341,9 @@ describe("App", () => {
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
     const ticker = await screen.findByText("TEST", { selector: ".number" });
-    const panel = ticker.closest(".panel") as HTMLElement;
+    // The company header is the clay-card (Mac redesign, acef153), not a
+    // plain panel: locate the Assistant button inside it.
+    const panel = ticker.closest(".clay-card") as HTMLElement;
     fireEvent.click(within(panel).getByRole("button", { name: "Assistant" }));
     expect(await screen.findByRole("heading", { name: /Assistant/ })).toBeDefined();
     expect(screen.getByLabelText("Your question")).toBeDefined();
