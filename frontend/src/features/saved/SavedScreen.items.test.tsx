@@ -49,12 +49,8 @@ describe("SavedScreen items", () => {
     expect(
       screen.getByRole("button", { name: "Open live report — Synthetic One (SYN1)" }),
     ).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "Export PDF — Synthetic Two (SYN2)" }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "Delete — Synthetic One (SYN1)" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Export PDF — Synthetic Two (SYN2)" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Delete — Synthetic One (SYN1)" })).toBeDefined();
     fireEvent.click(
       screen.getByRole("button", { name: "Open live report — Synthetic Two (SYN2)" }),
     );

@@ -79,9 +79,7 @@ for (const dir of scanDirs) {
     const text = await readFile(file, "utf8");
     for (const pattern of FORBIDDEN) {
       if (pattern.test(text)) {
-        console.error(
-          `check-no-sample: FAIL — ${path.relative(rootDir, file)} matches ${pattern}`,
-        );
+        console.error(`check-no-sample: FAIL — ${path.relative(rootDir, file)} matches ${pattern}`);
         failed = true;
       }
     }

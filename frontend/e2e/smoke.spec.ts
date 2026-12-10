@@ -321,9 +321,7 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   await expect(page.getByRole("heading", { name: "SYN1" })).toBeVisible();
   // The evidence chips are plain spans here: the company screen passes
   // no opener, so there is no button to click.
-  await expect(
-    page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first(),
-  ).toBeVisible();
+  await expect(page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first()).toBeVisible();
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
 });
 

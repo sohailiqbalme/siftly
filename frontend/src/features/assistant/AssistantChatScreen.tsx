@@ -330,9 +330,7 @@ export function AssistantChatScreen({
     // PROVISIONAL cap (decision D75): reject oversized audio before
     // base64-encoding it.
     if (blob.size > VOICE_MAX_BLOB_BYTES) {
-      setVoiceError(
-        new ApiError({ code: "not_available", message: t("voice.audioTooLarge") }, 0),
-      );
+      setVoiceError(new ApiError({ code: "not_available", message: t("voice.audioTooLarge") }, 0));
       return;
     }
     const base64 = await blobToBase64(blob);

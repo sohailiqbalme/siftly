@@ -3,7 +3,12 @@ import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
 import { OfflineBanner } from "./components/ScreenStates";
-import { fetchCurrentUser, logoutAccount, setUnauthorizedHandler, type UserProfile } from "./api/client";
+import {
+  fetchCurrentUser,
+  logoutAccount,
+  setUnauthorizedHandler,
+  type UserProfile,
+} from "./api/client";
 import { AssistantChatScreen } from "./features/assistant/AssistantChatScreen";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
 import { CompanyReportScreen } from "./features/company/CompanyReportScreen";

@@ -573,9 +573,7 @@ describe("client", () => {
     try {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () =>
-          errorResponse(401, { error: "unauthorized", message: "Login required" }),
-        ),
+        vi.fn(async () => errorResponse(401, { error: "unauthorized", message: "Login required" })),
       );
       await expect(listCompanies()).rejects.toMatchObject({
         code: "unauthorized",
@@ -751,7 +749,11 @@ describe("client", () => {
         return {};
       }),
     );
-    const answer = await askAssistant("What would happen to my savings if AAPL fell?", "en", "AAPL");
+    const answer = await askAssistant(
+      "What would happen to my savings if AAPL fell?",
+      "en",
+      "AAPL",
+    );
     expect(answer.isAdvice).toBe(false);
     expect(answer.text).toBe("Synthetic backend answer.");
   });

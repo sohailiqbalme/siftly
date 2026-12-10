@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, listCompanies, searchCompaniesV3, searchVerifiedCompanies } from "../../api/client";
+import {
+  ApiError,
+  listCompanies,
+  searchCompaniesV3,
+  searchVerifiedCompanies,
+} from "../../api/client";
 import type { SearchResult } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import {

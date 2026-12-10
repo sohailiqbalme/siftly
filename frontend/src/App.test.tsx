@@ -59,7 +59,9 @@ function signedInFetch(input: unknown) {
     return Promise.resolve(new Response(JSON.stringify({ user: sampleUser }), { status: 200 }));
   }
   if (url === "/api/v1/auth/logout") {
-    return Promise.resolve(new Response(JSON.stringify({ message: "Signed out." }), { status: 200 }));
+    return Promise.resolve(
+      new Response(JSON.stringify({ message: "Signed out." }), { status: 200 }),
+    );
   }
   if (url === "/api/v1/assistant/history") {
     return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
@@ -294,7 +296,9 @@ describe("App", () => {
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Company name or ticker"), { target: { value: "TEST" } });
+    fireEvent.change(screen.getByLabelText("Company name or ticker"), {
+      target: { value: "TEST" },
+    });
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
     const ticker = await screen.findByText("TEST", { selector: ".number" });
@@ -341,7 +345,9 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Company/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation")).getByRole("button", { name: /Company/ }),
+    );
     expect(
       await screen.findByText("Choose a company from Search first to open this view."),
     ).toBeDefined();
@@ -406,7 +412,9 @@ describe("App", () => {
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Company name or ticker"), { target: { value: "TEST" } });
+    fireEvent.change(screen.getByLabelText("Company name or ticker"), {
+      target: { value: "TEST" },
+    });
     // The 401 handler clears the user and routes to the account view.
     expect(await screen.findByText("Sign in required")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sohail Iqbal" })).toBeNull();

@@ -41,10 +41,7 @@ const NAMESPACES = [
 // A quoted key: namespace, then one or more dot-separated parts (letters,
 // digits, underscore, hyphen). The namespace list above keeps error codes
 // and other dotted strings out of the scan.
-const KEY_PATTERN = new RegExp(
-  `["']((?:${NAMESPACES.join("|")})(?:\\.[A-Za-z0-9_-]+)+)["']`,
-  "g",
-);
+const KEY_PATTERN = new RegExp(`["']((?:${NAMESPACES.join("|")})(?:\\.[A-Za-z0-9_-]+)+)["']`, "g");
 
 const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
