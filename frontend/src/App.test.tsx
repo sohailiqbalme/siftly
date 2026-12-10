@@ -263,14 +263,14 @@ describe("App", () => {
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     const bottomNav = screen.getByRole("navigation", { name: "Bottom navigation" });
     for (const label of ["Market", "Peers", "Company", "Assistant", "More"]) {
-      expect(within(bottomNav).getByRole("button", { name: label, exact: true })).toBeDefined();
+      expect(within(bottomNav).getByRole("button", { name: label })).toBeDefined();
     }
-    fireEvent.click(within(bottomNav).getByRole("button", { name: "Peers", exact: true }));
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "Peers" }));
     expect(
       await screen.findByRole("heading", { name: "Where each company sits, not who's ahead." }),
     ).toBeDefined();
     // More opens the remaining destinations: Sources is public.
-    fireEvent.click(within(bottomNav).getByRole("button", { name: "More", exact: true }));
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "More" }));
     fireEvent.click(within(bottomNav).getByRole("menuitem", { name: "Sources" }));
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
   });
