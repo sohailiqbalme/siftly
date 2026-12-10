@@ -2,62 +2,72 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
-import type { Company } from "./api/apiClient";
-import { AnalysisScreen } from "./features/analysis/AnalysisScreen";
-import { AssistantScreen } from "./features/assistant/AssistantScreen";
-import { VoicePanel } from "./features/assistant/VoicePanel";
+import {
+  fetchCurrentUser,
+  logoutAccount,
+  type UserProfile,
+} from "./api/client";
+import { AssistantChatScreen } from "./features/assistant/AssistantChatScreen";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
-import { fetchCurrentUser, type UserProfile } from "./features/auth/authClient";
+import { CompanyReportScreen } from "./features/company/CompanyReportScreen";
 import { CoverPage } from "./features/cover/CoverPage";
 import { DocsScreen } from "./features/docs/DocsScreen";
-import { EvidenceScreen } from "./features/evidence/EvidenceScreen";
-import { ReportScreen } from "./features/evidence/ReportScreen";
+import { MarketScreen } from "./features/market/MarketScreen";
+import { PeersScreen } from "./features/peers/PeersScreen";
+import { SavedScreen } from "./features/saved/SavedScreen";
 import { SearchScreen } from "./features/search/SearchScreen";
+import { SourcesScreen } from "./features/sources/SourcesScreen";
 
 type View =
   | "cover"
+  | "market"
+  | "peers"
+  | "company"
+  | "assistant"
+  | "sources"
+  | "saved"
   | "docs"
   | "search"
-  | "analysis"
-  | "report"
-  | "evidence"
-  | "assistant"
-  | "voice"
   | "account";
 
-const GATED_VIEWS: View[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
+/** Deep analysis needs a login (FR-19.9). Market, Peers, Sources, Docs
+ * and the Cover stay public. */
+const GATED_VIEWS: View[] = ["company", "assistant", "saved", "search"];
 
 const VIEW_TITLE_KEYS: Record<View, string | null> = {
   cover: null,
+  market: "nav.market",
+  peers: "nav.peers",
+  company: "nav.company",
+  assistant: "nav.assistant",
+  sources: "nav.sources",
+  saved: "nav.saved",
   docs: "nav.docs",
   search: "nav.search",
-  analysis: "analysis.heading",
-  report: "report.heading",
-  evidence: "evidence.heading",
-  assistant: "assistant.heading",
-  voice: "voice.heading",
   account: "auth.accountAccess",
 };
 
-const NAV_VIEWS: { view: View; icon: "home" | "book" | "search" | "user"; labelKey: string }[] = [
-  { view: "cover", icon: "home", labelKey: "nav.cover" },
+const NAV_VIEWS: { view: View; icon: "chart" | "table" | "document" | "microphone" | "database" | "book"; labelKey: string }[] = [
+  { view: "market", icon: "chart", labelKey: "nav.market" },
+  { view: "peers", icon: "table", labelKey: "nav.peers" },
+  { view: "company", icon: "document", labelKey: "nav.company" },
+  { view: "assistant", icon: "microphone", labelKey: "nav.assistant" },
+  { view: "sources", icon: "database", labelKey: "nav.sources" },
   { view: "docs", icon: "book", labelKey: "nav.docs" },
-  { view: "search", icon: "search", labelKey: "nav.search" },
-  { view: "account", icon: "user", labelKey: "nav.account" },
 ];
 
-/** App shell: the cover page is the default view; the documentation is
- * public; search, analysis, report, evidence, assistant and voice need a
- * login (FR-19.9) and show a clear message instead when signed out. */
+/** App shell (v3): the cover page is the default view; Market, Peers,
+ * Sources and Docs are public; Company, Assistant, Saved and Search need
+ * a login and show a clear message instead when signed out. The footer
+ * notice shows on every page. */
 export default function App() {
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
   const [view, setView] = useState<View>("cover");
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [company, setCompany] = useState<Company | null>(null);
-  const [reportId, setReportId] = useState<string | null>(null);
-  const [figureId, setFigureId] = useState<string | null>(null);
-  const [evidenceReturn, setEvidenceReturn] = useState<"analysis" | "report">("analysis");
+  const [ticker, setTicker] = useState<string | null>(null);
+  const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [assistantQuestion, setAssistantQuestion] = useState<string | null>(null);
   const [gateShown, setGateShown] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const firstViewRef = useRef(true);
@@ -121,6 +131,13 @@ export default function App() {
       setView("account");
       return;
     }
+    if (next === "company" && !ticker) {
+      setView("search");
+      return;
+    }
+    if (next !== "assistant") {
+      setAssistantQuestion(null);
+    }
     setGateShown(false);
     setView(next);
   };
@@ -130,17 +147,35 @@ export default function App() {
     if (nextUser) setGateShown(false);
   }, []);
 
-  const openEvidence = (nextCompany: Company, nextReportId: string, nextFigureId: string) => {
-    setCompany(nextCompany);
-    setReportId(nextReportId);
-    setFigureId(nextFigureId);
-    setEvidenceReturn(view === "report" ? "report" : "analysis");
-    setView("evidence");
+  const handleSignOut = () => {
+    void logoutAccount().finally(() => {
+      setUser(null);
+      setTicker(null);
+      setView("cover");
+    });
   };
 
-  const selectCompany = (nextCompany: Company) => {
-    setCompany(nextCompany);
-    setView("analysis");
+  const selectCompany = (nextTicker: string) => {
+    setTicker(nextTicker);
+    setView("company");
+  };
+
+  const openAssistant = (nextTicker: string) => {
+    setTicker(nextTicker);
+    setView("assistant");
+  };
+
+  const askQuestion = (question: string) => {
+    setAssistantQuestion(question);
+    setView("assistant");
+  };
+
+  const toggleWatchlist = (nextTicker: string) => {
+    setWatchlist((prev) =>
+      prev.includes(nextTicker)
+        ? prev.filter((held) => held !== nextTicker)
+        : [...prev, nextTicker],
+    );
   };
 
   return (
@@ -152,20 +187,51 @@ export default function App() {
         <header>
           <h1>{t("app.title")}</h1>
           <p>{t("app.subtitle")}</p>
-          <button type="button" onClick={switchLanguage}>
-            {t("app.switchLanguage")}
-          </button>
-          <nav aria-label={t("nav.mainNavigation")}>
-            {NAV_VIEWS.map((item) => (
-              <button
-                key={item.view}
-                type="button"
-                aria-current={view === item.view ? "page" : undefined}
-                onClick={() => goTo(item.view)}
-              >
-                <Icon name={item.icon} /> {t(item.labelKey)}
+          <div className="row">
+            <button type="button" onClick={switchLanguage}>
+              {t("app.switchLanguage")}
+            </button>
+            <button
+              type="button"
+              aria-label={t("nav.search")}
+              onClick={() => goTo("search")}
+            >
+              <Icon name="search" />
+            </button>
+            {user ? (
+              <>
+                <span>{user.name}</span>
+                <button type="button" onClick={() => goTo("saved")}>
+                  {t("nav.saved")}
+                </button>
+                <button type="button" onClick={() => goTo("account")}>
+                  {t("nav.account")}
+                </button>
+                <button type="button" onClick={handleSignOut}>
+                  {t("auth.signOut")}
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => goTo("account")}>
+                {t("auth.signIn")}
               </button>
-            ))}
+            )}
+          </div>
+          <nav aria-label={t("nav.mainNavigation")}>
+            <div className="pill-row">
+              {NAV_VIEWS.map((item) => (
+                <button
+                  key={item.view}
+                  type="button"
+                  className="pill"
+                  aria-pressed={view === item.view}
+                  aria-current={view === item.view ? "page" : undefined}
+                  onClick={() => goTo(item.view)}
+                >
+                  <Icon name={item.icon} /> {t(item.labelKey)}
+                </button>
+              ))}
+            </div>
           </nav>
         </header>
 
@@ -174,9 +240,43 @@ export default function App() {
             user={user}
             onGoToLogin={() => goTo("account")}
             onGoToSearch={() => goTo("search")}
+            onGoToDocs={() => goTo("docs")}
+          />
+        ) : null}
+        {view === "market" ? <MarketScreen /> : null}
+        {view === "peers" ? (
+          <PeersScreen
+            watchlist={watchlist}
+            onToggleWatchlist={toggleWatchlist}
+            onAskQuestion={askQuestion}
+            onSelectCompany={selectCompany}
+          />
+        ) : null}
+        {view === "company" && ticker ? (
+          <CompanyReportScreen
+            key={ticker}
+            ticker={ticker}
+            onOpenAssistant={openAssistant}
+          />
+        ) : null}
+        {view === "assistant" ? (
+          <AssistantChatScreen
+            key={ticker ?? "none"}
+            ticker={ticker}
+            companyName={ticker}
+            initialQuestion={assistantQuestion ?? undefined}
+            onSelectCompany={() => goTo("search")}
+          />
+        ) : null}
+        {view === "sources" ? <SourcesScreen /> : null}
+        {view === "saved" ? (
+          <SavedScreen
+            onBrowseCompanies={() => goTo("search")}
+            onOpenLive={selectCompany}
           />
         ) : null}
         {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
+        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
         {view === "account" ? (
           <>
             {gateShown ? (
@@ -187,54 +287,10 @@ export default function App() {
             <AuthWorkspace onUserChange={handleUserChange} />
           </>
         ) : null}
-        {view === "search" ? <SearchScreen onSelect={selectCompany} /> : null}
-        {view === "analysis" && company ? (
-          <AnalysisScreen
-            key={company.company_id}
-            company={company}
-            onOpenReport={() => goTo("report")}
-            onOpenEvidence={openEvidence}
-            onOpenAssistant={() => goTo("assistant")}
-          />
-        ) : null}
-        {view === "report" && company ? (
-          <ReportScreen
-            key={company.company_id}
-            company={company}
-            onOpenEvidence={openEvidence}
-            onBack={() => goTo("analysis")}
-          />
-        ) : null}
-        {view === "evidence" && company && reportId && figureId ? (
-          <EvidenceScreen
-            key={`${company.company_id}:${reportId}:${figureId}`}
-            company={company}
-            reportId={reportId}
-            figureId={figureId}
-            onBack={() => goTo(evidenceReturn)}
-          />
-        ) : null}
-        {view === "assistant" && company ? (
-          <AssistantScreen
-            key={company.company_id}
-            company={company}
-            onBack={() => goTo("analysis")}
-            onOpenVoice={() => goTo("voice")}
-          />
-        ) : null}
-        {view === "voice" && company ? (
-          <VoicePanel key={company.company_id} company={company} onBack={() => goTo("assistant")} />
-        ) : null}
-        {((view === "analysis" || view === "report" || view === "assistant" || view === "voice") &&
-          !company) ||
-        (view === "evidence" && (!company || !reportId || !figureId)) ? (
-          <p role="status">
-            {t("app.viewNeedsCompany")}{" "}
-            <button type="button" onClick={() => goTo("search")}>
-              {t("nav.search")}
-            </button>
-          </p>
-        ) : null}
+
+        <footer>
+          <p className="muted small">{t("app.educationalNotice")}</p>
+        </footer>
       </main>
     </>
   );
