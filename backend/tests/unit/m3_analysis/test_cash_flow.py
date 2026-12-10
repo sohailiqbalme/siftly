@@ -43,6 +43,30 @@ def test_cash_flow_missing_capex_is_insufficient_data() -> None:
     assert "capital_expenditure" in exc_info.value.reason
 
 
+def test_free_cash_flow_uses_capex_alias_when_capital_expenditure_absent() -> None:
+    """MET-015: the "capex" alias stands in for "capital_expenditure" (180 - 60 = 120)."""
+    current = {"operating_cash_flow": Decimal("180"), "capex": Decimal("60")}
+    assert_close(
+        calculate_free_cash_flow(make_inputs("MET-015", current=current)),
+        Decimal("120"),
+        TOL,
+    )
+
+
+def test_fcf_margin_uses_capex_alias_when_capital_expenditure_absent() -> None:
+    """MET-016: FCF margin also computes from the "capex" alias (120 / 1000 = 12%)."""
+    current = {
+        "operating_cash_flow": Decimal("180"),
+        "capex": Decimal("60"),
+        "revenue": Decimal("1000"),
+    }
+    assert_close(
+        calculate_free_cash_flow_margin(make_inputs("MET-016", current=current)),
+        Decimal("0.12"),
+        TOL,
+    )
+
+
 def test_fcf_margin_zero_revenue_is_insufficient_data() -> None:
     """MET-016: zero revenue is a zero denominator."""
     current = {

@@ -194,15 +194,25 @@ def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
 
 
 def prune_empty_8k_statements(db: Session, company_id: str) -> int:
-    """Remove legacy empty 8-K rows (no XBRL items) stored before 8-K filtering."""
+    """Remove legacy empty 8-K rows (no XBRL items) stored before 8-K filtering.
+
+    Emptiness is tested in SQL — an empty items object serialises to the
+    two-character text '{}' on both SQLite and PostgreSQL — so the full
+    items JSON of every 8-K row is never loaded into Python. Post-8e07a3b
+    ingestion never stores empty 8-Ks, so this is almost always a no-op
+    cheap id scan instead of a full payload re-scan.
+    """
     statements = _get_tables(db)["financial_statements"]
-    rows = db.execute(
-        sa.select(statements.c.id, statements.c["items"]).where(
-            statements.c.company_id == company_id,
-            statements.c.filing_type == "8-K",
-        )
-    ).all()
-    empty_ids = [row.id for row in rows if not row.items]
+    empty_ids = [
+        row.id
+        for row in db.execute(
+            sa.select(statements.c.id).where(
+                statements.c.company_id == company_id,
+                statements.c.filing_type == "8-K",
+                sa.func.length(sa.cast(statements.c["items"], sa.Text)) <= 2,
+            )
+        ).all()
+    ]
     if not empty_ids:
         return 0
     db.execute(statements.delete().where(statements.c.id.in_(empty_ids)))
@@ -244,22 +254,43 @@ def insert_statements_if_absent(
             (row.company_id, row.filing_type, row.period_end, row.provider): row
             for row in existing_rows
         }
+        changed: list[dict[str, object]] = []
         for val in values_list:
             if val["id"] in inserted_ids:
                 continue
             key = (val["company_id"], val["filing_type"], val["period_end"], val["provider"])
             existing = existing_by_key.get(key)
             if existing is not None and dict(existing.items or {}) != val["items"]:
-                db.execute(
-                    statements.update()
-                    .where(statements.c.id == existing.id)
-                    .values(
-                        items=val["items"],
-                        filing_reference=val["filing_reference"],
-                        filed_at=val["filed_at"],
-                    )
+                changed.append(
+                    {
+                        "row_id": existing.id,
+                        "items": val["items"],
+                        "filing_reference": val["filing_reference"],
+                        "filed_at": val["filed_at"],
+                    }
                 )
-                refreshed += 1
+        if changed:
+            # One bulk UPDATE for all changed rows (executemany over a
+            # single statement), not one UPDATE per row in a Python loop.
+            db.execute(
+                statements.update()
+                .where(statements.c.id == sa.bindparam("row_id"))
+                .values(
+                    items=sa.bindparam("upd_items"),
+                    filing_reference=sa.bindparam("upd_filing_reference"),
+                    filed_at=sa.bindparam("upd_filed_at"),
+                ),
+                [
+                    {
+                        "row_id": row["row_id"],
+                        "upd_items": row["items"],
+                        "upd_filing_reference": row["filing_reference"],
+                        "upd_filed_at": row["filed_at"],
+                    }
+                    for row in changed
+                ],
+            )
+            refreshed = len(changed)
     upserted = len(inserted_ids) + refreshed
     return upserted, len(statements_to_insert) - upserted
 

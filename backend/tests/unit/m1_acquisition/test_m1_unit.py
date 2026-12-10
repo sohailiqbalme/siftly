@@ -5,6 +5,7 @@ from collections.abc import Generator
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 import httpx
 import pytest
@@ -129,6 +130,17 @@ def _test_company(*, fye_month: int = 9) -> Company:
     )
 
 
+def _other_test_company() -> Company:
+    return Company(
+        company_id="sec:0000000002",
+        name="Other Test Corp",
+        sector="Technology",
+        market_code="US",
+        fiscal_year_end_month=9,
+        external_ids={"sec_cik": "0000000002", "ticker": "OTHR"},
+    )
+
+
 def _test_statement(
     *,
     statement_id: str = "stmt-2026",
@@ -146,6 +158,30 @@ def _test_statement(
         filing_reference=f"accn-{statement_id}",
         filed_at=filed_at,
         items={"revenue": Decimal("1000.0000"), "net_income": Decimal("120.0000")},
+    )
+
+
+def _statement_for(
+    *,
+    statement_id: str,
+    company_id: str = "sec:0000000001",
+    filing_type: Literal["10-K", "10-Q", "8-K", "annual", "quarterly"] = "10-K",
+    period_end: date = date(2026, 9, 30),
+    items: dict[str, Decimal] | None = None,
+    filed_at: datetime = datetime(2026, 10, 15, 12, 0, 0, tzinfo=UTC),
+) -> FinancialStatement:
+    """A statement with configurable company, form and items (repository tests)."""
+    return FinancialStatement(
+        statement_id=statement_id,
+        company_id=company_id,
+        filing_type=filing_type,
+        period_end=period_end,
+        period_type="annual",
+        currency="USD",
+        provider="SEC_EDGAR",
+        filing_reference=f"accn-{statement_id}",
+        filed_at=filed_at,
+        items=dict(items) if items is not None else {},
     )
 
 
@@ -570,6 +606,120 @@ def test_search_stored_companies_returns_company_once_with_many_matching_instrum
     # Ticker-only match ("TESTA" is not in the company name) also returns once.
     ticker_only = repository.search_stored_companies(m1_db_session, "TESTA")
     assert [company.company_id for company in ticker_only] == ["sec:0000000001"]
+
+
+def test_prune_empty_8k_statements_removes_only_empty_8k_rows(
+    m1_db_session: Session,
+) -> None:
+    """M-P3-19: prune deletes only empty 8-K rows for the company; 0 when none empty."""
+    repository.upsert_company(m1_db_session, _test_company())
+    repository.upsert_company(m1_db_session, _other_test_company())
+    repository.insert_statements_if_absent(
+        m1_db_session,
+        [
+            _statement_for(statement_id="stmt-8k-empty", filing_type="8-K", items={}),
+            _statement_for(
+                statement_id="stmt-8k-full",
+                filing_type="8-K",
+                period_end=date(2026, 6, 30),
+                items={"revenue": Decimal("10")},
+            ),
+            _statement_for(statement_id="stmt-10k-empty", items={}),
+            _statement_for(
+                statement_id="stmt-8k-other",
+                company_id="sec:0000000002",
+                filing_type="8-K",
+                items={},
+            ),
+        ],
+    )
+    m1_db_session.commit()
+
+    assert repository.prune_empty_8k_statements(m1_db_session, "sec:0000000001") == 1
+    m1_db_session.commit()
+    remaining = repository.list_statements_for_company(m1_db_session, "sec:0000000001")
+    assert {stmt.statement_id for stmt in remaining} == {"stmt-8k-full", "stmt-10k-empty"}
+    # Nothing left to prune: a second run is a no-op returning 0.
+    assert repository.prune_empty_8k_statements(m1_db_session, "sec:0000000001") == 0
+    # The other company's empty 8-K is untouched.
+    other = repository.list_statements_for_company(m1_db_session, "sec:0000000002")
+    assert [stmt.statement_id for stmt in other] == ["stmt-8k-other"]
+
+
+def test_insert_statements_refreshes_changed_items_and_skips_identical_duplicates(
+    m1_db_session: Session,
+) -> None:
+    """M-P3-19: a changed re-ingest refreshes items in place; identical rows are skipped."""
+    repository.upsert_company(m1_db_session, _test_company())
+    original = _statement_for(statement_id="stmt-2026", items={"revenue": Decimal("1000")})
+    assert repository.insert_statements_if_absent(m1_db_session, [original]) == (1, 0)
+    m1_db_session.commit()
+
+    changed = _statement_for(
+        statement_id="stmt-2026-v2",
+        items={"revenue": Decimal("2000")},
+        filed_at=datetime(2026, 10, 20, 12, 0, 0, tzinfo=UTC),
+    )
+    assert repository.insert_statements_if_absent(m1_db_session, [changed]) == (1, 0)
+    m1_db_session.commit()
+    stored = repository.list_statements_for_company(m1_db_session, "sec:0000000001")
+    assert len(stored) == 1
+    assert stored[0].statement_id == "stmt-2026"
+    assert stored[0].items == {"revenue": Decimal("2000")}
+    assert stored[0].filed_at == datetime(2026, 10, 20, 12, 0, 0, tzinfo=UTC)
+
+    identical = _statement_for(statement_id="stmt-2026-v3", items={"revenue": Decimal("2000")})
+    assert repository.insert_statements_if_absent(m1_db_session, [identical]) == (0, 1)
+    m1_db_session.commit()
+    assert len(repository.list_statements_for_company(m1_db_session, "sec:0000000001")) == 1
+
+
+def test_insert_statements_bulk_refresh_leaves_other_companies_untouched(
+    m1_db_session: Session,
+) -> None:
+    """M-P3-19: one bulk refresh updates several changed rows; other companies untouched."""
+    repository.upsert_company(m1_db_session, _test_company())
+    repository.upsert_company(m1_db_session, _other_test_company())
+    repository.insert_statements_if_absent(
+        m1_db_session,
+        [
+            _statement_for(statement_id="stmt-a", items={"revenue": Decimal("1000")}),
+            _statement_for(
+                statement_id="stmt-b",
+                period_end=date(2026, 6, 30),
+                items={"revenue": Decimal("500")},
+            ),
+            _statement_for(
+                statement_id="stmt-other",
+                company_id="sec:0000000002",
+                items={"revenue": Decimal("700")},
+            ),
+        ],
+    )
+    m1_db_session.commit()
+
+    refreshed = repository.insert_statements_if_absent(
+        m1_db_session,
+        [
+            _statement_for(statement_id="stmt-a-v2", items={"revenue": Decimal("1100")}),
+            _statement_for(
+                statement_id="stmt-b-v2",
+                period_end=date(2026, 6, 30),
+                items={"revenue": Decimal("550")},
+            ),
+        ],
+    )
+    assert refreshed == (2, 0)
+    m1_db_session.commit()
+
+    stored = {
+        stmt.statement_id: stmt
+        for stmt in repository.list_statements_for_company(m1_db_session, "sec:0000000001")
+    }
+    assert stored["stmt-a"].items == {"revenue": Decimal("1100")}
+    assert stored["stmt-b"].items == {"revenue": Decimal("550")}
+    other = repository.list_statements_for_company(m1_db_session, "sec:0000000002")
+    assert [stmt.items for stmt in other] == [{"revenue": Decimal("700")}]
 
 
 def test_edgar_parser_skips_unsupported_s1_filing() -> None:
@@ -1072,3 +1222,170 @@ def test_fetch_submissions_merges_archive_files_when_recent_has_few_annuals() ->
     recent = payload["filings"]["recent"]  # type: ignore[index]
     assert recent["form"] == ["10-K", "8-K", "10-K", "10-Q"]
     assert "0002-25-0001" in recent["accessionNumber"]
+
+
+def _make_archive_guard_client(
+    *,
+    submissions: dict[str, object],
+    archive_payloads: dict[str, dict[str, object]],
+) -> tuple[SecEdgarClient, list[str]]:
+    """SecEdgarClient serving `submissions` plus archive chunks, recording fetches.
+
+    Returns the client and the list of archive file names actually fetched.
+    """
+    fetched: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("/CIK0000000003.json"):
+            return httpx.Response(200, json=submissions)
+        for file_name, payload in archive_payloads.items():
+            if url.endswith(f"/{file_name}"):
+                fetched.append(file_name)
+                return httpx.Response(200, json=payload)
+        return httpx.Response(404)
+
+    http_client = httpx.Client(transport=httpx.MockTransport(handler))
+    client = SecEdgarClient(
+        user_agent=TEST_USER_AGENT,
+        http_client=http_client,
+        sleep_fn=lambda _s: None,
+    )
+    return client, fetched
+
+
+def _archive_guard_submissions(
+    *,
+    recent_forms: list[str],
+    archive_files: object,
+) -> dict[str, object]:
+    """Submissions payload with the given recent forms and filings.files value."""
+    return {
+        "name": "Archive Guard Corp",
+        "filings": {
+            "recent": {
+                "form": recent_forms,
+                "filingDate": ["2026-02-20"] * len(recent_forms),
+                "reportDate": ["2025-12-31"] * len(recent_forms),
+                "accessionNumber": [f"0003-26-{i:04d}" for i in range(len(recent_forms))],
+            },
+            "files": archive_files,
+        },
+    }
+
+
+def test_fetch_submissions_skips_archive_when_recent_has_five_annuals() -> None:
+    """m-P3-45: 5 annuals in recent -> no archive request is made."""
+    client, fetched = _make_archive_guard_client(
+        submissions=_archive_guard_submissions(
+            recent_forms=["10-K"] * 5,
+            archive_files=[{"name": "CIK0000000003-submissions-001.json"}],
+        ),
+        archive_payloads={
+            "CIK0000000003-submissions-001.json": {"form": ["10-K"]},
+        },
+    )
+    payload = client.fetch_submissions("0000000003")
+
+    assert fetched == []
+    recent = payload["filings"]["recent"]  # type: ignore[index]
+    assert recent["form"] == ["10-K"] * 5
+
+
+def test_fetch_submissions_fetches_at_most_five_archive_files() -> None:
+    """m-P3-45: 7 archive files -> at most 5 fetched, the rest never requested."""
+    archive_names = [f"CIK0000000003-submissions-{i:03d}.json" for i in range(1, 8)]
+    client, fetched = _make_archive_guard_client(
+        submissions=_archive_guard_submissions(
+            recent_forms=["10-K"],
+            archive_files=[{"name": name} for name in archive_names],
+        ),
+        archive_payloads={
+            name: {
+                "form": ["10-Q"],
+                "filingDate": ["2025-05-01"],
+                "reportDate": ["2025-03-31"],
+                "accessionNumber": [f"0003-25-{name[25:28]}"],
+            }
+            for name in archive_names
+        },
+    )
+    payload = client.fetch_submissions("0000000003")
+
+    assert fetched == archive_names[:5]
+    recent = payload["filings"]["recent"]  # type: ignore[index]
+    assert recent["form"] == ["10-K"] + ["10-Q"] * 5
+
+
+def test_fetch_submissions_skips_non_dict_and_empty_name_archive_entries() -> None:
+    """m-P3-45: a non-dict entry and an empty-name entry are skipped, valid ones fetched."""
+    client, fetched = _make_archive_guard_client(
+        submissions=_archive_guard_submissions(
+            recent_forms=["10-K"],
+            archive_files=[
+                {"name": ""},
+                "not-a-dict",
+                {"name": "CIK0000000003-submissions-001.json"},
+                {"name": "CIK0000000003-submissions-002.json"},
+            ],
+        ),
+        archive_payloads={
+            "CIK0000000003-submissions-001.json": {"form": ["10-Q"]},
+            "CIK0000000003-submissions-002.json": {"form": ["10-Q"]},
+        },
+    )
+    payload = client.fetch_submissions("0000000003")
+
+    assert fetched == [
+        "CIK0000000003-submissions-001.json",
+        "CIK0000000003-submissions-002.json",
+    ]
+    recent = payload["filings"]["recent"]  # type: ignore[index]
+    assert recent["form"] == ["10-K", "10-Q", "10-Q"]
+
+
+def test_fetch_submissions_handles_malformed_filings_shapes() -> None:
+    """m-P3-45: non-dict filings/recent and non-list form/files return the payload as-is."""
+    malformed: list[dict[str, object]] = [
+        {"name": "Archive Guard Corp", "filings": "not-a-dict"},
+        {
+            "name": "Archive Guard Corp",
+            "filings": {
+                "recent": "not-a-dict",
+                "files": [{"name": "CIK0000000003-submissions-001.json"}],
+            },
+        },
+        {
+            "name": "Archive Guard Corp",
+            "filings": {
+                "recent": {
+                    "form": "10-K",
+                    "filingDate": ["2026-02-20"],
+                    "reportDate": ["2025-12-31"],
+                    "accessionNumber": ["0003-26-0000"],
+                },
+                "files": [{"name": "CIK0000000003-submissions-001.json"}],
+            },
+        },
+        {
+            "name": "Archive Guard Corp",
+            "filings": {
+                "recent": {
+                    "form": ["10-K"],
+                    "filingDate": ["2026-02-20"],
+                    "reportDate": ["2025-12-31"],
+                    "accessionNumber": ["0003-26-0000"],
+                },
+                "files": "not-a-list",
+            },
+        },
+    ]
+    for submissions in malformed:
+        client, fetched = _make_archive_guard_client(
+            submissions=submissions,
+            archive_payloads={
+                "CIK0000000003-submissions-001.json": {"form": ["10-K"]},
+            },
+        )
+        assert client.fetch_submissions("0000000003") == submissions
+        assert fetched == []

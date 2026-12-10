@@ -56,3 +56,36 @@ def test_dividend_yield_uses_dividends_paid_over_shares_when_no_per_share_item()
         Decimal("0.025"),
         TOL,
     )
+
+
+def test_ev_to_ebitda_uses_depreciation_amortization_alias() -> None:
+    """MET-022: "depreciation_amortization" stands in for "depreciation_and_amortisation".
+
+    EV 120*10 + 400 - 100 = 1500; EBITDA 200 + 50 = 250; 1500 / 250 = 6.0.
+    """
+    current = {
+        "shares_outstanding": Decimal("10.0"),
+        "interest_bearing_debt": Decimal("400"),
+        "cash_and_equivalents": Decimal("100"),
+        "operating_income": Decimal("200"),
+        "depreciation_amortization": Decimal("50"),
+    }
+    assert_close(
+        calculate_ev_to_ebitda(make_inputs("MET-022", current=current)),
+        Decimal("6"),
+        TOL,
+    )
+
+
+def test_ev_to_ebitda_missing_both_depreciation_keys_is_insufficient_data() -> None:
+    """MET-022: with neither depreciation key, the missing input fails closed."""
+    current = {
+        "shares_outstanding": Decimal("10.0"),
+        "interest_bearing_debt": Decimal("400"),
+        "cash_and_equivalents": Decimal("100"),
+        "operating_income": Decimal("200"),
+    }
+    with pytest.raises(MetricUnavailable) as exc_info:
+        calculate_ev_to_ebitda(make_inputs("MET-022", current=current))
+    assert exc_info.value.status == "insufficient_data"
+    assert "depreciation_and_amortisation" in exc_info.value.reason
