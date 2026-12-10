@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.contracts.auth import User
@@ -249,9 +249,11 @@ def delete_me(
 def admin_list_users(
     db: Annotated[Session, Depends(get_db)],
     _admin: Annotated[User, Depends(require_admin_user)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> UserListResponse:
-    """List users (Admin role only, FR-19.8)."""
-    return UserListResponse(users=auth_service.list_all_users(db))
+    """List users, paginated (Admin role only, FR-19.8; m-P3-27)."""
+    return UserListResponse(users=auth_service.list_all_users(db, limit=limit, offset=offset))
 
 
 @router.post("/users/{user_id}/disable", response_model=AuthUserResponse)

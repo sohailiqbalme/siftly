@@ -26,9 +26,13 @@ def get_user_by_email(db: Session, email: str) -> UserRow | None:
     return db.scalars(stmt).first()
 
 
-def list_users(db: Session) -> list[UserRow]:
-    """Return all user rows ordered by creation time."""
-    stmt = select(UserRow).order_by(UserRow.created_at.asc())
+def list_users(db: Session, *, limit: int = 50, offset: int = 0) -> list[UserRow]:
+    """Return user rows ordered by creation time, paginated (m-P3-27).
+
+    Defaults to the first 50 rows; callers pass a smaller limit or a
+    non-zero offset to page through larger user lists.
+    """
+    stmt = select(UserRow).order_by(UserRow.created_at.asc()).limit(limit).offset(offset)
     return list(db.scalars(stmt).all())
 
 

@@ -50,18 +50,23 @@ def test_response_carries_a_generated_request_id() -> None:
 
 
 def test_docs_disabled_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Security NIT: docs_url/redoc_url are disabled when app_env=production."""
+    """Security NIT: docs_url/redoc_url are disabled when app_env=production.
+
+    m-P3-33: /openapi.json is disabled in production too — the generated
+    backend/openapi.json file (FR-22) still covers the schema.
+    """
     monkeypatch.setattr(settings, "app_env", "production")
     with TestClient(create_app()) as client:
         assert client.get("/docs").status_code == 404
         assert client.get("/redoc").status_code == 404
-        assert client.get("/openapi.json").status_code == 200
+        assert client.get("/openapi.json").status_code == 404
 
 
 def test_docs_enabled_in_development() -> None:
     """Security NIT: interactive docs stay available outside production."""
     with TestClient(create_app()) as client:
         assert client.get("/docs").status_code == 200
+        assert client.get("/openapi.json").status_code == 200
 
 
 def test_resolve_request_id_falls_back_to_a_new_id() -> None:

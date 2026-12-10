@@ -278,6 +278,62 @@ def test_admin_can_list_and_disable_while_non_admin_is_forbidden(
     assert disabled_login.json()["error"] == "invalid_credentials"
 
 
+def test_admin_list_users_paginates_with_limit_and_offset(
+    auth_test_env: tuple[TestClient, sessionmaker[Session], RecordingEmailSender, FastAPI],
+) -> None:
+    """m-P3-27: GET /api/v1/auth/users honours limit/offset (default limit 50).
+
+    The response shape is unchanged ({"users": [...]}); paging just caps
+    how many rows one call returns.
+    """
+    client, testing_session, _email_sender, _app = auth_test_env
+
+    for name, email in (
+        ("Farhan", "farhan@example.com"),
+        ("Umar", "umar@example.com"),
+        ("Atif", "atif@example.com"),
+    ):
+        assert (
+            client.post(
+                "/api/v1/auth/register",
+                json={"name": name, "email": email, "password": "Password123"},
+            ).status_code
+            == 201
+        )
+    _seed_admin(testing_session)
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@example.com", "password": "AdminPass123"},
+        ).status_code
+        == 200
+    )
+
+    default_res = client.get("/api/v1/auth/users")
+    assert default_res.status_code == 200
+    default_emails = [user["email"] for user in default_res.json()["users"]]
+    assert len(default_emails) == 4
+
+    first_page = client.get("/api/v1/auth/users", params={"limit": 2})
+    assert first_page.status_code == 200
+    first_emails = [user["email"] for user in first_page.json()["users"]]
+    assert len(first_emails) == 2
+
+    second_page = client.get("/api/v1/auth/users", params={"limit": 2, "offset": 2})
+    assert second_page.status_code == 200
+    second_emails = [user["email"] for user in second_page.json()["users"]]
+    assert len(second_emails) == 2
+    assert sorted(first_emails + second_emails) == sorted(default_emails)
+
+    beyond = client.get("/api/v1/auth/users", params={"limit": 2, "offset": 4})
+    assert beyond.status_code == 200
+    assert beyond.json()["users"] == []
+
+    assert client.get("/api/v1/auth/users", params={"limit": 101}).status_code == 422
+    assert client.get("/api/v1/auth/users", params={"limit": 0}).status_code == 422
+    assert client.get("/api/v1/auth/users", params={"offset": -1}).status_code == 422
+
+
 def _seed_admin(
     testing_session: sessionmaker[Session],
     *,

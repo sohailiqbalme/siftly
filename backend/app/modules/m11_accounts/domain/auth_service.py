@@ -351,9 +351,9 @@ def delete_own_account(db: Session, *, user_id: str, confirm: bool) -> None:
     db.commit()
 
 
-def list_all_users(db: Session) -> list[User]:
-    """Return all registered users (Admin only, FR-19.8)."""
-    return [_to_user_contract(row) for row in repository.list_users(db)]
+def list_all_users(db: Session, *, limit: int = 50, offset: int = 0) -> list[User]:
+    """Return registered users (Admin only, FR-19.8), paginated (m-P3-27)."""
+    return [_to_user_contract(row) for row in repository.list_users(db, limit=limit, offset=offset)]
 
 
 def disable_user_account(db: Session, *, target_user_id: str, actor_user_id: str) -> User:

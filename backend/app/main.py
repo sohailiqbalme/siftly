@@ -53,10 +53,12 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title="AI-Based Investment Analysis",
         version="0.1.0",
-        # Interactive docs are disabled in production; the generated OpenAPI
-        # file (FR-22) is still produced by `make openapi`.
+        # Interactive docs and the raw schema are disabled in production;
+        # the generated OpenAPI file (FR-22) is still produced by
+        # `make openapi`.
         docs_url=None if settings.app_env == "production" else "/docs",
         redoc_url=None if settings.app_env == "production" else "/redoc",
+        openapi_url=None if settings.app_env == "production" else "/openapi.json",
     )
 
     @application.middleware("http")
