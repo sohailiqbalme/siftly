@@ -1,0 +1,40 @@
+/**
+ * Number formatting for the v3 screens. Every number is set in the display
+ * face with tabular figures (see index.css `.number`). Values are formatted
+ * with en-US digits in both languages so a figure reads the same in
+ * English and Urdu.
+ */
+
+const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const oneDecimal = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const grouped = new Intl.NumberFormat("en-US");
+
+/** A plain number, e.g. 36.0 for a P/E. */
+export function formatNumber(value: number, decimals = 1): string {
+  return decimals === 1
+    ? oneDecimal.format(value)
+    : new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }).format(value);
+}
+
+/** A price, e.g. $123.45. */
+export function formatPrice(value: number): string {
+  return `$${plain.format(value)}`;
+}
+
+/**
+ * A market cap in millions of dollars, e.g. $987,654M for 987654.
+ */
+export function formatMarketCapMillions(value: number): string {
+  return `$${grouped.format(value)}M`;
+}
+
+/** A percent, e.g. 32.3%. */
+export function formatPercent(value: number): string {
+  return `${oneDecimal.format(value)}%`;
+}
