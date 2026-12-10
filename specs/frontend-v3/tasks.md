@@ -41,11 +41,11 @@ Phase 1 — foundation
   passed; `uv.lock` restored, never committed
 
 Phase 2 — screens (brief order; [P] = parallelisable once Phase 1 lands)
-- [ ] T029 App shell rework: v3 nav pills, bottom bar at 360px, footer,
+- [x] T029 App shell rework: v3 nav pills, bottom bar at 360px, footer,
   offline banner, view routing for 10 screens (V3-08, V3-07)
-- [ ] T040 Screen 1 Peers: sector pills, question bar, number-line stack,
+- [x] T040 Screen 1 Peers: sector pills, question bar, number-line stack,
   watchlist toggle (session-only), states (V3-15) [P]
-- [ ] T041 Screen 2 Company report: ticker header, key figures (price
+- [x] T041 Screen 2 Company report: ticker header, key figures (price
   figures Not available — no price data), scores row (Not available
   until the backend defines them), number lines, fair-value band
   (Not available), 1Y chart (Recharts, lazy — from real chart series;
@@ -53,29 +53,29 @@ Phase 2 — screens (brief order; [P] = parallelisable once Phase 1 lands)
   (Not available), ownership (Not available), verified summary,
   insiders (Not available), Save + Export PDF (print path; save is
   Not available until the backend exists) (V3-16) [P]
-- [ ] T042 Screen 3 Market conditions: all sections render "Not
+- [x] T042 Screen 3 Market conditions: all sections render "Not
   available" naming the missing source until the backend exists
   (sector moves, risk meter, FRED, watchlist vs index) (V3-17) [P]
-- [ ] T043 Screen 4 Sources: source cards + "What Siftly never does" (V3-18) [P]
-- [ ] T044 Screen 5 Search: debounced search, sector pills, verified-only
+- [x] T043 Screen 4 Sources: source cards + "What Siftly never does" (V3-18) [P]
+- [x] T044 Screen 5 Search: debounced search, sector pills, verified-only
   toggle, result rows with figures + chips, empty state (V3-19) [P]
-- [ ] T045 Screen 6 Assistant: chat layout, history, starter chips, voice
+- [x] T045 Screen 6 Assistant: chat layout, history, starter chips, voice
   (transcript-correct-then-send), verifier badge, advice guardrail (V3-20) [P]
-- [ ] T046 Screen 7 Saved analyses: list, frozen snapshot banner, Open
+- [x] T046 Screen 7 Saved analyses: list, frozen snapshot banner, Open
   live / Export PDF / Delete, empty state — all "Not available" until
   the backend list endpoint exists (V3-21) [P]
-- [ ] T047 Screen 8 Documentation: left nav, five pipeline steps, 26
+- [x] T047 Screen 8 Documentation: left nav, five pipeline steps, 26
   formulas + 8 risk rules from i18n (must match backend), limits,
   references (V3-22) [P]
-- [ ] T048 Screen 9 Accounts: rewire AuthWorkspace to client.ts; login /
+- [x] T048 Screen 9 Accounts: rewire AuthWorkspace to client.ts; login /
   register / forgot / profile / delete / admin list; storage-rule small
   print; lockout time from backend (V3-23) [P]
-- [ ] T049 Screen 10 Cover page: v3 headline, four steps, one real
+- [x] T049 Screen 10 Cover page: v3 headline, four steps, one real
   number line from the live backend if available, otherwise the
   "Not available" state, Create account / Sign in, docs link (V3-24) [P]
-- [ ] T050 Delete dead code: old apiClient.ts, authClient.ts, replaced
+- [x] T050 Delete dead code: old apiClient.ts, authClient.ts, replaced
   Step 11 screens (only when nothing imports them) (V3-02)
-- [ ] T051 Phase 2 `make check`; commit locally
+- [x] T051 Phase 2 `make check`; commit locally
 
 Phase 3 — tests, Docker, CI
 - [ ] T060 Vitest coverage ≥80% lines (`npm run test:coverage`) (V3-29)

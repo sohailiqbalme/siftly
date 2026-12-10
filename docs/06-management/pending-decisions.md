@@ -375,7 +375,7 @@ must confirm and extend; nothing further is invented.
 |---|----------|------------------|--------|
 | R2-01 [BUG-003] | SEC SIC description → canonical sector mapping at ingestion (`config/sic_sectors.yaml`): only the 3 QA-verified descriptions are seeded (Electronic Computers, Semiconductors & Related Devices, Services-Prepackaged Software → Technology); the raw description is preserved in `external_ids["sic_description"]`; unmapped descriptions fall back to exact match (the raw description is stored as the sector). Who confirms the 3 seeded mappings and extends the mapping for the full 30-company set? | Seeded with 3 mappings only; no further mappings invented. Companies ingested before the mapping keep their granular stored sector until re-ingested. | Open — team/supervisor confirmation |
 
-## 16. Frontend v3 rebuild 2026-12-10 (D65–D70)
+## 16. Frontend v3 rebuild 2026-12-10 (D65–D71)
 
 From Sohail's brief `FRONTEND-DESIGN-PROMPT-v3-2026-12-10`. The brief
 supersedes the Step 11 interface where it conflicts; the v3 web frontend
@@ -389,3 +389,4 @@ replaces the Step 11 web screens. Mobile keeps its Step 11 screens.
 | D68 | Brief API contract (§9: `/api/v1/companies`, `/market`, `/assistant/ask`, `/analyses`, `/auth/*`, tickers) vs built backend (module paths, company UUIDs). | Client adapts the brief's contract shapes to the real backend endpoints and invents no endpoints. | Open — backend-alignment work for the end of the project |
 | D69 | Per-area scores (Value/Quality/Growth) + fair-value model are not in the SRS's 26 formulas, and no backend computes them. | Those sections render "Not available" naming the missing source until the backend defines them. | Open — SRS wording + supervisor confirmation |
 | D70 | Mobile keeps Step 11 screens; the v3 rebuild is web only. Mobile v3 alignment is future work. | Mobile unchanged; no existing i18n key removed or renamed in the v3 work. | Open — future work |
+| D71 | Footer notice wording: the brief's footer is "Educational research tool, not investment advice." but the shared i18n value `app.educationalNotice` (web + mobile) is "Educational decision-support tool only — not regulated investment advice." | The v3 App footer uses the existing shared value; the brief's wording is not used anywhere yet. Changing the shared value breaks 5 mobile tests that assert the old text. | Open — align wording across web and mobile at the end of the project |
