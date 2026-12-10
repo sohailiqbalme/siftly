@@ -149,8 +149,8 @@ export interface SourceInfo {
 }
 
 export interface SearchResult extends CompanyListItem {
-  /** One line of figures with source chips, e.g. "P/E 36.0 · peer median
-   * 30.0". Null when no figure is available for the result. */
+  /** One line of figures with source chips, e.g. "P/E 12.5 · peer median
+   * 11.0". Null when no figure is available for the result. */
   figureLine: string | null;
 }
 
