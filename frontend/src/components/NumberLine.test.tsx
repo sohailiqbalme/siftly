@@ -21,7 +21,7 @@ function renderPeLine(overrides: Partial<Parameters<typeof NumberLine>[0]> = {})
       companyName="Apple"
       companyValue={12.0}
       peers={PEERS}
-      median={24.75}
+      median={27.5}
       min={12.0}
       max={40.0}
       trail={[null, null, null, null, null]}
@@ -40,7 +40,7 @@ describe("NumberLine", () => {
     // The value line (the table repeats it as the company row, and the
     // AAPL peer row carries the same value).
     expect(document.querySelector(".number-line-value")?.textContent).toBe("12.0");
-    expect(screen.getByText(/Peer median: 24.8/)).toBeDefined();
+    expect(screen.getByText(/Peer median: 27.5/)).toBeDefined();
     // Six peer dots plus the larger company dot (the evidence chip is an
     // eighth button and is counted separately).
     expect(document.querySelectorAll(".number-line-dot").length).toBe(7);

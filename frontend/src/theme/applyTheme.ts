@@ -23,6 +23,7 @@ export function applyTheme(): void {
   set("--color-accent", tokens.color.accent);
   set("--color-on-accent", tokens.color.onAccent);
   set("--color-improving", tokens.color.improving);
+  set("--spacing-md", `${tokens.spacing.md}px`);
   set("--color-skeleton", tokens.color.skeleton);
   set("--color-error", tokens.color.error);
   set("--radius-panel", `${tokens.radius.panel}px`);

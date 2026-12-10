@@ -2,6 +2,11 @@
    design tokens (src/theme/tokens.ts) via CSS custom properties set by
    applyTheme(). No colour or size is hard-coded in a component. */
 
+:root {
+  /* Default until applyTheme() writes the token value. */
+  --spacing-md: 16px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -54,6 +59,18 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Company ticker: the 96px ticker token. Size is not heading level. */
+.ticker {
+  font-size: var(--type-ticker, 96px);
+}
+
+/* A screen's main heading uses the 52px headline slot (brief section 4).
+   On the company screen the main heading is the ticker, which renders
+   larger than this through .ticker. */
+.screen-heading {
+  font-size: var(--type-headline, 52px);
+}
+
 a {
   color: var(--color-company-dot, #9fb0ff);
 }
@@ -71,7 +88,8 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  background: var(--color-skeleton, #241f42);
+  border-color: var(--color-border, #2a2650);
 }
 
 input,
@@ -148,9 +166,9 @@ input[type="radio"] {
 }
 
 .pill[aria-pressed="true"] {
-  background: var(--color-accent, #ffb454);
-  border-color: var(--color-accent, #ffb454);
-  color: var(--color-on-accent, #0c0a1d);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .card-grid {
@@ -170,9 +188,9 @@ input[type="radio"] {
 }
 
 .btn-accent {
-  background: var(--color-accent, #ffb454);
-  border-color: var(--color-accent, #ffb454);
-  color: var(--color-on-accent, #0c0a1d);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .status-dot {
@@ -180,11 +198,11 @@ input[type="radio"] {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--color-improving, #5fe0b7);
+  background: var(--color-improving);
 }
 
 .status-dot-delayed {
-  background: var(--color-accent, #ffb454);
+  background: var(--color-accent);
 }
 
 .skeleton {
@@ -389,24 +407,39 @@ small {
 .number-line-dot {
   position: absolute;
   top: 50%;
-  width: 10px;
-  height: 10px;
-  min-height: 10px;
+  /* The hit area is 44px; the visible dot is drawn by ::after. */
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--color-company-dot, #9fb0ff);
-  opacity: 0.55;
+  background: transparent;
   transform: translate(-50%, -50%);
   cursor: pointer;
 }
 
+.number-line-dot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-company-dot, #9fb0ff);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+}
+
 .number-line-dot-company {
+  z-index: 2;
+}
+
+.number-line-dot-company::after {
   width: 16px;
   height: 16px;
-  min-height: 16px;
   opacity: 1;
-  z-index: 2;
 }
 
 .number-line-trail-dot {
@@ -443,15 +476,22 @@ small {
   stroke-width: 2;
 }
 
+.number-line-sparkline circle {
+  fill: var(--color-company-dot, #9fb0ff);
+}
+
 .number-line-tooltip {
   color: var(--color-text-muted, #b8b3d9);
 }
 
-/* Evidence chip: source + filing date, part of the number. */
+/* Evidence chip: source + filing date, part of the number. The 44px
+   minimum is the touch target; the chip is a span when it has no opener. */
 .evidence-chip {
+  display: inline-flex;
+  align-items: center;
   font-size: var(--type-small, 13px);
   padding: 4px 10px;
-  min-height: 32px;
+  min-height: 44px;
   border-color: var(--color-border, #2a2650);
 }
 
@@ -487,5 +527,39 @@ small {
 
   .number-line-sparkline {
     display: block;
+  }
+}
+
+/* PDF export is window.print(): the printed report is the report panels
+   only — no app shell, no action buttons — on a light page. */
+@media print {
+  header,
+  nav,
+  footer,
+  .skip-link,
+  button {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .panel {
+    background: #ffffff;
+    border-color: #999999;
+    break-inside: avoid;
+  }
+
+  .muted,
+  .number-line-legend,
+  .number-line-tooltip {
+    color: #333333;
   }
 }

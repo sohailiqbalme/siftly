@@ -20,7 +20,7 @@ const twoDecimals = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-/** A plain number, e.g. 36.0 for a P/E. */
+/** A plain number, e.g. a P/E ratio. */
 export function formatNumber(value: number, decimals = 1): string {
   if (decimals === 1) return oneDecimal.format(value);
   if (decimals === 0) return zeroDecimals.format(value);
@@ -43,7 +43,7 @@ export function formatMarketCapMillions(value: number): string {
   return `$${grouped.format(value)}M`;
 }
 
-/** A percent, e.g. 32.3%. */
+/** A percent, e.g. a growth rate. */
 export function formatPercent(value: number): string {
   return `${oneDecimal.format(value)}%`;
 }
