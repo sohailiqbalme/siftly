@@ -89,6 +89,12 @@ const NAV_VIEWS: {
   { view: "docs", icon: "book", labelKey: "nav.docs" },
 ];
 
+/** At 360px the navigation becomes a bottom bar (brief section 8,
+ * spec V3-08): the first four destinations plus More, which opens the
+ * remaining ones (Sources, Docs, Search, Saved, Account). The top pill
+ * nav stays for wide viewports. */
+const BOTTOM_NAV_VIEWS = NAV_VIEWS.slice(0, 4);
+
 /** App shell (v3): the cover page is the default view; Market, Peers,
  * Sources and Docs are public; Company, Assistant, Saved and Search need
  * a login and show a clear message instead when signed out. The footer
@@ -103,6 +109,7 @@ export default function App() {
   const [assistantQuestion, setAssistantQuestion] = useState<string | null>(null);
   const [gateShown, setGateShown] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<"login" | "register">("login");
   const [notice, setNotice] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -192,6 +199,7 @@ export default function App() {
 
   const goTo = (next: View) => {
     setMenuOpen(false);
+    setMoreOpen(false);
     if (GATED_VIEWS.includes(next) && !user) {
       setGateShown(true);
       setAccountTab("login");
@@ -213,6 +221,7 @@ export default function App() {
 
   const goToAccount = (tab: "login" | "register") => {
     setMenuOpen(false);
+    setMoreOpen(false);
     setAccountTab(tab);
     setGateShown(false);
     setNotice(null);
@@ -226,6 +235,7 @@ export default function App() {
 
   const handleSignOut = () => {
     setMenuOpen(false);
+    setMoreOpen(false);
     void logoutAccount().finally(() => {
       setUser(null);
       setTicker(null);
@@ -391,6 +401,49 @@ export default function App() {
           <p className="muted small">{t("app.educationalNotice")}</p>
         </footer>
       </main>
+
+      <nav aria-label={t("nav.bottomNavigation")} className="bottom-nav">
+        {BOTTOM_NAV_VIEWS.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            aria-pressed={view === item.view}
+            aria-current={view === item.view ? "page" : undefined}
+            onClick={() => goTo(item.view)}
+          >
+            <Icon name={item.icon} /> {t(item.labelKey)}
+          </button>
+        ))}
+        <div className="bottom-nav-more">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            {t("nav.more")}
+          </button>
+          {moreOpen ? (
+            <div role="menu" aria-label={t("nav.more")} className="bottom-nav-more-menu">
+              <button type="button" role="menuitem" onClick={() => goTo("sources")}>
+                {t("nav.sources")}
+              </button>
+              <button type="button" role="menuitem" onClick={() => goTo("docs")}>
+                {t("nav.docs")}
+              </button>
+              <button type="button" role="menuitem" onClick={() => goTo("search")}>
+                {t("nav.search")}
+              </button>
+              <button type="button" role="menuitem" onClick={() => goTo("saved")}>
+                {t("nav.saved")}
+              </button>
+              <button type="button" role="menuitem" onClick={() => goToAccount("login")}>
+                {t("nav.account")}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </nav>
     </>
   );
 }

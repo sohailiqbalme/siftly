@@ -133,7 +133,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Investment Analysis" })).toBeDefined();
     expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
-    const nav = screen.getByRole("navigation");
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
     for (const pill of ["Market", "Peers", "Company", "Assistant", "Sources", "Documentation"]) {
       expect(within(nav).getByRole("button", { name: new RegExp(pill) })).toBeDefined();
     }
@@ -214,7 +214,11 @@ describe("App", () => {
 
   test("shows the login gate when a signed-out visitor opens the company pill", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Company/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Company/,
+      }),
+    );
     expect(await screen.findByText("Sign in required")).toBeDefined();
   });
 
@@ -239,7 +243,11 @@ describe("App", () => {
 
   test("Market, Peers, Sources and Docs stay public without a login", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Market/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Market/,
+      }),
+    );
     expect(await screen.findByText("Is risk building up?")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Sources/ }));
@@ -249,11 +257,33 @@ describe("App", () => {
     expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
   });
 
+  test("the bottom bar renders the five destinations and navigates", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    const bottomNav = screen.getByRole("navigation", { name: "Bottom navigation" });
+    for (const label of ["Market", "Peers", "Company", "Assistant", "More"]) {
+      expect(within(bottomNav).getByRole("button", { name: label, exact: true })).toBeDefined();
+    }
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "Peers", exact: true }));
+    expect(
+      await screen.findByRole("heading", { name: "Where each company sits, not who's ahead." }),
+    ).toBeDefined();
+    // More opens the remaining destinations: Sources is public.
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "More", exact: true }));
+    fireEvent.click(within(bottomNav).getByRole("menuitem", { name: "Sources" }));
+    expect(await screen.findByText("SEC EDGAR")).toBeDefined();
+  });
+
   test("the Peers screen stays visible and only notes the company it shows", async () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Peers/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Peers/,
+      }),
+    );
     // Regression: Peers used to report its first company through the
     // navigating selectCompany, which bounced straight to the Company view.
     expect(
@@ -263,7 +293,9 @@ describe("App", () => {
     // company it is showing back to the shell.
     expect(await screen.findByText("Altman Z-Score")).toBeDefined();
     fireEvent.click(
-      within(screen.getByRole("navigation")).getByRole("button", { name: /Company/ }),
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Company/,
+      }),
     );
     expect(await screen.findByText("TEST", { selector: ".number" })).toBeDefined();
   });
@@ -271,7 +303,9 @@ describe("App", () => {
   test("opens the public documentation from the navigation", async () => {
     render(<App />);
     fireEvent.click(
-      within(screen.getByRole("navigation")).getByRole("button", { name: /Documentation/ }),
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Documentation/,
+      }),
     );
     expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
     expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
@@ -281,7 +315,11 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Peers/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Peers/,
+      }),
+    );
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
     fireEvent.change(screen.getByLabelText("Ask one question across all companies"), {
       target: { value: "How do the Altman scores compare?" },
@@ -313,7 +351,11 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Peers/ }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Peers/,
+      }),
+    );
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
     expect(screen.getByRole("button", { name: "Remove from watchlist" })).toBeDefined();
@@ -347,7 +389,9 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(
-      within(screen.getByRole("navigation")).getByRole("button", { name: /Company/ }),
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
+        name: /Company/,
+      }),
     );
     expect(
       await screen.findByText("Choose a company from Search first to open this view."),

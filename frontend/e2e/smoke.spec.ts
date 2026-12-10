@@ -369,6 +369,31 @@ test("login flow: signed out, the sign-in form signs the user in", async ({ page
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
 });
 
+test("bottom bar at 360px: the five destinations show and navigate, the top pills hide", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: false, failCandidates: false });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+
+  const bottomNav = page.getByRole("navigation", { name: "Bottom navigation" });
+  await expect(bottomNav).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+  for (const label of ["Market", "Peers", "Company", "Assistant", "More"]) {
+    await expect(bottomNav.getByRole("button", { name: label, exact: true })).toBeVisible();
+  }
+
+  await bottomNav.getByRole("button", { name: "Peers", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Where each company sits, not who's ahead." }),
+  ).toBeVisible();
+
+  // More opens the remaining destinations: Sources is public.
+  await bottomNav.getByRole("button", { name: "More", exact: true }).click();
+  await bottomNav.getByRole("menuitem", { name: "Sources" }).click();
+  await expect(page.getByText("SEC EDGAR").first()).toBeVisible();
+});
+
 test("API failure: a 500 on candidates shows an error state with Retry", async ({ page }) => {
   const state: MockState = { signedIn: false, failCandidates: true };
   await mockApi(page, state);

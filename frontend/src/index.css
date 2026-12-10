@@ -502,10 +502,77 @@ small {
   padding: 8px 12px;
 }
 
+/* The bottom bar (brief section 8) shows only on narrow viewports; the
+   top pill nav stays for wide ones. */
+.bottom-nav {
+  display: none;
+}
+
 /* Phone layout: 360px and up. Content stacks; tap targets stay 44px. */
 @media (max-width: 767px) {
   main {
-    padding: 8px;
+    padding: 8px 8px 88px;
+  }
+
+  /* The top pill nav becomes the bottom bar: hide it, and the header
+     buttons stop stretching full-width. */
+  header nav {
+    display: none;
+  }
+
+  header .row button {
+    align-self: auto;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--color-panel, #15122b);
+    border-top: 1px solid var(--color-border, #2a2650);
+  }
+
+  .bottom-nav > button,
+  .bottom-nav-more > button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: var(--type-small, 13px);
+  }
+
+  .bottom-nav-more {
+    position: relative;
+    flex: 1;
+    display: flex;
+  }
+
+  .bottom-nav-more-menu {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+    padding: 4px;
+    background: var(--color-panel, #15122b);
+    border: 1px solid var(--color-border, #2a2650);
+    border-radius: var(--radius-panel, 10px);
+  }
+
+  .bottom-nav-more-menu button {
+    display: block;
+    width: 100%;
+    text-align: start;
   }
 
   h1 {
