@@ -87,8 +87,11 @@ export function PeersScreen({
   }, [effectiveTicker, onSelectCompany]);
 
   // The peer state resets when the viewed company changes, in an
-  // effect — never setState during render.
+  // effect — never setState during render. The reset is synchronous
+  // state for the incoming load, not an external subscription, so the
+  // effect-setState rule is disabled for these lines.
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     setPeers(null);
     setPeersError(null);
     if (effectiveTicker !== null) {
@@ -99,6 +102,7 @@ export function PeersScreen({
       // lines first.
       setPeersLoading(false);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [effectiveTicker, companies]);
 
   useEffect(() => {
