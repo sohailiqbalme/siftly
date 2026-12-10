@@ -206,6 +206,10 @@ async function mockApi(page: Page, state: MockState): Promise<void> {
         if (state.signedIn) return json(200, { user: SIGNED_IN_USER });
         return errorJson(401, "unauthorized", "");
       }
+      if (path === "/api/v1/auth/login" && method === "POST") {
+        state.signedIn = true;
+        return json(200, { user: SIGNED_IN_USER });
+      }
       if (path === "/api/v1/acquisition/companies/candidates") {
         if (state.failCandidates)
           return errorJson(500, "internal_error", "Candidates unavailable.");
@@ -295,15 +299,6 @@ test("login gate: signed out, the Company pill shows the sign-in gate", async ({
   await expect(page.getByRole("tab", { name: "Sign in" })).toBeVisible();
 });
 
-/**
- * KNOWN APP DEFECT (2026-12-10, found by this test): the Peers screen
- * cannot be viewed through the UI. PeersScreen notifies App of the first
- * company on mount (onSelectCompany), and App.selectCompany navigates to
- * the company view, so clicking the Peers pill bounces straight to the
- * Company view. This test asserts the specified Peers screen and fails
- * until that wiring is fixed in src/ (out of scope for this task — no
- * app source is modified here).
- */
 test("peers: signed in, the Altman number line shows the peer median", async ({ page }) => {
   await mockApi(page, { signedIn: true, failCandidates: false });
   await page.goto("/");
@@ -324,7 +319,11 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   await page.getByRole("button", { name: "Company", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "SYN1" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "SEC EDGAR" }).first()).toBeVisible();
+  // The evidence chips are plain spans here: the company screen passes
+  // no opener, so there is no button to click.
+  await expect(
+    page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first(),
+  ).toBeVisible();
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
 });
 
@@ -347,6 +346,29 @@ test("assistant: signed in with a company, the answer appears with the verifier 
     page.getByText("Synthetic test answer: the Altman Z-Score is shown with its evidence."),
   ).toBeVisible();
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
+});
+
+test("login flow: signed out, the sign-in form signs the user in", async ({ page }) => {
+  await mockApi(page, { signedIn: false, failCandidates: false });
+  await page.goto("/");
+
+  // The header sits inside <main>, so it is not a banner landmark in a
+  // real browser; scope by the element, not the role.
+  await page.locator("header").getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.getByLabel("Email").fill("test@example.com");
+  await page.getByLabel("Password").fill("test-password-123");
+  await page
+    .locator("form")
+    .filter({ has: page.getByLabel("Email") })
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+
+  // The mocked login marks the session signed in, so later /auth/me calls
+  // return the user: the header shows the user menu and the account view
+  // shows the profile.
+  await expect(page.getByRole("button", { name: "Sohail Iqbal" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
 });
 
 test("API failure: a 500 on candidates shows an error state with Retry", async ({ page }) => {
