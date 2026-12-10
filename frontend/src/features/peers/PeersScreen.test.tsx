@@ -339,6 +339,69 @@ describe("PeersScreen", () => {
     expect(onAskQuestion).toHaveBeenCalledWith("How do the Altman scores compare?");
   });
 
+  test("getPeers failing after candidates succeed shows ErrorState and Retry reloads", async () => {
+    vi.unstubAllGlobals();
+    let peersCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url === "/api/v1/acquisition/companies/candidates") {
+          return { prototype_test_set: ["SYN1"], sectors: SECTORS };
+        }
+        if (url.startsWith("/api/v1/acquisition/companies/search")) {
+          const query = new URL(url, "http://localhost").searchParams.get("q") ?? "";
+          return { companies: [companyFor(query.toUpperCase())] };
+        }
+        if (url.startsWith("/api/v1/evidence/companies/")) {
+          const id = url.split("/").pop() ?? "";
+          return reportFor(id.replace(/^c-/, "").toUpperCase());
+        }
+        if (url.startsWith("/api/v1/peers/companies/")) {
+          peersCalls += 1;
+          if (peersCalls === 1) {
+            return errorResponse(500, {
+              error: "internal_error",
+              message: "Peers unavailable.",
+              message_ur: "",
+              request_id: "req-test-peers",
+            });
+          }
+          return comparisonsFor();
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+    renderPeers();
+    expect(await screen.findByText("Peers unavailable.")).toBeDefined();
+    expect(screen.getByText("req-test-peers")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
+  });
+
+  test("empty candidates show the empty state, not five Not available lines", async () => {
+    vi.unstubAllGlobals();
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url === "/api/v1/acquisition/companies/candidates") {
+          return { prototype_test_set: [], sectors: {} };
+        }
+        throw new Error(`Unexpected fetch: ${url}`);
+      }),
+    );
+    renderPeers();
+    expect(await screen.findByText("No peer comparison for this company yet.")).toBeDefined();
+    expect(screen.queryByText("Not available")).toBeNull();
+  });
+
+  test("all five metrics missing renders five Not available lines", async () => {
+    vi.unstubAllGlobals();
+    mockBackend(() => ["MET-025", "MET-008", "MET-020", "MET-001", "MET-011"]);
+    renderPeers();
+    await screen.findByRole("heading", { name: "Altman Z-Score" });
+    expect(screen.getAllByText("Not available")).toHaveLength(5);
+  });
+
   test("an API error shows ErrorState and Retry re-runs the load", async () => {
     vi.unstubAllGlobals();
     let calls = 0;
@@ -375,17 +438,6 @@ describe("PeersScreen", () => {
     expect(await screen.findByText("Candidates unavailable.")).toBeDefined();
     expect(screen.getByText("req-test-1")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
-  });
-
-  test("offline shows the offline banner", async () => {
-    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
-    renderPeers();
-    expect(
-      await screen.findByText(
-        "You're offline. Saved snapshots still open; live figures need a connection.",
-      ),
-    ).toBeDefined();
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
   });
 });

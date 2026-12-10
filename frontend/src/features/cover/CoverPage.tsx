@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPeers, listCompanies } from "../../api/client";
 import type { PeerMetric } from "../../api/types";
+import { formatNumber } from "../../components/formatNumber";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
@@ -15,19 +16,21 @@ type LiveMetric = {
 /**
  * Public cover page (FR-20, v3): what the system does, how it works, its
  * limits and the login call to action — plus one live number line from the
- * real backend. On mount the first listed company is loaded and its first
- * peer metric with a value is shown. When no metric has a value (or the
- * backend cannot be reached) the page fails closed with "Not available"
- * and Retry; it never shows a guessed number.
+ * real backend. On mount the listed companies are tried in turn and the
+ * first peer metric with a value is shown. When no metric has a value (or
+ * the backend cannot be reached) the page fails closed with "Not
+ * available" and Retry; it never shows a guessed number.
  */
 export function CoverPage({
   user,
   onGoToLogin,
+  onGoToRegister,
   onGoToSearch,
   onGoToDocs,
 }: {
   user: { name: string } | null;
   onGoToLogin: () => void;
+  onGoToRegister: () => void;
   onGoToSearch: () => void;
   onGoToDocs: () => void;
 }) {
@@ -53,18 +56,24 @@ export function CoverPage({
     void (async () => {
       try {
         const companies = await listCompanies();
-        const first = companies[0];
-        if (!first) {
-          throw new ApiError({ code: "not_available", message: "" }, 0);
+        // Try each candidate in turn: the first company may hold no
+        // ingested report or valued metric while a later one does. Only
+        // when no candidate yields a metric with a value does the cover
+        // fail closed.
+        for (const candidate of companies) {
+          try {
+            const metrics = await getPeers(candidate.ticker);
+            const valued = metrics.find((metric) => metric.companyValue !== null);
+            if (valued && active) {
+              setLive({ metric: valued, ticker: candidate.ticker, companyName: candidate.name });
+              return;
+            }
+          } catch {
+            // This candidate cannot load: try the next one.
+            continue;
+          }
         }
-        const metrics = await getPeers(first.ticker);
-        const valued = metrics.find((metric) => metric.companyValue !== null);
-        if (!valued) {
-          throw new ApiError({ code: "not_available", message: "" }, 0);
-        }
-        if (active) {
-          setLive({ metric: valued, ticker: first.ticker, companyName: first.name });
-        }
+        throw new ApiError({ code: "not_available", message: "" }, 0);
       } catch (err) {
         if (active) {
           setError(
@@ -83,7 +92,7 @@ export function CoverPage({
   return (
     <section className="screen" aria-label={t("cover.v3heading")}>
       <div className="stack">
-        <h2>{t("cover.v3heading")}</h2>
+        <h2 className="screen-heading">{t("cover.v3heading")}</h2>
         <p>{t("cover.v3subheading")}</p>
 
         <ol>
@@ -94,7 +103,7 @@ export function CoverPage({
 
         <h3>{t("cover.liveNumberLine")}</h3>
         {loading ? (
-          <LoadingSkeleton lines={3} />
+          <LoadingSkeleton lines={3} label={t("common.loading")} />
         ) : error ? (
           <ErrorState
             message={error.displayMessage((key: string) => t(key), i18n.language)}
@@ -115,7 +124,7 @@ export function CoverPage({
             trail={live.metric.trail}
             source={sourceCards[0]?.name ?? ""}
             filedDate={null}
-            formatValue={(value) => String(value)}
+            formatValue={(value) => formatNumber(value)}
           />
         ) : null}
 
@@ -139,7 +148,7 @@ export function CoverPage({
           <>
             <p>{t("cover.loginText")}</p>
             <div className="row">
-              <button type="button" className="btn-accent" onClick={onGoToLogin}>
+              <button type="button" className="btn-accent" onClick={onGoToRegister}>
                 <Icon name="user" /> {t("auth.createAccount")}
               </button>
               <button type="button" onClick={onGoToLogin}>

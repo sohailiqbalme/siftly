@@ -6,12 +6,14 @@
  * user-facing text of their own.
  */
 
-/** Loading: skeleton panels in the shape of the real content. */
-export function LoadingSkeleton({ lines }: { lines: number }) {
+/** Loading: skeleton panels in the shape of the real content. The label
+ * is translated by the caller when it has one; it stays optional with
+ * the plain "Loading" default so screens without a label keep working. */
+export function LoadingSkeleton({ lines, label = "Loading" }: { lines: number; label?: string }) {
   return (
-    <div role="status" aria-label="Loading">
+    <div role="status" aria-label={label} className="stack">
       {Array.from({ length: lines }, (_, index) => (
-        <div key={index} className="skeleton" style={{ marginBlockEnd: 16 }} />
+        <div key={index} className="skeleton" />
       ))}
     </div>
   );

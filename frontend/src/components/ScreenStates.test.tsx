@@ -11,26 +11,38 @@ import {
 } from "./ScreenStates";
 
 describe("EvidenceChip", () => {
-  test("shows the source and filing date, and opens the passage on click", () => {
-    const onOpen = vi.fn();
-    render(<EvidenceChip source="10-K" filedDate="2025-11-03" onOpen={onOpen} />);
-    const chip = screen.getByRole("button", { name: "10-K · filed 2025-11-03" });
-    expect(chip).toBeDefined();
-    fireEvent.click(chip);
-    expect(onOpen).toHaveBeenCalledTimes(1);
+  test("without an opener the chip is a plain span, never a dead button", () => {
+    render(<EvidenceChip source="10-K" filedDate="2025-11-03" />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("10-K · filed 2025-11-03")).toBeDefined();
   });
 
   test("shows only the source when there is no filing date", () => {
     render(<EvidenceChip source="SEC EDGAR" filedDate={null} />);
-    expect(screen.getByRole("button", { name: "SEC EDGAR" })).toBeDefined();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("SEC EDGAR")).toBeDefined();
+  });
+
+  test("with an opener the chip is a button that opens the passage", () => {
+    const onOpen = vi.fn();
+    render(<EvidenceChip source="10-K" filedDate="2025-11-03" onOpen={onOpen} />);
+    const chip = screen.getByRole("button", { name: "10-K · filed 2025-11-03" });
+    fireEvent.click(chip);
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("screen states", () => {
-  test("loading skeleton renders status blocks", () => {
+  test("loading skeleton renders status blocks with the default label", () => {
     render(<LoadingSkeleton lines={3} />);
-    expect(screen.getByRole("status")).toBeDefined();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeDefined();
     expect(document.querySelectorAll(".skeleton").length).toBe(3);
+  });
+
+  test("loading skeleton takes a translated label", () => {
+    render(<LoadingSkeleton lines={2} label="Loading…" />);
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
+    expect(document.querySelectorAll(".skeleton").length).toBe(2);
   });
 
   test("empty state shows its message and action", () => {

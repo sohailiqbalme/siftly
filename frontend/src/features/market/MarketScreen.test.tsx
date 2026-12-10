@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import { getMarket } from "../../api/client";
@@ -50,35 +50,37 @@ const SYNTHETIC_MARKET: MarketData = {
 describe("MarketScreen", () => {
   test("shows a loading skeleton first", async () => {
     render(<MarketScreen />);
-    expect(screen.getByRole("status", { name: "Loading" })).toBeDefined();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
     // Let the rejected load settle inside act so no update leaks past the test.
-    await screen.findByRole("alert");
+    await screen.findByText("Not available yet — no sector-move source is connected.");
   });
 
-  test("names the four sections above the Not available state", async () => {
+  test("names the four sections, each with its own plain Not available note", async () => {
     render(<MarketScreen />);
-    expect(await screen.findByRole("alert")).toBeDefined();
     expect(screen.getByText("Is risk building up?")).toBeDefined();
+    // The sections render once the load settles.
+    expect(
+      await screen.findByText("Not available yet — no sector-move source is connected."),
+    ).toBeDefined();
     expect(screen.getByText("Sector moves, 1 month")).toBeDefined();
     expect(screen.getByText("Risk meter")).toBeDefined();
     expect(screen.getByText("Macro numbers (FRED)")).toBeDefined();
     expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
-    expect(
-      screen.getByText("Not available yet — no real source is connected for market data."),
-    ).toBeDefined();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
-  });
-
-  test("retry calls getMarket again", async () => {
-    render(<MarketScreen />);
-    await screen.findByRole("alert");
+    // One plain status note per section — never an alert, never a Retry
+    // that can never succeed on a permanently unavailable section.
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    for (const note of [
+      "Not available yet — no risk-meter source is connected.",
+      "Not available yet — no FRED source is connected.",
+      "Not available yet — no index-comparison source is connected.",
+    ]) {
+      expect(screen.getByText(note)).toBeDefined();
+    }
     expect(mockedGetMarket).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await screen.findByRole("alert");
-    expect(mockedGetMarket).toHaveBeenCalledTimes(2);
   });
 
-  test("a successful load shows the sections with no error state", async () => {
+  test("a successful load shows the sections with no notes and no error state", async () => {
     mockedGetMarket.mockResolvedValueOnce(SYNTHETIC_MARKET);
     render(<MarketScreen />);
     expect(await screen.findByText("Sector moves, 1 month")).toBeDefined();
@@ -86,5 +88,6 @@ describe("MarketScreen", () => {
     expect(screen.getByText("Macro numbers (FRED)")).toBeDefined();
     expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/Not available yet/)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, listSavedAnalyses } from "../../api/client";
+import { ApiError, deleteSavedAnalysis, listSavedAnalyses } from "../../api/client";
 import type { SavedAnalysis } from "../../api/types";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
@@ -10,7 +10,8 @@ import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/Screen
  * not_available — there is no saved-analyses backend yet — so the screen
  * shows the not-available state with Retry. The empty state below applies
  * only when the backend one day returns an empty list; it is never faked
- * from the error path.
+ * from the error path. Each saved item is an immutable snapshot with
+ * Open live, Export PDF and Delete actions.
  */
 export function SavedScreen({
   onBrowseCompanies,
@@ -52,6 +53,26 @@ export function SavedScreen({
     };
   }, [attempt]);
 
+  const handleExport = () => {
+    // The snapshot is immutable: exporting prints the live report for
+    // the same company, the company screen's print export path. No
+    // saved-analysis PDF endpoint exists yet (D67 scope).
+    window.print();
+  };
+
+  const handleDelete = (item: SavedAnalysis) => {
+    void (async () => {
+      try {
+        await deleteSavedAnalysis();
+        setItems((prev) => (prev ?? []).filter((kept) => kept.id !== item.id));
+      } catch (err) {
+        setError(
+          err instanceof ApiError ? err : new ApiError({ code: "not_available", message: "" }, 0),
+        );
+      }
+    })();
+  };
+
   const errorMessage =
     error?.code === "not_available"
       ? t("notAvailable.saved")
@@ -60,9 +81,9 @@ export function SavedScreen({
   return (
     <section className="screen" aria-label={t("saved.heading")}>
       <div className="stack">
-        <h2>{t("saved.heading")}</h2>
+        <h2 className="screen-heading">{t("saved.heading")}</h2>
         {loading ? (
-          <LoadingSkeleton lines={3} />
+          <LoadingSkeleton lines={3} label={t("common.loading")} />
         ) : error ? (
           <ErrorState
             message={errorMessage}
@@ -83,15 +104,33 @@ export function SavedScreen({
                 <p>
                   {item.companyName} <span className="number">{item.ticker}</span>
                 </p>
+                <p>
+                  <span>{t("saved.immutableBadge")}</span>
+                </p>
                 <p className="muted small">
                   {t("saved.snapshotBanner", { date: item.snapshotDate })}
                 </p>
                 <button
                   type="button"
                   className="btn-accent"
+                  aria-label={`${t("saved.openLive")} — ${item.companyName} (${item.ticker})`}
                   onClick={() => onOpenLive(item.ticker)}
                 >
                   {t("saved.openLive")}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${t("saved.exportPdf")} — ${item.companyName} (${item.ticker})`}
+                  onClick={() => handleExport()}
+                >
+                  {t("saved.exportPdf")}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${t("saved.delete")} — ${item.companyName} (${item.ticker})`}
+                  onClick={() => handleDelete(item)}
+                >
+                  {t("saved.delete")}
                 </button>
               </li>
             ))}

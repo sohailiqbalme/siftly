@@ -4,12 +4,7 @@ import { ApiError, getPeers, listCompanies } from "../../api/client";
 import type { CompanyListItem, PeerMetric } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingSkeleton,
-  OfflineBanner,
-} from "../../components/ScreenStates";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 import { formatNumber } from "../../components/formatNumber";
 
 /**
@@ -45,18 +40,10 @@ export function PeersScreen({
   const [watchlistOnly, setWatchlistOnly] = useState(false);
   const [question, setQuestion] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [online, setOnline] = useState(() => navigator.onLine);
   const notifiedTicker = useRef<string | null>(null);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
+  const sourceCards = t("sources.cards", { returnObjects: true }) as unknown as {
+    name: string;
+  }[];
 
   useEffect(() => {
     let active = true;
@@ -99,19 +86,20 @@ export function PeersScreen({
     }
   }, [effectiveTicker, onSelectCompany]);
 
-  // Adjust the peer state while rendering when the viewed company changes:
-  // the load effect below only fetches, it never resets state itself.
-  const [prevTicker, setPrevTicker] = useState<string | null>(null);
-  if (prevTicker !== effectiveTicker) {
-    setPrevTicker(effectiveTicker);
+  // The peer state resets when the viewed company changes, in an
+  // effect — never setState during render.
+  useEffect(() => {
     setPeers(null);
     setPeersError(null);
-    setPeersLoading(effectiveTicker !== null);
-  } else if (effectiveTicker === null && companies !== null && peersLoading) {
-    // The company list loaded but holds no company to view: the skeleton
-    // goes down instead of flashing five "Not available" lines first.
-    setPeersLoading(false);
-  }
+    if (effectiveTicker !== null) {
+      setPeersLoading(true);
+    } else if (companies !== null) {
+      // The company list loaded but holds no company to view: the
+      // skeleton goes down instead of flashing five "Not available"
+      // lines first.
+      setPeersLoading(false);
+    }
+  }, [effectiveTicker, companies]);
 
   useEffect(() => {
     if (effectiveTicker === null) {
@@ -158,12 +146,11 @@ export function PeersScreen({
 
   return (
     <section className="screen" aria-label={t("peers.heading")}>
-      <h2>
+      <h2 className="screen-heading">
         <Icon name="chart" /> {t("peers.heading")}
       </h2>
-      {online ? null : <OfflineBanner message={t("common.offline")} />}
       {companiesLoading ? (
-        <LoadingSkeleton lines={5} />
+        <LoadingSkeleton lines={5} label={t("common.loading")} />
       ) : companiesError !== null ? (
         <ErrorState
           message={companiesError.message}
@@ -215,7 +202,7 @@ export function PeersScreen({
                 {inWatchlist ? t("peers.removeFromWatchlist") : t("peers.addToWatchlist")}
               </button>
             ) : null}
-            <label className="field">
+            <label className="row">
               <input
                 type="checkbox"
                 checked={watchlistOnly}
@@ -232,6 +219,7 @@ export function PeersScreen({
                 type="text"
                 value={question}
                 placeholder={t("peers.questionPlaceholder")}
+                maxLength={1000}
                 onChange={(event) => setQuestion(event.target.value)}
               />
             </div>
@@ -240,7 +228,7 @@ export function PeersScreen({
             </button>
           </form>
           {peersLoading ? (
-            <LoadingSkeleton lines={5} />
+            <LoadingSkeleton lines={5} label={t("common.loading")} />
           ) : peersError !== null ? (
             <ErrorState
               message={peersError.message}
@@ -266,7 +254,7 @@ export function PeersScreen({
                     min={found?.min ?? null}
                     max={found?.max ?? null}
                     trail={found?.trail ?? [null, null, null, null, null]}
-                    source="SEC EDGAR"
+                    source={sourceCards[0]?.name ?? ""}
                     filedDate={null}
                     formatValue={(value) => formatNumber(value)}
                   />

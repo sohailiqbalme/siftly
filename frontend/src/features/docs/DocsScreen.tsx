@@ -61,7 +61,7 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           <Icon name="back" /> {t("common.back")}
         </button>
       </p>
-      <h2>{t("docs.heading")}</h2>
+      <h2 className="screen-heading">{t("docs.heading")}</h2>
       <p className="muted">{t("docs.intro")}</p>
 
       <div className="row">

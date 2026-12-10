@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getSources } from "../../api/client";
 import type { SourceInfo } from "../../api/types";
-import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { ErrorState, EmptyState, LoadingSkeleton } from "../../components/ScreenStates";
 
 /**
  * Data sources: one card per source from getSources(), plus the card of
@@ -49,9 +49,9 @@ export function SourcesScreen() {
 
   return (
     <section className="screen" aria-label={t("sources.heading")}>
-      <h2>{t("sources.heading")}</h2>
+      <h2 className="screen-heading">{t("sources.heading")}</h2>
       {loading ? (
-        <LoadingSkeleton lines={5} />
+        <LoadingSkeleton lines={5} label={t("common.loading")} />
       ) : error ? (
         <ErrorState
           message={error.displayMessage((key: string) => t(key), i18n.language)}
@@ -59,6 +59,8 @@ export function SourcesScreen() {
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
         />
+      ) : sources !== null && sources.length === 0 ? (
+        <EmptyState message={t("sources.empty")} />
       ) : (
         <div className="stack">
           <div className="card-grid">

@@ -54,10 +54,21 @@ function mockFetch(handler: RouteHandler) {
   });
 }
 
-function routeFetch(options?: { failFirstSearch?: boolean }) {
+function routeFetch(options?: { failFirstSearch?: boolean; failCandidates?: boolean }) {
   let searchCalls = 0;
   return mockFetch((url) => {
     if (url.includes("/acquisition/companies/candidates")) {
+      if (options?.failCandidates) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({
+            error: "server_error",
+            message: "Candidates failed.",
+            request_id: "req-cand",
+          }),
+        };
+      }
       return {
         prototype_test_set: [],
         sectors: { Technology: ["ZZAA", "ZZAB"], Energy: ["ZZEN"] },
@@ -194,6 +205,123 @@ describe("SearchScreen", () => {
     typeQuery("zz");
     fireEvent.click(await screen.findByRole("button", { name: /ZZAA/ }));
     expect(onSelectCompany).toHaveBeenCalledWith("ZZAA");
+  });
+
+  test("overlapping searches show only the latest results", async () => {
+    // The first search stays in flight while the second resolves; the
+    // stale-response guard must drop it when it finally lands.
+    let resolveFirst: ((value: unknown) => void) | null = null;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/acquisition/companies/candidates")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            prototype_test_set: [],
+            sectors: { Technology: ["ZZAA", "ZZAB"], Energy: ["ZZEN"] },
+          }),
+        };
+      }
+      if (String(url).includes("/acquisition/companies/search")) {
+        const q = new URL(String(url), "http://localhost").searchParams.get("q") ?? "";
+        if (q === "zz") {
+          return new Promise((resolve) => {
+            resolveFirst = () =>
+              resolve({
+                ok: true,
+                status: 200,
+                json: async () => ({ companies: [ZZAA, ZZAB] }),
+              });
+          });
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ companies: [ZZAA, ZZAB, ZZEN] }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zz");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    typeQuery("zeta");
+    expect(await screen.findByRole("button", { name: /ZZEN/ })).toBeDefined();
+    expect(resolveFirst).not.toBeNull();
+    resolveFirst?.(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The stale first search must not have removed the latest results.
+    expect(screen.getByRole("button", { name: /ZZEN/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /ZZAA/ })).toBeDefined();
+  });
+
+  test("clearing the query clears the results", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zz");
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+    typeQuery("");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /ZZAA/ })).toBeNull();
+    });
+  });
+
+  test("candidates failing still allows search, with a note and no pills", async () => {
+    vi.stubGlobal("fetch", routeFetch({ failCandidates: true }));
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    expect(
+      await screen.findByText("Sector filters could not be loaded. Search still works."),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: "All sectors" })).toBeNull();
+    typeQuery("zz");
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+  });
+
+  test("the Search button is disabled on an empty query", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    const button = screen.getByRole("button", { name: "Search" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    typeQuery("zz");
+    expect(button.disabled).toBe(false);
+  });
+
+  test("a 429 shows the rate-limited state with the backend message", async () => {
+    const fetchMock = mockFetch((url) => {
+      if (url.includes("/acquisition/companies/search")) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({
+            error: "rate_limited",
+            message: "Too many tries. Wait a minute and try again.",
+            message_ur: "",
+            request_id: "req-429",
+          }),
+        };
+      }
+      if (url.includes("/acquisition/companies/candidates")) {
+        return {
+          prototype_test_set: [],
+          sectors: { Technology: ["ZZAA", "ZZAB"], Energy: ["ZZEN"] },
+        };
+      }
+      return {};
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zeta");
+    expect(await screen.findByText("Too many tries. Wait a minute and try again.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  test("result rows say figures are not available for the result", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zz");
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(screen.getAllByText("Figures not available for this result.")).toHaveLength(2);
   });
 
   test("an API error shows Retry and retrying loads the results", async () => {

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, hasVerifiedReport, listCompanies, searchCompaniesV3 } from "../../api/client";
+import { ApiError, listCompanies, searchCompaniesV3, searchVerifiedCompanies } from "../../api/client";
 import type { SearchResult } from "../../api/types";
 import { Icon } from "../../components/Icon";
-import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  RateLimitedState,
+} from "../../components/ScreenStates";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -11,13 +16,16 @@ const SEARCH_DEBOUNCE_MS = 300;
  * Search (v3 Screen 5): find a company by name or ticker, filter by
  * sector, and optionally keep only companies with a built verified
  * report. No ingest form: the screen never starts an ingestion, and the
- * figure line is null today, so no figures are shown for a result.
+ * figure line is null today, so each result row says figures are not
+ * available for it (decision D74: the full figure line needs a batch
+ * endpoint).
  */
 export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: string) => void }) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState<string | null>(null);
   const [sectors, setSectors] = useState<string[]>([]);
+  const [sectorsError, setSectorsError] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [searched, setSearched] = useState(false);
@@ -44,6 +52,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       } catch {
         if (active) {
           setSectors([]);
+          setSectorsError(true);
         }
       }
     })();
@@ -66,15 +75,14 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       setLoading(true);
       setError(null);
       try {
-        const found = await searchCompaniesV3(trimmed, searchSector);
-        let visible = found;
-        if (onlyVerified) {
-          // hasVerifiedReport only reads: it never builds a report.
-          const checks = await Promise.all(found.map((result) => hasVerifiedReport(result.ticker)));
-          visible = found.filter((_, index) => checks[index]);
-        }
+        // Verified-only reuses the one search and checks at most the
+        // first 10 matches for a built report (decision D74: no batch
+        // endpoint exists yet); it never re-searches per row.
+        const found = onlyVerified
+          ? await searchVerifiedCompanies(trimmed, searchSector)
+          : await searchCompaniesV3(trimmed, searchSector);
         if (requestRef.current !== requestId) return;
-        setResults(visible);
+        setResults(found);
         setSearched(true);
       } catch (err) {
         if (requestRef.current !== requestId) return;
@@ -125,7 +133,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
 
   return (
     <section className="screen" aria-label={t("search.heading")}>
-      <h2>
+      <h2 className="screen-heading">
         <Icon name="search" /> {t("search.heading")}
       </h2>
       <form onSubmit={handleSubmit} className="stack">
@@ -136,6 +144,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
             type="search"
             value={query}
             placeholder={t("search.placeholder")}
+            maxLength={120}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
@@ -178,20 +187,28 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         </div>
       ) : null}
 
+      {sectorsError ? <p role="status">{t("search.sectorsUnavailable")}</p> : null}
+
       {loading ? (
         <>
-          <LoadingSkeleton lines={3} />
+          <LoadingSkeleton lines={3} label={t("common.loading")} />
           <p role="status">{t("search.loading")}</p>
         </>
       ) : null}
 
       {error !== null && !loading ? (
-        <ErrorState
-          message={error.displayMessage((key: string) => t(key), i18n.language)}
-          requestId={error.requestId}
-          retryLabel={t("common.retry")}
-          onRetry={handleRetry}
-        />
+        error.code === "rate_limited" ? (
+          <RateLimitedState
+            message={error.displayMessage((key: string) => t(key), i18n.language)}
+          />
+        ) : (
+          <ErrorState
+            message={error.displayMessage((key: string) => t(key), i18n.language)}
+            requestId={error.requestId}
+            retryLabel={t("common.retry")}
+            onRetry={handleRetry}
+          />
+        )
       ) : null}
 
       {!loading && error === null && searched && results !== null ? (
@@ -216,6 +233,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
                     <span className="number">{result.ticker}</span>
                     <span>{result.name}</span>
                     <span className="muted small">{result.sector}</span>
+                    <span className="muted small">{t("search.figuresNotAvailable")}</span>
                   </button>
                 </li>
               ))}

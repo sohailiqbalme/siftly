@@ -33,7 +33,7 @@ afterEach(() => {
 describe("SourcesScreen", () => {
   test("shows a loading skeleton first", async () => {
     render(<SourcesScreen />);
-    expect(screen.getByRole("status", { name: "Loading" })).toBeDefined();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
     // Let the load settle inside act so no update leaks past the test.
     await screen.findByText("SEC EDGAR");
   });

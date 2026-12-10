@@ -1,27 +1,21 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getMarket } from "../../api/client";
-import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { LoadingSkeleton } from "../../components/ScreenStates";
 
 /**
  * Market overview: sector moves, risk meter, FRED macro numbers and
  * watchlist vs index. No market backend exists yet (D67), so getMarket()
- * throws not_available and the screen fails closed: the four section
- * headings are named above the one Not available state, never a guessed
- * figure. A successful load renders the same headings; figure rendering
- * waits for the backend and its display spec.
+ * throws not_available and the screen fails closed: each of the four
+ * sections names its own "Not available" note as a plain status line —
+ * never an assertive ErrorState, never a Retry that can never succeed.
+ * A successful load renders the same headings; figure rendering waits
+ * for the backend and its display spec.
  */
 export function MarketScreen() {
   const { t } = useTranslation();
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
-
-  const handleRetry = () => {
-    setLoading(true);
-    setError(null);
-    setAttempt((count) => count + 1);
-  };
 
   useEffect(() => {
     let active = true;
@@ -41,35 +35,28 @@ export function MarketScreen() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, []);
+
+  const sections = [
+    { heading: t("market.sectorMovesHeading"), note: t("notAvailable.sectorMoves") },
+    { heading: t("market.riskMeterHeading"), note: t("notAvailable.riskMeter") },
+    { heading: t("market.fredHeading"), note: t("notAvailable.fred") },
+    { heading: t("market.watchlistHeading"), note: t("notAvailable.watchlist") },
+  ];
 
   return (
     <section className="screen" aria-label={t("market.heading")}>
-      <h2>{t("market.heading")}</h2>
+      <h2 className="screen-heading">{t("market.heading")}</h2>
       {loading ? (
-        <LoadingSkeleton lines={4} />
+        <LoadingSkeleton lines={4} label={t("common.loading")} />
       ) : (
         <div className="stack">
-          <section className="panel" aria-label={t("market.sectorMovesHeading")}>
-            <h3>{t("market.sectorMovesHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.riskMeterHeading")}>
-            <h3>{t("market.riskMeterHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.fredHeading")}>
-            <h3>{t("market.fredHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.watchlistHeading")}>
-            <h3>{t("market.watchlistHeading")}</h3>
-          </section>
-          {error ? (
-            <ErrorState
-              message={t("notAvailable.market")}
-              requestId={error.requestId}
-              retryLabel={t("common.retry")}
-              onRetry={handleRetry}
-            />
-          ) : null}
+          {sections.map((section) => (
+            <section key={section.heading} className="panel" aria-label={section.heading}>
+              <h3>{section.heading}</h3>
+              {error ? <p role="status">{section.note}</p> : null}
+            </section>
+          ))}
         </div>
       )}
     </section>
