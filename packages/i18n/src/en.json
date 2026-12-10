@@ -52,11 +52,16 @@
     "rate_limited": "Too many tries. Wait a minute and try again."
   },
   "app": {
+    "brandTagline": "Evidence-grounded fundamentals",
+    "closeMenu": "Close navigation menu",
     "educationalNotice": "Educational decision-support tool only — not regulated investment advice.",
+    "openMenu": "Open navigation menu",
     "restartNotice": "Restart the app to apply the new language direction.",
     "skipToContent": "Skip to content",
     "subtitle": "Evidence-grounded fundamental analysis for companies in any market.",
     "switchLanguage": "Switch to Urdu",
+    "switchThemeToDark": "Dark theme",
+    "switchThemeToLight": "Light theme",
     "title": "Investment Analysis",
     "viewNeedsCompany": "Choose a company from Search first to open this view."
   },
@@ -710,7 +715,23 @@
     "fairValueBase": "Base",
     "fairValueOptimistic": "Optimistic",
     "summaryMetricLine": "Metric {{name}} ({{metricId}}): {{value}}.",
-    "summaryFindingLine": "Finding {{ruleId}}: {{reason}}"
+    "summaryFindingLine": "Finding {{ruleId}}: {{reason}}",
+    "fundamentalsHeading": "SEC EDGAR Computed Fundamentals",
+    "riskRulesHeading": "Deterministic Risk Audit Rules",
+    "dataQualityHeading": "Filing Data Quality",
+    "evidenceModalTitle": "Figure Evidence & Provenance",
+    "closeModal": "Close",
+    "noEvidenceDetail": "No source excerpt returned for this figure.",
+    "loadingEvidence": "Loading source excerpt…"
+  },
+  "coverHighlights": {
+    "pipelineTitle": "From SEC Filing to Verified Insight",
+    "metricsTitle": "26 Audited Formulas",
+    "metricsBody": "Gross margin, ROE, ROIC, Debt/Equity, Free Cash Flow, and Piotroski F-Score computed deterministically.",
+    "rulesTitle": "8 Risk Findings",
+    "rulesBody": "Threshold and directional checks flag leverage, margin compression, and cash-flow gaps automatically.",
+    "provenanceTitle": "Exact Figure Provenance",
+    "provenanceBody": "Every calculated ratio links back to filing dates, units, and raw source statements — fail-closed when missing."
   },
   "market": {
     "heading": "Is risk building up?",

@@ -140,7 +140,7 @@ export function AuthWorkspace({
   };
 
   return (
-    <section aria-label={t("auth.accountAccess")}>
+    <section className="clay-card auth-shell stack" aria-label={t("auth.accountAccess")}>
       <p role="note">{t("app.educationalNotice")}</p>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {errorMessage ? (
@@ -176,11 +176,16 @@ export function AuthWorkspace({
         </div>
       ) : (
         <div>
-          <div aria-label={t("auth.authenticationNavigation")} role="tablist">
+          <div
+            className="auth-tabs-row"
+            aria-label={t("auth.authenticationNavigation")}
+            role="tablist"
+          >
             {TABS.map((tabId, index) => (
               <button
                 key={tabId}
                 type="button"
+                className="pill"
                 role="tab"
                 id={`auth-tab-${tabId}`}
                 aria-controls="auth-panel"

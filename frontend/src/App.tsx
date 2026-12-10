@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
+import { applyTheme } from "./theme/applyTheme";
+import type { ThemeMode } from "./theme/tokens";
 import { Icon } from "./components/Icon";
 import { OfflineBanner } from "./components/ScreenStates";
 import {
@@ -102,6 +104,8 @@ const BOTTOM_NAV_VIEWS = NAV_VIEWS.slice(0, 4);
 export default function App() {
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
+  const [theme, setTheme] = useState<ThemeMode>("dark");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [view, setView] = useState<View>("cover");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [ticker, setTicker] = useState<string | null>(null);
@@ -145,6 +149,10 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
     document.documentElement.lang = activeLanguage;
   }, [activeLanguage]);
@@ -171,7 +179,9 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [i18n]);
+    // Session hydration runs once on mount; changing language later should not re-fetch or reset language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // One title per view (the cover keeps the plain app title).
   useEffect(() => {
@@ -275,20 +285,71 @@ export default function App() {
   };
 
   return (
-    <>
+    <div className="app-shell">
       <a href="#main-content" className="skip-link">
         {t("app.skipToContent")}
       </a>
-      <main id="main-content" ref={mainRef} tabIndex={-1}>
-        <header>
-          <h1>{t("app.title")}</h1>
-          <p>{t("app.subtitle")}</p>
-          <div className="row">
-            <button type="button" onClick={switchLanguage}>
+      <header className="glass-header">
+        <div className="glass-header-inner">
+          <div className="brand-cluster">
+            <button
+              type="button"
+              className="brand-button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                goTo("cover");
+              }}
+            >
+              <span className="brand-mark" aria-hidden="true">
+                <Icon name="chart" size={18} />
+              </span>
+              <span>
+                <h1 className="brand-wordmark">{t("app.title")}</h1>
+                <span className="brand-tagline">{t("app.brandTagline")}</span>
+              </span>
+            </button>
+          </div>
+
+          <nav className="header-nav" aria-label={t("nav.mainNavigation")}>
+            {NAV_VIEWS.map((item) => (
+              <button
+                key={item.view}
+                type="button"
+                className="pill"
+                aria-pressed={view === item.view}
+                aria-current={view === item.view ? "page" : undefined}
+                onClick={() => goTo(item.view)}
+              >
+                <Icon name={item.icon} size={16} /> {t(item.labelKey)}
+              </button>
+            ))}
+          </nav>
+
+          <div className="header-controls">
+            <button
+              type="button"
+              className="pill"
+              aria-label={
+                theme === "dark" ? t("app.switchThemeToLight") : t("app.switchThemeToDark")
+              }
+              title={theme === "dark" ? t("app.switchThemeToLight") : t("app.switchThemeToDark")}
+              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            </button>
+            <button type="button" className="pill desktop-only-control" onClick={switchLanguage}>
               {t("app.switchLanguage")}
             </button>
-            <button type="button" aria-label={t("nav.search")} onClick={() => goTo("search")}>
-              <Icon name="search" />
+            <button
+              type="button"
+              className="pill"
+              aria-label={t("nav.search")}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                goTo("search");
+              }}
+            >
+              <Icon name="search" size={16} />
             </button>
             {user ? (
               <div>
@@ -319,8 +380,20 @@ export default function App() {
                 {t("auth.signIn")}
               </button>
             )}
+            <button
+              type="button"
+              className="pill mobile-menu-toggle"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? t("app.closeMenu") : t("app.openMenu")}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <Icon name={mobileMenuOpen ? "close" : "menu"} size={18} />
+            </button>
           </div>
-          <nav aria-label={t("nav.mainNavigation")}>
+        </div>
+
+        {mobileMenuOpen ? (
+          <nav className="mobile-nav-drawer" aria-label={t("nav.mainNavigation")}>
             <div className="pill-row">
               {NAV_VIEWS.map((item) => (
                 <button
@@ -329,14 +402,72 @@ export default function App() {
                   className="pill"
                   aria-pressed={view === item.view}
                   aria-current={view === item.view ? "page" : undefined}
-                  onClick={() => goTo(item.view)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    goTo(item.view);
+                  }}
                 >
-                  <Icon name={item.icon} /> {t(item.labelKey)}
+                  <Icon name={item.icon} size={16} /> {t(item.labelKey)}
                 </button>
               ))}
             </div>
+            <div className="pill-row">
+              <button type="button" className="pill" onClick={switchLanguage}>
+                {t("app.switchLanguage")}
+              </button>
+              {user ? (
+                <>
+                  <span className="badge badge-mint">{user.name}</span>
+                  <button
+                    type="button"
+                    className="pill"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      goTo("saved");
+                    }}
+                  >
+                    {t("nav.saved")}
+                  </button>
+                  <button
+                    type="button"
+                    className="pill"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      goTo("account");
+                    }}
+                  >
+                    {t("nav.account")}
+                  </button>
+                  <button
+                    type="button"
+                    className="pill"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleSignOut();
+                    }}
+                  >
+                    {t("auth.signOut")}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-accent"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    goTo("account");
+                  }}
+                >
+                  <Icon name="user" size={16} /> {t("auth.signIn")}
+                </button>
+              )}
+            </div>
           </nav>
-        </header>
+        ) : null}
+      </header>
+
+      <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
+        <p className="muted small">{t("app.subtitle")}</p>
 
         {online ? null : <OfflineBanner message={t("common.offline")} />}
 
@@ -397,9 +528,6 @@ export default function App() {
           ) : null}
         </Suspense>
 
-        <footer>
-          <p className="muted small">{t("app.educationalNotice")}</p>
-        </footer>
       </main>
 
       <nav aria-label={t("nav.bottomNavigation")} className="bottom-nav">
@@ -444,6 +572,12 @@ export default function App() {
           ) : null}
         </div>
       </nav>
-    </>
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <p className="muted small">{t("app.educationalNotice")}</p>
+          <span className="badge badge-indigo">SEC EDGAR</span>
+        </div>
+      </footer>
+    </div>
   );
 }

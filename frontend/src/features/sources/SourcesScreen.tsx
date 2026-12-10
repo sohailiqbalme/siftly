@@ -63,27 +63,31 @@ export function SourcesScreen() {
         <EmptyState message={t("sources.empty")} />
       ) : (
         <div className="stack">
-          <div className="card-grid">
+          <div className="card-grid-wide">
             {(sources ?? []).map((source) => (
-              <article key={source.name} className="panel">
-                <h3>{source.name}</h3>
-                <p>
+              <article key={source.name} className="clay-card clay-card-interactive stack">
+                <div className="row-between">
+                  <h3>{source.name}</h3>
                   <span
-                    className={source.status === "live" ? "status-dot" : "status-dot-delayed"}
-                    aria-hidden="true"
-                  />{" "}
-                  {source.status === "live" ? t("sources.live") : t("sources.delayed")}
-                </p>
+                    className={`badge ${source.status === "live" ? "badge-mint" : "badge-amber"}`}
+                  >
+                    <span
+                      className={source.status === "live" ? "status-dot" : "status-dot-delayed"}
+                      aria-hidden="true"
+                    />
+                    {source.status === "live" ? t("sources.live") : t("sources.delayed")}
+                  </span>
+                </div>
                 <p>{source.provides}</p>
                 <p className="muted small">{source.freshness}</p>
                 <p>{source.does}</p>
-                <p>{source.neverDoes}</p>
+                <p className="small muted">{source.neverDoes}</p>
               </article>
             ))}
           </div>
-          <article className="panel">
+          <article className="glass-panel stack">
             <h3>{t("sources.neverHeading")}</h3>
-            <ul>
+            <ul className="stack">
               {neverList.map((item) => (
                 <li key={item}>{item}</li>
               ))}

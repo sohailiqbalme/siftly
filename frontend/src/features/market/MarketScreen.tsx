@@ -51,12 +51,14 @@ export function MarketScreen() {
         <LoadingSkeleton lines={4} label={t("common.loading")} />
       ) : (
         <div className="stack">
-          {sections.map((section) => (
-            <section key={section.heading} className="panel" aria-label={section.heading}>
-              <h3>{section.heading}</h3>
-              {error ? <p role="status">{section.note}</p> : null}
-            </section>
-          ))}
+          <div className="card-grid-wide">
+            {sections.map((section) => (
+              <section key={section.heading} className="glass-panel" aria-label={section.heading}>
+                <h3>{section.heading}</h3>
+                {error ? <p role="status">{section.note}</p> : null}
+              </section>
+            ))}
+          </div>
         </div>
       )}
     </section>

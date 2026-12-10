@@ -45,7 +45,54 @@ export interface AnalystCounts {
   strongSell: number;
 }
 
+export interface FigureEvidence {
+  source: string;
+  filingOrField: string;
+  formula: string;
+  inputs: Record<string, string>;
+}
+
+export interface ComputedMetric {
+  metricId: string;
+  name: string;
+  periodEnd: string;
+  status: "computed" | "not_applicable" | "insufficient_data";
+  value: number | null;
+  unit: string;
+  reason: string;
+  evidence: FigureEvidence;
+}
+
+export interface RiskFindingItem {
+  findingId: string;
+  ruleId: string;
+  name: string;
+  periodEnd: string;
+  label: "risk_finding" | "neutral_observation";
+  triggered: boolean;
+  reason: string;
+  affectedPeriods: string[];
+  evidence: FigureEvidence;
+}
+
+export interface DataQualitySummary {
+  status: "available" | "not_available";
+  provenanceComplete: boolean;
+  gapsCount: number;
+  reason: string;
+}
+
+export interface ChartSeriesItem {
+  metricId: string;
+  name: string;
+  unit: string;
+  periods: string[];
+  values: (number | null)[];
+}
+
 export interface CompanyDetail extends CompanyListItem {
+  companyId?: string;
+  reportId?: string;
   price: Figure;
   marketCap: Figure;
   pe: Figure;
@@ -58,6 +105,10 @@ export interface CompanyDetail extends CompanyListItem {
   /** Plain-language summary of already-verified figures. */
   summary: string;
   summaryVerifierPassed: boolean;
+  computedMetrics?: ComputedMetric[];
+  riskFindings?: RiskFindingItem[];
+  dataQuality?: DataQualitySummary;
+  chartSeries?: ChartSeriesItem[];
 }
 
 /** One peer's value for one metric on a number line. */

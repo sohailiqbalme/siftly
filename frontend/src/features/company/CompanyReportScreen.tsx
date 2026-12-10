@@ -1,7 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getCompany, getPeers, saveAnalysis } from "../../api/client";
-import type { CompanyDetail, Figure, PeerMetric } from "../../api/types";
+import { ApiError, getCompany, getFigureEvidence, getPeers, saveAnalysis } from "../../api/client";
+import type {
+  CompanyDetail,
+  ComputedMetric,
+  Figure,
+  FigureEvidence,
+  PeerMetric,
+} from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
@@ -31,7 +37,9 @@ const CompanyTrailChart = lazy(() =>
       data,
       label,
     }: {
-      data: { point: number; value: number | null }[];
+      // Points are 1–5 for a peer trail, or the real backend period
+      // labels for a fallback chart_series — never invented years.
+      data: { point: number | string; value: number | null }[];
       label: string;
     }) {
       const { Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } = recharts;
@@ -105,6 +113,14 @@ export function CompanyReportScreen({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const [reloadNonce, setReloadNonce] = useState(0);
+  // The evidence modal (Mac, acef153): the modal itself is declared once
+  // here, not inside the load effect, so it survives the review's single
+  // merged effect above.
+  const [evidenceModal, setEvidenceModal] = useState<{
+    title: string;
+    loading: boolean;
+    evidence: FigureEvidence;
+  } | null>(null);
 
   useEffect(() => {
     // Reset the report state when the ticker (or reload) changes, so the
@@ -119,10 +135,15 @@ export function CompanyReportScreen({
     /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
-        const [loadedDetail, loadedPeers] = await Promise.all([
-          getCompany(ticker),
-          getPeers(ticker),
-        ]);
+        const loadedDetail = await getCompany(ticker);
+        let loadedPeers: PeerMetric[] = [];
+        try {
+          loadedPeers = await getPeers(ticker);
+        } catch {
+          // If the backend has fewer than 3 sector peers or no comparison yet,
+          // keep the rest of the SEC EDGAR report intact instead of failing.
+          loadedPeers = [];
+        }
         setDetail(loadedDetail);
         setPeers(loadedPeers);
       } catch (err) {
@@ -207,46 +228,123 @@ export function CompanyReportScreen({
     { label: t("company.growthLabel"), figure: detail.scores.growth },
   ];
 
+  const openFigureEvidence = (figureId: string, title: string, fallback: FigureEvidence) => {
+    setEvidenceModal({
+      title,
+      loading: Boolean(detail?.companyId && detail?.reportId),
+      evidence: fallback,
+    });
+    if (detail?.companyId && detail?.reportId) {
+      void (async () => {
+        try {
+          const fresh = await getFigureEvidence(detail.companyId!, detail.reportId!, figureId);
+          setEvidenceModal((prev) =>
+            prev && prev.title === title ? { title, loading: false, evidence: fresh } : prev,
+          );
+        } catch {
+          setEvidenceModal((prev) => (prev ? { ...prev, loading: false } : prev));
+        }
+      })();
+    }
+  };
+
   // The chart draws the first metric whose five-year trail has a real
-  // value. Sector and index lines do not exist, so no invented line is
+  // value, falling back to multi-period chart_series from the company
+  // report. Sector and index lines do not exist, so no invented line is
   // drawn. The peers response carries no period labels for the trail, so
   // the x-axis shows the honest point positions 1–5 (oldest to newest) and
-  // no years are invented (D78).
+  // no years are invented (D78); a fallback series names its real backend
+  // periods instead.
   const chartMetric = peers.find((metric) => metric.trail.some((value) => value !== null));
-  const chartData = chartMetric?.trail.map((value, index) => ({ point: index + 1, value })) ?? [];
-  const chartText =
-    chartMetric === undefined
-      ? ""
-      : `${chartMetric.label} — ${t("numberLine.trail5y")}: ${chartMetric.trail
+  const fallbackSeries = !chartMetric
+    ? detail.chartSeries?.find((series) => series.values.some((value) => value !== null))
+    : undefined;
+  const chartLabel = chartMetric?.label ?? fallbackSeries?.name ?? "";
+  const chartData: { point: string | number; value: number | null }[] = chartMetric
+    ? chartMetric.trail.map((value, index) => ({ point: index + 1, value }))
+    : fallbackSeries
+      ? fallbackSeries.values.map((value, index) => ({
+          point: fallbackSeries.periods[index] ?? String(index + 1),
+          value,
+        }))
+      : [];
+  // The text alternative names every point (M-P3-01): positions 1–5 for a
+  // peer trail, the real backend periods for a fallback series.
+  const chartText = chartMetric
+    ? `${chartMetric.label} — ${t("numberLine.trail5y")}: ${chartMetric.trail
+        .map(
+          (value, index) =>
+            `${index + 1}: ${value === null ? t("analysis.notAvailable") : formatNumber(value)}`,
+        )
+        .join(", ")}.`
+    : fallbackSeries
+      ? `${fallbackSeries.name}: ${fallbackSeries.values
           .map(
             (value, index) =>
-              `${index + 1}: ${value === null ? t("analysis.notAvailable") : formatNumber(value)}`,
+              `${fallbackSeries.periods[index] ?? String(index + 1)}: ${
+                value === null ? t("analysis.notAvailable") : formatNumber(value)
+              }`,
           )
-          .join(", ")}.`;
+          .join(", ")}.`
+      : "";
 
   const verifiedFigures = peers.filter(
     (metric): metric is PeerMetric & { companyValue: number } => metric.companyValue !== null,
   );
+  const comparedPeerMetricIds = new Set(
+    peers
+      .filter((peer) => peer.peers.length > 0 && peer.median !== null)
+      .map((peer) => peer.metric),
+  );
+  // Keep one representative row per metric (preferring the latest computed period) so multi-year filings stay scannable.
+  const latestByMetric = new Map<string, ComputedMetric>();
+  for (const metric of detail.computedMetrics ?? []) {
+    if (comparedPeerMetricIds.has(metric.metricId)) continue;
+    const prev = latestByMetric.get(metric.metricId);
+    if (!prev) {
+      latestByMetric.set(metric.metricId, metric);
+      continue;
+    }
+    const prevComputed = prev.status === "computed";
+    const nextComputed = metric.status === "computed";
+    if (
+      (nextComputed && !prevComputed) ||
+      (nextComputed === prevComputed && metric.periodEnd > prev.periodEnd)
+    ) {
+      latestByMetric.set(metric.metricId, metric);
+    }
+  }
+  const computedMetrics = Array.from(latestByMetric.values());
+  const riskFindings = detail.riskFindings ?? [];
 
   return (
     <div className="screen">
       <div className="stack">
-        <div className="panel">
-          <h2 className="screen-heading">
-            <span className="ticker number">{detail.ticker}</span>
-          </h2>
-          <p>{detail.name}</p>
-          <p className="muted">{detail.sector}</p>
-          <div className="row">
-            <button type="button" className="btn-accent" onClick={handleSave}>
-              {t("company.saveAnalysis")}
-            </button>
-            <button type="button" onClick={() => window.print()}>
-              {t("company.exportPdf")}
-            </button>
-            <button type="button" onClick={() => onOpenAssistant(detail.ticker)}>
-              {t("assistant.heading")}
-            </button>
+        <div className="clay-card stack">
+          <div className="row-between">
+            <div className="stack">
+              <div className="row">
+                <span className="badge badge-indigo">{detail.sector}</span>
+                {detail.dataQuality?.provenanceComplete ? (
+                  <span className="badge badge-mint">{t("analysis.dataQualityHeading")}</span>
+                ) : null}
+              </div>
+              <h2 className="screen-heading">
+                <span className="ticker number">{detail.ticker}</span>
+              </h2>
+              <p>{detail.name}</p>
+            </div>
+            <div className="row">
+              <button type="button" className="btn-accent" onClick={handleSave}>
+                {t("company.saveAnalysis")}
+              </button>
+              <button type="button" className="pill" onClick={() => window.print()}>
+                {t("company.exportPdf")}
+              </button>
+              <button type="button" className="pill" onClick={() => onOpenAssistant(detail.ticker)}>
+                {t("assistant.heading")}
+              </button>
+            </div>
           </div>
           {saveError !== null ? <ErrorState message={saveError} /> : null}
         </div>
@@ -344,21 +442,21 @@ export function CompanyReportScreen({
 
         <section className="panel">
           <h2>
-            {chartMetric === undefined
-              ? t("numberLine.trail5y")
-              : `${chartMetric.label}: ${t("numberLine.trail5y")}`}
+            {chartLabel
+              ? `${chartLabel}: ${t("numberLine.trail5y")}`
+              : t("numberLine.trail5y")}
           </h2>
-          {chartMetric === undefined ? (
+          {chartData.length === 0 ? (
             <ErrorState message={t("notAvailable.chart")} />
           ) : (
             <>
               <div
                 role="img"
-                aria-label={`${chartMetric.label}, ${t("numberLine.trail5y")}`}
+                aria-label={`${chartLabel}, ${t("numberLine.trail5y")}`}
                 aria-describedby="company-chart-text"
               >
                 <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-                  <CompanyTrailChart data={chartData} label={chartMetric.label} />
+                  <CompanyTrailChart data={chartData} label={chartLabel} />
                 </Suspense>
               </div>
               <p id="company-chart-text" className="small muted">
@@ -367,6 +465,120 @@ export function CompanyReportScreen({
             </>
           )}
         </section>
+
+        {computedMetrics.length > 0 ? (
+          <section className="panel stack">
+            <div className="row-between">
+              <h2>{t("company.fundamentalsHeading")}</h2>
+              <span className="badge badge-indigo number">{computedMetrics.length}</span>
+            </div>
+            <div className="metrics-grid">
+              {computedMetrics.map((metric) => (
+                <article key={metric.metricId} className="metric-clay-tile">
+                  <div className="row-between">
+                    <span className="small muted">{metric.metricId}</span>
+                    <span
+                      className={`badge ${
+                        metric.status === "computed" ? "badge-mint" : "badge-amber"
+                      }`}
+                    >
+                      {metric.status === "computed"
+                        ? t("analysis.statusComputed")
+                        : metric.status === "insufficient_data"
+                          ? t("analysis.statusInsufficientData")
+                          : t("analysis.statusNotApplicable")}
+                    </span>
+                  </div>
+                  <h3>{metric.name}</h3>
+                  <p className="stat-card-value number">
+                    {metric.value === null
+                      ? t("analysis.notAvailable")
+                      : `${formatNumber(metric.value)}${metric.unit ? ` ${metric.unit}` : ""}`}
+                  </p>
+                  <div className="row-between">
+                    <span className="small muted">{metric.periodEnd}</span>
+                    <button
+                      type="button"
+                      className="evidence-chip"
+                      onClick={() =>
+                        openFigureEvidence(
+                          `metric:${metric.metricId}:${metric.periodEnd}`,
+                          metric.name,
+                          metric.evidence,
+                        )
+                      }
+                    >
+                      {t("analysis.viewEvidence")}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {riskFindings.length > 0 ? (
+          <section className="panel stack">
+            <div className="row-between">
+              <h2>{t("company.riskRulesHeading")}</h2>
+              <span className="badge badge-coral number">{riskFindings.length}</span>
+            </div>
+            <div className="card-grid-wide">
+              {riskFindings.map((finding) => (
+                <article key={finding.findingId} className="metric-clay-tile stack">
+                  <div className="row-between">
+                    <span className="small muted">{finding.ruleId}</span>
+                    <span className={`badge ${finding.triggered ? "badge-coral" : "badge-mint"}`}>
+                      {finding.triggered ? t("analysis.triggered") : t("analysis.notTriggered")}
+                    </span>
+                  </div>
+                  <h3>{finding.name}</h3>
+                  <p className="small muted">{finding.reason}</p>
+                  <div className="row-between">
+                    <span className="badge">
+                      {finding.label === "risk_finding"
+                        ? t("analysis.labelRiskFinding")
+                        : t("analysis.labelNeutral")}
+                    </span>
+                    <button
+                      type="button"
+                      className="evidence-chip"
+                      onClick={() =>
+                        openFigureEvidence(
+                          `finding:${finding.ruleId}`,
+                          finding.name,
+                          finding.evidence,
+                        )
+                      }
+                    >
+                      {t("analysis.viewEvidence")}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {detail.dataQuality ? (
+          <section className="glass-panel stack">
+            <div className="row-between">
+              <h2>{t("company.dataQualityHeading")}</h2>
+              <span
+                className={`badge ${
+                  detail.dataQuality.provenanceComplete ? "badge-mint" : "badge-amber"
+                }`}
+              >
+                {detail.dataQuality.status === "available"
+                  ? t("analysis.statusComputed")
+                  : t("analysis.notAvailable")}
+              </span>
+            </div>
+            {detail.dataQuality.reason ? (
+              <p className="muted">{detail.dataQuality.reason}</p>
+            ) : null}
+          </section>
+        ) : null}
 
         <section className="panel">
           <h2>{t("company.analystHeading")}</h2>
@@ -419,6 +631,55 @@ export function CompanyReportScreen({
           </p>
         </section>
       </div>
+
+      {evidenceModal ? (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("company.evidenceModalTitle")}
+        >
+          <div className="modal-glass stack">
+            <div className="row-between">
+              <h2>{evidenceModal.title}</h2>
+              <button type="button" className="pill" onClick={() => setEvidenceModal(null)}>
+                {t("company.closeModal")}
+              </button>
+            </div>
+            <p className="small muted">{t("company.evidenceModalTitle")}</p>
+            {evidenceModal.loading ? (
+              <p className="small muted">{t("company.loadingEvidence")}</p>
+            ) : null}
+            <div className="stack">
+              <p>
+                <strong>{evidenceModal.evidence.source}</strong> ·{" "}
+                <span className="muted">{evidenceModal.evidence.filingOrField}</span>
+              </p>
+              {evidenceModal.evidence.formula ? (
+                <p className="panel small">
+                  <code>{evidenceModal.evidence.formula}</code>
+                </p>
+              ) : null}
+              {Object.keys(evidenceModal.evidence.inputs).length > 0 ? (
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <tbody>
+                      {Object.entries(evidenceModal.evidence.inputs).map(([key, val]) => (
+                        <tr key={key}>
+                          <th>{key}</th>
+                          <td className="number">{val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="small muted">{t("company.noEvidenceDetail")}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

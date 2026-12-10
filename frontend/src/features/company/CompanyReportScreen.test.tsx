@@ -340,4 +340,96 @@ describe("CompanyReportScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
     expect(onOpenAssistant).toHaveBeenCalledWith("SYN");
   });
+
+  test("degrades gracefully on a 404 peers response and shows SEC EDGAR fundamentals + evidence modal", async () => {
+    const baseHandler = successHandler();
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/peers/companies/")) {
+          return errorResponse(404, { error: "not_found", message: "No peers yet." });
+        }
+        if (url.includes("/figures/metric%3AMET-003%3A2025-09-30")) {
+          return {
+            source: "SEC EDGAR",
+            filing_or_field: "10-K FY2025 GrossProfit / Revenue",
+            formula: "GrossProfit / Revenue",
+            inputs: { GrossProfit: "180000", Revenue: "390000" },
+          };
+        }
+        if (url.includes("/evidence/companies/")) {
+          const base = baseHandler(url) as Record<string, unknown>;
+          return {
+            ...base,
+            metrics: {
+              status: "available",
+              reason: "",
+              results: [
+                {
+                  metric_id: "MET-003",
+                  name: "Gross margin",
+                  company_id: "c-syn",
+                  period_end: "2025-09-30",
+                  status: "computed",
+                  value: "0.4615",
+                  unit: "ratio",
+                  reason: "",
+                  version: "1",
+                  evidence: {
+                    source: "SEC EDGAR",
+                    filing_or_field: "10-K FY2025",
+                    formula: "GrossProfit / Revenue",
+                    inputs: { Revenue: "390000" },
+                  },
+                  contract_version: "1.0.0",
+                },
+              ],
+              chart_series: [],
+            },
+            findings: {
+              status: "available",
+              reason: "",
+              findings: [
+                {
+                  finding_id: "F-1",
+                  rule_id: "RULE-001",
+                  name: "Leverage check",
+                  company_id: "c-syn",
+                  period_end: "2025-09-30",
+                  label: "neutral_observation",
+                  triggered: false,
+                  threshold_version: "1",
+                  affected_periods: ["2025-09-30"],
+                  reason: "Leverage within normal bounds.",
+                  evidence: {
+                    source: "SEC EDGAR",
+                    filing_or_field: "10-K FY2025",
+                    formula: "Debt / Equity",
+                    inputs: { DebtToEquity: "0.5" },
+                  },
+                },
+              ],
+            },
+          };
+        }
+        return baseHandler(url);
+      }),
+    );
+
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+    expect(await screen.findByText("SEC EDGAR Computed Fundamentals")).toBeDefined();
+    expect(screen.getByText("Gross margin")).toBeDefined();
+    expect(screen.getByText("No peer comparison for this company yet.")).toBeDefined();
+    expect(screen.getByText("Deterministic Risk Audit Rules")).toBeDefined();
+    expect(screen.getByText("Leverage check")).toBeDefined();
+
+    const evidenceButtons = screen.getAllByRole("button", { name: "View evidence" });
+    fireEvent.click(evidenceButtons[0]);
+    expect(
+      await screen.findByRole("dialog", { name: "Figure Evidence & Provenance" }),
+    ).toBeDefined();
+    expect(await screen.findByText("180000")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

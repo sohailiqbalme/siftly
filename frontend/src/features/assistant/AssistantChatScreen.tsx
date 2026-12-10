@@ -504,8 +504,10 @@ export function AssistantChatScreen({
         </aside>
         <div className="stack">
           {entries.map((entry) => (
-            <article key={entry.id} className="panel">
-              {entry.question !== "" ? <p>{entry.question}</p> : null}
+            <article key={entry.id} className="clay-card stack">
+              {entry.question !== "" ? (
+                <div className="chat-bubble-user">{entry.question}</div>
+              ) : null}
               {entry.status === "loading" ? <p role="status">{t("assistant.loading")}</p> : null}
               {entry.status === "error" && entry.error ? (
                 <ErrorState
@@ -516,11 +518,13 @@ export function AssistantChatScreen({
                 />
               ) : null}
               {entry.status === "done" && entry.answer ? (
-                <AnswerBlock answer={entry.answer} peers={peers} />
+                <div className="chat-bubble-assistant">
+                  <AnswerBlock answer={entry.answer} peers={peers} />
+                </div>
               ) : null}
             </article>
           ))}
-          <div className="panel">
+          <div className="glass-panel stack">
             <h3>{t("assistant.starterHeading")}</h3>
             <div className="pill-row">
               {starters.map((starter) => (
@@ -538,7 +542,7 @@ export function AssistantChatScreen({
               ))}
             </div>
           </div>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} className="glass-panel stack">
             <div className="field">
               <label htmlFor="assistant-question">{t("assistant.questionLabel")}</label>
               <input
@@ -561,13 +565,14 @@ export function AssistantChatScreen({
               </button>
               <button
                 type="button"
+                className="pill"
                 onClick={handleVoiceButton}
                 aria-pressed={recording}
                 disabled={sending}
               >
                 <Icon name="microphone" /> {recording ? t("voice.recording") : t("voice.record")}
               </button>
-              <button type="button" onClick={toggleVoice} aria-pressed={voiceOn}>
+              <button type="button" className="pill" onClick={toggleVoice} aria-pressed={voiceOn}>
                 <Icon name={voiceOn ? "stop" : "play"} />{" "}
                 {voiceOn ? t("assistant.voiceOn") : t("assistant.voiceOff")}
               </button>

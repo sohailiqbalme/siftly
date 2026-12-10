@@ -52,11 +52,16 @@
     "rate_limited": "بہت زیادہ کوششیں۔ ایک منٹ انتظار کریں اور دوبارہ کوشش کریں۔"
   },
   "app": {
+    "brandTagline": "شواہد پر مبنی بنیادی تجزیہ",
+    "closeMenu": "نیویگیشن مینو بند کریں",
     "educationalNotice": "یہ صرف تعلیمی فیصلہ سازی کا معاون ٹول ہے — سرمایہ کاری کا مشورہ نہیں۔",
+    "openMenu": "نیویگیشن مینو کھولیں",
     "restartNotice": "زبان کی نئی سمت لاگو کرنے کے لیے ایپ دوبارہ شروع کریں۔",
     "skipToContent": "مواد پر جائیں",
     "subtitle": "کسی بھی مارکیٹ کی کمپنیوں کے لیے شواہد پر مبنی بنیادی تجزیہ۔",
     "switchLanguage": "انگریزی میں بدلیں",
+    "switchThemeToDark": "تاریک تھیم",
+    "switchThemeToLight": "روشن تھیم",
     "title": "سرمایہ کاری کا تجزیہ",
     "viewNeedsCompany": "اس صفحے کو دیکھنے کے لیے پہلے تلاش سے کمپنی منتخب کریں۔"
   },
@@ -716,7 +721,23 @@
     "fairValueBase": "بنیادی",
     "fairValueOptimistic": "پر امید",
     "summaryMetricLine": "میٹرک {{name}} ({{metricId}}): {{value}}۔",
-    "summaryFindingLine": "نتیجہ {{ruleId}}: {{reason}}"
+    "summaryFindingLine": "نتیجہ {{ruleId}}: {{reason}}",
+    "fundamentalsHeading": "ایس ای سی ایڈگر بنیادی حسابات",
+    "riskRulesHeading": "خطرے کی جانچ کے اصول",
+    "dataQualityHeading": "فائلنگ ڈیٹا کا معیار",
+    "evidenceModalTitle": "اعداد و شمار کے شواہد اور ماخذ",
+    "closeModal": "بند کریں",
+    "noEvidenceDetail": "اس عدد کے لیے کوئی ماخذی اقتباس دستیاب نہیں۔",
+    "loadingEvidence": "ماخذی اقتباس لوڈ ہو رہا ہے…"
+  },
+  "coverHighlights": {
+    "pipelineTitle": "ایس ای سی فائلنگ سے تصدیق شدہ بصیرت تک",
+    "metricsTitle": "26 مصدقہ فارمولے",
+    "metricsBody": "خام منافع، آر او ای، آر او آئی سی، قرض/ایکویٹی، فری کیش فلو اور پیوٹروسکی اسکور کا قطعی حساب۔",
+    "rulesTitle": "خطرے کے 8 اصول",
+    "rulesBody": "حد اور سمتی جانچ قرض، منافع میں کمی اور کیش فلو خلا کی خودکار نشان دہی کرتی ہے۔",
+    "provenanceTitle": "درست عددی ماخذ",
+    "provenanceBody": "ہر حساب شدہ تناسب فائلنگ کی تاریخ، اکائی اور اصل دستاویز سے جڑا ہوتا ہے۔"
   },
   "market": {
     "heading": "کیا خطرہ بڑھ رہا ہے؟",

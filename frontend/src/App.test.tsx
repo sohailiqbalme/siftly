@@ -465,6 +465,20 @@ describe("App", () => {
     expect(screen.queryByRole("button", { name: "Sohail Iqbal" })).toBeNull();
   });
 
+  test("switches between dark and light themes cleanly", async () => {
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Light theme" }));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("light");
+    });
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#f3effd");
+    fireEvent.click(screen.getByRole("button", { name: "Dark theme" }));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("dark");
+    });
+  });
+
   test("en and ur translation bundles have identical keys", () => {
     expect(flattenKeys(en)).toEqual(flattenKeys(ur));
   });

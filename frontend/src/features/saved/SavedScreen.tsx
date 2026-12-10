@@ -100,9 +100,10 @@ export function SavedScreen({
         ) : (
           <ul className="card-grid">
             {(items ?? []).map((item) => (
-              <li key={item.id} className="panel">
+              <li key={item.id} className="clay-card clay-card-interactive stack">
                 <p>
-                  {item.companyName} <span className="number">{item.ticker}</span>
+                  {item.companyName}{" "}
+                  <span className="badge badge-indigo number">{item.ticker}</span>
                 </p>
                 <p>
                   <span>{t("saved.immutableBadge")}</span>
