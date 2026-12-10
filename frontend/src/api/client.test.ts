@@ -4,15 +4,23 @@ import i18n from "../i18n";
 import {
   ApiError,
   askAssistant,
+  askAssistantByVoice,
+  deleteSavedAnalysis,
+  fetchCurrentUser,
+  getAnalystCounts,
   getAssistantHistory,
   getCompany,
+  getInsiders,
   getMarket,
+  getOwnership,
   getPeers,
+  getSavedAnalysis,
   getSources,
   hasVerifiedReport,
   listCompanies,
   listSavedAnalyses,
   searchCompaniesV3,
+  setUnauthorizedHandler,
 } from "./client";
 
 type RouteHandler = (url: string, init: RequestInit | undefined) => unknown;
@@ -152,6 +160,178 @@ describe("client", () => {
     await expect(getCompany("XXXX")).rejects.toMatchObject({ code: "not_found", status: 404 });
   });
 
+  test("getCompany reports not_found when no result matches the ticker exactly", async () => {
+    // A non-empty search with no exact ticker match must not silently
+    // resolve a different company.
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+        return {};
+      }),
+    );
+    await expect(getCompany("MSFT")).rejects.toMatchObject({ code: "not_found", status: 404 });
+  });
+
+  test("getCompany on a 404 report runs ingest-validate-analyze-risk-peers-report in order", async () => {
+    const seen: string[] = [];
+    let reportGets = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        seen.push(`${method} ${url}`);
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/") && method === "GET") {
+          reportGets += 1;
+          if (reportGets === 1) {
+            return errorResponse(404, { code: "not_found", message: "No report." });
+          }
+          return { ok: true, status: 200, json: async () => EMPTY_REPORT };
+        }
+        if (url.includes("/evidence/companies/") && method === "POST") {
+          return { ok: true, status: 200, json: async () => ({ report: EMPTY_REPORT }) };
+        }
+        if (url.includes("/peers/companies/") && url.includes("/suggestions")) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        if (url.includes("/explain/companies/")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              answer_text: "Apple's debt-to-equity is 0.5.",
+              mode: "deterministic_fallback",
+              claims: [{ claim_text: "debt-to-equity is 0.5", supported: true, reason: "" }],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    const detail = await getCompany("AAPL");
+    expect(detail.ticker).toBe("AAPL");
+    expect(detail.summary).toBe("Apple's debt-to-equity is 0.5.");
+    const stepIndex = (part: string) => seen.findIndex((entry) => entry.includes(part));
+    const order = [
+      "/acquisition/companies/search",
+      "/evidence/companies/c-aapl",
+      "/validation/companies/c-aapl",
+      "/analysis/companies/c-aapl",
+      "/risk/companies/c-aapl",
+      "/peers/companies/c-aapl/suggestions",
+      "/explain/companies/c-aapl/reports",
+    ];
+    const indices = order.map(stepIndex);
+    expect(indices.every((index) => index >= 0)).toBe(true);
+    expect(indices).toEqual([...indices].sort((a, b) => a - b));
+    // The build POST ran (the report was built, not just fetched).
+    expect(seen.some((entry) => entry.startsWith("POST /api/v1/evidence/companies/"))).toBe(true);
+  });
+
+  test("getCompany falls back to re-fetching the report when the pipeline fails", async () => {
+    const seen: string[] = [];
+    let reportGets = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        seen.push(`${method} ${url}`);
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/") && method === "GET") {
+          reportGets += 1;
+          if (reportGets === 1) {
+            return errorResponse(404, { code: "not_found", message: "No report." });
+          }
+          return { ok: true, status: 200, json: async () => EMPTY_REPORT };
+        }
+        if (url.includes("/validation/companies/")) {
+          return errorResponse(500, { error: "server_error", message: "Validation failed." });
+        }
+        if (url.includes("/explain/companies/")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              answer_text: "Apple's debt-to-equity is 0.5.",
+              mode: "deterministic_fallback",
+              claims: [],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    const detail = await getCompany("AAPL");
+    expect(detail.ticker).toBe("AAPL");
+    expect(detail.summary).toBe("Apple's debt-to-equity is 0.5.");
+    // The missing report was re-fetched after the pipeline failed.
+    expect(reportGets).toBe(2);
+    // The pipeline stopped at validation: no analysis, risk or build ran.
+    expect(seen.some((entry) => entry.includes("/analysis/companies/"))).toBe(false);
+    expect(seen.some((entry) => entry.includes("/risk/companies/"))).toBe(false);
+    expect(seen.some((entry) => entry.startsWith("POST /api/v1/evidence/companies/"))).toBe(false);
+  });
+
+  test("ingest sends the searched company's market_code and no invented market literals", async () => {
+    const gbCompany = {
+      ...APPLE,
+      company_id: "c-gb",
+      name: "GB Test",
+      sector: "Unknown",
+      market_code: "GB",
+      external_ids: { ticker: "GBTEST", sec_cik: "0000000009" },
+    };
+    let ingestBody: unknown = null;
+    let reportGets = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [gbCompany] }) };
+        }
+        if (url.includes("/acquisition/ingest")) {
+          ingestBody = JSON.parse(String(init?.body ?? "{}"));
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ company: { ...gbCompany, sector: "Technology" } }),
+          };
+        }
+        if (url.includes("/evidence/companies/") && method === "GET") {
+          reportGets += 1;
+          if (reportGets === 1) {
+            return errorResponse(404, { code: "not_found", message: "No report." });
+          }
+          return { ok: true, status: 200, json: async () => EMPTY_REPORT };
+        }
+        if (url.includes("/evidence/companies/") && method === "POST") {
+          return { ok: true, status: 200, json: async () => ({ report: EMPTY_REPORT }) };
+        }
+        if (url.includes("/explain/companies/")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              answer_text: "",
+              mode: "deterministic_fallback",
+              claims: [],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    const detail = await getCompany("GBTEST");
+    expect(detail.ticker).toBe("GBTEST");
+    expect(ingestBody).toEqual({ ticker: "GBTEST", market_code: "GB" });
+  });
+
   test("getPeers maps the real peer comparison and trails", async () => {
     vi.stubGlobal(
       "fetch",
@@ -243,6 +423,96 @@ describe("client", () => {
     expect(peers[0].trail).toEqual([null, null, 0.4, 0.45, 0.5]);
   });
 
+  test("getPeers turns a non-numeric metric value into Not available, never NaN", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+        if (url.includes("/evidence/companies/")) {
+          return {
+            ...EMPTY_REPORT,
+            metrics: {
+              status: "available",
+              reason: "",
+              results: [
+                {
+                  metric_id: "MET-011",
+                  name: "Debt-to-equity",
+                  company_id: "c-aapl",
+                  period_end: "2025-09-30",
+                  status: "computed",
+                  value: "not-a-number",
+                  unit: "",
+                  reason: "",
+                  version: "1",
+                  evidence: {
+                    source: "SEC EDGAR",
+                    filing_or_field: "10-K",
+                    formula: "debt / equity",
+                    inputs: {},
+                  },
+                  contract_version: "1.0.0",
+                },
+              ],
+              chart_series: [
+                {
+                  metric_id: "MET-011",
+                  name: "Debt-to-equity",
+                  unit: "",
+                  values: ["not-a-number", null, null, null, null],
+                },
+              ],
+            },
+          };
+        }
+        if (url.includes("/peers/companies/")) {
+          return {
+            comparison_id: "p-1",
+            target_company_id: "c-aapl",
+            peer_company_ids: ["c-msft"],
+            comparisons: [
+              {
+                metric_id: "MET-011",
+                name: "Debt-to-equity",
+                target_company_id: "c-aapl",
+                target_position: "below_median",
+                peer_median: "not-a-number",
+                peer_min: "not-a-number",
+                peer_max: "not-a-number",
+                status: "comparable",
+                reason: "",
+                fiscal_year_mismatch_flagged: false,
+                peer_values: [
+                  {
+                    company_id: "c-msft",
+                    ticker: "MSFT",
+                    period_end: "2025-09-30",
+                    value: "also-not-a-number",
+                    status: "comparable",
+                    reason: "",
+                  },
+                ],
+                evidence: { source: "SEC EDGAR", filing_or_field: "10-K", formula: "", inputs: {} },
+                contract_version: "1.0.0",
+              },
+            ],
+            created_at: "2026-12-10T00:00:00Z",
+            contract_version: "1.0.0",
+          };
+        }
+        return {};
+      }),
+    );
+    const peers = await getPeers("AAPL");
+    expect(peers).toHaveLength(1);
+    expect(peers[0].companyValue).toBeNull();
+    expect(peers[0].peers).toEqual([{ ticker: "MSFT", value: null }]);
+    expect(peers[0].median).toBeNull();
+    expect(peers[0].min).toBeNull();
+    expect(peers[0].max).toBeNull();
+    expect(peers[0].trail).toEqual([null, null, null, null, null]);
+  });
+
   test("getMarket is not available (no backend)", async () => {
     await expect(getMarket()).rejects.toMatchObject({ code: "not_available" });
   });
@@ -276,6 +546,66 @@ describe("client", () => {
       }),
     );
     await expect(hasVerifiedReport("AAPL")).resolves.toBe(true);
+  });
+
+  test("hasVerifiedReport lets a 500 propagate instead of filtering the company out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/")) {
+          return errorResponse(500, { error: "server_error", message: "Report failed." });
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    await expect(hasVerifiedReport("AAPL")).rejects.toMatchObject({
+      code: "server_error",
+      status: 500,
+    });
+  });
+
+  test("a 401 from a non-auth endpoint calls the unauthorized handler", async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          errorResponse(401, { error: "unauthorized", message: "Login required" }),
+        ),
+      );
+      await expect(listCompanies()).rejects.toMatchObject({
+        code: "unauthorized",
+        status: 401,
+      });
+      expect(handler).toHaveBeenCalledTimes(1);
+      // Auth endpoints handle their own 401s: no handler call.
+      await expect(fetchCurrentUser()).resolves.toBeNull();
+      expect(handler).toHaveBeenCalledTimes(1);
+    } finally {
+      setUnauthorizedHandler(null);
+    }
+  });
+
+  test("retries once on timeout and then rejects with code timeout", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new DOMException("The operation timed out.", "AbortError");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const error = await captureError(listCompanies());
+    expect(error.code).toBe("timeout");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("the not-available getters reject with code not_available", async () => {
+    await expect(getSavedAnalysis()).rejects.toMatchObject({ code: "not_available" });
+    await expect(deleteSavedAnalysis()).rejects.toMatchObject({ code: "not_available" });
+    await expect(getOwnership()).rejects.toMatchObject({ code: "not_available" });
+    await expect(getInsiders()).rejects.toMatchObject({ code: "not_available" });
+    await expect(getAnalystCounts()).rejects.toMatchObject({ code: "not_available" });
   });
 
   test("hasVerifiedReport is false when no report exists and never builds one", async () => {
@@ -340,6 +670,90 @@ describe("client", () => {
     expect(answer.verifierPassed).toBe(true);
     expect(answer.figures[0].value).toBe(12.5);
     expect(answer.historyId).toBe("h-1");
+  });
+
+  // One question per client-side advice pattern, plus the phrasing that
+  // did not match the old list ("worth buying"): each gets the fixed
+  // reply with zero /ask calls.
+  const ADVICE_QUESTIONS = [
+    "Should I buy AAPL?",
+    "Should I sell AAPL?",
+    "Should I invest in AAPL?",
+    "Is it a good time to buy AAPL?",
+    "Is it a good time to sell AAPL?",
+    "Should I hold AAPL?",
+    "Should I purchase AAPL?",
+    "Is AAPL worth buying?",
+    "Is it a good investment?",
+    "Do you recommend AAPL?",
+    "کیا مجھے AAPL خریدنا چاہیے؟",
+    "کیا مجھے AAPL بیچنا چاہیے؟",
+    "کیا مجھے سرمایہ کاری کرنی چاہیے؟",
+  ];
+  test.each(ADVICE_QUESTIONS)(
+    "advice question %s gets the fixed reply with no ask call",
+    async (question) => {
+      const fetchMock = vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      }));
+      vi.stubGlobal("fetch", fetchMock);
+      const answer = await askAssistant(question, "en", "AAPL");
+      expect(answer.isAdvice).toBe(true);
+      expect(answer.text).toBe(
+        "I can't advise on buying or selling. Here is what the verified figures say…",
+      );
+      expect(
+        (fetchMock.mock.calls as unknown as [string][]).some(([url]) =>
+          String(url).includes("/ask"),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  test("a spoken advice transcript gets the fixed reply with no voice call", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const answer = await askAssistantByVoice("AAAA", "en", "AAPL", "Should I buy AAPL?");
+    expect(answer.isAdvice).toBe(true);
+    expect(
+      (fetchMock.mock.calls as unknown as [string][]).some(([url]) =>
+        String(url).includes("/voice"),
+      ),
+    ).toBe(false);
+  });
+
+  test("a phrasing the client list does not cover still reaches the backend", async () => {
+    // The backend is the guard for the rest: this advice-shaped question
+    // matches no client pattern, so it goes to /ask.
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+        if (url.includes("/assistant/companies/")) {
+          return {
+            answer: {
+              answer_text: "Synthetic backend answer.",
+              mode: "deterministic_fallback",
+              claims: [{ claim_text: "synthetic test claim", supported: true, reason: "" }],
+              cited_evidence: [],
+            },
+            history_id: "h-1",
+            input_method: "typed",
+            contract_version: "1.0.0",
+          };
+        }
+        return {};
+      }),
+    );
+    const answer = await askAssistant("What would happen to my savings if AAPL fell?", "en", "AAPL");
+    expect(answer.isAdvice).toBe(false);
+    expect(answer.text).toBe("Synthetic backend answer.");
   });
 
   test("getAssistantHistory maps real history entries", async () => {

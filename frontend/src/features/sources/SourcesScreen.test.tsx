@@ -73,6 +73,13 @@ describe("SourcesScreen", () => {
     }
   });
 
+  test("an empty sources list shows the empty state", async () => {
+    mockedGetSources.mockResolvedValueOnce([]);
+    render(<SourcesScreen />);
+    expect(await screen.findByText("No data sources to show yet.")).toBeDefined();
+    expect(screen.queryByText("SEC EDGAR")).toBeNull();
+  });
+
   test("an error shows Retry, and retry loads the cards", async () => {
     mockedGetSources.mockRejectedValueOnce(new ApiError({ code: "network_error", message: "" }, 0));
     render(<SourcesScreen />);

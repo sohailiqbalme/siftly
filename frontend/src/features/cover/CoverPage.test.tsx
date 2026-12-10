@@ -161,22 +161,24 @@ afterEach(() => {
 
 function renderCover(user: { name: string } | null = null) {
   const onGoToLogin = vi.fn();
+  const onGoToRegister = vi.fn();
   const onGoToSearch = vi.fn();
   const onGoToDocs = vi.fn();
   render(
     <CoverPage
       user={user}
       onGoToLogin={onGoToLogin}
+      onGoToRegister={onGoToRegister}
       onGoToSearch={onGoToSearch}
       onGoToDocs={onGoToDocs}
     />,
   );
-  return { onGoToLogin, onGoToSearch, onGoToDocs };
+  return { onGoToLogin, onGoToRegister, onGoToSearch, onGoToDocs };
 }
 
 describe("CoverPage", () => {
   test("shows the v3 headline, steps, one live number line and the login call to action", async () => {
-    const { onGoToLogin, onGoToDocs } = renderCover();
+    const { onGoToLogin, onGoToRegister, onGoToDocs } = renderCover();
     expect(screen.getByText("See what the numbers actually say.")).toBeDefined();
     expect(
       screen.getByText(
@@ -206,22 +208,29 @@ describe("CoverPage", () => {
       screen.getByText("Educational decision-support tool only — not regulated investment advice."),
     ).toBeDefined();
 
-    // The one live number line: the first metric with a value.
-    expect(await screen.findByText("Debt-to-equity")).toBeDefined();
-    expect(screen.getByText("0.5")).toBeDefined();
+    // The one live number line: the first metric with a value. The label
+    // and value each render twice — the visible line and the
+    // visually-hidden peer table — so assert the heading role and both
+    // value copies.
+    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
+    expect(screen.getAllByText("0.5")).toHaveLength(2);
     expect(screen.getByText(/Peer median: 0.6/)).toBeDefined();
-    expect(screen.getByRole("button", { name: "SEC EDGAR" })).toBeDefined();
+    // The evidence chip is a span when no opener is passed, never a
+    // dead button.
+    expect(screen.getByText("SEC EDGAR")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "SEC EDGAR" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(onGoToRegister).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(onGoToLogin).toHaveBeenCalledTimes(2);
+    expect(onGoToLogin).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
     expect(onGoToDocs).toHaveBeenCalledTimes(1);
   });
 
   test("shows the signed-in state and offers search instead of sign-in", async () => {
     const { onGoToLogin, onGoToSearch, onGoToDocs } = renderCover({ name: "Sohail Iqbal" });
-    expect(await screen.findByText("Debt-to-equity")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
     expect(screen.getByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
@@ -249,8 +258,73 @@ describe("CoverPage", () => {
     report = valuedReport;
     comparison = () => COMPARISON;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Debt-to-equity")).toBeDefined();
-    expect(screen.getByText("0.5")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
+    expect(screen.getAllByText("0.5")).toHaveLength(2);
+    expect(screen.queryByText("Not available right now.")).toBeNull();
+  });
+
+  test("tries later candidates when the first has no valued metric", async () => {
+    const msft = {
+      company_id: "c-msft",
+      name: "Microsoft",
+      sector: "Technology",
+      market_code: "US",
+      fiscal_year_end_month: 6,
+      external_ids: { ticker: "MSFT", sec_cik: "0000789019" },
+      contract_version: "1.0.0",
+    };
+    const msftReport = () => {
+      const report = valuedReport();
+      return {
+        ...report,
+        company_id: "c-msft",
+        metrics: {
+          status: "available",
+          reason: "",
+          results: [
+            {
+              ...VALUED_METRIC,
+              company_id: "c-msft",
+              value: "0.7",
+            },
+          ],
+          chart_series: [
+            {
+              metric_id: "MET-011",
+              name: "Debt-to-equity",
+              unit: "",
+              values: ["0.6", "0.65", "0.7"],
+            },
+          ],
+        },
+      };
+    };
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/candidates")) {
+          return {
+            prototype_test_set: ["AAPL"],
+            sectors: { Technology: ["AAPL", "MSFT"] },
+          };
+        }
+        if (url.includes("/acquisition/companies/search")) {
+          const q = new URL(url, "http://localhost").searchParams.get("q") ?? "";
+          return { companies: q === "MSFT" ? [msft] : [APPLE] };
+        }
+        if (url.includes("/evidence/companies/c-aapl")) return emptyReport();
+        if (url.includes("/evidence/companies/c-msft")) return msftReport();
+        if (url.includes("/peers/companies/")) return COMPARISON;
+        return {};
+      }),
+    );
+    renderCover();
+    // The live line comes from the second candidate, not the first.
+    // "0.7" renders three times: the visible value, the company row of
+    // the peer table, and the MSFT peer row (the fixture's peer value).
+    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
+    expect(screen.getAllByText("0.7")).toHaveLength(3);
+    expect(screen.queryByText("0.5")).toBeNull();
     expect(screen.queryByText("Not available right now.")).toBeNull();
   });
 });
