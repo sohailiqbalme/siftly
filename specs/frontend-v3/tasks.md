@@ -89,5 +89,5 @@ Phase 3 — tests, Docker, CI
 - [x] T064 Update `docs/07-delivery/deployment.md` (prod frontend build +
   deploy notes) (V3-31)
 - [x] T065 `npm audit --audit-level=high` clean or recorded (V3-34) — recorded: the audit endpoint is blocked on this VM (registry policy 403 policy_denied); CI runs the audit on GitHub runners
-- [ ] T066 Final `make check` + Playwright run; STATUS.md + CHANGELOG.md;
+- [x] T066 Final `make check` + Playwright run; STATUS.md + CHANGELOG.md;
   commit locally (V3-29–V3-34)
