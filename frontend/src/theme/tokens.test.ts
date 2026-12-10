@@ -81,5 +81,4 @@ describe("design tokens", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#0c0a1d");
   });
-  });
 });

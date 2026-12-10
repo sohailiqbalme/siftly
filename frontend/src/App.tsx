@@ -527,7 +527,6 @@ export default function App() {
             </>
           ) : null}
         </Suspense>
-
       </main>
 
       <nav aria-label={t("nav.bottomNavigation")} className="bottom-nav">

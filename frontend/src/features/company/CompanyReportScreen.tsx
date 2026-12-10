@@ -442,9 +442,7 @@ export function CompanyReportScreen({
 
         <section className="panel">
           <h2>
-            {chartLabel
-              ? `${chartLabel}: ${t("numberLine.trail5y")}`
-              : t("numberLine.trail5y")}
+            {chartLabel ? `${chartLabel}: ${t("numberLine.trail5y")}` : t("numberLine.trail5y")}
           </h2>
           {chartData.length === 0 ? (
             <ErrorState message={t("notAvailable.chart")} />
