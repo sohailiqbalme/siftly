@@ -43,6 +43,13 @@
     "value": "Value",
     "viewEvidence": "View evidence"
   },
+  "apiErrors": {
+    "invalid_response": "The server returned a response that could not be read.",
+    "network_error": "The server could not be reached. Please try again.",
+    "not_available": "Not available right now.",
+    "not_found": "Not found.",
+    "timeout": "The request took too long. Please try again."
+  },
   "app": {
     "educationalNotice": "Educational decision-support tool only — not regulated investment advice.",
     "restartNotice": "Restart the app to apply the new language direction.",
@@ -53,6 +60,7 @@
     "viewNeedsCompany": "Choose a company from Search first to open this view."
   },
   "assistant": {
+    "adviceReply": "I can't advise on buying or selling. Here is what the verified figures say…",
     "answerHeading": "Answer",
     "askButton": "Ask",
     "citationsHeading": "Cited evidence",
@@ -125,7 +133,10 @@
   },
   "common": {
     "back": "Back",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "offline": "You're offline. Saved snapshots still open; live figures need a connection.",
+    "rateLimited": "Too many tries. Wait a minute and try again.",
+    "retry": "Retry"
   },
   "cover": {
     "heading": "About this project",
@@ -474,6 +485,7 @@
     "whatItMeasures": "What it measures"
   },
   "evidence": {
+    "filed": "filed {{date}}",
     "filing": "Filing or field",
     "formula": "Formula",
     "heading": "Figure evidence",
@@ -500,6 +512,14 @@
     "docs": "Documentation",
     "mainNavigation": "Main navigation",
     "search": "Search"
+  },
+  "numberLine": {
+    "ariaLabel": "{{label}} number line",
+    "company": "{{name}}",
+    "insufficientPeers": "Not enough peers to compare.",
+    "notAvailable": "Not available",
+    "peerMedian": "Peer median",
+    "trail5y": "5-year trail"
   },
   "report": {
     "dataQualitySection": "Data quality",
@@ -535,6 +555,48 @@
     "resultsCount_other": "Found {{count}} companies.",
     "resultsHeading": "Results",
     "select": "Open analysis"
+  },
+  "sources": {
+    "cards": [
+      {
+        "does": "Provides the figures Siftly analyses.",
+        "freshness": "Filings as published.",
+        "name": "SEC EDGAR",
+        "neverDoes": "EDGAR never provides market prices.",
+        "provides": "Official company filings (10-K, 10-Q, 8-K)."
+      },
+      {
+        "does": "Provides market prices.",
+        "freshness": "Delayed in sample mode.",
+        "name": "Licensed price provider",
+        "neverDoes": "Never provides filings.",
+        "provides": "Market prices."
+      },
+      {
+        "does": "Provides macro numbers.",
+        "freshness": "As published by FRED.",
+        "name": "FRED",
+        "neverDoes": "Never provides company figures.",
+        "provides": "Macroeconomic data (rates, CPI, unemployment)."
+      },
+      {
+        "does": "Shows who holds the shares.",
+        "freshness": "Quarterly, up to 45 days after quarter-end.",
+        "name": "13F filings (EDGAR)",
+        "neverDoes": "Never shows live holdings.",
+        "provides": "Institutional ownership."
+      },
+      {
+        "does": "Shows insider buys and sells.",
+        "freshness": "As filed.",
+        "name": "Form 4 insider filings (EDGAR)",
+        "neverDoes": "Never says what a trade means.",
+        "provides": "Insider trades."
+      }
+    ],
+    "heading": "Sources",
+    "neverHeading": "What Siftly never does",
+    "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"]
   },
   "voice": {
     "heading": "Voice",
