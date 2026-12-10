@@ -2,9 +2,9 @@ import type { JSX } from "react";
 
 // The only icons in the web app (FR-18). Neutral finance and navigation
 // icons only: chart, table, document, search, home, book, user, back,
-// microphone (voice input) and play/stop (voice output). No AI-character
-// icon anywhere — see Icon.test.tsx, which scans the sources for the
-// banned names.
+// microphone (voice input) and play/stop (voice output), database
+// (sources). No AI-character icon anywhere — see Icon.test.tsx, which
+// scans the sources for the banned names.
 export const ICON_NAMES = [
   "chart",
   "table",
@@ -17,6 +17,7 @@ export const ICON_NAMES = [
   "microphone",
   "play",
   "stop",
+  "database",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -87,6 +88,13 @@ const PATHS: Record<IconName, JSX.Element> = {
   ),
   play: <polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none" />,
   stop: <rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none" />,
+  database: (
+    <>
+      <ellipse cx="12" cy="5" rx="9" ry="3" />
+      <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+      <path d="M3 12a9 3 0 0 0 18 0" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
