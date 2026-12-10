@@ -549,7 +549,9 @@
     "market": "Market",
     "peers": "Peers",
     "saved": "Saved",
-    "sources": "Sources"
+    "sources": "Sources",
+    "more": "More",
+    "bottomNavigation": "Bottom navigation"
   },
   "numberLine": {
     "ariaLabel": "{{label}} number line",
@@ -706,7 +708,9 @@
     "growthLabel": "Growth",
     "fairValueCautious": "Cautious",
     "fairValueBase": "Base",
-    "fairValueOptimistic": "Optimistic"
+    "fairValueOptimistic": "Optimistic",
+    "summaryMetricLine": "Metric {{name}} ({{metricId}}): {{value}}.",
+    "summaryFindingLine": "Finding {{ruleId}}: {{reason}}"
   },
   "market": {
     "heading": "Is risk building up?",

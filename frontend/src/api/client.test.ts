@@ -76,6 +76,98 @@ const EMPTY_REPORT = {
   contract_version: "1.0.0",
 };
 
+/** A report with one computed metric and one finding: the company
+ * summary is built from these lines, never from an /explain call. */
+const REPORT_WITH_FIGURES = {
+  ...EMPTY_REPORT,
+  metrics: {
+    status: "available",
+    reason: "",
+    results: [
+      {
+        metric_id: "MET-011",
+        name: "Debt-to-equity",
+        company_id: "c-aapl",
+        period_end: "2025-09-30",
+        status: "computed",
+        value: "0.5",
+        unit: "",
+        reason: "",
+        version: "1",
+        evidence: {
+          source: "SEC EDGAR",
+          filing_or_field: "10-K",
+          formula: "debt / equity",
+          inputs: {},
+        },
+        contract_version: "1.0.0",
+      },
+    ],
+    chart_series: [
+      {
+        metric_id: "MET-011",
+        name: "Debt-to-equity",
+        unit: "",
+        values: ["0.4", "0.45", "0.5"],
+      },
+    ],
+  },
+  findings: {
+    status: "available",
+    reason: "",
+    findings: [
+      {
+        finding_id: "f-1",
+        rule_id: "R-01",
+        name: "High debt",
+        reason: "Debt is above the peer median.",
+        status: "triggered",
+        evidence: {
+          source: "SEC EDGAR",
+          filing_or_field: "10-K",
+          formula: "",
+          inputs: {},
+        },
+        contract_version: "1.0.0",
+      },
+    ],
+  },
+};
+
+const PEERS_COMPARISON = {
+  comparison_id: "p-1",
+  target_company_id: "c-aapl",
+  peer_company_ids: ["c-msft"],
+  comparisons: [
+    {
+      metric_id: "MET-011",
+      name: "Debt-to-equity",
+      target_company_id: "c-aapl",
+      target_position: "below_median",
+      peer_median: "0.6",
+      peer_min: "0.2",
+      peer_max: "0.9",
+      status: "comparable",
+      reason: "",
+      fiscal_year_mismatch_flagged: false,
+      peer_values: [
+        {
+          company_id: "c-msft",
+          ticker: "MSFT",
+          period_end: "2025-09-30",
+          value: "0.7",
+          status: "comparable",
+          reason: "",
+        },
+      ],
+      evidence: { source: "SEC EDGAR", filing_or_field: "10-K", formula: "", inputs: {} },
+      contract_version: "1.0.0",
+    },
+  ],
+  created_at: "2026-12-10T00:00:00Z",
+  contract_version: "1.0.0",
+};
+
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -124,29 +216,73 @@ describe("client", () => {
   });
 
   test("getCompany maps a real report and never invents a price", async () => {
-    vi.stubGlobal(
-      "fetch",
-      mockFetch((url) => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const body = (() => {
         if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
-        if (url.includes("/evidence/companies/")) return EMPTY_REPORT;
-        if (url.includes("/explain/companies/")) {
-          return {
-            answer_text: "Apple's debt-to-equity is 0.5.",
-            mode: "deterministic_fallback",
-            claims: [{ claim_text: "debt-to-equity is 0.5", supported: true, reason: "" }],
-          };
-        }
+        if (url.includes("/evidence/companies/")) return REPORT_WITH_FIGURES;
+        if (url.includes("/peers/companies/")) return PEERS_COMPARISON;
         return {};
-      }),
-    );
+      })();
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal("fetch", fetchMock);
     const detail = await getCompany("AAPL");
     expect(detail.ticker).toBe("AAPL");
     expect(detail.name).toBe("Apple");
     expect(detail.price.value).toBeNull();
     expect(detail.marketCap.value).toBeNull();
     expect(detail.pe.value).toBeNull();
-    expect(detail.summary).toBe("Apple's debt-to-equity is 0.5.");
+    // The summary is built from the fetched report's own figures — one
+    // line per computed metric, one per finding — never from an /explain
+    // rebuild POST.
+    expect(detail.summary).toBe(
+      "Metric Debt-to-equity (MET-011): 0.5. Finding R-01: Debt is above the peer median.",
+    );
     expect(detail.summaryVerifierPassed).toBe(true);
+    expect(
+      (fetchMock.mock.calls as unknown as [string][]).some(([url]) =>
+        String(url).includes("/explain/"),
+      ),
+    ).toBe(false);
+  });
+
+  test("one company mount issues one search, one report GET and one peers GET, no explain POST", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        seen.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/")) {
+          return { ok: true, status: 200, json: async () => REPORT_WITH_FIGURES };
+        }
+        if (url.includes("/peers/companies/")) {
+          return { ok: true, status: 200, json: async () => PEERS_COMPARISON };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    // The mount: getCompany + getPeers together, as CompanyReportScreen does.
+    const [detail, peers] = await Promise.all([getCompany("AAPL"), getPeers("AAPL")]);
+    expect(detail.ticker).toBe("AAPL");
+    expect(peers).toHaveLength(1);
+    expect(peers[0].companyValue).toBe(0.5);
+    const count = (part: string) => seen.filter((entry) => entry.includes(part)).length;
+    expect(count("/acquisition/companies/search")).toBe(1);
+    expect(count("GET /api/v1/evidence/companies/")).toBe(1);
+    expect(count("GET /api/v1/peers/companies/")).toBe(1);
+    // No explain rebuild POST: the report was already fetched.
+    expect(count("/explain/")).toBe(0);
+    // No report build POST either: the report already exists.
+    expect(count("POST /api/v1/evidence/companies/")).toBe(0);
+    // The dedup is in-flight only: a later mount re-fetches fresh instead
+    // of serving a stale cached copy.
+    await getCompany("AAPL");
+    expect(count("/acquisition/companies/search")).toBe(2);
+    expect(count("GET /api/v1/evidence/companies/")).toBe(2);
+    expect(count("GET /api/v1/peers/companies/")).toBe(2);
   });
 
   test("getCompany reports not_found for an unknown ticker", async () => {
@@ -197,23 +333,14 @@ describe("client", () => {
         if (url.includes("/peers/companies/") && url.includes("/suggestions")) {
           return { ok: true, status: 200, json: async () => [] };
         }
-        if (url.includes("/explain/companies/")) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => ({
-              answer_text: "Apple's debt-to-equity is 0.5.",
-              mode: "deterministic_fallback",
-              claims: [{ claim_text: "debt-to-equity is 0.5", supported: true, reason: "" }],
-            }),
-          };
-        }
         return { ok: true, status: 200, json: async () => ({}) };
       }),
     );
     const detail = await getCompany("AAPL");
     expect(detail.ticker).toBe("AAPL");
-    expect(detail.summary).toBe("Apple's debt-to-equity is 0.5.");
+    // The built report has no computed figures, so the summary is empty.
+    expect(detail.summary).toBe("");
+    expect(detail.summaryVerifierPassed).toBe(false);
     const stepIndex = (part: string) => seen.findIndex((entry) => entry.includes(part));
     const order = [
       "/acquisition/companies/search",
@@ -222,7 +349,6 @@ describe("client", () => {
       "/analysis/companies/c-aapl",
       "/risk/companies/c-aapl",
       "/peers/companies/c-aapl/suggestions",
-      "/explain/companies/c-aapl/reports",
     ];
     const indices = order.map(stepIndex);
     expect(indices.every((index) => index >= 0)).toBe(true);
@@ -252,23 +378,14 @@ describe("client", () => {
         if (url.includes("/validation/companies/")) {
           return errorResponse(500, { error: "server_error", message: "Validation failed." });
         }
-        if (url.includes("/explain/companies/")) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => ({
-              answer_text: "Apple's debt-to-equity is 0.5.",
-              mode: "deterministic_fallback",
-              claims: [],
-            }),
-          };
-        }
         return { ok: true, status: 200, json: async () => ({}) };
       }),
     );
     const detail = await getCompany("AAPL");
     expect(detail.ticker).toBe("AAPL");
-    expect(detail.summary).toBe("Apple's debt-to-equity is 0.5.");
+    // The re-fetched report has no computed figures, so the summary is empty.
+    expect(detail.summary).toBe("");
+    expect(detail.summaryVerifierPassed).toBe(false);
     // The missing report was re-fetched after the pipeline failed.
     expect(reportGets).toBe(2);
     // The pipeline stopped at validation: no analysis, risk or build ran.

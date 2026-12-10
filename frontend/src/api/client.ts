@@ -29,7 +29,7 @@ type BackendPeerComparison = components["schemas"]["PeerComparison"];
  *
  * The brief's section-9 paths are idealised. Where they differ from the
  * built backend, this client calls the real endpoints (acquisition,
- * validation, analysis, risk, peers, evidence, explain, assistant,
+ * validation, analysis, risk, peers, evidence, assistant,
  * accounts) and maps the responses onto the v3 shapes. Screens whose data
  * has no real backend source yet throw the not-available error and render
  * the fail-closed state (D67 scope).
@@ -214,6 +214,94 @@ async function fetchBackendReport(companyId: string): Promise<BackendCompanyRepo
   );
 }
 
+/**
+ * One shared mount fetch for a company: resolve the company once, fetch
+ * its report once, fetch its peer comparison once (M-P3-09). Concurrent
+ * callers (the company screen mounts getCompany and getPeers together)
+ * share the single in-flight promise instead of each repeating the
+ * search + report GET. The entry is dropped when the promise settles, so
+ * a later mount re-fetches fresh — this is in-flight dedup, not a cache.
+ *
+ * A missing report (404) is null here, never a build: getCompany builds
+ * one on a 404 (ensureBackendReport, the old getCompany behaviour);
+ * getPeers renders the comparison without it, as before. Any other
+ * report error still throws, so a failed check fails closed.
+ */
+interface CompanyBundle {
+  company: BackendCompany;
+  report: BackendCompanyReport | null;
+  comparison: BackendPeerComparison;
+}
+
+const companyBundleInflight = new Map<string, Promise<CompanyBundle>>();
+
+function loadCompanyBundle(ticker: string): Promise<CompanyBundle> {
+  const key = ticker.toUpperCase();
+  const shared = companyBundleInflight.get(key);
+  if (shared) return shared;
+  const promise = (async (): Promise<CompanyBundle> => {
+    const company = await resolveBackendCompany(ticker);
+    const report = await fetchBackendReport(company.company_id).catch((err: unknown) => {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    });
+    const comparison = await requestJson<BackendPeerComparison>(
+      `/api/v1/peers/companies/${encodeURIComponent(company.company_id)}`,
+      { method: "GET" },
+    );
+    return { company, report, comparison };
+  })();
+  companyBundleInflight.set(key, promise);
+  const forget = () => {
+    if (companyBundleInflight.get(key) === promise) companyBundleInflight.delete(key);
+  };
+  promise.then(forget, forget);
+  return promise;
+}
+
+/**
+ * The company summary, built from the report already fetched for the
+ * mount — no /explain call. The explain endpoint rebuilds the whole
+ * report server-side and runs an LLM adapter call, which is pure waste
+ * when the report is already in hand (M-P3-09). These lines mirror the
+ * deterministic fallback in
+ * backend/app/modules/m7_explain_verify/domain/fallback.py
+ * (fallback_for_report): one line per computed metric, one per finding.
+ * Every line quotes a figure from the fetched report verbatim, so the
+ * figures match their evidence by construction.
+ */
+function summarizeReport(report: BackendCompanyReport): {
+  summary: string;
+  verifierPassed: boolean;
+} {
+  const lines: string[] = [];
+  if (report.metrics.status === "available") {
+    for (const result of report.metrics.results ?? []) {
+      if (result.status === "computed" && result.value !== null && result.value !== undefined) {
+        lines.push(
+          i18n.t("company.summaryMetricLine", {
+            name: result.name ?? result.metric_id,
+            metricId: result.metric_id,
+            value: String(result.value),
+          }),
+        );
+      }
+    }
+  }
+  if (report.findings.status === "available") {
+    for (const finding of report.findings.findings ?? []) {
+      lines.push(
+        i18n.t("company.summaryFindingLine", {
+          ruleId: finding.rule_id,
+          reason: finding.reason,
+        }),
+      );
+    }
+  }
+  const summary = lines.join(" ");
+  return { summary, verifierPassed: summary !== "" };
+}
+
 async function buildBackendReport(companyId: string): Promise<BackendCompanyReport> {
   const res = await requestJson<{ report: BackendCompanyReport }>(
     `/api/v1/evidence/companies/${encodeURIComponent(companyId)}`,
@@ -383,39 +471,18 @@ export async function listCompanies(): Promise<CompanyListItem[]> {
 }
 
 export async function getCompany(ticker: string): Promise<CompanyDetail> {
-  const company = await resolveBackendCompany(ticker);
-  // Fetching the report also builds it on a 404 (ingest → validate →
-  // analyze → risk → peers → report), so the number-line data exists when
-  // the peers screen asks for it. The detail itself carries no report
-  // figures: price and score figures are Not available (D67).
-  try {
-    await fetchBackendReport(company.company_id);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
-      await ensureBackendReport(company, ticker);
-    } else {
-      throw err;
-    }
-  }
+  const { company, report } = await loadCompanyBundle(ticker);
+  // A missing report is built by the same pipeline the old getCompany ran
+  // on a 404 (ingest → validate → analyze → risk → peers → report), so
+  // the number-line data exists when the peers screen asks for it. The
+  // detail itself carries no report figures: price and score figures are
+  // Not available (D67). The summary is built from the fetched (or just
+  // built) report, never from a second /explain rebuild POST.
+  const resolvedReport = report ?? (await ensureBackendReport(company, ticker));
   const detail = mapReportToDetail(company, ticker);
-  // The verified summary comes from the explanation endpoint.
-  try {
-    const explanation = await requestJson<{
-      answer_text: string;
-      mode: string;
-      claims?: { supported: boolean }[];
-    }>(`/api/v1/explain/companies/${encodeURIComponent(company.company_id)}/reports`, {
-      method: "POST",
-      body: JSON.stringify({ question: null }),
-    });
-    detail.summary = explanation.answer_text;
-    detail.summaryVerifierPassed =
-      explanation.mode !== "scope_declined" &&
-      (explanation.claims ?? []).every((claim) => claim.supported);
-  } catch {
-    detail.summary = "";
-    detail.summaryVerifierPassed = false;
-  }
+  const { summary, verifierPassed } = summarizeReport(resolvedReport);
+  detail.summary = summary;
+  detail.summaryVerifierPassed = verifierPassed;
   return detail;
 }
 
@@ -432,12 +499,7 @@ function toFiniteNumber(value: unknown): number | null {
 }
 
 export async function getPeers(ticker: string): Promise<PeerMetric[]> {
-  const company = await resolveBackendCompany(ticker);
-  const report = await fetchBackendReport(company.company_id).catch(() => null);
-  const comparison = await requestJson<BackendPeerComparison>(
-    `/api/v1/peers/companies/${encodeURIComponent(company.company_id)}`,
-    { method: "GET" },
-  );
+  const { report, comparison } = await loadCompanyBundle(ticker);
   const results = report?.metrics.status === "available" ? report.metrics.results : undefined;
   const chartSeries = report?.metrics.chart_series ?? [];
   return (comparison.comparisons ?? []).map((item) => {

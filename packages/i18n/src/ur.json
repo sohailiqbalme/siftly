@@ -549,7 +549,9 @@
     "market": "مارکیٹ",
     "peers": "ہم عصر",
     "saved": "محفوظ شدہ",
-    "sources": "ذرائع"
+    "sources": "ذرائع",
+    "more": "مزید",
+    "bottomNavigation": "نیچے کی نیویگیشن"
   },
   "numberLine": {
     "ariaLabel": "{{label}} نمبر لائن",
@@ -712,7 +714,9 @@
     "growthLabel": "نمو",
     "fairValueCautious": "محتاط",
     "fairValueBase": "بنیادی",
-    "fairValueOptimistic": "پر امید"
+    "fairValueOptimistic": "پر امید",
+    "summaryMetricLine": "میٹرک {{name}} ({{metricId}}): {{value}}۔",
+    "summaryFindingLine": "نتیجہ {{ruleId}}: {{reason}}"
   },
   "market": {
     "heading": "کیا خطرہ بڑھ رہا ہے؟",

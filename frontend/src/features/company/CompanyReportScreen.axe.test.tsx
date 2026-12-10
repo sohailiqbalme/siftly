@@ -104,14 +104,6 @@ const PEERS_FIXTURE = {
   contract_version: "1.0.0",
 };
 
-function explainFixture(answerText: string, supported: boolean) {
-  return {
-    answer_text: answerText,
-    mode: "deterministic_fallback",
-    claims: [{ claim_text: "synthetic claim", supported, reason: "" }],
-  };
-}
-
 describe("CompanyReportScreen axe smoke test", () => {
   afterEach(async () => {
     cleanup();
@@ -127,13 +119,6 @@ describe("CompanyReportScreen axe smoke test", () => {
       if (url.includes("/acquisition/companies/search")) {
         return Promise.resolve(
           new Response(JSON.stringify({ companies: [SYN_COMPANY] }), { status: 200 }),
-        );
-      }
-      if (url.includes("/explain/companies/")) {
-        return Promise.resolve(
-          new Response(JSON.stringify(explainFixture("Synthetic summary.", true)), {
-            status: 200,
-          }),
         );
       }
       if (url.includes("/peers/companies/")) {

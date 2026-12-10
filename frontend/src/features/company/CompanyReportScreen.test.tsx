@@ -102,11 +102,16 @@ const PEERS_FIXTURE = {
   contract_version: "1.0.0",
 };
 
-function explainFixture(answerText: string, supported: boolean) {
+function emptyReportFixture() {
   return {
-    answer_text: answerText,
-    mode: "deterministic_fallback",
-    claims: [{ claim_text: "synthetic claim", supported, reason: "" }],
+    report_id: "r-syn",
+    company_id: "c-syn",
+    created_at: "2026-12-10T00:00:00Z",
+    metrics: { status: "available", reason: "", results: [], chart_series: [] },
+    findings: { status: "available", reason: "", findings: [] },
+    peers: { status: "available", reason: "", comparison: null },
+    data_quality: { status: "available", reason: "", provenance_complete: true },
+    contract_version: "1.0.0",
   };
 }
 
@@ -132,13 +137,11 @@ function errorResponse(status: number, body: unknown) {
   };
 }
 
-/** Success routes: the real client calls search, evidence, explain, peers. */
-function successHandler(options?: { summary?: string; supported?: boolean }) {
-  const summary = options?.summary ?? "Synthetic summary: the debt-to-equity ratio is 12.5.";
-  const supported = options?.supported ?? true;
+/** Success routes: the real client calls search, evidence, peers — the
+ * summary is built from the fetched report, never from an /explain call. */
+function successHandler() {
   return (url: string) => {
     if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
-    if (url.includes("/explain/companies/")) return explainFixture(summary, supported);
     if (url.includes("/peers/companies/")) return PEERS_FIXTURE;
     if (url.includes("/evidence/companies/")) {
       return reportFixture(["10.0", "11.0", "12.0"]);
@@ -203,9 +206,10 @@ describe("CompanyReportScreen", () => {
     // No price-history note under a rendered chart.
     expect(screen.queryByText("Not available yet — no price history is connected.")).toBeNull();
 
-    // Verified summary with the verifier badge.
+    // Verified summary with the verifier badge: one line per computed
+    // figure in the fetched report, quoted verbatim.
     expect(screen.getByText("What the verified figures say")).toBeDefined();
-    expect(screen.getByText("Synthetic summary: the debt-to-equity ratio is 12.5.")).toBeDefined();
+    expect(screen.getByText("Metric Debt-to-equity (MET-SYN): 12.5.")).toBeDefined();
     expect(screen.getByText("Verifier: all figures matched")).toBeDefined();
   });
 
@@ -227,22 +231,21 @@ describe("CompanyReportScreen", () => {
     ).toBeDefined();
   });
 
-  test("shows the verifier-failed badge with the verified figures list", async () => {
-    vi.stubGlobal("fetch", mockFetch(successHandler({ supported: false })));
-    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
-
-    expect(
-      await screen.findByText("I can't verify that — here's what is verified instead"),
-    ).toBeDefined();
-    // The verified figure (debt-to-equity 12.5) is listed instead — once
-    // on the number line, once in its text-alternative table, once in the
-    // verified figures list.
-    expect(screen.getAllByText("Debt-to-equity")).toHaveLength(3);
-    expect(screen.getAllByText("12.5")).toHaveLength(3);
-  });
-
-  test("shows a named empty-summary message with Retry", async () => {
-    vi.stubGlobal("fetch", mockFetch(successHandler({ summary: "" })));
+  test("shows a named empty-summary message with Retry when the report has no figures", async () => {
+    // A report with no computed metrics and no findings yields an empty
+    // summary: the section names the missing explanation and offers Retry.
+    // (The verifier-failed branch is unreachable from the mount now: the
+    // summary is built verbatim from the fetched report's own figures, so
+    // its figures match by construction whenever it is non-empty.)
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url: string) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
+        if (url.includes("/peers/companies/")) return PEERS_FIXTURE;
+        if (url.includes("/evidence/companies/")) return emptyReportFixture();
+        return {};
+      }),
+    );
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("What the verified figures say")).toBeDefined();
@@ -256,9 +259,6 @@ describe("CompanyReportScreen", () => {
       "fetch",
       mockFetch((url: string) => {
         if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
-        if (url.includes("/explain/companies/")) {
-          return explainFixture("Synthetic summary.", true);
-        }
         if (url.includes("/peers/companies/")) return PEERS_FIXTURE;
         if (url.includes("/evidence/companies/")) {
           return reportFixture([null, null, null]);
@@ -306,9 +306,6 @@ describe("CompanyReportScreen", () => {
       "fetch",
       mockFetch((url: string) => {
         if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
-        if (url.includes("/explain/companies/")) {
-          return explainFixture("Synthetic summary.", true);
-        }
         if (url.includes("/peers/companies/")) return { ...PEERS_FIXTURE, comparisons: [] };
         if (url.includes("/evidence/companies/")) {
           return reportFixture(["10.0", "11.0", "12.0"]);
