@@ -158,8 +158,9 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("SYN")).toBeDefined();
-    // Once in the header, once in the number-line legend.
-    expect(screen.getAllByText("Synthetic Test Company")).toHaveLength(2);
+    // Once in the header, once in the number-line legend, once in the
+    // number-line text-alternative table.
+    expect(screen.getAllByText("Synthetic Test Company")).toHaveLength(3);
     expect(screen.getByText("Synthetic Sector")).toBeDefined();
 
     // The real client never invents a price: all four key figures are
@@ -184,15 +185,27 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("Where it sits")).toBeDefined();
-    expect(screen.getByText("Debt-to-equity")).toBeDefined();
-    expect(screen.getByText("12.5")).toBeDefined();
+    // Once as the number-line heading, once as the table caption.
+    expect(screen.getAllByText("Debt-to-equity")).toHaveLength(2);
+    // Once in the value line, once in the text-alternative table.
+    expect(screen.getAllByText("12.5")).toHaveLength(2);
 
     // Chart: first metric with a trail value, five annual points.
-    expect(screen.getByText("One-year trend")).toBeDefined();
-    expect(screen.getByRole("img", { name: "Debt-to-equity" })).toBeDefined();
+    expect(screen.getByText("Debt-to-equity: 5-year trail")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeDefined();
     expect(
-      screen.getByText("Debt-to-equity: Not available, Not available, 10.0, 11.0, 12.0."),
+      screen.getByText(
+        "Debt-to-equity — 5-year trail: 1: Not available, 2: Not available, 3: 10.0, 4: 11.0, 5: 12.0.",
+      ),
     ).toBeDefined();
+    // The chart's text alternative is linked from the chart.
+    expect(
+      document.querySelector("[aria-describedby='company-chart-text']"),
+    ).not.toBeNull();
+    // No price-history note under a rendered chart.
+    expect(
+      screen.queryByText("Not available yet — no price history is connected."),
+    ).toBeNull();
 
     // Verified summary with the verifier badge.
     expect(screen.getByText("What the verified figures say")).toBeDefined();
@@ -226,17 +239,20 @@ describe("CompanyReportScreen", () => {
       await screen.findByText("I can't verify that — here's what is verified instead"),
     ).toBeDefined();
     // The verified figure (debt-to-equity 12.5) is listed instead — once
-    // on the number line, once in the verified figures list.
-    expect(screen.getAllByText("Debt-to-equity")).toHaveLength(2);
-    expect(screen.getAllByText("12.5")).toHaveLength(2);
+    // on the number line, once in its text-alternative table, once in the
+    // verified figures list.
+    expect(screen.getAllByText("Debt-to-equity")).toHaveLength(3);
+    expect(screen.getAllByText("12.5")).toHaveLength(3);
   });
 
-  test("shows an error state when the summary is empty", async () => {
+  test("shows a named empty-summary message with Retry", async () => {
     vi.stubGlobal("fetch", mockFetch(successHandler({ summary: "" })));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("What the verified figures say")).toBeDefined();
-    expect(screen.getByText("Not available right now.")).toBeDefined();
+    expect(screen.getByText("Explanation: Not available")).toBeDefined();
+    const summarySection = screen.getByText("What the verified figures say").closest("section");
+    expect(summarySection?.querySelector("button")).not.toBeNull();
   });
 
   test("shows the chart error state when no metric trail has a value", async () => {
@@ -256,9 +272,9 @@ describe("CompanyReportScreen", () => {
     );
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
-    expect(await screen.findByText("One-year trend")).toBeDefined();
+    expect(await screen.findByText("5-year trail")).toBeDefined();
     expect(screen.getByText("Not available yet — no price history is connected.")).toBeDefined();
-    expect(screen.queryByRole("img", { name: "Debt-to-equity" })).toBeNull();
+    expect(screen.queryByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeNull();
   });
 
   test("load failure shows an error state and Retry reloads", async () => {
@@ -274,19 +290,40 @@ describe("CompanyReportScreen", () => {
     expect(await screen.findByText("SYN")).toBeDefined();
   });
 
-  test("fair-value Retry re-runs the load", async () => {
-    const fetchMock = mockFetch(successHandler());
-    vi.stubGlobal("fetch", fetchMock);
+  test("fair-value section shows a plain note with no Retry", async () => {
+    vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("Fair value")).toBeDefined();
-    const callsBefore = fetchMock.mock.calls.length;
+    expect(screen.getByText("Not available yet — no fair-value model is connected.")).toBeDefined();
     const fairValueSection = screen.getByText("Fair value").closest("section");
-    const retry = fairValueSection?.querySelector("button");
-    expect(retry).toBeDefined();
-    fireEvent.click(retry as HTMLButtonElement);
-    await screen.findByText("SYN");
-    expect(fetchMock.mock.calls.length).toBeGreaterThan(callsBefore);
+    expect(fairValueSection?.querySelector("button")).toBeNull();
+    // The same holds for the other permanently-unavailable sections.
+    for (const heading of ["Analyst ratings", "Ownership", "Insider activity"]) {
+      const section = screen.getByText(heading).closest("section");
+      expect(section?.querySelector("button")).toBeNull();
+    }
+  });
+
+  test("shows the empty-comparisons note when the company has no metrics", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url: string) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
+        if (url.includes("/explain/companies/")) {
+          return explainFixture("Synthetic summary.", true);
+        }
+        if (url.includes("/peers/companies/")) return { ...PEERS_FIXTURE, comparisons: [] };
+        if (url.includes("/evidence/companies/")) {
+          return reportFixture(["10.0", "11.0", "12.0"]);
+        }
+        return {};
+      }),
+    );
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+
+    expect(await screen.findByText("Where it sits")).toBeDefined();
+    expect(screen.getByText("No peer comparison for this company yet.")).toBeDefined();
   });
 
   test("Save shows the not-available message inline", async () => {

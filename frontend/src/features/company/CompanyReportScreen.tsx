@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, getCompany, getPeers, saveAnalysis } from "../../api/client";
 import type { CompanyDetail, Figure, PeerMetric } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
@@ -18,15 +18,9 @@ import {
  * backend through getCompany / getPeers; a figure the backend does not
  * have renders "Not available", never a guessed number. Sections with no
  * backend source yet (fair value, analyst ratings, ownership, insider
- * activity) fail closed with their not-available message.
- *
- * NOTE: the key-figure labels (Price, Market cap, EPS growth) and the
- * Quality / Growth score labels have no i18n keys yet, so they are read
- * through t("company.priceLabel") etc. — those keys still need adding to
- * packages/i18n/src/en.json and ur.json.
+ * activity) render a plain not-available note, never an error state.
  */
 
-const CHART_WIDTH = 560;
 const CHART_HEIGHT = 260;
 
 function KeyFigure({
@@ -47,7 +41,7 @@ function KeyFigure({
       ) : (
         <span className="number">{format(figure.value)}</span>
       )}
-      <EvidenceChip source={figure.source} filedDate={figure.filedDate} />
+      <EvidenceChip source={figure.source} filedDate={figure.filedDate} figureName={label} />
     </div>
   );
 }
@@ -62,7 +56,11 @@ function ScoreFigure({ label, figure }: { label: string; figure: Figure }) {
       ) : (
         <>
           <span className="number">{formatNumber(figure.value)}</span>
-          <EvidenceChip source={figure.source} filedDate={figure.filedDate} />
+          <EvidenceChip
+            source={figure.source}
+            filedDate={figure.filedDate}
+            figureName={label}
+          />
         </>
       )}
     </div>
@@ -83,20 +81,15 @@ export function CompanyReportScreen({
   const [loadError, setLoadError] = useState<{ message: string; requestId: string } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // Adjust the report state while rendering when the ticker changes: the
-  // load effect below only fetches, it never resets state itself.
-  const [prevTicker, setPrevTicker] = useState(ticker);
-  if (prevTicker !== ticker) {
-    setPrevTicker(ticker);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    // Reset the report state when the ticker (or reload) changes, so the
+    // previous company's figures never linger under the new ticker.
     setDetail(null);
     setPeers([]);
     setLoadError(null);
     setLoading(true);
-  }
-
-  const [reloadNonce, setReloadNonce] = useState(0);
-
-  useEffect(() => {
     void (async () => {
       try {
         const [loadedDetail, loadedPeers] = await Promise.all([
@@ -189,14 +182,19 @@ export function CompanyReportScreen({
 
   // The chart draws the first metric whose five-year trail has a real
   // value. Sector and index lines do not exist, so no invented line is
-  // drawn; the note under the chart says so.
+  // drawn. The peers response carries no period labels for the trail, so
+  // the x-axis shows the honest point positions 1–5 (oldest to newest) and
+  // no years are invented (D78).
   const chartMetric = peers.find((metric) => metric.trail.some((value) => value !== null));
   const chartData = chartMetric?.trail.map((value, index) => ({ point: index + 1, value })) ?? [];
   const chartText =
     chartMetric === undefined
       ? ""
-      : `${chartMetric.label}: ${chartMetric.trail
-          .map((value) => (value === null ? t("analysis.notAvailable") : formatNumber(value)))
+      : `${chartMetric.label} — ${t("numberLine.trail5y")}: ${chartMetric.trail
+          .map(
+            (value, index) =>
+              `${index + 1}: ${value === null ? t("analysis.notAvailable") : formatNumber(value)}`,
+          )
           .join(", ")}.`;
 
   const verifiedFigures = peers.filter(
@@ -207,9 +205,9 @@ export function CompanyReportScreen({
     <div className="screen">
       <div className="stack">
         <div className="panel">
-          <h1>
-            <span className="number">{detail.ticker}</span>
-          </h1>
+          <h2 className="screen-heading">
+            <span className="ticker number">{detail.ticker}</span>
+          </h2>
           <p>{detail.name}</p>
           <p className="muted">{detail.sector}</p>
           <div className="row">
@@ -283,12 +281,13 @@ export function CompanyReportScreen({
           <h2>{t("company.fairValueHeading")}</h2>
           <p className="muted">{t("company.fairValueNote")}</p>
           {detail.fairValue === null ? (
-            <ErrorState
-              message={t("notAvailable.fairValue")}
-              retryLabel={t("common.retry")}
-              onRetry={handleRetry}
-            />
+            <p role="status" className="muted">
+              {t("notAvailable.fairValue")}
+            </p>
           ) : (
+            // Future UI pending D69: renders when the backend provides a
+            // fair value. mapReportToDetail sets fairValue: null today, so
+            // this branch is unreached in production until then.
             <div className="card-grid">
               <div className="field">
                 <span>{t("company.fairValueCautious")}</span>
@@ -317,39 +316,64 @@ export function CompanyReportScreen({
         </section>
 
         <section className="panel">
-          <h2>{t("company.chartHeading")}</h2>
+          <h2>
+            {chartMetric === undefined
+              ? t("numberLine.trail5y")
+              : `${chartMetric.label}: ${t("numberLine.trail5y")}`}
+          </h2>
           {chartMetric === undefined ? (
             <ErrorState message={t("notAvailable.chart")} />
           ) : (
             <>
-              <div role="img" aria-label={chartMetric.label}>
-                <LineChart width={CHART_WIDTH} height={CHART_HEIGHT} data={chartData}>
-                  <XAxis dataKey="point" />
-                  <YAxis domain={["auto", "auto"]} />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="value" connectNulls={false} />
-                </LineChart>
+              <div
+                role="img"
+                aria-label={`${chartMetric.label}, ${t("numberLine.trail5y")}`}
+                aria-describedby="company-chart-text"
+              >
+                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                  <LineChart data={chartData}>
+                    <XAxis dataKey="point" />
+                    <YAxis domain={["auto", "auto"]} />
+                    <Tooltip />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      name={chartMetric.label}
+                      connectNulls={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
-              <p className="small muted">{chartText}</p>
-              <p className="small muted">{t("notAvailable.chart")}</p>
+              <p id="company-chart-text" className="small muted">
+                {chartText}
+              </p>
             </>
           )}
         </section>
 
         <section className="panel">
           <h2>{t("company.analystHeading")}</h2>
-          <ErrorState message={t("notAvailable.analysts")} />
+          <p role="status" className="muted">
+            {t("notAvailable.analysts")}
+          </p>
         </section>
 
         <section className="panel">
           <h2>{t("company.ownershipHeading")}</h2>
-          <ErrorState message={t("notAvailable.ownership")} />
+          <p role="status" className="muted">
+            {t("notAvailable.ownership")}
+          </p>
         </section>
 
         <section className="panel">
           <h2>{t("company.summaryHeading")}</h2>
           {detail.summary === "" ? (
-            <ErrorState message={t("apiErrors.not_available")} />
+            <ErrorState
+              message={`${t("analysis.explanationHeading")}: ${t("analysis.notAvailable")}`}
+              retryLabel={t("common.retry")}
+              onRetry={handleRetry}
+            />
           ) : (
             <>
               <p>{detail.summary}</p>
@@ -374,7 +398,9 @@ export function CompanyReportScreen({
 
         <section className="panel">
           <h2>{t("company.insidersHeading")}</h2>
-          <ErrorState message={t("notAvailable.insiders")} />
+          <p role="status" className="muted">
+            {t("notAvailable.insiders")}
+          </p>
         </section>
       </div>
     </div>
