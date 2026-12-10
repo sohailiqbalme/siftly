@@ -20,108 +20,155 @@ type DocsRiskRule = {
   source: string;
 };
 
-/** Public documentation (FR-21): the 26-formula catalogue, the 8 risk
- * rules, how the system works, its limits and its references. */
-export function DocsScreen({ onBack }: { onBack?: () => void }) {
+/** Group sizes in the i18n order, per docs/04-specs/formulas.md: Growth 2,
+ * Profitability 6, Liquidity 2, Leverage 3, Cash flow 3, Efficiency 3,
+ * Valuation 4, Named models 3. The i18n catalogue carries no group names,
+ * so the groups are structural only — no headings are invented for them. */
+const FORMULA_GROUP_SIZES = [2, 6, 2, 3, 3, 3, 4, 3];
+
+function groupFormulas(formulas: DocsFormula[]): DocsFormula[][] {
+  const groups: DocsFormula[][] = [];
+  let start = 0;
+  for (const size of FORMULA_GROUP_SIZES) {
+    groups.push(formulas.slice(start, start + size));
+    start += size;
+  }
+  if (start < formulas.length) {
+    groups.push(formulas.slice(start));
+  }
+  return groups;
+}
+
+/** Public documentation (FR-21): the 26-formula catalogue in its 8 groups,
+ * the 8 risk rules, how the system works, its limits and its references.
+ * Every formula and rule is rendered unchanged from i18n. */
+export function DocsScreen({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
   const formulas = t("docs.formulas", { returnObjects: true }) as unknown as DocsFormula[];
   const riskRules = t("docs.riskRules", { returnObjects: true }) as unknown as DocsRiskRule[];
   const steps = t("cover.howSteps", { returnObjects: true }) as unknown as string[];
+  // The brief's pipeline has five steps; the shared howSteps list has
+  // six, with Evidence and Explanation as separate items. The docs
+  // screen shows them as one step, with both sentences kept word for
+  // word.
+  const pipelineSteps = [...steps.slice(0, 4), `${steps[4]} ${steps[5]}`];
+  const groupNames = t("docs.formulaGroups", { returnObjects: true }) as unknown as string[];
+  const formulaGroups = groupFormulas(formulas);
   return (
-    <section aria-label={t("docs.heading")}>
-      {onBack ? (
-        <p>
-          <button type="button" onClick={onBack}>
-            <Icon name="back" /> {t("common.back")}
-          </button>
-        </p>
-      ) : null}
+    <section className="screen" aria-label={t("docs.heading")}>
+      <p>
+        <button type="button" onClick={onBack}>
+          <Icon name="back" /> {t("common.back")}
+        </button>
+      </p>
       <h2>{t("docs.heading")}</h2>
-      <p>{t("docs.intro")}</p>
+      <p className="muted">{t("docs.intro")}</p>
 
-      <nav aria-label={t("docs.contentsHeading")}>
-        <h3>{t("docs.contentsHeading")}</h3>
-        <ul>
-          <li>
-            <a href="#docs-formulas">{t("docs.formulasHeading")}</a>
-          </li>
-          {formulas.map((formula) => (
-            <li key={formula.id}>
-              <a href={`#formula-${formula.id}`}>{formula.name}</a>
+      <div className="row">
+        <nav className="panel" aria-label={t("docs.contentsHeading")}>
+          <h3>{t("docs.contentsHeading")}</h3>
+          <ul className="stack">
+            <li>
+              <a href="#docs-how">{t("docs.howHeading")}</a>
             </li>
-          ))}
-          <li>
-            <a href="#docs-risk-rules">{t("docs.riskRulesHeading")}</a>
-          </li>
-          {riskRules.map((rule) => (
-            <li key={rule.id}>
-              <a href={`#rule-${rule.id}`}>{rule.name}</a>
+            <li>
+              <a href="#docs-formulas">{t("docs.formulasHeading")}</a>
             </li>
-          ))}
-        </ul>
-      </nav>
+            <li>
+              <a href="#docs-risk-rules">{t("docs.riskRulesHeading")}</a>
+            </li>
+            <li>
+              <a href="#docs-limits">{t("docs.limitsHeading")}</a>
+            </li>
+            <li>
+              <a href="#docs-references">{t("docs.referencesHeading")}</a>
+            </li>
+          </ul>
+        </nav>
 
-      <h3>{t("docs.howHeading")}</h3>
-      <ol>
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+        <div className="stack">
+          <section id="docs-how" aria-label={t("docs.howHeading")}>
+            <h3>{t("docs.howHeading")}</h3>
+            <ol>
+              {pipelineSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </section>
 
-      <h3 id="docs-formulas">{t("docs.formulasHeading")}</h3>
-      <p>{t("docs.formulasIntro")}</p>
-      {formulas.map((formula) => (
-        <article key={formula.id} id={`formula-${formula.id}`}>
-          <h4>
-            {formula.name} ({formula.id})
-          </h4>
-          <dl>
-            <dt>{t("docs.whatItMeasures")}</dt>
-            <dd>{formula.measures}</dd>
-            <dt>{t("docs.formula")}</dt>
-            <dd>{formula.formula}</dd>
-            <dt>{t("docs.inputs")}</dt>
-            <dd>{formula.inputs}</dd>
-            <dt>{t("docs.source")}</dt>
-            <dd>{formula.source}</dd>
-            <dt>{t("docs.example")}</dt>
-            <dd>
-              {formula.example} {t("docs.exampleNote")}
-            </dd>
-          </dl>
-        </article>
-      ))}
+          <section id="docs-formulas" aria-label={t("docs.formulasHeading")}>
+            <h3>{t("docs.formulasHeading")}</h3>
+            <p>{t("docs.formulasIntro")}</p>
+            {formulaGroups.map((group, groupIndex) => (
+              <div key={groupIndex}>
+                <h4>{groupNames[groupIndex] ?? ""}</h4>
+                <div className="card-grid" data-group={groupIndex + 1}>
+                  {group.map((formula) => (
+                    <article key={formula.id} id={`formula-${formula.id}`} className="panel">
+                    <h4>
+                      {formula.name} ({formula.id})
+                    </h4>
+                    <dl>
+                      <dt>{t("docs.whatItMeasures")}</dt>
+                      <dd>{formula.measures}</dd>
+                      <dt>{t("docs.formula")}</dt>
+                      <dd className="number">{formula.formula}</dd>
+                      <dt>{t("docs.inputs")}</dt>
+                      <dd>{formula.inputs}</dd>
+                      <dt>{t("docs.source")}</dt>
+                      <dd>{formula.source}</dd>
+                      <dt>{t("docs.example")}</dt>
+                      <dd>
+                        {formula.example} {t("docs.exampleNote")}
+                      </dd>
+                    </dl>
+                  </article>
+                ))}
+                </div>
+              </div>
+            ))}
+          </section>
 
-      <h3 id="docs-risk-rules">{t("docs.riskRulesHeading")}</h3>
-      <p>{t("docs.riskRulesIntro")}</p>
-      {riskRules.map((rule) => (
-        <article key={rule.id} id={`rule-${rule.id}`}>
-          <h4>
-            {rule.name} ({rule.id})
-          </h4>
-          <dl>
-            <dt>{t("docs.whatItChecks")}</dt>
-            <dd>{rule.checks}</dd>
-            <dt>{t("docs.test")}</dt>
-            <dd>{rule.test}</dd>
-            <dt>{t("docs.threshold")}</dt>
-            <dd>
-              {rule.threshold === "provisional"
-                ? t("docs.thresholdProvisional")
-                : t("docs.thresholdNone")}
-            </dd>
-            <dt>{t("docs.source")}</dt>
-            <dd>{rule.source}</dd>
-          </dl>
-        </article>
-      ))}
+          <section id="docs-risk-rules" aria-label={t("docs.riskRulesHeading")}>
+            <h3>{t("docs.riskRulesHeading")}</h3>
+            <p>{t("docs.riskRulesIntro")}</p>
+            <div className="card-grid">
+              {riskRules.map((rule) => (
+                <article key={rule.id} id={`rule-${rule.id}`} className="panel">
+                  <h4>
+                    {rule.name} ({rule.id})
+                  </h4>
+                  <dl>
+                    <dt>{t("docs.whatItChecks")}</dt>
+                    <dd>{rule.checks}</dd>
+                    <dt>{t("docs.test")}</dt>
+                    <dd>{rule.test}</dd>
+                    <dt>{t("docs.threshold")}</dt>
+                    <dd>
+                      {rule.threshold === "provisional"
+                        ? t("docs.thresholdProvisional")
+                        : t("docs.thresholdNone")}
+                    </dd>
+                    <dt>{t("docs.source")}</dt>
+                    <dd>{rule.source}</dd>
+                  </dl>
+                </article>
+              ))}
+            </div>
+          </section>
 
-      <h3>{t("docs.limitsHeading")}</h3>
-      <p>{t("docs.limitsText")}</p>
-      <p role="note">{t("app.educationalNotice")}</p>
+          <section id="docs-limits" aria-label={t("docs.limitsHeading")}>
+            <h3>{t("docs.limitsHeading")}</h3>
+            <p>{t("docs.limitsText")}</p>
+            <p role="note">{t("app.educationalNotice")}</p>
+          </section>
 
-      <h3>{t("docs.referencesHeading")}</h3>
-      <p>{t("docs.referencesText")}</p>
+          <section id="docs-references" aria-label={t("docs.referencesHeading")}>
+            <h3>{t("docs.referencesHeading")}</h3>
+            <p>{t("docs.referencesText")}</p>
+          </section>
+        </div>
+      </div>
     </section>
   );
 }
