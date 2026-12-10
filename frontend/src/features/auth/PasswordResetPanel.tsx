@@ -53,7 +53,7 @@ export function PasswordResetPanel({
   return (
     <div>
       <form onSubmit={(e) => void handleRequest(e)}>
-        <h2>{t("auth.resetHeading")}</h2>
+        <h2 className="screen-heading">{t("auth.resetHeading")}</h2>
         <p>{t("auth.resetStep1")}</p>
         <label>
           {t("auth.email")}
@@ -94,6 +94,7 @@ export function PasswordResetPanel({
             name="new-password"
             autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
+            maxLength={256}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             aria-describedby="reset-password-hint"

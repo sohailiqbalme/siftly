@@ -34,7 +34,7 @@ export function LoginForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
-      <h2>{t("auth.loginHeading")}</h2>
+      <h2 className="screen-heading">{t("auth.loginHeading")}</h2>
       <label>
         {t("auth.email")}
         <input
@@ -58,6 +58,7 @@ export function LoginForm({
           onChange={(e) => setPassword(e.target.value)}
           aria-invalid={hasAuthError === true}
           aria-describedby={hasAuthError ? "auth-error" : undefined}
+          maxLength={256}
           required
         />
       </label>

@@ -21,11 +21,14 @@ const TAB_LABEL_KEYS: Record<AuthTab, string> = {
 
 export function AuthWorkspace({
   onUserChange,
+  initialTab = "login",
 }: {
   onUserChange?: (user: UserProfile | null) => void;
+  /** The tab to open on: the cover's "Create account" opens register. */
+  initialTab?: AuthTab;
 }) {
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState<AuthTab>("login");
+  const [tab, setTab] = useState<AuthTab>(initialTab);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -87,7 +90,10 @@ export function AuthWorkspace({
   const handleError = (err: unknown) => {
     setStatusMessage("");
     if (err instanceof ApiError) {
-      setErrorMessage(err.localizedMessage(i18n.language));
+      // displayMessage falls back to the i18n apiErrors key when the
+      // backend sent no message text; localizedMessage would show
+      // nothing at all for such an error.
+      setErrorMessage(err.displayMessage((key: string) => t(key), i18n.language));
       setRequestId(err.requestId !== "-" ? err.requestId : "");
       return;
     }

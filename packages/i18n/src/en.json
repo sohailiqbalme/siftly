@@ -538,6 +538,7 @@
   },
   "nav": {
     "account": "Account",
+    "profile": "Profile",
     "analysis": "Analysis",
     "cover": "Cover",
     "docs": "Documentation",

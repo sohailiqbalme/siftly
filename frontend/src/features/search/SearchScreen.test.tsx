@@ -210,7 +210,8 @@ describe("SearchScreen", () => {
   test("overlapping searches show only the latest results", async () => {
     // The first search stays in flight while the second resolves; the
     // stale-response guard must drop it when it finally lands.
-    let resolveFirst: ((value: unknown) => void) | null = null;
+    let resolveFirst: (value: unknown) => void = () => undefined;
+    let firstSearchStarted = false;
     const fetchMock = vi.fn(async (url: string) => {
       if (String(url).includes("/acquisition/companies/candidates")) {
         return {
@@ -225,6 +226,7 @@ describe("SearchScreen", () => {
       if (String(url).includes("/acquisition/companies/search")) {
         const q = new URL(String(url), "http://localhost").searchParams.get("q") ?? "";
         if (q === "zz") {
+          firstSearchStarted = true;
           return new Promise((resolve) => {
             resolveFirst = () =>
               resolve({
@@ -248,8 +250,8 @@ describe("SearchScreen", () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     typeQuery("zeta");
     expect(await screen.findByRole("button", { name: /ZZEN/ })).toBeDefined();
-    expect(resolveFirst).not.toBeNull();
-    resolveFirst?.(undefined);
+    expect(firstSearchStarted).toBe(true);
+    resolveFirst(undefined);
     await new Promise((resolve) => setTimeout(resolve, 50));
     // The stale first search must not have removed the latest results.
     expect(screen.getByRole("button", { name: /ZZEN/ })).toBeDefined();

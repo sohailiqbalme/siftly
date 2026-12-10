@@ -122,7 +122,7 @@ export function ProfilePanel({
 
   return (
     <section>
-      <h2>{t("auth.profileHeading")}</h2>
+      <h2 className="screen-heading">{t("auth.profileHeading")}</h2>
       <p>
         {t("auth.email")}: {user.email} (
         {user.email_verified ? t("auth.emailVerifiedYes") : t("auth.emailVerifiedNo")})
@@ -143,6 +143,7 @@ export function ProfilePanel({
             name="name"
             autoComplete="name"
             value={name}
+            maxLength={120}
             onChange={(e) => {
               setSavedMessage("");
               setName(e.target.value);
@@ -189,6 +190,7 @@ export function ProfilePanel({
             name="current-password"
             autoComplete="current-password"
             value={oldPassword}
+            maxLength={256}
             onChange={(e) => setOldPassword(e.target.value)}
             required
           />
@@ -200,6 +202,7 @@ export function ProfilePanel({
             name="new-password"
             autoComplete="new-password"
             minLength={MIN_PASSWORD_LENGTH}
+            maxLength={256}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             aria-describedby="profile-password-hint"

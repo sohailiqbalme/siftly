@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
-import { fetchCurrentUser, logoutAccount, type UserProfile } from "./api/client";
+import { OfflineBanner } from "./components/ScreenStates";
+import { fetchCurrentUser, logoutAccount, setUnauthorizedHandler, type UserProfile } from "./api/client";
 import { AssistantChatScreen } from "./features/assistant/AssistantChatScreen";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
 import { CompanyReportScreen } from "./features/company/CompanyReportScreen";
@@ -69,8 +70,40 @@ export default function App() {
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [assistantQuestion, setAssistantQuestion] = useState<string | null>(null);
   const [gateShown, setGateShown] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountTab, setAccountTab] = useState<"login" | "register">("login");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
   const mainRef = useRef<HTMLElement>(null);
   const firstViewRef = useRef(true);
+
+  // One offline banner for the whole shell, not one per screen.
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  // An expired session (401 from a non-auth request) clears the user and
+  // routes to the account view with the gate message. Only when a user is
+  // signed in: an anonymous visitor browsing a public screen has no
+  // session to expire, and a 401 there is that screen's own error state.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (!user) {
+        return;
+      }
+      setUser(null);
+      setTicker(null);
+      setGateShown(true);
+      setView("account");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [user]);
 
   useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
@@ -126,12 +159,15 @@ export default function App() {
   };
 
   const goTo = (next: View) => {
+    setMenuOpen(false);
     if (GATED_VIEWS.includes(next) && !user) {
       setGateShown(true);
+      setAccountTab("login");
       setView("account");
       return;
     }
     if (next === "company" && !ticker) {
+      setNotice(t("app.viewNeedsCompany"));
       setView("search");
       return;
     }
@@ -139,7 +175,16 @@ export default function App() {
       setAssistantQuestion(null);
     }
     setGateShown(false);
+    setNotice(null);
     setView(next);
+  };
+
+  const goToAccount = (tab: "login" | "register") => {
+    setMenuOpen(false);
+    setAccountTab(tab);
+    setGateShown(false);
+    setNotice(null);
+    setView("account");
   };
 
   const handleUserChange = useCallback((nextUser: UserProfile | null) => {
@@ -148,15 +193,18 @@ export default function App() {
   }, []);
 
   const handleSignOut = () => {
+    setMenuOpen(false);
     void logoutAccount().finally(() => {
       setUser(null);
       setTicker(null);
+      setNotice(null);
       setView("cover");
     });
   };
 
   const selectCompany = (nextTicker: string) => {
     setTicker(nextTicker);
+    setNotice(null);
     setView("company");
   };
 
@@ -201,20 +249,31 @@ export default function App() {
               <Icon name="search" />
             </button>
             {user ? (
-              <>
-                <span>{user.name}</span>
-                <button type="button" onClick={() => goTo("saved")}>
-                  {t("nav.saved")}
+              <div>
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  {user.name}
                 </button>
-                <button type="button" onClick={() => goTo("account")}>
-                  {t("nav.account")}
-                </button>
-                <button type="button" onClick={handleSignOut}>
-                  {t("auth.signOut")}
-                </button>
-              </>
+                {menuOpen ? (
+                  <div role="menu" aria-label={t("nav.account")}>
+                    <button type="button" role="menuitem" onClick={() => goToAccount("login")}>
+                      {t("nav.profile")}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => goTo("saved")}>
+                      {t("saved.heading")}
+                    </button>
+                    <button type="button" role="menuitem" onClick={handleSignOut}>
+                      {t("auth.signOut")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             ) : (
-              <button type="button" onClick={() => goTo("account")}>
+              <button type="button" onClick={() => goToAccount("login")}>
                 {t("auth.signIn")}
               </button>
             )}
@@ -237,10 +296,15 @@ export default function App() {
           </nav>
         </header>
 
+        {online ? null : <OfflineBanner message={t("common.offline")} />}
+
+        {view === "search" && notice ? <p role="status">{notice}</p> : null}
+
         {view === "cover" ? (
           <CoverPage
             user={user}
-            onGoToLogin={() => goTo("account")}
+            onGoToLogin={() => goToAccount("login")}
+            onGoToRegister={() => goToAccount("register")}
             onGoToSearch={() => goTo("search")}
             onGoToDocs={() => goTo("docs")}
           />
@@ -279,7 +343,11 @@ export default function App() {
                 <strong>{t("gate.title")}</strong> — {t("gate.message")}
               </p>
             ) : null}
-            <AuthWorkspace onUserChange={handleUserChange} />
+            <AuthWorkspace
+              key={accountTab}
+              initialTab={accountTab}
+              onUserChange={handleUserChange}
+            />
           </>
         ) : null}
 

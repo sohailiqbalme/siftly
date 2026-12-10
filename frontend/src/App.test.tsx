@@ -58,6 +58,28 @@ function signedInFetch(input: unknown) {
   if (url === "/api/v1/auth/me") {
     return Promise.resolve(new Response(JSON.stringify({ user: sampleUser }), { status: 200 }));
   }
+  if (url === "/api/v1/auth/logout") {
+    return Promise.resolve(new Response(JSON.stringify({ message: "Signed out." }), { status: 200 }));
+  }
+  if (url === "/api/v1/assistant/history") {
+    return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+  }
+  if (url.includes("/api/v1/assistant/companies/") && url.endsWith("/ask")) {
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({
+          answer: {
+            answer_text: "Synthetic test answer.",
+            mode: "deterministic_fallback",
+            claims: [{ claim_text: "synthetic", supported: true, reason: "" }],
+            cited_evidence: [],
+          },
+          history_id: "h-test",
+        }),
+        { status: 200 },
+      ),
+    );
+  }
   if (url === "/api/v1/acquisition/companies/candidates") {
     return Promise.resolve(
       new Response(
@@ -99,6 +121,7 @@ describe("App", () => {
     cleanup();
     vi.restoreAllMocks();
     await i18n.changeLanguage("en");
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
   });
 
   test("shows the v3 cover page by default with the nav pills and footer", async () => {
@@ -196,7 +219,9 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Account/ }));
+    // The user menu is one button now; Profile lives inside it.
+    fireEvent.click(screen.getByRole("button", { name: "Sohail Iqbal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Profile" }));
     expect(await screen.findByRole("heading", { name: "Your profile" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
@@ -247,6 +272,144 @@ describe("App", () => {
     );
     expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
     expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
+  });
+
+  test("a Peers question opens the assistant and sends it", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Peers/ }));
+    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Ask one question across all companies"), {
+      target: { value: "How do the Altman scores compare?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText("How do the Altman scores compare?")).toBeDefined();
+    expect(await screen.findByText("Synthetic test answer.")).toBeDefined();
+  });
+
+  test("the Company screen Assistant button opens the assistant for the company", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Search companies")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Company name or ticker"), { target: { value: "TEST" } });
+    expect(await screen.findByText(/TEST Company/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
+    const ticker = await screen.findByText("TEST", { selector: ".number" });
+    const panel = ticker.closest(".panel") as HTMLElement;
+    fireEvent.click(within(panel).getByRole("button", { name: "Assistant" }));
+    expect(await screen.findByRole("heading", { name: /Assistant/ })).toBeDefined();
+    expect(screen.getByLabelText("Your question")).toBeDefined();
+  });
+
+  test("the Peers watchlist button toggles the viewed company", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Peers/ }));
+    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Add to watchlist" }));
+    expect(screen.getByRole("button", { name: "Remove from watchlist" })).toBeDefined();
+  });
+
+  test("sign-out from the user menu returns to the cover signed out", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Sohail Iqbal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/logout", expect.any(Object));
+    });
+    expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Sohail Iqbal" })).toBeNull();
+  });
+
+  test("the shell shows one offline banner when the connection drops", async () => {
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    render(<App />);
+    expect(
+      await screen.findByText(
+        "You're offline. Saved snapshots still open; live figures need a connection.",
+      ),
+    ).toBeDefined();
+  });
+
+  test("a signed-in user opening Company with no company sees the choose-first message", async () => {
+    fetchMock.mockImplementation(signedInFetch);
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Company/ }));
+    expect(
+      await screen.findByText("Choose a company from Search first to open this view."),
+    ).toBeDefined();
+    expect(screen.getByText("Search companies")).toBeDefined();
+  });
+
+  test("the cover Create account button opens the register tab", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("heading", { name: "Create account" })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "Register" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+  });
+
+  test("an expired session routes to the account view with the gate", async () => {
+    let meCalls = 0;
+    let searchCalls = 0;
+    fetchMock.mockImplementation((input: unknown) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/me") {
+        meCalls += 1;
+        if (meCalls === 1) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ user: sampleUser }), { status: 200 }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+            status: 401,
+          }),
+        );
+      }
+      if (url === "/api/v1/acquisition/companies/candidates") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ prototype_test_set: ["TEST"], sectors: { "TEST sector": ["TEST"] } }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.startsWith("/api/v1/acquisition/companies/search")) {
+        // The cover's own candidate lookup succeeds; only the typed
+        // search meets the expired session.
+        searchCalls += 1;
+        if (searchCalls === 1) {
+          return Promise.resolve(new Response(JSON.stringify(TEST_COMPANY), { status: 200 }));
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
+            status: 401,
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: "not_found", message: "Not found." }), {
+          status: 404,
+        }),
+      );
+    });
+    render(<App />);
+    expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("Search companies")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Company name or ticker"), { target: { value: "TEST" } });
+    // The 401 handler clears the user and routes to the account view.
+    expect(await screen.findByText("Sign in required")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Sohail Iqbal" })).toBeNull();
   });
 
   test("en and ur translation bundles have identical keys", () => {

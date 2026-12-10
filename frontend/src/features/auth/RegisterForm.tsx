@@ -70,7 +70,7 @@ export function RegisterForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
-      <h2>{t("auth.registerHeading")}</h2>
+      <h2 className="screen-heading">{t("auth.registerHeading")}</h2>
       <label>
         {t("auth.name")}
         <input
@@ -79,6 +79,7 @@ export function RegisterForm({
           autoComplete="name"
           ref={nameRef}
           value={name}
+          maxLength={120}
           onChange={(e) => {
             setName(e.target.value);
             setErrors((prev) => ({ ...prev, name: undefined }));
@@ -123,6 +124,7 @@ export function RegisterForm({
           autoComplete="new-password"
           ref={passwordRef}
           minLength={MIN_PASSWORD_LENGTH}
+          maxLength={256}
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
