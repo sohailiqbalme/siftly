@@ -67,8 +67,6 @@ describe("CompanyReportScreen fair value (future UI, pending D69)", () => {
     expect(screen.getByText("Synthetic discount rate.")).toBeDefined();
     expect(screen.getByText("Synthetic growth.")).toBeDefined();
     // No not-available note in the fair-value section.
-    expect(
-      screen.queryByText("Not available yet — no fair-value model is connected."),
-    ).toBeNull();
+    expect(screen.queryByText("Not available yet — no fair-value model is connected.")).toBeNull();
   });
 });

@@ -57,9 +57,7 @@ describe("NumberLine", () => {
   test("shows a dot's details on mouse hover, with source and filing date", () => {
     renderPeLine({ filedDate: "2025-11-03" });
     fireEvent.mouseEnter(screen.getByLabelText("MSFT: 18.5"));
-    expect(
-      screen.getByText("MSFT: 18.5 · SEC EDGAR 10-K · filed 2025-11-03"),
-    ).toBeDefined();
+    expect(screen.getByText("MSFT: 18.5 · SEC EDGAR 10-K · filed 2025-11-03")).toBeDefined();
   });
 
   test("fails closed when the company value is not available", () => {

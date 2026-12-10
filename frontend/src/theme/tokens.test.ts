@@ -47,9 +47,7 @@ describe("design tokens", () => {
   });
 
   it("keeps accent text readable on the accent background", () => {
-    expect(contrastRatio(tokens.color.onAccent, tokens.color.accent)).toBeGreaterThanOrEqual(
-      4.5,
-    );
+    expect(contrastRatio(tokens.color.onAccent, tokens.color.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("uses 10px panel radius and pill buttons", () => {

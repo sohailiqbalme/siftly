@@ -137,9 +137,7 @@ describe("CompanyReportScreen axe smoke test", () => {
         );
       }
       if (url.includes("/peers/companies/")) {
-        return Promise.resolve(
-          new Response(JSON.stringify(PEERS_FIXTURE), { status: 200 }),
-        );
+        return Promise.resolve(new Response(JSON.stringify(PEERS_FIXTURE), { status: 200 }));
       }
       if (url.includes("/evidence/companies/")) {
         return Promise.resolve(

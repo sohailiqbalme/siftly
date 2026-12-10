@@ -14,12 +14,7 @@ describe("EvidenceChip", () => {
   test("renders a button naming the figure when an opener is supplied", () => {
     const onOpen = vi.fn();
     render(
-      <EvidenceChip
-        source="SEC EDGAR"
-        filedDate="2025-11-03"
-        onOpen={onOpen}
-        figureName="P/E"
-      />,
+      <EvidenceChip source="SEC EDGAR" filedDate="2025-11-03" onOpen={onOpen} figureName="P/E" />,
     );
     const chip = screen.getByRole("button", { name: "P/E: SEC EDGAR · filed 2025-11-03" });
     fireEvent.click(chip);

@@ -56,11 +56,7 @@ function ScoreFigure({ label, figure }: { label: string; figure: Figure }) {
       ) : (
         <>
           <span className="number">{formatNumber(figure.value)}</span>
-          <EvidenceChip
-            source={figure.source}
-            filedDate={figure.filedDate}
-            figureName={label}
-          />
+          <EvidenceChip source={figure.source} filedDate={figure.filedDate} figureName={label} />
         </>
       )}
     </div>
@@ -85,11 +81,15 @@ export function CompanyReportScreen({
 
   useEffect(() => {
     // Reset the report state when the ticker (or reload) changes, so the
-    // previous company's figures never linger under the new ticker.
+    // previous company's figures never linger under the new ticker. The
+    // reset is synchronous state for the incoming load, not an external
+    // subscription, so the effect-setState rule is disabled for these lines.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setDetail(null);
     setPeers([]);
     setLoadError(null);
     setLoading(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
     void (async () => {
       try {
         const [loadedDetail, loadedPeers] = await Promise.all([

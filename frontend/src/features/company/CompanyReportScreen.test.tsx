@@ -199,13 +199,9 @@ describe("CompanyReportScreen", () => {
       ),
     ).toBeDefined();
     // The chart's text alternative is linked from the chart.
-    expect(
-      document.querySelector("[aria-describedby='company-chart-text']"),
-    ).not.toBeNull();
+    expect(document.querySelector("[aria-describedby='company-chart-text']")).not.toBeNull();
     // No price-history note under a rendered chart.
-    expect(
-      screen.queryByText("Not available yet — no price history is connected."),
-    ).toBeNull();
+    expect(screen.queryByText("Not available yet — no price history is connected.")).toBeNull();
 
     // Verified summary with the verifier badge.
     expect(screen.getByText("What the verified figures say")).toBeDefined();

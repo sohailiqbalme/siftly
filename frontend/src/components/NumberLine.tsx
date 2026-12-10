@@ -115,8 +115,7 @@ export function NumberLine({
   const place = (value: number) => position(value, domainMin, domainMax) * 100;
   const enoughPeers = hasEnoughPeers(peers.filter((peer) => peer.value !== null).length);
 
-  const dotDetails = (ticker: string, value: number): string =>
-    `${ticker}: ${formatValue(value)}`;
+  const dotDetails = (ticker: string, value: number): string => `${ticker}: ${formatValue(value)}`;
 
   // The tooltip names the source and filing date, as the brief requires.
   const tooltipDetails = (name: string, value: number): string => {
@@ -152,10 +151,7 @@ export function NumberLine({
           style={{ left: `${place(min)}%`, width: `${place(max) - place(min)}%` }}
         />
         {enoughPeers && median !== null ? (
-          <div
-            className="number-line-median"
-            style={{ left: `${place(median)}%` }}
-          />
+          <div className="number-line-median" style={{ left: `${place(median)}%` }} />
         ) : null}
         {trail.map((value, index) =>
           value === null ? null : (
