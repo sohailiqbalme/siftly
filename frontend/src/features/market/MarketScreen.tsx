@@ -17,10 +17,14 @@ export function MarketScreen() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  const handleRetry = () => {
     setLoading(true);
     setError(null);
+    setAttempt((count) => count + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         await getMarket();
@@ -63,7 +67,7 @@ export function MarketScreen() {
               message={t("notAvailable.market")}
               requestId={error.requestId}
               retryLabel={t("common.retry")}
-              onRetry={() => setAttempt((count) => count + 1)}
+              onRetry={handleRetry}
             />
           ) : null}
         </div>

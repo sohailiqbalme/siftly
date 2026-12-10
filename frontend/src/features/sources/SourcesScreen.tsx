@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getSources, type SourceInfo } from "../../api/client";
+import { ApiError, getSources } from "../../api/client";
+import type { SourceInfo } from "../../api/types";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
 /**
@@ -17,10 +18,14 @@ export function SourcesScreen() {
   const [attempt, setAttempt] = useState(0);
   const neverList = t("sources.neverList", { returnObjects: true }) as unknown as string[];
 
-  useEffect(() => {
-    let active = true;
+  const handleRetry = () => {
     setLoading(true);
     setError(null);
+    setAttempt((count) => count + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         const loaded = await getSources();
@@ -52,7 +57,7 @@ export function SourcesScreen() {
           message={error.displayMessage((key: string) => t(key), i18n.language)}
           requestId={error.requestId}
           retryLabel={t("common.retry")}
-          onRetry={() => setAttempt((count) => count + 1)}
+          onRetry={handleRetry}
         />
       ) : (
         <div className="stack">

@@ -25,10 +25,14 @@ export function SavedScreen({
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  const handleRetry = () => {
     setLoading(true);
     setError(null);
+    setAttempt((count) => count + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         const loaded = await listSavedAnalyses();
@@ -64,7 +68,7 @@ export function SavedScreen({
             message={errorMessage}
             requestId={error.requestId !== "-" ? error.requestId : undefined}
             retryLabel={t("common.retry")}
-            onRetry={() => setAttempt((count) => count + 1)}
+            onRetry={handleRetry}
           />
         ) : items !== null && items.length === 0 ? (
           <EmptyState

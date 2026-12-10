@@ -171,8 +171,6 @@ export function AssistantChatScreen({
 
   useEffect(() => {
     if (ticker !== null) loadHistory(true);
-    // History loads once per company; loadHistory is stable enough here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticker]);
 
   useEffect(() => {

@@ -152,7 +152,7 @@ function reportFor(ticker: string) {
   };
 }
 
-function comparisonsFor(ticker: string, omit: string[] = []) {
+function comparisonsFor(omit: string[] = []) {
   return {
     comparisons: Object.keys(METRIC_NAMES)
       .filter((metric_id) => !omit.includes(metric_id))
@@ -186,7 +186,7 @@ function mockBackend(omitFor: (ticker: string) => string[] = () => []) {
       if (url.startsWith("/api/v1/peers/companies/")) {
         const id = url.split("/").pop() ?? "";
         const ticker = id.replace(/^c-/, "").toUpperCase();
-        return comparisonsFor(ticker, omitFor(ticker));
+        return comparisonsFor(omitFor(ticker));
       }
       throw new Error(`Unexpected fetch: ${url}`);
     }),
@@ -366,8 +366,7 @@ describe("PeersScreen", () => {
           return reportFor(id.replace(/^c-/, "").toUpperCase());
         }
         if (url.startsWith("/api/v1/peers/companies/")) {
-          const id = url.split("/").pop() ?? "";
-          return comparisonsFor(id.replace(/^c-/, "").toUpperCase());
+          return comparisonsFor();
         }
         throw new Error(`Unexpected fetch: ${url}`);
       }),

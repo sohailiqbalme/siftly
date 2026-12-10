@@ -41,11 +41,15 @@ export function CoverPage({
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let active = true;
+  const handleRetry = () => {
     setLoading(true);
     setError(null);
     setLive(null);
+    setAttempt((count) => count + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         const companies = await listCompanies();
@@ -96,7 +100,7 @@ export function CoverPage({
             message={error.displayMessage((key: string) => t(key), i18n.language)}
             requestId={error.requestId !== "-" ? error.requestId : undefined}
             retryLabel={t("common.retry")}
-            onRetry={() => setAttempt((count) => count + 1)}
+            onRetry={handleRetry}
           />
         ) : live ? (
           <NumberLine

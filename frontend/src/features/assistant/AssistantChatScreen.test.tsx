@@ -227,9 +227,9 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  const navigatorWithMedia = window.navigator as Navigator & { mediaDevices?: unknown };
+  const navigatorWithMedia = window.navigator as unknown as Record<string, unknown>;
   if ("mediaDevices" in window.navigator) {
-    delete navigatorWithMedia.mediaDevices;
+    delete navigatorWithMedia["mediaDevices"];
   }
 });
 
@@ -351,12 +351,10 @@ describe("AssistantChatScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send as written" }));
     await screen.findByText("Synthetic answer text.");
     expect(
-      fetchMock.mock.calls.some(
+      (fetchMock.mock.calls as unknown as [string, RequestInit | undefined][]).some(
         ([url, init]) =>
           String(url).includes("/ask") &&
-          String((init as RequestInit | undefined)?.body ?? "").includes(
-            "Edited synthetic question",
-          ),
+          String(init?.body ?? "").includes("Edited synthetic question"),
       ),
     ).toBe(true);
   });

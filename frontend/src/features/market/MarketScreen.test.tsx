@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
-import { getMarket, type MarketData } from "../../api/client";
+import { getMarket } from "../../api/client";
+import type { MarketData } from "../../api/types";
 import { MarketScreen } from "./MarketScreen";
 
 // The mock wraps the real client: the default behaviour is the real

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, getCompany, getPeers, saveAnalysis } from "../../api/client";
@@ -83,32 +83,52 @@ export function CompanyReportScreen({
   const [loadError, setLoadError] = useState<{ message: string; requestId: string } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Adjust the report state while rendering when the ticker changes: the
+  // load effect below only fetches, it never resets state itself.
+  const [prevTicker, setPrevTicker] = useState(ticker);
+  if (prevTicker !== ticker) {
+    setPrevTicker(ticker);
+    setDetail(null);
+    setPeers([]);
     setLoadError(null);
-    try {
-      const [loadedDetail, loadedPeers] = await Promise.all([getCompany(ticker), getPeers(ticker)]);
-      setDetail(loadedDetail);
-      setPeers(loadedPeers);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setLoadError({
-          message: err.displayMessage(t, i18n.language),
-          requestId: err.requestId !== "-" ? err.requestId : "",
-        });
-      } else {
-        setLoadError({ message: t("apiErrors.not_available"), requestId: "" });
-      }
-      setDetail(null);
-      setPeers([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [ticker, t, i18n.language]);
+    setLoading(true);
+  }
+
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void (async () => {
+      try {
+        const [loadedDetail, loadedPeers] = await Promise.all([
+          getCompany(ticker),
+          getPeers(ticker),
+        ]);
+        setDetail(loadedDetail);
+        setPeers(loadedPeers);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setLoadError({
+            message: err.displayMessage(t, i18n.language),
+            requestId: err.requestId !== "-" ? err.requestId : "",
+          });
+        } else {
+          setLoadError({ message: t("apiErrors.not_available"), requestId: "" });
+        }
+        setDetail(null);
+        setPeers([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
+    // t and i18n.language are stable for the load; reloadNonce re-runs it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ticker, reloadNonce]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setLoadError(null);
+    setReloadNonce((nonce) => nonce + 1);
+  };
 
   const handleSave = () => {
     setSaveError(null);
@@ -140,7 +160,7 @@ export function CompanyReportScreen({
           message={loadError?.message ?? t("apiErrors.not_available")}
           requestId={loadError?.requestId}
           retryLabel={t("common.retry")}
-          onRetry={() => void load()}
+          onRetry={handleRetry}
         />
       </div>
     );
@@ -266,7 +286,7 @@ export function CompanyReportScreen({
             <ErrorState
               message={t("notAvailable.fairValue")}
               retryLabel={t("common.retry")}
-              onRetry={() => void load()}
+              onRetry={handleRetry}
             />
           ) : (
             <div className="card-grid">
