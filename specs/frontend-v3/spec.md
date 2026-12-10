@@ -7,9 +7,12 @@ FRONTEND-DESIGN-PROMPT-v3)
 
 Rebuild the web frontend per the v3 design brief: 10 screens, the
 "number-line atlas" concept, dark violet-ink theme, Recharts + TanStack
-Table, Vitest + Playwright, EN+UR i18n with RTL, sample data behind
-`VITE_DEMO_SAMPLE=true` with a production kill-switch, one API client,
+Table, Vitest + Playwright, EN+UR i18n with RTL, one API client,
 full loading/empty/error/offline/rate-limited states, Docker + CI.
+Real data only: Sohail's correction of 2026-12-10 overrides the brief's
+sample-data parts — no stand-in data anywhere; every figure comes from
+the real backend, and a screen whose data has no real source yet renders
+the fail-closed "Not available" state naming the missing source.
 
 The brief is Sohail's direct instruction and supersedes the Step 11
 interface where it conflicts. The Step 11 frontend (8 screens, plain SVG
@@ -28,14 +31,20 @@ mobile — no existing i18n key is removed or renamed.
   Components never call `fetch` directly. The client attaches nothing by
   hand (httpOnly cookie is sent by the browser) and retries once on a
   network error, then surfaces the error state. (Brief §9)
-- V3-03: Sample data lives only in `frontend/src/data/sample.json` and is
-  used only when `VITE_DEMO_SAMPLE=true`. All sample numbers come ONLY
-  from brief §5, labelled SAMPLE on every screen that uses them. No other
-  made-up numbers anywhere. (Brief §2 rule 13, §5, §10)
-- V3-04: Production kill-switch: a production build (`VITE_DEMO_SAMPLE`
-  unset or false) FAILS if any component imports the sample data, and the
-  word SAMPLE never appears in a production build. Verified by a build
-  check script run as part of `npm run build`. (Brief §10)
+- V3-03: No stand-in data anywhere. Every figure shown comes from the
+  real backend. The brief's §5 numbers are forbidden in app code — no
+  figure from that section may appear in any source file. A screen or
+  section whose data has no real backend source yet renders the
+  fail-closed state: "Not available" with one plain sentence naming the
+  missing source, plus a Retry button. (Sohail's correction 2026-12-10;
+  brief §2 rule 12, §7)
+- V3-04: No-sample-data build check: `npm run build` FAILS if any file
+  under `frontend/src/` contains the word "sample", a reference to a
+  sample file or flag, or any brief §5 number. The check is
+  `frontend/scripts/check-no-sample.mjs`, run before `vite build`.
+  Unit-test fixtures may use small synthetic numbers, but only inside
+  test files, clearly test data, never imported by app code — and never
+  a brief §5 number. (Sohail's correction 2026-12-10; brief §10)
 - V3-05: The number-line component shows, for one metric: the company's
   value in large type, a trail of the last five years (oldest faintest),
   peer dots, the amber peer-median line with its label, and the faint peer
@@ -104,8 +113,7 @@ mobile — no existing i18n key is removed or renamed.
   returns 1M/3M/YTD/1Y). No holdings, no profit/loss, no tax figures.
   (Brief §6 Screen 3)
 - V3-18: Screen 4 Sources — one card per source (SEC EDGAR, licensed
-  price provider, FRED, 13F, Form 4) with status dot (Live / Delayed /
-  Sample), what it provides, freshness, "What it does" / "What it never
+  price provider, FRED, 13F, Form 4) with status dot (Live / Delayed), what it provides, freshness, "What it does" / "What it never
   does"; plus a final card "What Siftly never does". (Brief §6 Screen 4)
 - V3-19: Screen 5 Search — one large search box (debounced 300ms),
   sector pills, "Verified figures only" toggle, result rows (ticker,
@@ -146,33 +154,37 @@ mobile — no existing i18n key is removed or renamed.
   screen states the httpOnly-cookie storage rule in small print.
   (Brief §6 Screen 9)
 - V3-24: Screen 10 Cover page — public, headline "See what the numbers
-  actually say.", four steps in plain words, one sample number line
-  (P/E, SAMPLE), "Create account" + "Sign in" buttons, "Read the
+  actually say.", four steps in plain words, one real number line from
+  the live backend if one is available, otherwise the "Not available"
+  state — nothing made up on the cover, "Create account" + "Sign in"
   documentation" link, footer "Educational research tool, not investment
   advice." (Brief §6 Screen 10)
 
-### Data: sample vs real backend
+### Data: real backend only
 
-- V3-25: The client serves sample data ONLY in demo mode. In production
-  mode it calls the real backend where an endpoint exists (mapped in
-  plan.md), and returns "Not available" (fail closed) for every surface
-  with no backend: fair-value scenarios, analyst ratings, 13F ownership,
-  Form 4 insiders, FRED macro, sector moves, risk meter, watchlist-vs-
-  index, saved-analyses listing, per-area scores. (Brief §9, §2 rule 12)
+- V3-25: The client calls the real backend for every call (mapped in
+  plan.md). For every surface with no backend — fair-value scenarios,
+  analyst ratings, 13F ownership, Form 4 insiders, FRED macro, sector
+  moves, risk meter, watchlist-vs-index, saved-analyses listing,
+  per-area scores, market prices — the client throws the not-available
+  error and the screen renders "Not available" with one plain sentence
+  naming the missing source, plus a Retry button. Never a guessed number,
+  never a stale number, never a silent blank. (Sohail's correction
+  2026-12-10; brief §9, §2 rule 12)
 - V3-26: The brief's API contract (§9) differs from the built backend
   (module paths, company UUIDs not tickers). The frontend builds against
-  the brief's contract through `src/api/client.ts`; the client maps to
-  the real backend where possible. Backend alignment is recorded as a
-  decision (D68), not silently worked around in components.
+  the brief's contract shapes through `src/api/client.ts`; the client
+  adapts those shapes to the real backend endpoints and invents no
+  endpoints. Backend alignment is recorded as a decision (D68), not
+  silently worked around in components.
 - V3-27: The per-area scores (Value/Quality/Growth) and the fair-value
-  model are NOT in the SRS's 26 formulas. They are built as the brief
-  specifies (descriptive, not grades; "not a forecast" with assumptions)
-  on sample data only, and recorded as a new-metrics decision (D69).
+  model are NOT in the SRS's 26 formulas, and no backend computes them.
+  Until the backend defines them, those sections render "Not available"
+  naming the missing source. Recorded as a new-metrics decision (D69).
 - V3-28: No backend exists for fair-value scenarios, analyst ratings,
   13F ownership, Form 4 insiders, FRED macro, sector moves, risk meter
-  or watchlist-vs-index. Those screens run on sample data only, labelled
-  SAMPLE, behind `VITE_DEMO_SAMPLE=true`, and are recorded as new backend
-  scope (D67).
+  or watchlist-vs-index. Those screens render "Not available" naming the
+  missing source, and are recorded as new backend scope (D67).
 
 ### Tests, build, deploy
 
@@ -181,8 +193,8 @@ mobile — no existing i18n key is removed or renamed.
   frontend. (Brief §10)
 - V3-30: Playwright smoke tests: login flow, peers page with number
   lines, company report with source chips, assistant question + verifier
-  badge, API failure shows "Not available", production build contains no
-  sample data. (Brief §10, §11)
+  badge, API failure shows "Not available", no invented data present
+  anywhere in the app. (Brief §10, §11; Sohail's correction 2026-12-10)
 - V3-31: Docker multi-stage build (build, then serve static files).
   `infra/Dockerfile.frontend-prod` + static server with security headers.
   (Brief §10)
@@ -204,11 +216,12 @@ mobile — no existing i18n key is removed or renamed.
 - GIVEN the brief WHEN the build is done THEN all ten screens exist at
   1280px and 360px with the same content, and every §11 checklist item
   that can be checked on this machine is true (V3-15–V3-24).
-- GIVEN demo mode off WHEN the production build runs THEN it succeeds
-  only if no component imports sample data and no "SAMPLE" string is in
-  `dist/` (V3-04).
-- GIVEN demo mode on WHEN any screen renders sample data THEN the word
-  SAMPLE appears on that screen (V3-03).
+- GIVEN the build runs WHEN it checks the source THEN it fails if any
+  file under `frontend/src/` contains the word "sample", a sample file or
+  flag reference, or any brief §5 number (V3-04).
+- GIVEN a screen whose data has no real source WHEN it loads THEN it
+  shows "Not available" naming the missing source, with a Retry button,
+  never a guessed number (V3-07, V3-25).
 - GIVEN the API fails WHEN a screen loads THEN it shows "Not available"
   with a Retry button, never a guessed number (V3-07).
 - GIVEN a signed-out visitor WHEN they open deep analysis THEN they are
@@ -227,7 +240,7 @@ mobile — no existing i18n key is removed or renamed.
   formulas + 8 risk rules (i18n `docs.formulas` / `docs.riskRules`,
   must match the backend exactly).
 - Outputs: `frontend/src/theme/`, `frontend/src/api/client.ts`,
-  `frontend/src/data/sample.json`, `frontend/src/features/{peers,
+  `frontend/scripts/check-no-sample.mjs`, `frontend/src/features/{peers,
   company, market, sources, search, assistant, saved, docs, accounts,
   cover}/`, `frontend/src/components/` (shared number-line, states,
   evidence chip), `frontend/tests/e2e/` (Playwright),
@@ -239,7 +252,7 @@ mobile — no existing i18n key is removed or renamed.
 - Backend endpoints (no new backend code in this task; alignment is D68).
 - Mobile v3 (mobile keeps Step 11 screens; D70).
 - Real price provider, real LLM provider/model, real 13F/FRED ingestion
-  (all TBD/supervisor; sample data only).
+  (all TBD/supervisor; those screens show "Not available" until then).
 - Real PDF generation library (export uses the browser print path; see plan).
 - Staging/production deployment itself (Docker image build cannot be
   verified on this VM — no Docker; D64).
@@ -248,7 +261,10 @@ mobile — no existing i18n key is removed or renamed.
 
 - D65 Altman Z market variant (from Sohail's 2026-12-09 question).
 - D66 B8 decided-by-brief: Recharts + TanStack Table + Playwright.
-- D67 No-backend screens are sample-only; new backend scope.
-- D68 Brief API contract vs built backend; alignment work.
-- D69 Per-area scores + fair-value model are not in the SRS's 26 formulas.
+- D67 No-backend screens render "Not available" naming the missing
+  source; new backend scope.
+- D68 Brief API contract vs built backend; the client adapts to the real
+  endpoints, alignment work remains.
+- D69 Per-area scores + fair-value model are not in the SRS's 26 formulas
+  and have no backend; "Not available" until defined.
 - D70 Mobile keeps Step 11 screens; v3 mobile alignment is future work.
