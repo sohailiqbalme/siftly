@@ -62,10 +62,11 @@ jobs:
 
   playwright:
     # E2E smoke tests (frontend/e2e/, config frontend/playwright.config.ts).
-    # Runs the production build first so the tests exercise the built app.
-    # The e2e tests are being written in parallel; until frontend/e2e/
-    # and frontend/playwright.config.ts land, `npm run test:e2e
-    # --workspace=frontend` fails, so this job is expected red until then.
+    # Runs the production build first, then serves the built app with
+    # `vite preview` (see frontend/playwright.config.ts), so the tests
+    # exercise the built app, not the dev server. The job runs in parallel
+    # with the other jobs (no `needs:`); inside this job the build runs
+    # before the tests.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
