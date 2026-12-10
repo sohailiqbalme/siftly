@@ -160,6 +160,12 @@ export default function App() {
     setView("company");
   };
 
+  // The Peers screen reports the company it is showing so the Company pill
+  // has a ticker, but reporting must never navigate away from Peers.
+  const noteCompany = (nextTicker: string) => {
+    setTicker(nextTicker);
+  };
+
   const openAssistant = (nextTicker: string) => {
     setTicker(nextTicker);
     setView("assistant");
@@ -245,7 +251,7 @@ export default function App() {
             watchlist={watchlist}
             onToggleWatchlist={toggleWatchlist}
             onAskQuestion={askQuestion}
-            onSelectCompany={selectCompany}
+            onSelectCompany={noteCompany}
           />
         ) : null}
         {view === "company" && ticker ? (
