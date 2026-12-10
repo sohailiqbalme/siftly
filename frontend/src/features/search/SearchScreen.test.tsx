@@ -1,189 +1,212 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Company } from "../../api/apiClient";
 import "../../i18n";
 import { SearchScreen } from "./SearchScreen";
 
-const testCompany: Company = {
-  company_id: "test-company-1",
-  name: "TEST Company",
-  sector: "TEST sector",
-  market_code: "TEST",
+// Fixtures live only in this file. The tickers, names and ids are
+// obviously synthetic and carry no real figures (figureLine is null).
+const ZZAA = {
+  company_id: "c-zzaa",
+  name: "Zeta Alpha",
+  sector: "Technology",
+  market_code: "US",
   fiscal_year_end_month: 12,
+  external_ids: { ticker: "ZZAA", sec_cik: "0000000001" },
   contract_version: "1.0.0",
 };
 
-function searchFor(query: string) {
-  fireEvent.change(screen.getByLabelText("Company name or ticker"), {
-    target: { value: query },
+const ZZAB = {
+  company_id: "c-zzab",
+  name: "Zeta Beta",
+  sector: "Technology",
+  market_code: "US",
+  fiscal_year_end_month: 12,
+  external_ids: { ticker: "ZZAB", sec_cik: "0000000002" },
+  contract_version: "1.0.0",
+};
+
+const ZZEN = {
+  company_id: "c-zzen",
+  name: "Zeta Energy",
+  sector: "Energy",
+  market_code: "US",
+  fiscal_year_end_month: 12,
+  external_ids: { ticker: "ZZEN", sec_cik: "0000000003" },
+  contract_version: "1.0.0",
+};
+
+// ZZAA and ZZEN already hold a built report; ZZAB does not.
+const VERIFIED_IDS = new Set(["c-zzaa", "c-zzen"]);
+
+type RouteHandler = (url: string, init: RequestInit | undefined) => unknown;
+
+function mockFetch(handler: RouteHandler) {
+  return vi.fn(async (url: string, init?: RequestInit) => {
+    const body = handler(url, init);
+    if (body instanceof Error) throw body;
+    if (body !== null && typeof body === "object" && "json" in body) return body;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => body,
+    };
   });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+}
+
+function routeFetch(options?: { failFirstSearch?: boolean }) {
+  let searchCalls = 0;
+  return mockFetch((url) => {
+    if (url.includes("/acquisition/companies/candidates")) {
+      return {
+        prototype_test_set: [],
+        sectors: { Technology: ["ZZAA", "ZZAB"], Energy: ["ZZEN"] },
+      };
+    }
+    if (url.includes("/acquisition/companies/search")) {
+      searchCalls += 1;
+      if (options?.failFirstSearch && searchCalls === 1) {
+        return {
+          ok: false,
+          status: 500,
+          json: async () => ({
+            error: "server_error",
+            message: "Something went wrong.",
+            request_id: "req-500",
+          }),
+        };
+      }
+      const q = new URL(url, "http://localhost").searchParams.get("q") ?? "";
+      if (q === "zz") return { companies: [ZZAA, ZZAB] };
+      if (q === "zeta") return { companies: [ZZAA, ZZAB, ZZEN] };
+      if (q === "ZZAA") return { companies: [ZZAA] };
+      if (q === "ZZAB") return { companies: [ZZAB] };
+      if (q === "ZZEN") return { companies: [ZZEN] };
+      return { companies: [] };
+    }
+    if (url.includes("/evidence/companies/")) {
+      const companyId = url.split("/evidence/companies/")[1];
+      if (VERIFIED_IDS.has(companyId)) {
+        return { report_id: "r-test", company_id: companyId };
+      }
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({ code: "not_found", message: "No report.", request_id: "req-404" }),
+      };
+    }
+    return {};
+  });
+}
+
+function typeQuery(value: string) {
+  fireEvent.change(screen.getByLabelText("Company name or ticker"), {
+    target: { value },
+  });
 }
 
 describe("SearchScreen", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  test("shows results and opens the selected company", async () => {
-    // A fresh Response per call: the screen also fetches the candidate
-    // list on mount, and a Response body can only be read once.
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(() =>
-        Promise.resolve(
-          new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 }),
-        ),
-      );
-    const onSelect = vi.fn();
-    render(<SearchScreen onSelect={onSelect} />);
-    searchFor("TEST");
+  test("waits 300ms after typing before searching", async () => {
+    vi.useFakeTimers();
+    const fetchMock = routeFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    typeQuery("zz");
+    const searchCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).includes("/acquisition/companies/search"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299);
+    });
+    expect(searchCalls()).toHaveLength(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(searchCalls()).toHaveLength(1);
+    expect(searchCalls()[0][0]).toBe("/api/v1/acquisition/companies/search?q=zz");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /ZZAB/ })).toBeDefined();
+  });
+
+  test("sector pills filter the results", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Technology" }));
+    typeQuery("zeta");
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /ZZAB/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /ZZEN/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All sectors" }));
+    expect(await screen.findByRole("button", { name: /ZZEN/ })).toBeDefined();
+  });
+
+  test("verified-only keeps only companies with a built report", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zeta");
+    expect(await screen.findByRole("button", { name: /ZZAB/ })).toBeDefined();
+    fireEvent.click(screen.getByLabelText("Verified figures only"));
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/v1/acquisition/companies/search?q=TEST",
-        expect.any(Object),
-      );
+      expect(screen.queryByRole("button", { name: /ZZAB/ })).toBeNull();
     });
-    expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
-    // The result count is announced, and the results heading takes focus.
-    expect(screen.getByText("Found 1 company.")).toBeDefined();
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Results" }));
-    fireEvent.click(screen.getByRole("button", { name: /Open analysis/ }));
-    expect(onSelect).toHaveBeenCalledWith(testCompany);
+    expect(screen.getByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /ZZEN/ })).toBeDefined();
   });
 
-  test("shows an empty state when nothing matches", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify({ companies: [] }), { status: 200 })),
+  test("empty results show the empty state and Clear resets the search", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Technology" }));
+    fireEvent.click(screen.getByLabelText("Verified figures only"));
+    typeQuery("nomatch");
+    expect(await screen.findByText("No company matches that search.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect((screen.getByLabelText("Company name or ticker") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Verified figures only") as HTMLInputElement).checked).toBe(
+      false,
     );
-    render(<SearchScreen onSelect={() => undefined} />);
-    searchFor("ZZZZ");
-    expect(await screen.findByText("No companies found.")).toBeDefined();
-  });
-
-  test("shows the API error message when search fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            error: "not_found",
-            message: "No company matches.",
-            message_ur: "کوئی کمپنی نہیں ملی۔",
-            request_id: "req-1",
-          }),
-          { status: 404 },
-        ),
-      ),
-    );
-    render(<SearchScreen onSelect={() => undefined} />);
-    searchFor("TEST");
-    expect(await screen.findByRole("alert")).toBeDefined();
-    expect(screen.getByText("No company matches.")).toBeDefined();
-    expect(screen.getByText("Request ID: req-1")).toBeDefined();
-  });
-
-  function mockAcquisition(handler: (url: string, init?: RequestInit) => Response) {
-    return vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      const url = String(input);
-      if (url === "/api/v1/acquisition/companies/candidates") {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              status: "proposed",
-              prototype_test_set: ["AAPL", "MSFT"],
-              sectors: { Technology: ["NVDA"] },
-            }),
-            { status: 200 },
-          ),
-        );
-      }
-      return Promise.resolve(handler(url, init));
-    });
-  }
-
-  const ingestionBody = {
-    company: testCompany,
-    instrument: {
-      instrument_id: "i-1",
-      company_id: "test-company-1",
-      ticker: "AAPL",
-      exchange_mic: "XNAS",
-      currency: "USD",
-      contract_version: "1.0.0",
-    },
-    statements_ingested: 3,
-    statements_skipped_duplicate: 0,
-    price_bars_ingested: 10,
-    price_bars_skipped_duplicate: 0,
-    data_quality: {
-      company_id: "test-company-1",
-      status: "complete",
-      reason: "",
-      version: "1.0.0",
-      contract_version: "1.0.0",
-    },
-  };
-
-  test("loads the candidate list and fills the ticker from a candidate", async () => {
-    mockAcquisition(() => new Response(JSON.stringify({ companies: [] }), { status: 200 }));
-    render(<SearchScreen onSelect={() => undefined} />);
-    expect(await screen.findByRole("heading", { name: "Candidate companies" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Prototype test set" })).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Technology" })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "AAPL" }));
-    expect((screen.getByLabelText("Company ticker") as HTMLInputElement).value).toBe("AAPL");
-    expect(document.activeElement).toBe(screen.getByLabelText("Company ticker"));
-  });
-
-  test("ingests a company by ticker and opens it for analysis", async () => {
-    const fetchMock = mockAcquisition((url) => {
-      if (url === "/api/v1/acquisition/ingest") {
-        return new Response(JSON.stringify(ingestionBody), { status: 200 });
-      }
-      return new Response(JSON.stringify({ companies: [] }), { status: 200 });
-    });
-    const onSelect = vi.fn();
-    render(<SearchScreen onSelect={onSelect} />);
-    fireEvent.change(screen.getByLabelText("Company ticker"), {
-      target: { value: "aapl" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ingest" }));
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/v1/acquisition/ingest",
-        expect.objectContaining({ method: "POST" }),
-      );
-    });
     expect(
-      await screen.findByText("Ingested TEST Company: 3 statements, 10 price bars."),
-    ).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Open analysis" }));
-    expect(onSelect).toHaveBeenCalledWith(testCompany);
+      (screen.getByRole("button", { name: "All sectors" }) as HTMLButtonElement).getAttribute(
+        "aria-pressed",
+      ),
+    ).toBe("true");
+    expect(screen.queryByText("No company matches that search.")).toBeNull();
   });
 
-  test("shows the API error message when ingest fails", async () => {
-    mockAcquisition((url) => {
-      if (url === "/api/v1/acquisition/ingest") {
-        return new Response(
-          JSON.stringify({
-            error: "invalid_ticker",
-            message: "Ticker not found.",
-            message_ur: "ٹکر نہیں ملا۔",
-            request_id: "req-ingest-1",
-          }),
-          { status: 422 },
-        );
-      }
-      return new Response(JSON.stringify({ companies: [] }), { status: 200 });
-    });
-    render(<SearchScreen onSelect={() => undefined} />);
-    fireEvent.change(screen.getByLabelText("Company ticker"), {
-      target: { value: "NOPE" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ingest" }));
+  test("clicking a result selects its ticker", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    const onSelectCompany = vi.fn();
+    render(<SearchScreen onSelectCompany={onSelectCompany} />);
+    typeQuery("zz");
+    fireEvent.click(await screen.findByRole("button", { name: /ZZAA/ }));
+    expect(onSelectCompany).toHaveBeenCalledWith("ZZAA");
+  });
+
+  test("an API error shows Retry and retrying loads the results", async () => {
+    const fetchMock = routeFetch({ failFirstSearch: true });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zeta");
     expect(await screen.findByRole("alert")).toBeDefined();
-    expect(screen.getByText("Ticker not found.")).toBeDefined();
-    expect(screen.getByText("Request ID: req-ingest-1")).toBeDefined();
+    expect(screen.getByText("Something went wrong.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes("/acquisition/companies/search")),
+    ).toHaveLength(2);
   });
 });

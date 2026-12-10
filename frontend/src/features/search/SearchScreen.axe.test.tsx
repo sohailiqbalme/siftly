@@ -1,17 +1,17 @@
 import axe from "axe-core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Company } from "../../api/apiClient";
 import "../../i18n";
 import i18n from "../../i18n";
 import { SearchScreen } from "./SearchScreen";
 
-const testCompany: Company = {
+const testCompany = {
   company_id: "test-company-1",
   name: "TEST Company",
   sector: "TEST sector",
   market_code: "TEST",
   fiscal_year_end_month: 12,
+  external_ids: { ticker: "TEST", sec_cik: "0000000001" },
   contract_version: "1.0.0",
 };
 
@@ -27,15 +27,25 @@ describe("SearchScreen axe smoke test", () => {
   test("search screen with results has no axe violations", async () => {
     // A fresh Response per call: the screen also fetches the candidate
     // list on mount, and a Response body can only be read once.
-    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-      Promise.resolve(new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 })),
-    );
-    render(<SearchScreen onSelect={() => undefined} />);
+    vi.spyOn(globalThis, "fetch").mockImplementation((input: unknown) => {
+      const url = String(input);
+      if (url === "/api/v1/acquisition/companies/candidates") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ prototype_test_set: ["TEST"], sectors: { "TEST sector": ["TEST"] } }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ companies: [testCompany] }), { status: 200 }),
+      );
+    });
+    render(<SearchScreen onSelectCompany={() => undefined} />);
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
       target: { value: "TEST" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
+    expect(await screen.findByText("TEST Company")).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked
     // in a real browser, not here.
