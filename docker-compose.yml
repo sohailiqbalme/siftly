@@ -2,6 +2,8 @@
 # (see docs/07-delivery/deployment.md). Never expose these services
 # outside localhost; the db port binds to 127.0.0.1 only, and
 # POSTGRES_PASSWORD has no default: Compose fails if it is unset in .env.
+# The frontend-prod service below builds the production frontend image
+# (nginx) for local verification only; it is not a hosted deployment.
 services:
   db:
     image: postgres:18
@@ -72,6 +74,21 @@ services:
       VITE_API_PROXY_TARGET: http://backend:8000
     ports:
       - "5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Production frontend image (nginx serving the built app), for local
+  # verification only — there is still no hosted production deployment
+  # (see docs/07-delivery/deployment.md). Shares the backend service
+  # above; nginx proxies /api/ to it (infra/nginx-frontend.conf).
+  frontend-prod:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.frontend-prod
+    container_name: fyp-frontend-prod
+    ports:
+      - "8080:80"
     depends_on:
       backend:
         condition: service_healthy
