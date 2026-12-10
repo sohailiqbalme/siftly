@@ -108,7 +108,7 @@ async function parseJsonBody(response: Response): Promise<unknown> {
 }
 
 async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  // One retry on a network error only — never on an HTTP error.
+  // One retry on a network error or a timeout — never on an HTTP error.
   let lastNetworkError: ApiError | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
@@ -119,19 +119,30 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
         credentials: "include",
         signal: controller.signal,
         headers: {
-          "Content-Type": "application/json",
+          // No body, no Content-Type: GETs carry no JSON payload.
+          ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
           ...(init.headers ?? {}),
         },
       });
       const body = (await parseJsonBody(response)) as T | ApiErrorShape;
       if (!response.ok) {
+        // A 401 outside the auth endpoints means the session expired:
+        // tell the shell to clear the user and show the login gate.
+        // Auth endpoints handle their own 401s (bad credentials, no
+        // session), so they never trigger this.
+        if (response.status === 401 && !path.startsWith("/api/v1/auth/")) {
+          unauthorizedHandler?.();
+        }
         throw new ApiError(body as ApiErrorShape, response.status);
       }
       return body as T;
     } catch (err) {
       if (err instanceof ApiError) throw err;
       if (err instanceof DOMException && err.name === "AbortError") {
-        throw new ApiError(TIMEOUT_ERROR, 0);
+        // A timeout gets the same one retry as any other network error;
+        // the 30s cap still applies to each attempt.
+        lastNetworkError = new ApiError(TIMEOUT_ERROR, 0);
+        continue;
       }
       lastNetworkError = new ApiError(NETWORK_ERROR, 0);
     } finally {
@@ -139,6 +150,14 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
     }
   }
   throw lastNetworkError ?? new ApiError(NETWORK_ERROR, 0);
+}
+
+/** Called when a non-auth request answers 401: the session has expired. */
+let unauthorizedHandler: (() => void) | null = null;
+
+/** The shell wires this so an expired session routes to the account view. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
 }
 
 function notAvailable(): never {
@@ -171,16 +190,18 @@ async function fetchBackendCandidates(): Promise<CompanyListItem[]> {
   return items;
 }
 
-async function ingestBackendCompany(ticker: string): Promise<BackendCompany> {
+async function ingestBackendCompany(
+  company: BackendCompany,
+  ticker: string,
+): Promise<BackendCompany> {
+  // The market comes from the searched company record, never a literal:
+  // the backend applies its IngestionRequest defaults for market_name,
+  // currency and exchange. Exchange derivation stays under decision D77.
   const res = await requestJson<{ company: BackendCompany }>("/api/v1/acquisition/ingest", {
     method: "POST",
     body: JSON.stringify({
       ticker,
-      market_code: "US",
-      market_name: "United States",
-      currency: "USD",
-      exchange_mic: "XNAS",
-      exchange_name: "NASDAQ",
+      market_code: company.market_code,
     }),
   });
   return res.company;
@@ -215,14 +236,14 @@ async function ensureBackendReport(
   try {
     try {
       if (resolved.sector === "Unknown") {
-        resolved = await ingestBackendCompany(ticker);
+        resolved = await ingestBackendCompany(resolved, ticker);
       }
       await requestJson(`/api/v1/validation/companies/${encodeURIComponent(companyId)}`, {
         method: "POST",
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        resolved = await ingestBackendCompany(ticker);
+        resolved = await ingestBackendCompany(resolved, ticker);
         await requestJson(`/api/v1/validation/companies/${encodeURIComponent(companyId)}`, {
           method: "POST",
         });
@@ -258,9 +279,12 @@ async function ensureBackendReport(
 
 async function resolveBackendCompany(ticker: string): Promise<BackendCompany> {
   const found = await searchBackendCompanies(ticker);
-  const match =
-    found.find((company) => company.external_ids?.ticker?.toUpperCase() === ticker.toUpperCase()) ??
-    found[0];
+  // No silent fallback: when no result matches the requested ticker
+  // exactly, the ticker is unknown — returning another company would
+  // show the wrong company's figures.
+  const match = found.find(
+    (company) => company.external_ids?.ticker?.toUpperCase() === ticker.toUpperCase(),
+  );
   if (!match) {
     throw new ApiError({ code: "not_found", message: "", request_id: "-" }, 404);
   }
@@ -301,8 +325,18 @@ const ADVICE_PATTERNS = [
   "is it a good time to buy",
   "is it a good time to sell",
   "should i hold",
+  "should i purchase",
+  "worth buying",
+  "is it a good investment",
+  "recommend",
+  // Urdu advice phrasing: "should buy / should sell / should invest".
+  "خریدنا چاہیے",
+  "بیچنا چاہیے",
+  "سرمایہ کاری کرنی چاہیے",
 ];
 
+// Client-side advice guard only: phrasings this list does not cover still
+// reach the backend, which is the guard for the rest.
 function isAdviceQuestion(question: string): boolean {
   const lowered = question.toLowerCase();
   return ADVICE_PATTERNS.some((pattern) => lowered.includes(pattern));
@@ -385,6 +419,18 @@ export async function getCompany(ticker: string): Promise<CompanyDetail> {
   return detail;
 }
 
+/** An assistant answer with the explicit advice flag: the fixed advice
+ * reply is marked here, never detected by comparing answer text (which
+ * breaks on language switch). */
+export type AssistantAnswerWithFlag = AssistantAnswer & { isAdvice: boolean };
+
+/** A backend value that is not a finite number is "Not available", never NaN. */
+function toFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export async function getPeers(ticker: string): Promise<PeerMetric[]> {
   const company = await resolveBackendCompany(ticker);
   const report = await fetchBackendReport(company.company_id).catch(() => null);
@@ -399,25 +445,22 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
     const series = chartSeries.find((row) => row.metric_id === item.metric_id);
     const trail = (series?.values ?? [])
       .slice(-5)
-      .map((value) => (value === null ? null : Number(value)));
+      .map((value) => (value === null ? null : toFiniteNumber(value)));
     while (trail.length < 5) trail.unshift(null);
     return {
       metric: item.metric_id,
       label: item.name,
       companyValue:
         metric?.status === "computed" && metric.value !== null && metric.value !== undefined
-          ? Number(metric.value)
+          ? toFiniteNumber(metric.value)
           : null,
       peers: (item.peer_values ?? []).map((peer) => ({
         ticker: peer.ticker,
-        value: peer.value === null || peer.value === undefined ? null : Number(peer.value),
+        value: peer.value === null || peer.value === undefined ? null : toFiniteNumber(peer.value),
       })),
-      median:
-        item.peer_median === null || item.peer_median === undefined
-          ? null
-          : Number(item.peer_median),
-      min: item.peer_min === null || item.peer_min === undefined ? null : Number(item.peer_min),
-      max: item.peer_max === null || item.peer_max === undefined ? null : Number(item.peer_max),
+      median: toFiniteNumber(item.peer_median),
+      min: toFiniteNumber(item.peer_min),
+      max: toFiniteNumber(item.peer_max),
       trail,
     };
   });
@@ -441,21 +484,61 @@ export async function getSources(): Promise<SourceInfo[]> {
   }));
 }
 
+function toSearchResult(company: BackendCompany): SearchResult {
+  return {
+    ticker: company.external_ids?.ticker ?? company.name,
+    name: company.name,
+    sector: company.sector,
+    figureLine: null,
+  };
+}
+
 export async function searchCompaniesV3(
   query: string,
   sector: string | null,
 ): Promise<SearchResult[]> {
   // No verified-only filter exists on the backend search endpoint: the
-  // screen filters client-side to companies with a built report.
+  // screen calls searchVerifiedCompanies for the verified-only filter.
   const found = await searchBackendCompanies(query);
   return found
     .filter((company) => sector === null || company.sector === sector)
-    .map((company) => ({
-      ticker: company.external_ids?.ticker ?? company.name,
-      name: company.name,
-      sector: company.sector,
-      figureLine: null,
-    }));
+    .map(toSearchResult);
+}
+
+/**
+ * Verified-only search: one search, then a report check for each of the
+ * first 10 matches, reusing the searched company records instead of
+ * re-searching per row. No batch endpoint exists yet (decision D74), so
+ * the check is capped at 10 results.
+ */
+export async function searchVerifiedCompanies(
+  query: string,
+  sector: string | null,
+): Promise<SearchResult[]> {
+  const found = await searchBackendCompanies(query);
+  const candidates = found
+    .filter((company) => sector === null || company.sector === sector)
+    .slice(0, 10);
+  const checks = await Promise.all(
+    candidates.map((company) => hasVerifiedReportForCompany(company)),
+  );
+  return candidates.filter((_, index) => checks[index]).map(toSearchResult);
+}
+
+/** True when the backend already holds a built report for this company.
+ * Never builds one: the verified-only toggle only filters, it never
+ * starts an ingestion. Only a 404 means "no report": any other error
+ * propagates so the screen can show its error state. */
+async function hasVerifiedReportForCompany(company: BackendCompany): Promise<boolean> {
+  try {
+    await fetchBackendReport(company.company_id);
+    return true;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return false;
+    }
+    throw err;
+  }
 }
 
 /** True when the backend already holds a built report for the ticker.
@@ -463,19 +546,14 @@ export async function searchCompaniesV3(
  * starts an ingestion. */
 export async function hasVerifiedReport(ticker: string): Promise<boolean> {
   const company = await resolveBackendCompany(ticker);
-  try {
-    await fetchBackendReport(company.company_id);
-    return true;
-  } catch {
-    return false;
-  }
+  return hasVerifiedReportForCompany(company);
 }
 
 export async function askAssistant(
   question: string,
   language: "en" | "ur",
   ticker?: string,
-): Promise<AssistantAnswer> {
+): Promise<AssistantAnswerWithFlag> {
   // Advice questions get the fixed reply, never a backend call. The
   // assistant screen shows the current company's verified figures under
   // the reply.
@@ -484,6 +562,7 @@ export async function askAssistant(
       text: i18n.t("assistant.adviceReply", { lng: language }),
       figures: [],
       verifierPassed: true,
+      isAdvice: true,
     };
   }
   if (!ticker) {
@@ -511,14 +590,26 @@ export async function askAssistant(
       speak_answer: false,
     }),
   });
-  return mapAssistantAnswer(data);
+  return { ...mapAssistantAnswer(data), isAdvice: false };
 }
 
 export async function askAssistantByVoice(
   audioBase64: string,
   language: "en" | "ur",
   ticker: string,
-): Promise<AssistantAnswer> {
+  transcript?: string,
+): Promise<AssistantAnswerWithFlag> {
+  // A transcript, when the caller has one, gets the same advice guard as
+  // typed questions: the fixed reply, never a backend call. The recorder
+  // path has no transcript — nothing is claimed about it here.
+  if (transcript !== undefined && isAdviceQuestion(transcript)) {
+    return {
+      text: i18n.t("assistant.adviceReply", { lng: language }),
+      figures: [],
+      verifierPassed: true,
+      isAdvice: true,
+    };
+  }
   const company = await resolveBackendCompany(ticker);
   const data = await requestJson<{
     answer: {
@@ -536,7 +627,7 @@ export async function askAssistantByVoice(
     method: "POST",
     body: JSON.stringify({ audio_base64: audioBase64, language, peer_company_ids: null }),
   });
-  return mapAssistantAnswer(data);
+  return { ...mapAssistantAnswer(data), isAdvice: false };
 }
 
 export async function getAssistantHistory(): Promise<HistoryEntry[]> {

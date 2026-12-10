@@ -48,7 +48,8 @@
     "network_error": "The server could not be reached. Please try again.",
     "not_available": "Not available right now.",
     "not_found": "Not found.",
-    "timeout": "The request took too long. Please try again."
+    "timeout": "The request took too long. Please try again.",
+    "rate_limited": "Too many tries. Wait a minute and try again."
   },
   "app": {
     "educationalNotice": "Educational decision-support tool only — not regulated investment advice.",
@@ -83,7 +84,8 @@
     "voiceOff": "Voice output off",
     "starter1": "What is the Altman Z-Score?",
     "starter2": "How does the debt compare with peers?",
-    "starter3": "What did the latest filing show?"
+    "starter3": "What did the latest filing show?",
+    "speaking": "Reading the answer aloud…"
   },
   "auth": {
     "accountAccess": "Account access",
@@ -593,7 +595,9 @@
     "verifiedOnly": "Verified figures only",
     "clear": "Clear search",
     "empty": "No company matches that search.",
-    "allSectors": "All sectors"
+    "allSectors": "All sectors",
+    "figuresNotAvailable": "Figures not available for this result.",
+    "sectorsUnavailable": "Sector filters could not be loaded. Search still works."
   },
   "sources": {
     "cards": [
@@ -637,7 +641,8 @@
     "neverHeading": "What Siftly never does",
     "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"],
     "live": "Live",
-    "delayed": "Delayed"
+    "delayed": "Delayed",
+    "empty": "No data sources to show yet."
   },
   "voice": {
     "heading": "Voice",
@@ -652,7 +657,12 @@
     "speakTextHeading": "Spoken answer",
     "stop": "Stop recording",
     "stopSpeaking": "Stop reading aloud",
-    "transcriptHeading": "Transcript"
+    "transcriptHeading": "Transcript",
+    "audioTooLarge": "That recording is too large to send. Try a shorter one.",
+    "discardRecording": "Discard recording",
+    "recordingTooLong": "That recording ran past the limit. Try a shorter one.",
+    "reviewRecording": "Review your recording before sending.",
+    "sendRecording": "Send recording"
   },
   "peers": {
     "heading": "Where each company sits, not who's ahead.",
@@ -683,7 +693,6 @@
     "insidersHeading": "Insider activity",
     "saveAnalysis": "Save this analysis",
     "exportPdf": "Export PDF report",
-    "chartHeading": "One-year trend",
     "summaryHeading": "What the verified figures say",
     "verifierPassed": "Verifier: all figures matched",
     "verifierFailed": "I can't verify that — here's what is verified instead",

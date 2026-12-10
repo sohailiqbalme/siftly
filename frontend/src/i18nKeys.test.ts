@@ -1,140 +1,93 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { en, ur } from "@siftly/i18n";
 
 /**
- * Every i18n key the v3 code uses must exist in English and Urdu. Add a
- * key here when a screen or component starts using it, in both languages.
- * This test also fails when a key exists in one language but not the other.
+ * Every i18n key the v3 code uses must exist in English and Urdu. The
+ * used keys are collected mechanically from the source — every quoted
+ * string under a bundle namespace (t("...") calls and the key tables in
+ * App, AuthWorkspace, PeersScreen and friends) — instead of a
+ * hand-maintained list, which drifted: it omitted keys the code uses and
+ * kept keys nothing uses. This test also fails when a key exists in one
+ * language but not the other.
  */
 
-const V3_KEYS = [
-  "analysis.value",
-  "apiErrors.invalid_response",
-  "apiErrors.network_error",
-  "apiErrors.not_available",
-  "apiErrors.not_found",
-  "apiErrors.timeout",
-  "assistant.adviceReply",
-  "assistant.guardrails",
-  "assistant.noCompany",
-  "assistant.sendTranscript",
-  "assistant.starter1",
-  "assistant.starter2",
-  "assistant.starter3",
-  "assistant.starterHeading",
-  "assistant.voiceOff",
-  "assistant.voiceOn",
-  "auth.storageRule",
-  "common.offline",
-  "common.rateLimited",
-  "common.retry",
-  "company.analystHeading",
-  "company.chartHeading",
-  "company.epsGrowthLabel",
-  "company.exportPdf",
-  "company.fairValueAssumptions",
-  "company.fairValueBase",
-  "company.fairValueCautious",
-  "company.fairValueHeading",
-  "company.fairValueNote",
-  "company.fairValueOptimistic",
-  "company.growthLabel",
-  "company.insidersHeading",
-  "company.keyFiguresHeading",
-  "company.marketCapLabel",
-  "company.numberLinesHeading",
-  "company.ownershipHeading",
-  "company.priceLabel",
-  "company.qualityLabel",
-  "company.saveAnalysis",
-  "company.scoresHeading",
-  "company.scoresNote",
-  "company.summaryHeading",
-  "company.verifierFailed",
-  "company.verifierPassed",
-  "cover.liveNumberLine",
-  "cover.v3heading",
-  "cover.v3steps",
-  "cover.v3subheading",
-  "evidence.filed",
-  "market.fredHeading",
-  "market.heading",
-  "market.riskMeterHeading",
-  "market.sectorMovesHeading",
-  "market.watchlistHeading",
-  "nav.assistant",
-  "nav.company",
-  "nav.market",
-  "nav.peers",
-  "nav.saved",
-  "nav.sources",
-  "notAvailable.analysts",
-  "notAvailable.chart",
-  "notAvailable.fairValue",
-  "notAvailable.fred",
-  "notAvailable.insiders",
-  "notAvailable.market",
-  "notAvailable.ownership",
-  "notAvailable.price",
-  "notAvailable.riskMeter",
-  "notAvailable.saved",
-  "notAvailable.scores",
-  "notAvailable.sectorMoves",
-  "notAvailable.watchlist",
-  "numberLine.ariaLabel",
-  "numberLine.company",
-  "numberLine.insufficientPeers",
-  "numberLine.notAvailable",
-  "numberLine.peerMedian",
-  "numberLine.trail5y",
-  "peers.addToWatchlist",
-  "peers.allSectors",
-  "peers.askButton",
-  "peers.chooseCompany",
-  "peers.heading",
-  "peers.loading",
-  "peers.metricAltman",
-  "peers.metricDebtEquity",
-  "peers.metricPe",
-  "peers.metricRevenueGrowth",
-  "peers.metricRoc",
-  "peers.noMetrics",
-  "peers.questionLabel",
-  "peers.questionPlaceholder",
-  "peers.removeFromWatchlist",
-  "peers.watchlistOnly",
-  "saved.browseCompanies",
-  "saved.delete",
-  "saved.empty",
-  "saved.exportPdf",
-  "saved.heading",
-  "saved.immutableBadge",
-  "saved.openLive",
-  "saved.snapshotBanner",
-  "search.allSectors",
-  "search.clear",
-  "search.empty",
-  "search.verifiedOnly",
-  "sources.cards",
-  "sources.delayed",
-  "sources.heading",
-  "sources.live",
-  "sources.neverHeading",
-  "sources.neverList",
+const NAMESPACES = [
+  "analysis",
+  "apiErrors",
+  "app",
+  "assistant",
+  "auth",
+  "common",
+  "company",
+  "cover",
+  "docs",
+  "evidence",
+  "gate",
+  "market",
+  "nav",
+  "notAvailable",
+  "numberLine",
+  "peers",
+  "report",
+  "saved",
+  "search",
+  "sources",
+  "voice",
 ];
 
+// A quoted key: namespace, then one or more dot-separated parts (letters,
+// digits, underscore, hyphen). The namespace list above keeps error codes
+// and other dotted strings out of the scan.
+const KEY_PATTERN = new RegExp(
+  `["']((?:${NAMESPACES.join("|")})(?:\\.[A-Za-z0-9_-]+)+)["']`,
+  "g",
+);
+
+const SRC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
+
+async function* walk(dir: string): AsyncGenerator<string> {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      yield* walk(full);
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      yield full;
+    }
+  }
+}
+
+async function usedKeys(): Promise<string[]> {
+  const found = new Set<string>();
+  for await (const file of walk(SRC_DIR)) {
+    const text = await readFile(file, "utf8");
+    for (const match of text.matchAll(KEY_PATTERN)) {
+      found.add(match[1]);
+    }
+  }
+  return [...found].sort();
+}
+
 function lookup(bundle: unknown, key: string): unknown {
-  return key.split(".").reduce<unknown>((current, part) => {
+  const direct = key.split(".").reduce<unknown>((current, part) => {
     if (current !== null && typeof current === "object") {
       return (current as Record<string, unknown>)[part];
     }
     return undefined;
   }, bundle);
+  if (direct !== undefined) return direct;
+  // Plural key (t("search.resultsCount", { count })): the bundle carries
+  // resultsCount_one / resultsCount_other instead of the bare key.
+  return lookup(bundle, `${key}_one`);
 }
 
 describe("v3 i18n keys", () => {
-  it("exist in English and Urdu with a non-empty value", () => {
-    for (const key of V3_KEYS) {
+  it("every key used in src exists in English and Urdu with a non-empty value", async () => {
+    const keys = await usedKeys();
+    expect(keys.length).toBeGreaterThan(100);
+    for (const key of keys) {
       const enValue = lookup(en, key);
       const urValue = lookup(ur, key);
       expect(enValue, `en.${key}`).toBeDefined();
