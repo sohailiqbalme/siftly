@@ -60,8 +60,6 @@ export function PeersScreen({
 
   useEffect(() => {
     let active = true;
-    setCompaniesLoading(true);
-    setCompaniesError(null);
     void (async () => {
       try {
         const loaded = await listCompanies();
@@ -101,19 +99,25 @@ export function PeersScreen({
     }
   }, [effectiveTicker, onSelectCompany]);
 
+  // Adjust the peer state while rendering when the viewed company changes:
+  // the load effect below only fetches, it never resets state itself.
+  const [prevTicker, setPrevTicker] = useState<string | null>(null);
+  if (prevTicker !== effectiveTicker) {
+    setPrevTicker(effectiveTicker);
+    setPeers(null);
+    setPeersError(null);
+    setPeersLoading(effectiveTicker !== null);
+  } else if (effectiveTicker === null && companies !== null && peersLoading) {
+    // The company list loaded but holds no company to view: the skeleton
+    // goes down instead of flashing five "Not available" lines first.
+    setPeersLoading(false);
+  }
+
   useEffect(() => {
     if (effectiveTicker === null) {
-      setPeers(null);
-      setPeersError(null);
-      // While the company list is still loading the skeleton stays up:
-      // flipping loading off here would flash five "Not available" lines
-      // before the first peer comparison has even been asked for.
-      if (companies !== null) setPeersLoading(false);
       return;
     }
     let active = true;
-    setPeersLoading(true);
-    setPeersError(null);
     void (async () => {
       try {
         const loaded = await getPeers(effectiveTicker);
@@ -135,7 +139,13 @@ export function PeersScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveTicker, reloadNonce, companies]);
 
-  const handleRetry = () => setReloadNonce((nonce) => nonce + 1);
+  const handleRetry = () => {
+    setCompaniesLoading(true);
+    setCompaniesError(null);
+    setPeersLoading(true);
+    setPeersError(null);
+    setReloadNonce((nonce) => nonce + 1);
+  };
 
   const handleAsk = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
