@@ -2,14 +2,18 @@
   "dependencies": {
     "@siftly/api-types": "*",
     "@siftly/i18n": "*",
+    "@tanstack/react-table": "^9.3.1",
     "i18next": "25.10.10",
+    "lucide-react": "^1.89.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "16.6.6"
+    "react-i18next": "16.6.6",
+    "recharts": "^3.11.3"
   },
   "description": "Web interface (M9) for the AI-Based Investment Analysis and Decision Support System",
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/react": "19.3.3",
@@ -31,13 +35,15 @@
   "name": "fyp-frontend",
   "private": true,
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node scripts/check-no-sample.mjs && vite build",
     "dev": "vite",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "typecheck": "tsc -b --noEmit"
   },
   "type": "module",
