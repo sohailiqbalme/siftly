@@ -192,11 +192,13 @@ API, and if one module is empty, broken or missing, the rest of the system still
   `specs/m9-interface/wireframes.md` + 10 web screenshots), Step 12 evaluation
   (M10, measured against NFR-1–NFR-10 — see `docs/05-quality/evaluation-report.md`).
   Remote main is `64600f1` (the complete build plus the frontend v3 rebuild).
-  Agent Review Team pass 3 (2026-12-10, local HEAD `9524f06`, not pushed):
-  verdict Ready with caveats, 32/32 MAJORs fixed, 0 BLOCKERs. Last full
+  Agent Review Team pass 3 (2026-12-10, local HEAD `a7ad86c`, not pushed):
+  verdict Ready with caveats, 32/32 MAJORs fixed, 0 BLOCKERs. Merged with
+  origin/main `acef153` (merge `a2d9988`, fixes `4f25f00`, `9202ee1`,
+  `f3a9387`; local HEAD `f3a9387`, not pushed). Last full
   check: `make check` exit 0, 0 warnings, backend pytest 762 passed,
-  frontend vitest 207 tests passed, mobile vitest 48 tests passed, Playwright
-  smoke tests 8 passed.
+  frontend vitest 210 tests passed, mobile vitest 48 tests passed, Playwright
+  smoke tests 8 passed, frontend production build passes.
 - **Frontend v3 rebuild (2026-12-10, HEAD `64600f1`):** the Step 11 web screens
   are replaced by 10 v3 screens — Peers, Company report, Market conditions,
   Sources, Search, Assistant, Saved analyses, Documentation, Accounts, Cover —
