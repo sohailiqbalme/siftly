@@ -7,6 +7,11 @@ describe("number formatting", () => {
     expect(formatNumber(24.75, 2)).toBe("24.75");
   });
 
+  it("formats a whole number with zero decimals", () => {
+    expect(formatNumber(12.6, 0)).toBe("13");
+    expect(formatNumber(1234, 0)).toBe("1,234");
+  });
+
   it("formats a price with a dollar sign", () => {
     expect(formatPrice(123.45)).toBe("$123.45");
   });

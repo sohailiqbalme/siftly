@@ -20,6 +20,9 @@ export function applyTheme(): void {
   set("--color-above-median", tokens.color.aboveMedian);
   set("--color-below-median", tokens.color.belowMedian);
   set("--color-focus", tokens.color.focus);
+  set("--color-accent", tokens.color.accent);
+  set("--color-on-accent", tokens.color.onAccent);
+  set("--color-improving", tokens.color.improving);
   set("--color-skeleton", tokens.color.skeleton);
   set("--color-error", tokens.color.error);
   set("--radius-panel", `${tokens.radius.panel}px`);

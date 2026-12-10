@@ -13,7 +13,10 @@ import { EvidenceChip } from "./EvidenceChip";
  * sparkline under the value instead of dots on the line.
  *
  * Fail closed: no company value renders "Not available"; fewer than three
- * peers renders "insufficient peers" with no median line.
+ * peers renders "insufficient peers" with no median line. When the company
+ * value exists but the peer range is missing, the value still renders with
+ * the "insufficient peers" legend and no track or median — the verified
+ * value is never hidden by a missing range.
  */
 export function NumberLine({
   label,
@@ -47,11 +50,59 @@ export function NumberLine({
   const { t } = useTranslation();
   const [activeDot, setActiveDot] = useState<string | null>(null);
 
-  if (companyValue === null || min === null || max === null) {
+  if (companyValue === null) {
     return (
       <div className="panel number-line">
         <h3>{label}</h3>
         <p role="status">{t("numberLine.notAvailable")}</p>
+      </div>
+    );
+  }
+
+  // Text alternative for the dots: every peer value as ticker/value pairs,
+  // for assistive technology (the track itself is a group, not an image).
+  const peerTable = (
+    <table className="visually-hidden">
+      <caption>{label}</caption>
+      <tbody>
+        <tr>
+          <th scope="row">{companyName}</th>
+          <td>{formatValue(companyValue)}</td>
+        </tr>
+        {peers.map((peer) =>
+          peer.value === null ? null : (
+            <tr key={peer.ticker}>
+              <th scope="row">{peer.ticker}</th>
+              <td>{formatValue(peer.value)}</td>
+            </tr>
+          ),
+        )}
+      </tbody>
+    </table>
+  );
+
+  const valueLine = (
+    <p>
+      <span className="number number-line-value">{formatValue(companyValue)}</span>{" "}
+      <EvidenceChip
+        source={source}
+        filedDate={filedDate}
+        onOpen={onOpenEvidence}
+        figureName={label}
+      />
+    </p>
+  );
+
+  if (min === null || max === null) {
+    return (
+      <div className="panel number-line">
+        <h3>{label}</h3>
+        {valueLine}
+        <div className="number-line-legend">
+          <span>{t("numberLine.company", { name: companyName })}</span>
+          <span>{t("numberLine.insufficientPeers")}</span>
+        </div>
+        {peerTable}
       </div>
     );
   }
@@ -64,9 +115,13 @@ export function NumberLine({
   const place = (value: number) => position(value, domainMin, domainMax) * 100;
   const enoughPeers = hasEnoughPeers(peers.filter((peer) => peer.value !== null).length);
 
-  const dotDetails = (ticker: string, value: number | null): string => {
-    if (value === null) return `${ticker}: ${t("numberLine.notAvailable")}`;
-    return `${ticker}: ${formatValue(value)}`;
+  const dotDetails = (ticker: string, value: number): string =>
+    `${ticker}: ${formatValue(value)}`;
+
+  // The tooltip names the source and filing date, as the brief requires.
+  const tooltipDetails = (name: string, value: number): string => {
+    const filed = filedDate === null ? "" : ` · ${t("evidence.filed", { date: filedDate })}`;
+    return `${name}: ${formatValue(value)} · ${source}${filed}`;
   };
 
   const trailValues = trail.filter((value): value is number => value !== null);
@@ -77,17 +132,19 @@ export function NumberLine({
     )
     .join(" ");
 
+  const activePeer =
+    activeDot === null || activeDot === companyTicker
+      ? null
+      : (peers.find((peer) => peer.ticker === activeDot) ?? null);
+
   return (
     <div className="panel number-line">
       <h3>{label}</h3>
-      <p>
-        <span className="number number-line-value">{formatValue(companyValue)}</span>{" "}
-        <EvidenceChip source={source} filedDate={filedDate} onOpen={onOpenEvidence} />
-      </p>
+      {valueLine}
 
       <div
         className="number-line-track"
-        role="img"
+        role="group"
         aria-label={t("numberLine.ariaLabel", { label })}
       >
         <div
@@ -98,7 +155,6 @@ export function NumberLine({
           <div
             className="number-line-median"
             style={{ left: `${place(median)}%` }}
-            aria-label={t("numberLine.peerMedian")}
           />
         ) : null}
         {trail.map((value, index) =>
@@ -106,7 +162,7 @@ export function NumberLine({
             <span
               key={`trail-${index}`}
               className="number-line-trail-dot"
-              style={{ left: `${place(value)}%`, opacity: 0.2 + 0.15 * index }}
+              style={{ left: `${place(value)}%`, opacity: 0.45 + 0.11 * index }}
             />
           ),
         )}
@@ -137,6 +193,8 @@ export function NumberLine({
         />
       </div>
 
+      {peerTable}
+
       <div className="number-line-legend">
         <span>{t("numberLine.company", { name: companyName })}</span>
         {enoughPeers && median !== null ? (
@@ -153,17 +211,26 @@ export function NumberLine({
           className="number-line-sparkline"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
+          role="img"
           aria-label={t("numberLine.trail5y")}
         >
-          <polyline points={sparkPoints} fill="none" />
+          {trailValues.length === 1 ? (
+            // A one-point polyline draws nothing, so a single trail value
+            // gets a visible marker instead, centred on the value's height.
+            <circle cx={50} cy={100 - place(trailValues[0])} r={4} />
+          ) : (
+            <polyline points={sparkPoints} fill="none" />
+          )}
         </svg>
       ) : null}
 
       {activeDot !== null ? (
         <p role="status" className="number-line-tooltip">
           {activeDot === companyTicker
-            ? `${companyName}: ${formatValue(companyValue)}`
-            : dotDetails(activeDot, peers.find((peer) => peer.ticker === activeDot)?.value ?? null)}
+            ? tooltipDetails(companyName, companyValue)
+            : activePeer !== null && activePeer.value !== null
+              ? tooltipDetails(activePeer.ticker, activePeer.value)
+              : null}
         </p>
       ) : null}
     </div>

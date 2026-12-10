@@ -11,15 +11,24 @@ const oneDecimal = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 const grouped = new Intl.NumberFormat("en-US");
+const zeroDecimals = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+const twoDecimals = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 /** A plain number, e.g. 36.0 for a P/E. */
 export function formatNumber(value: number, decimals = 1): string {
-  return decimals === 1
-    ? oneDecimal.format(value)
-    : new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      }).format(value);
+  if (decimals === 1) return oneDecimal.format(value);
+  if (decimals === 0) return zeroDecimals.format(value);
+  if (decimals === 2) return twoDecimals.format(value);
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
 }
 
 /** A price, e.g. $123.45. */

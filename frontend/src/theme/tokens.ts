@@ -26,6 +26,12 @@ export const tokens = {
     belowMedian: "#ff7a6b",
     /** Keyboard focus outline: amber, 2px. */
     focus: "#ffb454",
+    /** Accent: amber, for pressed pills and accent buttons. */
+    accent: "#ffb454",
+    /** Text on an accent background. */
+    onAccent: "#0c0a1d",
+    /** Improving / live status: mint. */
+    improving: "#5fe0b7",
     /** Skeleton blocks while content loads. */
     skeleton: "#241f42",
     /** Error / not-available accent (coral, same as below-median). */

@@ -25,6 +25,11 @@ describe("design tokens", () => {
     expect(tokens.color.peerMedian).toBe("#ffb454");
     expect(tokens.color.aboveMedian).toBe("#5fe0b7");
     expect(tokens.color.belowMedian).toBe("#ff7a6b");
+    // Accent, on-accent and improving are tokens too (M-P3-16): the
+    // stylesheet must not fall back to hard-coded colours for them.
+    expect(tokens.color.accent).toBe("#ffb454");
+    expect(tokens.color.onAccent).toBe("#0c0a1d");
+    expect(tokens.color.improving).toBe("#5fe0b7");
   });
 
   it("keeps text contrast at least 4.5:1 on background and panels", () => {
@@ -39,6 +44,12 @@ describe("design tokens", () => {
       expect(contrastRatio(foreground, tokens.color.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(foreground, tokens.color.panel)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("keeps accent text readable on the accent background", () => {
+    expect(contrastRatio(tokens.color.onAccent, tokens.color.accent)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   it("uses 10px panel radius and pill buttons", () => {
