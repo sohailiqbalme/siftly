@@ -1,0 +1,89 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ApiError, getSources, type SourceInfo } from "../../api/client";
+import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+
+/**
+ * Data sources: one card per source from getSources(), plus the card of
+ * things Siftly never does. Only SEC EDGAR is live today; the rest are
+ * delayed until their backend source exists (D67). All card copy lives in
+ * i18n (sources.cards.*), so this screen holds no source wording of its own.
+ */
+export function SourcesScreen() {
+  const { t, i18n } = useTranslation();
+  const [sources, setSources] = useState<SourceInfo[] | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const neverList = t("sources.neverList", { returnObjects: true }) as unknown as string[];
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    void (async () => {
+      try {
+        const loaded = await getSources();
+        if (active) {
+          setSources(loaded);
+        }
+      } catch (err) {
+        if (active && err instanceof ApiError) {
+          setError(err);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  return (
+    <section className="screen" aria-label={t("sources.heading")}>
+      <h2>{t("sources.heading")}</h2>
+      {loading ? (
+        <LoadingSkeleton lines={5} />
+      ) : error ? (
+        <ErrorState
+          message={error.displayMessage((key: string) => t(key), i18n.language)}
+          requestId={error.requestId}
+          retryLabel={t("common.retry")}
+          onRetry={() => setAttempt((count) => count + 1)}
+        />
+      ) : (
+        <div className="stack">
+          <div className="card-grid">
+            {(sources ?? []).map((source) => (
+              <article key={source.name} className="panel">
+                <h3>{source.name}</h3>
+                <p>
+                  <span
+                    className={source.status === "live" ? "status-dot" : "status-dot-delayed"}
+                    aria-hidden="true"
+                  />{" "}
+                  {source.status === "live" ? t("sources.live") : t("sources.delayed")}
+                </p>
+                <p>{source.provides}</p>
+                <p className="muted small">{source.freshness}</p>
+                <p>{source.does}</p>
+                <p>{source.neverDoes}</p>
+              </article>
+            ))}
+          </div>
+          <article className="panel">
+            <h3>{t("sources.neverHeading")}</h3>
+            <ul>
+              {neverList.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </article>
+        </div>
+      )}
+    </section>
+  );
+}
