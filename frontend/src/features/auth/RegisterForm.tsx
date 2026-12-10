@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { MIN_PASSWORD_LENGTH, registerAccount, type UserProfile } from "./authClient";
+import { MIN_PASSWORD_LENGTH, registerAccount, type UserProfile } from "../../api/client";
 
 type FieldErrors = {
   name?: string;

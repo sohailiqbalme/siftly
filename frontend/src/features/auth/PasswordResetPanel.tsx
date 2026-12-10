@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@siftly/i18n";
-import { MIN_PASSWORD_LENGTH, confirmPasswordReset, requestPasswordReset } from "./authClient";
+import { MIN_PASSWORD_LENGTH, confirmPasswordReset, requestPasswordReset } from "../../api/client";
 
 export function PasswordResetPanel({
   onMessage,

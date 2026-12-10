@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection } from "@siftly/i18n";
-import { AuthApiError, fetchCurrentUser, type UserProfile } from "./authClient";
+import { ApiError, fetchCurrentUser, type UserProfile } from "../../api/client";
 import { LoginForm } from "./LoginForm";
 import { PasswordResetPanel } from "./PasswordResetPanel";
 import { ProfilePanel } from "./ProfilePanel";
@@ -86,7 +86,7 @@ export function AuthWorkspace({
 
   const handleError = (err: unknown) => {
     setStatusMessage("");
-    if (err instanceof AuthApiError) {
+    if (err instanceof ApiError) {
       setErrorMessage(err.localizedMessage(i18n.language));
       setRequestId(err.requestId !== "-" ? err.requestId : "");
       return;
@@ -196,45 +196,65 @@ export function AuthWorkspace({
             aria-labelledby={`auth-tab-${tab}`}
           >
             {tab === "login" ? (
-              <LoginForm
-                hasAuthError={errorMessage !== ""}
-                onSuccess={(loggedIn) => {
-                  setErrorMessage("");
-                  setRequestId("");
-                  setStatusMessage("");
-                  updateUser(loggedIn);
-                }}
-                onError={handleError}
-              />
+              <>
+                <LoginForm
+                  hasAuthError={errorMessage !== ""}
+                  onSuccess={(loggedIn) => {
+                    setErrorMessage("");
+                    setRequestId("");
+                    setStatusMessage("");
+                    updateUser(loggedIn);
+                  }}
+                  onError={handleError}
+                />
+                <p>
+                  <small>{t("auth.storageRule")}</small>
+                </p>
+              </>
             ) : null}
 
             {tab === "register" ? (
-              <RegisterForm
-                onRegistered={() => {
-                  setErrorMessage("");
-                  setRequestId("");
-                  setStatusMessage("");
-                  setTab("verify");
-                }}
-                onError={handleError}
-              />
+              <>
+                <RegisterForm
+                  onRegistered={() => {
+                    setErrorMessage("");
+                    setRequestId("");
+                    setStatusMessage("");
+                    setTab("verify");
+                  }}
+                  onError={handleError}
+                />
+                <p>
+                  <small>{t("auth.storageRule")}</small>
+                </p>
+              </>
             ) : null}
 
             {tab === "reset" ? (
-              <PasswordResetPanel onMessage={handleMessage} onError={handleError} />
+              <>
+                <PasswordResetPanel onMessage={handleMessage} onError={handleError} />
+                <p>
+                  <small>{t("auth.storageRule")}</small>
+                </p>
+              </>
             ) : null}
 
             {tab === "verify" ? (
-              <VerifyEmailForm
-                onVerified={() => {
-                  setErrorMessage("");
-                  setRequestId("");
-                  setStatusMessage(t("auth.emailVerifiedYes"));
-                  // Verification does not sign the user in; they sign in next.
-                  setTab("login");
-                }}
-                onError={handleError}
-              />
+              <>
+                <VerifyEmailForm
+                  onVerified={() => {
+                    setErrorMessage("");
+                    setRequestId("");
+                    setStatusMessage(t("auth.emailVerifiedYes"));
+                    // Verification does not sign the user in; they sign in next.
+                    setTab("login");
+                  }}
+                  onError={handleError}
+                />
+                <p>
+                  <small>{t("auth.storageRule")}</small>
+                </p>
+              </>
             ) : null}
           </div>
         </div>

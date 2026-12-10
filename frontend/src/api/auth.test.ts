@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
-  AuthApiError,
-  changeOwnPassword,
-  fetchCurrentUser,
-  type ApiErrorShape,
-} from "./authClient";
+import { ApiError, changeOwnPassword, fetchCurrentUser, type ApiErrorShape } from "./client";
 
 const sampleUser = {
   id: "u-1",
@@ -18,12 +13,15 @@ const sampleUser = {
   created_at: "2026-12-06T00:00:00Z",
 };
 
-describe("AuthApiError", () => {
+describe("ApiError (auth)", () => {
   test("falls back to the English message when message_ur is missing", () => {
-    const err = new AuthApiError({
-      error: "invalid_credentials",
-      message: "Invalid email or password.",
-    });
+    const err = new ApiError(
+      {
+        error: "invalid_credentials",
+        message: "Invalid email or password.",
+      },
+      401,
+    );
     expect(err.messageUr).toBe("Invalid email or password.");
     expect(err.localizedMessage("ur")).toBe("Invalid email or password.");
     expect(err.localizedMessage("en")).toBe("Invalid email or password.");
@@ -31,18 +29,21 @@ describe("AuthApiError", () => {
   });
 
   test("falls back to '-' when request_id is missing", () => {
-    const err = new AuthApiError({ error: "not_found", message: "Not found." });
+    const err = new ApiError({ error: "not_found", message: "Not found." }, 404);
     expect(err.requestId).toBe("-");
     expect(err.code).toBe("not_found");
   });
 
   test("uses the Urdu message in Urdu mode and keeps the request id when present", () => {
-    const err = new AuthApiError({
-      error: "invalid_credentials",
-      message: "Invalid email or password.",
-      message_ur: "ای میل یا پاس ورڈ درست نہیں ہے۔",
-      request_id: "req-9",
-    });
+    const err = new ApiError(
+      {
+        error: "invalid_credentials",
+        message: "Invalid email or password.",
+        message_ur: "ای میل یا پاس ورڈ درست نہیں ہے۔",
+        request_id: "req-9",
+      },
+      401,
+    );
     expect(err.localizedMessage("ur")).toBe("ای میل یا پاس ورڈ درست نہیں ہے۔");
     expect(err.localizedMessage("en")).toBe("Invalid email or password.");
     expect(err.requestId).toBe("req-9");
@@ -74,7 +75,7 @@ describe("fetchCurrentUser", () => {
     await expect(fetchCurrentUser()).resolves.toEqual(sampleUser);
   });
 
-  test("throws AuthApiError on a non-401 error, keeping code, message and request id", async () => {
+  test("throws ApiError on a non-401 error, keeping code, message and request id", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -87,8 +88,8 @@ describe("fetchCurrentUser", () => {
       ),
     );
     const caught = await fetchCurrentUser().catch((err: unknown) => err);
-    expect(caught).toBeInstanceOf(AuthApiError);
-    const err = caught as AuthApiError;
+    expect(caught).toBeInstanceOf(ApiError);
+    const err = caught as ApiError;
     expect(err.code).toBe("internal_error");
     expect(err.message).toBe("Something went wrong.");
     expect(err.localizedMessage("ur")).toBe("کچھ غلط ہو گیا۔");
@@ -101,7 +102,7 @@ describe("requestJson error path", () => {
     vi.restoreAllMocks();
   });
 
-  test("changeOwnPassword throws AuthApiError with the fallback request id when the payload omits it", async () => {
+  test("changeOwnPassword throws ApiError with the fallback request id when the payload omits it", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -115,8 +116,8 @@ describe("requestJson error path", () => {
       old_password: "WrongOld1",
       new_password: "NewStrong1",
     }).catch((err: unknown) => err);
-    expect(caught).toBeInstanceOf(AuthApiError);
-    expect((caught as AuthApiError).requestId).toBe("-");
-    expect((caught as AuthApiError).localizedMessage("ur")).toBe("Current password is wrong.");
+    expect(caught).toBeInstanceOf(ApiError);
+    expect((caught as ApiError).requestId).toBe("-");
+    expect((caught as ApiError).localizedMessage("ur")).toBe("Current password is wrong.");
   });
 });

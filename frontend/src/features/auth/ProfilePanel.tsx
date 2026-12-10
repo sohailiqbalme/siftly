@@ -8,7 +8,7 @@ import {
   logoutAccount,
   updateOwnProfile,
   type UserProfile,
-} from "./authClient";
+} from "../../api/client";
 
 export function ProfilePanel({
   user,
@@ -129,6 +129,9 @@ export function ProfilePanel({
       </p>
       <p>
         {t("auth.role")}: {user.role === "Admin" ? t("auth.roleAdmin") : t("auth.roleUser")}
+      </p>
+      <p>
+        <small>{t("auth.storageRule")}</small>
       </p>
 
       <form onSubmit={(e) => void handleSaveProfile(e)}>

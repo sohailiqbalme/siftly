@@ -586,3 +586,118 @@ export async function getAnalystCounts(): Promise<AnalystCounts | null> {
 export async function getHealth(): Promise<{ status: string }> {
   return requestJson<{ status: string }>("/health", { method: "GET" });
 }
+
+/* ------------------------------------------------------------------ */
+/* Accounts (M11 auth). Moved here from features/auth/authClient.ts    */
+/* (T048): the v3 brief requires ONE API client module, so the auth     */
+/* API lives in this file. Same endpoints, same request shapes, same   */
+/* error mapping (ApiError with backend code/status/requestId), same    */
+/* cookie-based auth via the shared requestJson above. Lockout and     */
+/* rate-limit wording always comes from the backend, never invented.   */
+/* ------------------------------------------------------------------ */
+
+export type UserProfile = components["schemas"]["User"];
+export type AuthMessage = components["schemas"]["AuthMessageResponse"];
+
+// Single frontend source for the minimum password length. It mirrors the
+// backend provisional policy (config/rate_limits.yaml password_policy,
+// TODO(supervisor)); every auth form reads this value, never a literal.
+export const MIN_PASSWORD_LENGTH = 8;
+
+export async function fetchCurrentUser(): Promise<UserProfile | null> {
+  try {
+    const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/me", {
+      method: "GET",
+    });
+    return res.user;
+  } catch (err) {
+    // Unauthenticated: no session, no user — never an error screen.
+    if (err instanceof ApiError && err.status === 401) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function registerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.user;
+}
+
+export async function loginAccount(input: {
+  email: string;
+  password: string;
+}): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.user;
+}
+
+export async function logoutAccount(): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/logout", {
+    method: "POST",
+  });
+}
+
+export async function updateOwnProfile(input: {
+  name?: string;
+  bio?: string;
+  language_preference?: "en" | "ur";
+}): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return res.user;
+}
+
+export async function changeOwnPassword(input: {
+  old_password: string;
+  new_password: string;
+}): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/password/change", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function requestPasswordReset(email: string): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/password/reset-request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function confirmPasswordReset(input: {
+  token: string;
+  new_password: string;
+}): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/password/reset-confirm", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function verifyEmailToken(token: string): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return res.user;
+}
+
+export async function deleteOwnAccount(confirm: boolean): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/me", {
+    method: "DELETE",
+    body: JSON.stringify({ confirm }),
+  });
+}

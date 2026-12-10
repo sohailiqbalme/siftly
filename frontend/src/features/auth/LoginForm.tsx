@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { loginAccount, type UserProfile } from "./authClient";
+import { loginAccount, type UserProfile } from "../../api/client";
 
 export function LoginForm({
   onSuccess,

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { verifyEmailToken, type UserProfile } from "./authClient";
+import { verifyEmailToken, type UserProfile } from "../../api/client";
 
 export function VerifyEmailForm({
   onVerified,
