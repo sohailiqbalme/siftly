@@ -8,10 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Frontend v3 rebuild (2026-12-10; replaces the Step 11 web screens): 10 screens with the number-line atlas design, dark violet-ink theme, one real-backend API client, no sample data anywhere — screens with no real backend source render "Not available" naming the missing source plus Retry. Playwright smoke tests (6), production frontend Docker image with nginx, CI Playwright job. Decisions D65–D71 recorded. Test counts at HEAD `64600f1`: backend 750 passed, frontend 133 passed, mobile 48 passed, Playwright 6 passed (`make check` exit 0, zero warnings).
+- Agent Review Team pass 3 (2026-12-10; local HEAD `9524f06`, never pushed): verdict Ready with caveats — all 32 MAJORs fixed in code, 0 BLOCKERs, verified by an independent judge that wrote none of the fixes. Company chart is responsive with honest point positions and no invented years; NumberLine and EvidenceChip accessibility fixes; 401 → login for signed-in users; exact-ticker matching; axe tests on all 9 screens; verified-only fan-out capped at 10; no-sample gate extended to all brief §5 numbers plus the i18n and e2e scan; `ensureBackendReport`, 8-K prune and engine-alias tests; admin pagination; Playwright login-flow test; Playwright serves the built app; single shared company mount fetch with in-flight dedup; lazy-loading (initial JS 842,301 → 355,964 bytes); bottom navigation at ≤767px. Decisions D72–D79 recorded. Test counts at HEAD `9524f06`: backend 762 passed, frontend 207 passed, mobile 48 passed, Playwright 8 passed (`make check` exit 0, zero warnings).
 - Version decision: stay on 0.1.0 — the v3 rebuild is unreleased work under [Unreleased], so no version bump is recorded with it.
 
 ### Changed
 - Public cover page (web + mobile) no longer shows FYP authorship (project, team, supervisor); it shows only what the system does, how it works, its limits and the login call to action. Provisional risk thresholds in the docs screen no longer mention the supervisor.
+- Company screen summary on mount (review pass 3, decision D79): deterministic lines built from the already-fetched report instead of the LLM-written explanation — the `/explain` rebuild POST is gone from the mount (mobile still calls `/explain` on demand). `getPeers` now fails closed on a non-404 report error instead of degrading to comparison-only.
 
 ## [0.1.0] - 2026-12-09
 
