@@ -374,3 +374,18 @@ must confirm and extend; nothing further is invented.
 | # | Decision | Fallback / state | Status |
 |---|----------|------------------|--------|
 | R2-01 [BUG-003] | SEC SIC description → canonical sector mapping at ingestion (`config/sic_sectors.yaml`): only the 3 QA-verified descriptions are seeded (Electronic Computers, Semiconductors & Related Devices, Services-Prepackaged Software → Technology); the raw description is preserved in `external_ids["sic_description"]`; unmapped descriptions fall back to exact match (the raw description is stored as the sector). Who confirms the 3 seeded mappings and extends the mapping for the full 30-company set? | Seeded with 3 mappings only; no further mappings invented. Companies ingested before the mapping keep their granular stored sector until re-ingested. | Open — team/supervisor confirmation |
+
+## 16. Frontend v3 rebuild 2026-12-10 (D65–D70)
+
+From Sohail's brief `FRONTEND-DESIGN-PROMPT-v3-2026-12-10`. The brief
+supersedes the Step 11 interface where it conflicts; the v3 web frontend
+replaces the Step 11 web screens. Mobile keeps its Step 11 screens.
+
+| # | Decision | Fallback / state | Status |
+|---|----------|------------------|--------|
+| D65 | Altman Z market variant (Sohail's question, 2026-12-09): Altman's weights (1.2, 1.4, 3.3, 0.6, 1.0) were fitted to US manufacturers in 1968; other markets (especially emerging markets like PSX) have Altman-published variants. US version everywhere, or a market-specific version per market? | US 1968 version as built (MET-025); sample data only in the v3 frontend. | Open — supervisor |
+| D66 | B8 decided-by-brief: Recharts (charts), TanStack Table (tables), Playwright (E2E smoke tests). B8 was open. | Installed and used per the brief; recorded as decided-by-brief. | Open — supervisor confirmation |
+| D67 | No-backend v3 screens are sample-only: fair-value scenarios, analyst-ratings counts, 13F ownership, Form 4 insiders, FRED macro, sector moves, risk meter, watchlist-vs-index. No backend exists for any of these (M1 ingests SEC EDGAR filings only; no price provider yet). | Sample data ONLY, labelled SAMPLE, behind `VITE_DEMO_SAMPLE=true`, production kill-switch; "Not available" in production. New backend scope. | Open — backend scope for the end of the project |
+| D68 | Brief API contract (§9: `/api/v1/companies`, `/market`, `/assistant/ask`, `/analyses`, `/auth/*`, tickers) vs built backend (module paths, company UUIDs). | Frontend builds against the brief's contract through ONE client module (`src/api/client.ts`), served by `src/data/sample.json` through the same shapes; the client maps to the real backend where an endpoint exists. | Open — backend-alignment work for the end of the project |
+| D69 | Per-area scores (Value/Quality/Growth) + fair-value model are not in the SRS's 26 formulas. | Built as the brief specifies (descriptive, not grades; "not a forecast" with assumptions) on sample data only. | Open — SRS wording + supervisor confirmation |
+| D70 | Mobile keeps Step 11 screens; the v3 rebuild is web only. Mobile v3 alignment is future work. | Mobile unchanged; no existing i18n key removed or renamed in the v3 work. | Open — future work |
