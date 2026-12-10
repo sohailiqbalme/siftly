@@ -588,11 +588,16 @@ export async function getFigureEvidence(
 }
 
 export async function ingestCompanyByTicker(ticker: string): Promise<CompanyListItem> {
-  const company = await ingestBackendCompany(ticker);
+  // The market comes from the searched company record (D77), never a
+  // hard-coded market: resolve first, then ingest with that record.
+  // (The Mac's version ingested by ticker alone with a hard-coded US
+  // market; that undoes D77, so it is rewired here — see D80.)
+  const company = await resolveBackendCompany(ticker);
+  const ingested = await ingestBackendCompany(company, ticker);
   return {
-    ticker: company.external_ids?.ticker ?? ticker.toUpperCase(),
-    name: company.name,
-    sector: company.sector,
+    ticker: ingested.external_ids?.ticker ?? ticker.toUpperCase(),
+    name: ingested.name,
+    sector: ingested.sector,
   };
 }
 
