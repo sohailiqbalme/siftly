@@ -115,8 +115,78 @@ input[type="radio"] {
   font-size: var(--type-small, 13px);
 }
 
-/* Skeleton blocks while content loads: grey blocks in the shape of the
-   real content, never a spinner on a blank page. */
+/* v3 screen layout: one column of sections, pills for filters, cards in
+   a grid that collapses to one column at 360px. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.screen-lede {
+  color: var(--color-text-muted, #b8b3d9);
+  margin: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill[aria-pressed="true"] {
+  background: var(--color-accent, #ffb454);
+  border-color: var(--color-accent, #ffb454);
+  color: var(--color-on-accent, #0c0a1d);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field > input {
+  width: 100%;
+}
+
+.btn-accent {
+  background: var(--color-accent, #ffb454);
+  border-color: var(--color-accent, #ffb454);
+  color: var(--color-on-accent, #0c0a1d);
+}
+
+.status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-improving, #5fe0b7);
+}
+
+.status-dot-delayed {
+  background: var(--color-accent, #ffb454);
+}
+
 .skeleton {
   background: var(--color-skeleton, #241f42);
   border-radius: var(--radius-panel, 10px);

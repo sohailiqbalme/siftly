@@ -9,6 +9,7 @@ import {
   getMarket,
   getPeers,
   getSources,
+  hasVerifiedReport,
   listCompanies,
   listSavedAnalyses,
   searchCompaniesV3,
@@ -263,6 +264,39 @@ describe("client", () => {
     expect(results).toEqual([
       { ticker: "AAPL", name: "Apple", sector: "Technology", figureLine: null },
     ]);
+  });
+
+  test("hasVerifiedReport is true only when a report already exists", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+        if (url.includes("/evidence/companies/")) return EMPTY_REPORT;
+        return {};
+      }),
+    );
+    await expect(hasVerifiedReport("AAPL")).resolves.toBe(true);
+  });
+
+  test("hasVerifiedReport is false when no report exists and never builds one", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        seen.push(url);
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/")) {
+          return errorResponse(404, { code: "not_found", message: "No report." });
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    await expect(hasVerifiedReport("AAPL")).resolves.toBe(false);
+    expect(seen.some((url) => url.includes("/evidence/companies/c-aapl"))).toBe(true);
+    // A GET only: no POST that would build a report.
+    expect(seen.every((url) => !url.includes("/analysis/companies/"))).toBe(true);
   });
 
   test("askAssistant needs a company", async () => {

@@ -458,6 +458,19 @@ export async function searchCompaniesV3(
     }));
 }
 
+/** True when the backend already holds a built report for the ticker.
+ * Never builds one: the verified-only toggle only filters, it never
+ * starts an ingestion. */
+export async function hasVerifiedReport(ticker: string): Promise<boolean> {
+  const company = await resolveBackendCompany(ticker);
+  try {
+    await fetchBackendReport(company.company_id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function askAssistant(
   question: string,
   language: "en" | "ur",

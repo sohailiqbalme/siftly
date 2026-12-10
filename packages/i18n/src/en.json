@@ -74,7 +74,16 @@
     "noHistory": "No questions yet.",
     "notAvailable": "The assistant is not available for this company.",
     "questionLabel": "Your question",
-    "questionPlaceholder": "Ask about this company's analysis…"
+    "questionPlaceholder": "Ask about this company's analysis…",
+    "starterHeading": "Try one of these",
+    "guardrails": "I can't advise on buying or selling. I only explain verified figures.",
+    "sendTranscript": "Send as written",
+    "noCompany": "Choose a company first to ask the assistant.",
+    "voiceOn": "Voice output on",
+    "voiceOff": "Voice output off",
+    "starter1": "What is the Altman Z-Score?",
+    "starter2": "How does the debt compare with peers?",
+    "starter3": "What did the latest filing show?"
   },
   "auth": {
     "accountAccess": "Account access",
@@ -129,7 +138,8 @@
     "updatePassword": "Update password",
     "verificationNotice": "Registration creates a verification link. Check your email or paste the verification token below.",
     "verifyEmail": "Verify email",
-    "verifyHeading": "Verify email"
+    "verifyHeading": "Verify email",
+    "storageRule": "Your login is kept in a secure httpOnly cookie. Siftly never stores your login in the browser."
   },
   "common": {
     "back": "Back",
@@ -155,7 +165,16 @@
     "loginText": "The cover page and the documentation are open to everyone. To search companies and view analysis, reports and the assistant, sign in or create a free account.",
     "signedInText": "You are signed in as {{name}}.",
     "whatHeading": "What it does",
-    "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number."
+    "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number.",
+    "v3heading": "See what the numbers actually say.",
+    "v3subheading": "Evidence-grounded analysis of listed companies, from official filings — no advice, no predictions.",
+    "liveNumberLine": "Live from the latest filings",
+    "v3steps": [
+      "Pick a company",
+      "See its figures against its peers",
+      "Read the evidence behind every number",
+      "Save it or ask the assistant"
+    ]
   },
   "docs": {
     "contentsHeading": "Contents",
@@ -511,7 +530,13 @@
     "cover": "Cover",
     "docs": "Documentation",
     "mainNavigation": "Main navigation",
-    "search": "Search"
+    "search": "Search",
+    "assistant": "Assistant",
+    "company": "Company",
+    "market": "Market",
+    "peers": "Peers",
+    "saved": "Saved",
+    "sources": "Sources"
   },
   "numberLine": {
     "ariaLabel": "{{label}} number line",
@@ -554,7 +579,11 @@
     "resultsCount_one": "Found 1 company.",
     "resultsCount_other": "Found {{count}} companies.",
     "resultsHeading": "Results",
-    "select": "Open analysis"
+    "select": "Open analysis",
+    "verifiedOnly": "Verified figures only",
+    "clear": "Clear search",
+    "empty": "No company matches that search.",
+    "allSectors": "All sectors"
   },
   "sources": {
     "cards": [
@@ -567,7 +596,7 @@
       },
       {
         "does": "Provides market prices.",
-        "freshness": "Delayed in sample mode.",
+        "freshness": "No live source connected yet.",
         "name": "Licensed price provider",
         "neverDoes": "Never provides filings.",
         "provides": "Market prices."
@@ -596,7 +625,9 @@
     ],
     "heading": "Sources",
     "neverHeading": "What Siftly never does",
-    "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"]
+    "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"],
+    "live": "Live",
+    "delayed": "Delayed"
   },
   "voice": {
     "heading": "Voice",
@@ -612,5 +643,73 @@
     "stop": "Stop recording",
     "stopSpeaking": "Stop reading aloud",
     "transcriptHeading": "Transcript"
+  },
+  "peers": {
+    "heading": "Where each company sits, not who's ahead.",
+    "questionLabel": "Ask one question across all companies",
+    "questionPlaceholder": "Ask about these companies…",
+    "askButton": "Ask",
+    "watchlistOnly": "Show my watchlist only",
+    "allSectors": "All sectors",
+    "chooseCompany": "Choose a company",
+    "noMetrics": "No peer comparison for this company yet.",
+    "loading": "Loading peer comparison…",
+    "metricAltman": "Altman Z-Score",
+    "metricDebtEquity": "Debt / Equity",
+    "metricPe": "P/E",
+    "metricRevenueGrowth": "Revenue Growth (5Y)",
+    "metricRoc": "Return on Capital",
+    "addToWatchlist": "Add to watchlist",
+    "removeFromWatchlist": "Remove from watchlist"
+  },
+  "company": {
+    "scoresHeading": "Scores by area",
+    "scoresNote": "Descriptive numbers, not grades.",
+    "fairValueHeading": "Fair value",
+    "fairValueNote": "Three scenarios. Not a forecast.",
+    "fairValueAssumptions": "Assumptions",
+    "analystHeading": "Analyst ratings",
+    "ownershipHeading": "Ownership",
+    "insidersHeading": "Insider activity",
+    "saveAnalysis": "Save this analysis",
+    "exportPdf": "Export PDF report",
+    "chartHeading": "One-year trend",
+    "summaryHeading": "What the verified figures say",
+    "verifierPassed": "Verifier: all figures matched",
+    "verifierFailed": "I can't verify that — here's what is verified instead",
+    "numberLinesHeading": "Where it sits",
+    "keyFiguresHeading": "Key figures"
+  },
+  "market": {
+    "heading": "Is risk building up?",
+    "sectorMovesHeading": "Sector moves, 1 month",
+    "riskMeterHeading": "Risk meter",
+    "fredHeading": "Macro numbers (FRED)",
+    "watchlistHeading": "Watchlist vs S&P 500"
+  },
+  "saved": {
+    "heading": "Saved analyses",
+    "empty": "You have no saved analyses yet.",
+    "browseCompanies": "Browse companies",
+    "openLive": "Open live report",
+    "exportPdf": "Export PDF",
+    "delete": "Delete",
+    "immutableBadge": "Immutable snapshot",
+    "snapshotBanner": "Snapshot from {{date}}. Figures are frozen; open the live report for today's numbers."
+  },
+  "notAvailable": {
+    "market": "Not available yet — no real source is connected for market data.",
+    "fairValue": "Not available yet — no fair-value model is connected.",
+    "analysts": "Not available yet — no analyst-ratings source is connected.",
+    "ownership": "Not available yet — no ownership source is connected.",
+    "insiders": "Not available yet — no insider-filings source is connected.",
+    "scores": "Not available yet — the per-area scores are not defined in the backend.",
+    "saved": "Not available yet — saved analyses are not stored by the backend.",
+    "price": "Not available yet — no price provider is connected.",
+    "chart": "Not available yet — no price history is connected.",
+    "riskMeter": "Not available yet — no risk-meter source is connected.",
+    "fred": "Not available yet — no FRED source is connected.",
+    "sectorMoves": "Not available yet — no sector-move source is connected.",
+    "watchlist": "Not available yet — no index-comparison source is connected."
   }
 }
