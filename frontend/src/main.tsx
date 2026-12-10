@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./i18n";
 import "./index.css";
+import { applyTheme } from "./theme/applyTheme";
+
+applyTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

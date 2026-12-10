@@ -1,68 +1,126 @@
-/* Minimal design layer: container, spacing and type scale, visible focus,
-   one narrow-screen breakpoint. Deliberately small — not a design system. */
-
-:root {
-  --siftly-max-width: 40rem;
-  --siftly-space-sm: 0.5rem;
-  --siftly-space-md: 1rem;
-  --siftly-space-lg: 1.5rem;
-  --siftly-text: #1a1a1a;
-  --siftly-muted: #444444;
-  --siftly-border: #767676;
-  --siftly-focus: #005fcc;
-  --siftly-selected-bg: #dbeafe;
-}
+/* Siftly v3 base styles. All colours, radii and type sizes come from the
+   design tokens (src/theme/tokens.ts) via CSS custom properties set by
+   applyTheme(). No colour or size is hard-coded in a component. */
 
 * {
   box-sizing: border-box;
 }
 
 body {
-  font-family: system-ui, "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif;
-  line-height: 1.5;
-  color: var(--siftly-text);
-  background: #ffffff;
   margin: 0;
+  background: var(--color-background, #0c0a1d);
+  color: var(--color-text, #f4f2ff);
+  font-family: var(--font-body, "Inter", system-ui, sans-serif);
+  font-size: var(--type-body, 16px);
+  line-height: 1.5;
 }
 
 html[dir="rtl"] body {
-  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", system-ui, sans-serif;
+  font-family:
+    "Noto Nastaliq Urdu", "Noto Naskh Arabic", var(--font-body, "Inter", system-ui, sans-serif);
   /* Nastaliq needs taller lines than the Latin 1.5. */
   line-height: 1.9;
 }
 
 main {
-  max-width: var(--siftly-max-width);
+  max-width: 80rem;
   margin: 0 auto;
-  padding: var(--siftly-space-md);
+  padding: 16px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display, "Bricolage Grotesque", "Inter", system-ui, sans-serif);
+  line-height: 1.1;
+  margin: 0 0 0.5em;
 }
 
 h1 {
-  font-size: 1.75rem;
-  line-height: 1.25;
-  margin: 0 0 var(--siftly-space-sm);
+  font-size: var(--type-headline, 52px);
 }
 
 h2 {
-  font-size: 1.25rem;
-  line-height: 1.3;
-  margin: var(--siftly-space-lg) 0 var(--siftly-space-sm);
+  font-size: var(--type-section-heading, 28px);
 }
 
 h3 {
   font-size: 1.125rem;
-  line-height: 1.35;
-  margin: var(--siftly-space-lg) 0 var(--siftly-space-sm);
 }
 
-h4 {
-  font-size: 1rem;
-  line-height: 1.4;
-  margin: var(--siftly-space-md) 0 var(--siftly-space-sm);
+/* Every number is set in the display face with tabular figures. */
+.number {
+  font-family: var(--font-display, "Bricolage Grotesque", "Inter", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 
-p {
-  margin: 0 0 var(--siftly-space-sm);
+a {
+  color: var(--color-company-dot, #9fb0ff);
+}
+
+button {
+  font: inherit;
+  color: var(--color-text, #f4f2ff);
+  background: var(--color-panel, #15122b);
+  border: var(--border-panel, 1px) solid var(--color-border, #2a2650);
+  border-radius: var(--radius-pill, 999px);
+  padding: 8px 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--color-text, #f4f2ff);
+  background: var(--color-panel, #15122b);
+  border: var(--border-panel, 1px) solid var(--color-border, #2a2650);
+  border-radius: var(--radius-panel, 10px);
+  padding: 8px 12px;
+  min-height: 44px;
+  max-width: 100%;
+}
+
+/* Checkboxes and radios keep their native size; only text-like controls
+   get the 44px touch target. */
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: auto;
+}
+
+/* Keyboard focus is always visible: 2px amber outline. */
+:focus-visible {
+  outline: var(--border-focus, 2px) solid var(--color-focus, #ffb454);
+  outline-offset: 2px;
+}
+
+.panel {
+  background: var(--color-panel, #15122b);
+  border: var(--border-panel, 1px) solid var(--color-border, #2a2650);
+  border-radius: var(--radius-panel, 10px);
+  padding: 24px;
+}
+
+.muted {
+  color: var(--color-text-muted, #b8b3d9);
+}
+
+.small {
+  font-size: var(--type-small, 13px);
+}
+
+/* Skeleton blocks while content loads: grey blocks in the shape of the
+   real content, never a spinner on a blank page. */
+.skeleton {
+  background: var(--color-skeleton, #241f42);
+  border-radius: var(--radius-panel, 10px);
+  min-height: 24px;
 }
 
 nav {
@@ -70,41 +128,41 @@ nav {
   gap: 0.5rem;
   flex-wrap: wrap;
   align-items: center;
-  margin-block: var(--siftly-space-sm);
+  margin-block: 8px;
 }
 
 table {
   border-collapse: collapse;
   width: 100%;
-  margin-block: var(--siftly-space-sm);
+  margin-block: 8px;
 }
 
 caption {
-  text-align: left;
+  text-align: start;
   font-weight: 700;
-  padding-block: var(--siftly-space-sm);
+  padding-block: 8px;
 }
 
 th,
 td {
-  padding: var(--siftly-space-sm) 0.75rem;
-  border: 1px solid var(--siftly-border);
-  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border, #2a2650);
+  text-align: start;
   vertical-align: top;
 }
 
 th {
-  background: #f0f0f0;
+  background: var(--color-panel, #15122b);
   font-weight: 700;
 }
 
 .table-scroll {
   overflow-x: auto;
-  margin-block: var(--siftly-space-sm);
+  margin-block: 8px;
 }
 
 dl {
-  margin: 0 0 var(--siftly-space-sm);
+  margin: 0 0 8px;
 }
 
 dt {
@@ -112,20 +170,21 @@ dt {
 }
 
 dd {
-  margin: 0 0 var(--siftly-space-sm) 1rem;
+  margin: 0 0 8px 1rem;
 }
 
 /* Error and loading notices: distinct from body text everywhere they
    appear (role="alert" for errors, role="status" for loading/progress). */
 p[role="alert"] {
   font-weight: 700;
-  border: 2px solid #b00020;
-  padding: var(--siftly-space-sm) 0.75rem;
+  border: 2px solid var(--color-error, #ff7a6b);
+  padding: 8px 12px;
+  border-radius: var(--radius-panel, 10px);
 }
 
 p[role="status"] {
   font-style: italic;
-  color: var(--siftly-muted);
+  color: var(--color-text-muted, #b8b3d9);
 }
 
 /* The auth tab list lays out like the nav: spaced, wrapping tabs. */
@@ -139,8 +198,8 @@ p[role="status"] {
 /* Visible selected state for the current nav item and the selected tab. */
 button[aria-current="page"],
 [role="tab"][aria-selected="true"] {
-  background: var(--siftly-selected-bg);
-  border-color: var(--siftly-focus);
+  background: var(--color-border, #2a2650);
+  border-color: var(--color-focus, #ffb454);
   border-width: 2px;
   font-weight: 700;
 }
@@ -148,7 +207,7 @@ button[aria-current="page"],
 /* Triggered findings stand out without colour alone: a bold label and a
    side border on the row, matching the mobile FindingsList. */
 .finding-triggered {
-  border-inline-start: 4px solid var(--siftly-focus);
+  border-inline-start: 4px solid var(--color-focus, #ffb454);
   padding-inline-start: 0.5rem;
 }
 
@@ -178,7 +237,7 @@ form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-block: var(--siftly-space-md);
+  margin-block: 16px;
 }
 
 label {
@@ -187,52 +246,9 @@ label {
   gap: 0.25rem;
 }
 
-input,
-textarea,
-select {
-  font: inherit;
-  padding: var(--siftly-space-sm) 0.75rem;
-  border: 1px solid var(--siftly-border);
-  border-radius: 0.25rem;
-  background: #ffffff;
-  color: var(--siftly-text);
-  max-width: 100%;
-  min-height: 44px;
-}
-
-/* Checkboxes and radios keep their native size; only text-like controls
-   get the 44px touch target. */
-input[type="checkbox"],
-input[type="radio"] {
-  min-height: auto;
-}
-
-button {
-  font: inherit;
-  padding: var(--siftly-space-sm) var(--siftly-space-md);
-  border: 1px solid var(--siftly-border);
-  border-radius: 0.25rem;
-  background: #f0f0f0;
-  color: var(--siftly-text);
-  cursor: pointer;
-  align-self: flex-start;
-  min-height: 44px;
-}
-
-button:disabled {
-  background: #e5e5e5;
-  border-color: #b5b5b5;
-  cursor: not-allowed;
-}
-
 small {
   font-size: 0.875rem;
-  color: var(--siftly-muted);
-}
-
-:focus-visible {
-  outline: 3px solid var(--siftly-focus);
-  outline-offset: 2px;
+  color: var(--color-text-muted, #b8b3d9);
 }
 
 /* The skip link is clipped off-screen in a direction-agnostic way: the
@@ -258,24 +274,148 @@ small {
   width: auto;
   height: auto;
   margin: 0;
-  padding: var(--siftly-space-sm) var(--siftly-space-md);
+  padding: 8px 16px;
   overflow: visible;
   clip: auto;
   clip-path: none;
   white-space: normal;
-  background: #ffffff;
+  background: var(--color-panel, #15122b);
 }
 
-@media (max-width: 600px) {
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Number line (brief section 3): dots, median line, range band, trail. */
+.number-line-track {
+  position: relative;
+  height: 48px;
+  margin-block: 16px;
+  border-block-end: 1px solid var(--color-border, #2a2650);
+}
+
+.number-line-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-border, #2a2650);
+  opacity: 0.35;
+}
+
+.number-line-median {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-peer-median, #ffb454);
+  transform: translateX(-1px);
+}
+
+.number-line-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  min-height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-company-dot, #9fb0ff);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.number-line-dot-company {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  opacity: 1;
+  z-index: 2;
+}
+
+.number-line-trail-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-company-dot, #9fb0ff);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.number-line-value {
+  font-size: 28px;
+}
+
+.number-line-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--color-text-muted, #b8b3d9);
+  font-size: var(--type-small, 13px);
+}
+
+.number-line-sparkline {
+  display: none;
+  width: 100%;
+  height: 32px;
+}
+
+.number-line-sparkline polyline {
+  stroke: var(--color-company-dot, #9fb0ff);
+  stroke-width: 2;
+}
+
+.number-line-tooltip {
+  color: var(--color-text-muted, #b8b3d9);
+}
+
+/* Evidence chip: source + filing date, part of the number. */
+.evidence-chip {
+  font-size: var(--type-small, 13px);
+  padding: 4px 10px;
+  min-height: 32px;
+  border-color: var(--color-border, #2a2650);
+}
+
+/* Offline banner at the top of a screen. */
+.offline-banner {
+  border: 1px solid var(--color-peer-median, #ffb454);
+  border-radius: var(--radius-panel, 10px);
+  padding: 8px 12px;
+}
+
+/* Phone layout: 360px and up. Content stacks; tap targets stay 44px. */
+@media (max-width: 767px) {
   main {
-    padding: var(--siftly-space-sm);
+    padding: 8px;
   }
 
   h1 {
-    font-size: 1.5rem;
+    font-size: 36px;
+  }
+
+  .panel {
+    padding: 16px;
   }
 
   button {
     align-self: stretch;
+  }
+
+  /* The trail becomes a small "5Y" sparkline under the value. */
+  .number-line-trail-dot {
+    display: none;
+  }
+
+  .number-line-sparkline {
+    display: block;
   }
 }
