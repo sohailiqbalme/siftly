@@ -7,8 +7,9 @@ import {
   askAssistantByVoice,
   getAssistantHistory,
   getPeers,
+  type AssistantAnswerWithFlag,
 } from "../../api/client";
-import type { AssistantAnswer, HistoryEntry, PeerMetric } from "../../api/types";
+import type { HistoryEntry, PeerMetric } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
 import { formatNumber } from "../../components/formatNumber";
 import { Icon } from "../../components/Icon";
@@ -16,12 +17,17 @@ import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
 type ChatStatus = "loading" | "done" | "error";
 
+/** Voice recording caps. PROVISIONAL (decision D75, supervisor to
+ * confirm): the mechanism is fixed, the values are not final. */
+const VOICE_MAX_SECONDS = 120;
+const VOICE_MAX_BLOB_BYTES = 5 * 1024 * 1024;
+
 interface ChatEntry {
   id: number;
   question: string;
   voiceAudio: string | null;
   status: ChatStatus;
-  answer: AssistantAnswer | null;
+  answer: AssistantAnswerWithFlag | null;
   error: ApiError | null;
 }
 
@@ -35,11 +41,18 @@ function isVerifiedMetric(metric: PeerMetric): metric is VerifiedMetric {
 
 /** The answer to one question: text, evidence chips for its figures, the
  * verifier badge, and — when the verifier failed or the reply is the
- * fixed advice reply — the company's verified figures from getPeers. */
-function AnswerBlock({ answer, peers }: { answer: AssistantAnswer; peers: PeerMetric[] | null }) {
+ * fixed advice reply — the company's verified figures from getPeers.
+ * The advice reply carries the explicit isAdvice flag and never shows
+ * the verifier badge: it verified no figures. */
+function AnswerBlock({
+  answer,
+  peers,
+}: {
+  answer: AssistantAnswerWithFlag;
+  peers: PeerMetric[] | null;
+}) {
   const { t } = useTranslation();
-  const isAdvice = answer.text === t("assistant.adviceReply");
-  const showVerified = isAdvice || !answer.verifierPassed;
+  const showVerified = answer.isAdvice || !answer.verifierPassed;
   const verified = (peers ?? []).filter(isVerifiedMetric);
   return (
     <div className="stack">
@@ -51,13 +64,15 @@ function AnswerBlock({ answer, peers }: { answer: AssistantAnswer; peers: PeerMe
           filedDate={figure.filedDate}
         />
       ))}
-      <p>
-        <span
-          className={answer.verifierPassed ? "status-dot" : "status-dot-delayed"}
-          aria-hidden="true"
-        />{" "}
-        {answer.verifierPassed ? t("company.verifierPassed") : t("company.verifierFailed")}
-      </p>
+      {answer.isAdvice ? null : (
+        <p>
+          <span
+            className={answer.verifierPassed ? "status-dot" : "status-dot-delayed"}
+            aria-hidden="true"
+          />{" "}
+          {answer.verifierPassed ? t("company.verifierPassed") : t("company.verifierFailed")}
+        </p>
+      )}
       {showVerified && verified.length > 0 ? (
         <div className="stack">
           {verified.map((metric) => (
@@ -145,10 +160,18 @@ export function AssistantChatScreen({
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<ApiError | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  // A recorded clip waiting for the user to review it before sending.
+  // The recorder path has no client-side transcript, so the review is
+  // the recording itself: send or discard, never sent unseen.
+  const [pendingVoiceBlob, setPendingVoiceBlob] = useState<Blob | null>(null);
   const nextId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingTimerRef = useRef<number | undefined>(undefined);
+  // Why the recorder stopped: the user, the duration cap, or the size cap.
+  const stopReasonRef = useRef<"user" | "cap" | "oversize">("user");
   const audioChunksRef = useRef<Blob[]>([]);
   const peersFetchedRef = useRef(false);
   const voiceOnRef = useRef(false);
@@ -189,7 +212,15 @@ export function AssistantChatScreen({
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language === "ur" ? "ur-PK" : "en-US";
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
     synth.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
   };
 
   /** Fetched once per company, only when an answer needs verified figures. */
@@ -216,7 +247,7 @@ export function AssistantChatScreen({
           entry.id === entryId ? { ...entry, status: "done", answer, error: null } : entry,
         ),
       );
-      if (answer.text === t("assistant.adviceReply") || !answer.verifierPassed) {
+      if (answer.isAdvice || !answer.verifierPassed) {
         void ensurePeers();
       }
       speak(answer.text);
@@ -285,7 +316,10 @@ export function AssistantChatScreen({
       if (result) setTranscript(result.transcript);
     };
     recognition.onend = () => setRecording(false);
-    recognition.onerror = () => setRecording(false);
+    recognition.onerror = () => {
+      setRecording(false);
+      setVoiceError(new ApiError({ code: "not_available", message: "" }, 0));
+    };
     recognitionRef.current = recognition;
     recognition.start();
     setRecording(true);
@@ -293,6 +327,14 @@ export function AssistantChatScreen({
 
   const sendVoiceAudio = async (blob: Blob) => {
     if (ticker === null || sending) return;
+    // PROVISIONAL cap (decision D75): reject oversized audio before
+    // base64-encoding it.
+    if (blob.size > VOICE_MAX_BLOB_BYTES) {
+      setVoiceError(
+        new ApiError({ code: "not_available", message: t("voice.audioTooLarge") }, 0),
+      );
+      return;
+    }
     const base64 = await blobToBase64(blob);
     if (base64 === null) {
       setVoiceError(new ApiError({ code: "not_available", message: "" }, 0));
@@ -318,16 +360,52 @@ export function AssistantChatScreen({
       const stream = await mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       audioChunksRef.current = [];
+      let audioBytes = 0;
       recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) audioChunksRef.current.push(event.data);
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+          audioBytes += event.data.size;
+          // Stop early once the cap is passed instead of letting chunks
+          // accumulate unbounded in memory.
+          if (audioBytes > VOICE_MAX_BLOB_BYTES && recorder.state !== "inactive") {
+            stopReasonRef.current = "oversize";
+            recorder.stop();
+          }
+        }
       };
       recorder.onstop = () => {
+        window.clearTimeout(recordingTimerRef.current);
         stream.getTracks().forEach((track) => track.stop());
-        void sendVoiceAudio(new Blob(audioChunksRef.current));
+        setRecording(false);
+        if (stopReasonRef.current === "cap") {
+          stopReasonRef.current = "user";
+          setVoiceError(
+            new ApiError({ code: "not_available", message: t("voice.recordingTooLong") }, 0),
+          );
+          return;
+        }
+        if (stopReasonRef.current === "oversize") {
+          stopReasonRef.current = "user";
+          setVoiceError(
+            new ApiError({ code: "not_available", message: t("voice.audioTooLarge") }, 0),
+          );
+          return;
+        }
+        // Review before sending: the captured audio has no client-side
+        // transcript, so the user confirms the recording itself.
+        setPendingVoiceBlob(new Blob(audioChunksRef.current));
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
+      // PROVISIONAL cap (decision D75): stop the recorder after the
+      // capped duration; the stop handler reports the cap.
+      recordingTimerRef.current = window.setTimeout(() => {
+        if (recorderRef.current && recorderRef.current.state !== "inactive") {
+          stopReasonRef.current = "cap";
+          recorderRef.current.stop();
+        }
+      }, VOICE_MAX_SECONDS * 1000);
     } catch {
       setVoiceError(new ApiError({ code: "not_available", message: "" }, 0));
     }
@@ -336,6 +414,7 @@ export function AssistantChatScreen({
   const handleVoiceButton = () => {
     setVoiceError(null);
     if (recording) {
+      window.clearTimeout(recordingTimerRef.current);
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       } else if (recorderRef.current && recorderRef.current.state !== "inactive") {
@@ -356,7 +435,7 @@ export function AssistantChatScreen({
     setVoiceOn(next);
     voiceOnRef.current = next;
     if (!next) {
-      window.speechSynthesis?.cancel();
+      stopSpeaking();
       return;
     }
     const latest = [...entries]
@@ -387,14 +466,14 @@ export function AssistantChatScreen({
 
   return (
     <section className="screen" aria-label={t("assistant.heading")}>
-      <h2>
+      <h2 className="screen-heading">
         <Icon name="document" /> {t("assistant.heading")}
         {companyName ? ` — ${companyName}` : null}
       </h2>
       <div className="row">
         <aside className="panel" aria-label={t("assistant.historyHeading")}>
           <h3>{t("assistant.historyHeading")}</h3>
-          {historyLoading ? <LoadingSkeleton lines={3} /> : null}
+          {historyLoading ? <LoadingSkeleton lines={3} label={t("common.loading")} /> : null}
           {historyError ? (
             <ErrorState
               message={historyError.displayMessage(t, i18n.language)}
@@ -471,6 +550,7 @@ export function AssistantChatScreen({
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 placeholder={t("assistant.questionPlaceholder")}
+                maxLength={1000}
               />
             </div>
             <div className="row">
@@ -479,7 +559,7 @@ export function AssistantChatScreen({
                 className="btn-accent"
                 disabled={sending || question.trim() === ""}
               >
-                <Icon name="search" /> {t("assistant.askButton")}
+                {t("assistant.askButton")}
               </button>
               <button
                 type="button"
@@ -495,6 +575,35 @@ export function AssistantChatScreen({
               </button>
             </div>
           </form>
+          {speaking ? (
+            <div className="row">
+              <p role="status">{t("assistant.speaking")}</p>
+              <button type="button" onClick={stopSpeaking}>
+                {t("voice.stopSpeaking")}
+              </button>
+            </div>
+          ) : null}
+          {pendingVoiceBlob !== null ? (
+            <div className="panel">
+              <p role="status">{t("voice.reviewRecording")}</p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn-accent"
+                  onClick={() => {
+                    const blob = pendingVoiceBlob;
+                    setPendingVoiceBlob(null);
+                    void sendVoiceAudio(blob);
+                  }}
+                >
+                  {t("voice.sendRecording")}
+                </button>
+                <button type="button" onClick={() => setPendingVoiceBlob(null)}>
+                  {t("voice.discardRecording")}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {transcript !== null ? (
             <div className="panel">
               <div className="field">
@@ -503,6 +612,7 @@ export function AssistantChatScreen({
                   id="assistant-transcript"
                   type="text"
                   value={transcript}
+                  maxLength={1000}
                   onChange={(event) => setTranscript(event.target.value)}
                 />
               </div>

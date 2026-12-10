@@ -200,6 +200,8 @@ class MockMediaRecorder {
 class MockUtterance {
   text: string;
   lang = "";
+  onend: (() => void) | null = null;
+  onerror: (() => void) | null = null;
 
   constructor(text: string) {
     this.text = text;
@@ -317,6 +319,9 @@ describe("AssistantChatScreen", () => {
       "I can't advise on buying or selling. Here is what the verified figures say…",
     );
     await screen.findByText(/Altman Z-Score:/);
+    // The fixed advice reply verified no figures, so it never shows the
+    // verifier badge.
+    expect(screen.queryByText("Verifier: all figures matched")).toBeNull();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/ask"))).toBe(false);
   });
 
@@ -359,7 +364,7 @@ describe("AssistantChatScreen", () => {
     ).toBe(true);
   });
 
-  test("without SpeechRecognition it records audio and asks by voice", async () => {
+  test("without SpeechRecognition it records audio, waits for review, then asks by voice", async () => {
     const fetchMock = createFetch();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("MediaRecorder", MockMediaRecorder);
@@ -375,8 +380,152 @@ describe("AssistantChatScreen", () => {
     await screen.findByRole("button", { name: "Recording…" });
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
+    // The clip is never sent unseen: it waits for review first.
+    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Send recording" }));
     await screen.findByText("Synthetic voice answer text.");
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(true);
+  });
+
+  test("a recorded clip can be discarded from review without a voice call", async () => {
+    const fetchMock = createFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+    const getUserMedia = vi.fn(
+      async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+    );
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia },
+      configurable: true,
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    await screen.findByRole("button", { name: "Recording…" });
+    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
+    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Discard recording" }));
+    expect(screen.queryByText("Review your recording before sending.")).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
+  });
+
+  test("a rejected microphone shows the not-available voice error", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    const getUserMedia = vi.fn(async () => {
+      throw new Error("Permission denied");
+    });
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia },
+      configurable: true,
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    expect(await screen.findByText("Not available right now.")).toBeDefined();
+  });
+
+  test("with no recorder and no speech recognition, recording shows the voice error", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("MediaRecorder", undefined);
+    vi.stubGlobal("SpeechRecognition", undefined);
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia: vi.fn() },
+      configurable: true,
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    expect(await screen.findByText("Not available right now.")).toBeDefined();
+  });
+
+  test("an unreadable recording shows the not-available voice error", async () => {
+    const fetchMock = createFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+    const getUserMedia = vi.fn(
+      async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+    );
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia },
+      configurable: true,
+    });
+    // FileReader produces a result with no comma, so blobToBase64 is null.
+    class MockFileReader {
+      result: string | null = "no-comma-here";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL() {
+        this.onload?.();
+      }
+    }
+    vi.stubGlobal("FileReader", MockFileReader);
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    await screen.findByRole("button", { name: "Recording…" });
+    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
+    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Send recording" }));
+    expect(await screen.findByText("Not available right now.")).toBeDefined();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
+  });
+
+  test("speech recognition ending stops recording, and an error shows the voice error", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechRecognition", MockSpeechRecognition);
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    const recognition = MockSpeechRecognition.last;
+    expect(recognition).not.toBeNull();
+    act(() => {
+      recognition?.onend?.();
+    });
+    expect(screen.getByRole("button", { name: "Record question" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    act(() => {
+      MockSpeechRecognition.last?.onerror?.();
+    });
+    expect(await screen.findByText("Not available right now.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Record question" })).toBeDefined();
+  });
+
+  test("speaking shows a status and Stop ends it; onend clears it too", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(screen.getByText("Reading the answer aloud…")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Stop reading aloud" }));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.queryByText("Reading the answer aloud…")).toBeNull();
+    // Speak again, then let the utterance end on its own.
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(screen.getByText("Reading the answer aloud…")).toBeDefined();
+    const second = speak.mock.calls[1][0] as MockUtterance;
+    act(() => {
+      second.onend?.();
+    });
+    expect(screen.queryByText("Reading the answer aloud…")).toBeNull();
+  });
+
+  test("turning voice output off cancels speech", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(speak).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Voice output on" }));
+    expect(cancel).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Voice output off" })).toBeDefined();
   });
 
   test("voice output reads the answer aloud when on", async () => {
