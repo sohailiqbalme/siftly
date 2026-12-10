@@ -1,36 +1,29 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getPeers, listCompanies } from "../../api/client";
+import { ApiError, getCompany, getPeers, listCompanies } from "../../api/client";
 import type { PeerMetric } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
-type LiveMetric = {
-  metric: PeerMetric;
-  ticker: string;
-  companyName: string;
-};
-
-/**
- * Public cover page (FR-20, v3): what the system does, how it works, its
- * limits and the login call to action — plus one live number line from the
- * real backend. On mount the first listed company is loaded and its first
- * peer metric with a value is shown. When no metric has a value (or the
- * backend cannot be reached) the page fails closed with "Not available"
- * and Retry; it never shows a guessed number.
- */
-export function CoverPage({
-  user,
-  onGoToLogin,
-  onGoToSearch,
-  onGoToDocs,
-}: {
+interface CoverPageProps {
   user: { name: string } | null;
   onGoToLogin: () => void;
   onGoToSearch: () => void;
   onGoToDocs: () => void;
-}) {
+}
+
+interface LiveMetric {
+  metric: PeerMetric;
+  ticker: string;
+  companyName: string;
+}
+
+/**
+ * Cover page (landing view): hero CTA + live verified NumberLine showcase +
+ * three Claymorphism capability highlights.
+ */
+export function CoverPage({ user, onGoToLogin, onGoToSearch, onGoToDocs }: CoverPageProps) {
   const { t, i18n } = useTranslation();
   const steps = t("cover.v3steps", { returnObjects: true }) as unknown as string[];
   const sourceCards = t("sources.cards", { returnObjects: true }) as unknown as {
@@ -57,7 +50,17 @@ export function CoverPage({
         if (!first) {
           throw new ApiError({ code: "not_available", message: "" }, 0);
         }
-        const metrics = await getPeers(first.ticker);
+        let metrics: PeerMetric[];
+        try {
+          metrics = await getPeers(first.ticker);
+        } catch (peerErr) {
+          if (peerErr instanceof ApiError && peerErr.status === 404) {
+            await getCompany(first.ticker);
+            metrics = await getPeers(first.ticker);
+          } else {
+            throw peerErr;
+          }
+        }
         const valued = metrics.find((metric) => metric.companyValue !== null);
         if (!valued) {
           throw new ApiError({ code: "not_available", message: "" }, 0);
@@ -82,83 +85,134 @@ export function CoverPage({
 
   return (
     <section className="screen" aria-label={t("cover.v3heading")}>
-      <div className="stack">
-        <h2>{t("cover.v3heading")}</h2>
-        <p>{t("cover.v3subheading")}</p>
+      <div className="hero-grid">
+        <div className="clay-card stack">
+          <div className="row">
+            <span className="badge badge-indigo">{t("app.brandTagline")}</span>
+            <span className="badge badge-cyan">{t("coverHighlights.pipelineTitle")}</span>
+          </div>
 
-        <ol>
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+          <h2 className="hero-headline hero-accent">{t("cover.v3heading")}</h2>
+          <p className="muted">{t("cover.v3subheading")}</p>
 
-        <h3>{t("cover.liveNumberLine")}</h3>
-        {loading ? (
-          <LoadingSkeleton lines={3} />
-        ) : error ? (
-          <ErrorState
-            message={error.displayMessage((key: string) => t(key), i18n.language)}
-            requestId={error.requestId !== "-" ? error.requestId : undefined}
-            retryLabel={t("common.retry")}
-            onRetry={handleRetry}
-          />
-        ) : live ? (
-          <NumberLine
-            label={live.metric.label}
-            companyTicker={live.ticker}
-            companyName={live.companyName}
-            companyValue={live.metric.companyValue}
-            peers={live.metric.peers}
-            median={live.metric.median}
-            min={live.metric.min}
-            max={live.metric.max}
-            trail={live.metric.trail}
-            source={sourceCards[0]?.name ?? ""}
-            filedDate={null}
-            formatValue={(value) => String(value)}
-          />
-        ) : null}
+          <ol className="stack">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
 
-        <h3>{t("cover.whatHeading")}</h3>
-        <p>{t("cover.whatText")}</p>
-
-        <h3>{t("cover.limitsHeading")}</h3>
-        <p>{t("cover.limitsText")}</p>
-
-        <h3>{t("cover.loginHeading")}</h3>
-        {user ? (
-          <>
-            <p>{t("cover.signedInText", { name: user.name })}</p>
-            <div className="row">
-              <button type="button" className="btn-accent" onClick={onGoToSearch}>
-                <Icon name="search" /> {t("nav.search")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>{t("cover.loginText")}</p>
-            <div className="row">
-              <button type="button" className="btn-accent" onClick={onGoToLogin}>
-                <Icon name="user" /> {t("auth.createAccount")}
-              </button>
-              <button type="button" onClick={onGoToLogin}>
-                <Icon name="user" /> {t("auth.signIn")}
-              </button>
-            </div>
-          </>
-        )}
-
-        <div className="row">
-          <button type="button" onClick={onGoToDocs}>
-            <Icon name="book" /> {t("nav.docs")}
-          </button>
+          <div className="stack">
+            <h3>{t("cover.loginHeading")}</h3>
+            {user ? (
+              <>
+                <p className="muted">{t("cover.signedInText", { name: user.name })}</p>
+                <div className="row">
+                  <button type="button" className="btn-accent" onClick={onGoToSearch}>
+                    <Icon name="search" size={18} /> {t("nav.search")}
+                  </button>
+                  <button type="button" className="pill" onClick={onGoToDocs}>
+                    <Icon name="book" size={18} /> {t("nav.docs")}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="muted">{t("cover.loginText")}</p>
+                <div className="row">
+                  <button type="button" className="btn-accent" onClick={onGoToLogin}>
+                    <Icon name="user" size={18} /> {t("auth.createAccount")}
+                  </button>
+                  <button type="button" className="pill" onClick={onGoToLogin}>
+                    <Icon name="user" size={18} /> {t("auth.signIn")}
+                  </button>
+                  <button type="button" className="pill" onClick={onGoToDocs}>
+                    <Icon name="book" size={18} /> {t("nav.docs")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
-        <p role="note" className="muted small">
-          {t("app.educationalNotice")}
-        </p>
+        <div className="glass-panel stack">
+          <div className="row-between">
+            <h3>{t("cover.liveNumberLine")}</h3>
+            {live ? <span className="badge badge-mint">{live.ticker}</span> : null}
+          </div>
+
+          {loading ? (
+            <LoadingSkeleton lines={3} />
+          ) : error ? (
+            <ErrorState
+              message={error.displayMessage((key: string) => t(key), i18n.language)}
+              requestId={error.requestId !== "-" ? error.requestId : undefined}
+              retryLabel={t("common.retry")}
+              onRetry={handleRetry}
+            />
+          ) : live ? (
+            <NumberLine
+              label={live.metric.label}
+              companyTicker={live.ticker}
+              companyName={live.companyName}
+              companyValue={live.metric.companyValue}
+              peers={live.metric.peers}
+              median={live.metric.median}
+              min={live.metric.min}
+              max={live.metric.max}
+              trail={live.metric.trail}
+              source={sourceCards[0]?.name ?? ""}
+              filedDate={null}
+              formatValue={(value) => String(value)}
+            />
+          ) : null}
+
+          <div className="panel">
+            <h3>{t("cover.whatHeading")}</h3>
+            <p className="muted small">{t("cover.whatText")}</p>
+          </div>
+
+          <div className="panel">
+            <h3>{t("cover.limitsHeading")}</h3>
+            <p className="muted small">{t("cover.limitsText")}</p>
+          </div>
+        </div>
       </div>
+
+      <div className="card-grid-wide">
+        <article className="clay-card clay-card-interactive stack">
+          <div className="row">
+            <span className="badge badge-indigo">
+              <Icon name="chart" size={16} /> 26
+            </span>
+            <h3>{t("coverHighlights.metricsTitle")}</h3>
+          </div>
+          <p className="muted">{t("coverHighlights.metricsBody")}</p>
+        </article>
+
+        <article className="clay-card clay-card-interactive stack">
+          <div className="row">
+            <span className="badge badge-coral">
+              <Icon name="table" size={16} /> 8
+            </span>
+            <h3>{t("coverHighlights.rulesTitle")}</h3>
+          </div>
+          <p className="muted">{t("coverHighlights.rulesBody")}</p>
+        </article>
+
+        <article className="clay-card clay-card-interactive stack">
+          <div className="row">
+            <span className="badge badge-mint">
+              <Icon name="document" size={16} /> SEC
+            </span>
+            <h3>{t("coverHighlights.provenanceTitle")}</h3>
+          </div>
+          <p className="muted">{t("coverHighlights.provenanceBody")}</p>
+        </article>
+      </div>
+
+      <p role="note" className="muted small">
+        {t("app.educationalNotice")}
+      </p>
     </section>
   );
 }

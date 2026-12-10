@@ -4,14 +4,19 @@ import i18n from "../i18n";
 import type {
   AnalystCounts,
   AssistantAnswer,
+  ChartSeriesItem,
   CompanyDetail,
   CompanyListItem,
+  ComputedMetric,
+  DataQualitySummary,
   Figure,
+  FigureEvidence,
   HistoryEntry,
   InsiderFiling,
   MarketData,
   Ownership,
   PeerMetric,
+  RiskFindingItem,
   SavedAnalysis,
   SearchResult,
   SourceInfo,
@@ -267,9 +272,71 @@ async function resolveBackendCompany(ticker: string): Promise<BackendCompany> {
   return match;
 }
 
-function mapReportToDetail(company: BackendCompany, ticker: string): CompanyDetail {
-  const noFigure = (source: string): Figure => ({ value: null, source, filedDate: null });
+function mapEvidence(
+  raw:
+    | {
+        source?: string;
+        filing_or_field?: string;
+        formula?: string;
+        inputs?: Record<string, string>;
+      }
+    | undefined,
+): FigureEvidence {
   return {
+    source: raw?.source ?? "SEC EDGAR",
+    filingOrField: raw?.filing_or_field ?? "",
+    formula: raw?.formula ?? "",
+    inputs: raw?.inputs ?? {},
+  };
+}
+
+function mapReportToDetail(
+  company: BackendCompany,
+  ticker: string,
+  report: BackendCompanyReport,
+): CompanyDetail {
+  const noFigure = (source: string): Figure => ({ value: null, source, filedDate: null });
+  const computedMetrics: ComputedMetric[] = (report.metrics?.results ?? []).map((item) => ({
+    metricId: item.metric_id,
+    name: item.name,
+    periodEnd: item.period_end,
+    status: item.status,
+    value:
+      item.value !== null && item.value !== undefined && item.value !== ""
+        ? Number(item.value)
+        : null,
+    unit: item.unit ?? "",
+    reason: item.reason ?? "",
+    evidence: mapEvidence(item.evidence),
+  }));
+  const riskFindings: RiskFindingItem[] = (report.findings?.findings ?? []).map((item) => ({
+    findingId: item.finding_id,
+    ruleId: item.rule_id,
+    name: item.name,
+    periodEnd: item.period_end,
+    label: item.label,
+    triggered: item.triggered,
+    reason: item.reason ?? "",
+    affectedPeriods: item.affected_periods ?? [],
+    evidence: mapEvidence(item.evidence),
+  }));
+  const dataQuality: DataQualitySummary = {
+    status: report.data_quality?.status ?? "not_available",
+    provenanceComplete: report.data_quality?.provenance_complete ?? false,
+    gapsCount: (report.data_quality?.provenance_gaps ?? []).length,
+    reason: report.data_quality?.reason ?? "",
+  };
+  const chartSeries: ChartSeriesItem[] = (report.metrics?.chart_series ?? []).map((series) => ({
+    metricId: series.metric_id,
+    name: series.name,
+    unit: series.unit ?? "",
+    periods: series.periods ?? series.labels ?? [],
+    values: (series.values ?? []).map((v) => (v === null || v === undefined ? null : Number(v))),
+  }));
+
+  return {
+    companyId: company.company_id,
+    reportId: report.report_id,
     ticker,
     name: company.name,
     sector: company.sector,
@@ -291,6 +358,10 @@ function mapReportToDetail(company: BackendCompany, ticker: string): CompanyDeta
     analystCounts: null,
     summary: "",
     summaryVerifierPassed: false,
+    computedMetrics,
+    riskFindings,
+    dataQuality,
+    chartSeries,
   };
 }
 
@@ -350,20 +421,20 @@ export async function listCompanies(): Promise<CompanyListItem[]> {
 
 export async function getCompany(ticker: string): Promise<CompanyDetail> {
   const company = await resolveBackendCompany(ticker);
-  // Fetching the report also builds it on a 404 (ingest → validate →
-  // analyze → risk → peers → report), so the number-line data exists when
-  // the peers screen asks for it. The detail itself carries no report
-  // figures: price and score figures are Not available (D67).
+  // Fetching the report also builds it on a 404 (ingest -> validate ->
+  // analyze -> risk -> peers -> report), so the number-line data exists when
+  // the peers screen asks for it.
+  let report: BackendCompanyReport;
   try {
-    await fetchBackendReport(company.company_id);
+    report = await fetchBackendReport(company.company_id);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      await ensureBackendReport(company, ticker);
+      report = await ensureBackendReport(company, ticker);
     } else {
       throw err;
     }
   }
-  const detail = mapReportToDetail(company, ticker);
+  const detail = mapReportToDetail(company, ticker, report);
   // The verified summary comes from the explanation endpoint.
   try {
     const explanation = await requestJson<{
@@ -383,6 +454,32 @@ export async function getCompany(ticker: string): Promise<CompanyDetail> {
     detail.summaryVerifierPassed = false;
   }
   return detail;
+}
+
+export async function getFigureEvidence(
+  companyId: string,
+  reportId: string,
+  figureId: string,
+): Promise<FigureEvidence> {
+  const raw = await requestJson<{
+    source: string;
+    filing_or_field: string;
+    formula: string;
+    inputs?: Record<string, string>;
+  }>(
+    `/api/v1/evidence/companies/${encodeURIComponent(companyId)}/reports/${encodeURIComponent(reportId)}/figures/${encodeURIComponent(figureId)}`,
+    { method: "GET" },
+  );
+  return mapEvidence(raw);
+}
+
+export async function ingestCompanyByTicker(ticker: string): Promise<CompanyListItem> {
+  const company = await ingestBackendCompany(ticker);
+  return {
+    ticker: company.external_ids?.ticker ?? ticker.toUpperCase(),
+    name: company.name,
+    sector: company.sector,
+  };
 }
 
 export async function getPeers(ticker: string): Promise<PeerMetric[]> {

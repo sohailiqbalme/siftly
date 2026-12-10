@@ -57,15 +57,15 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
   return (
     <section className="screen" aria-label={t("docs.heading")}>
       <p>
-        <button type="button" onClick={onBack}>
+        <button type="button" className="pill" onClick={onBack}>
           <Icon name="back" /> {t("common.back")}
         </button>
       </p>
       <h2>{t("docs.heading")}</h2>
       <p className="muted">{t("docs.intro")}</p>
 
-      <div className="row">
-        <nav className="panel" aria-label={t("docs.contentsHeading")}>
+      <div className="docs-grid">
+        <nav className="glass-panel docs-toc stack" aria-label={t("docs.contentsHeading")}>
           <h3>{t("docs.contentsHeading")}</h3>
           <ul className="stack">
             <li>

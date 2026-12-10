@@ -128,7 +128,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       <h2>
         <Icon name="search" /> {t("search.heading")}
       </h2>
-      <form onSubmit={handleSubmit} className="stack">
+      <form onSubmit={handleSubmit} className="glass-panel stack">
         <div className="field">
           <label htmlFor="search-query">{t("search.label")}</label>
           <input
@@ -204,18 +204,20 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         ) : (
           <div className="stack">
             <h3>{t("search.resultsHeading")}</h3>
-            <p role="status">{t("search.resultsCount", { count: results.length })}</p>
-            <ul className="stack">
+            <p role="status" className="muted small">
+              {t("search.resultsCount", { count: results.length })}
+            </p>
+            <ul className="card-grid">
               {results.map((result) => (
                 <li key={result.ticker}>
                   <button
                     type="button"
-                    className="row"
+                    className="clay-card clay-card-interactive stack"
                     onClick={() => onSelectCompany(result.ticker)}
                   >
-                    <span className="number">{result.ticker}</span>
+                    <span className="number stat-card-value">{result.ticker}</span>
                     <span>{result.name}</span>
-                    <span className="muted small">{result.sector}</span>
+                    <span className="badge badge-indigo">{result.sector}</span>
                   </button>
                 </li>
               ))}

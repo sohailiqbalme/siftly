@@ -173,72 +173,78 @@ export function PeersScreen({
         />
       ) : (
         <div className="stack">
-          <div className="pill-row">
-            <button
-              type="button"
-              className="pill"
-              aria-pressed={selectedSector === null}
-              onClick={() => setSelectedSector(null)}
-            >
-              {t("peers.allSectors")}
-            </button>
-            {sectors.map((sector) => (
+          <div className="glass-panel stack">
+            <div className="pill-row">
               <button
-                key={sector}
                 type="button"
                 className="pill"
-                aria-pressed={selectedSector === sector}
-                onClick={() => setSelectedSector(sector)}
+                aria-pressed={selectedSector === null}
+                onClick={() => setSelectedSector(null)}
               >
-                {sector}
+                {t("peers.allSectors")}
               </button>
-            ))}
-          </div>
-          <div className="row">
-            <div className="field">
-              <label htmlFor="peers-company">{t("peers.chooseCompany")}</label>
-              <select
-                id="peers-company"
-                value={effectiveTicker ?? ""}
-                disabled={visibleCompanies.length === 0}
-                onChange={(event) => setViewedTicker(event.target.value)}
-              >
-                {visibleCompanies.map((company) => (
-                  <option key={company.ticker} value={company.ticker}>
-                    {company.name}
-                  </option>
-                ))}
-              </select>
+              {sectors.map((sector) => (
+                <button
+                  key={sector}
+                  type="button"
+                  className="pill"
+                  aria-pressed={selectedSector === sector}
+                  onClick={() => setSelectedSector(sector)}
+                >
+                  {sector}
+                </button>
+              ))}
             </div>
-            {effectiveTicker !== null ? (
-              <button type="button" onClick={() => onToggleWatchlist(effectiveTicker)}>
-                {inWatchlist ? t("peers.removeFromWatchlist") : t("peers.addToWatchlist")}
+            <div className="row">
+              <div className="field">
+                <label htmlFor="peers-company">{t("peers.chooseCompany")}</label>
+                <select
+                  id="peers-company"
+                  value={effectiveTicker ?? ""}
+                  disabled={visibleCompanies.length === 0}
+                  onChange={(event) => setViewedTicker(event.target.value)}
+                >
+                  {visibleCompanies.map((company) => (
+                    <option key={company.ticker} value={company.ticker}>
+                      {company.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {effectiveTicker !== null ? (
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => onToggleWatchlist(effectiveTicker)}
+                >
+                  {inWatchlist ? t("peers.removeFromWatchlist") : t("peers.addToWatchlist")}
+                </button>
+              ) : null}
+              <label className="field">
+                <input
+                  type="checkbox"
+                  checked={watchlistOnly}
+                  onChange={(event) => setWatchlistOnly(event.target.checked)}
+                />
+                {t("peers.watchlistOnly")}
+              </label>
+            </div>
+            <form onSubmit={handleAsk} className="row">
+              <div className="field">
+                <label htmlFor="peers-question">{t("peers.questionLabel")}</label>
+                <input
+                  id="peers-question"
+                  type="text"
+                  value={question}
+                  placeholder={t("peers.questionPlaceholder")}
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
+              </div>
+              <button type="submit" className="btn-accent" disabled={question.trim() === ""}>
+                {t("peers.askButton")}
               </button>
-            ) : null}
-            <label className="field">
-              <input
-                type="checkbox"
-                checked={watchlistOnly}
-                onChange={(event) => setWatchlistOnly(event.target.checked)}
-              />
-              {t("peers.watchlistOnly")}
-            </label>
+            </form>
           </div>
-          <form onSubmit={handleAsk} className="row">
-            <div className="field">
-              <label htmlFor="peers-question">{t("peers.questionLabel")}</label>
-              <input
-                id="peers-question"
-                type="text"
-                value={question}
-                placeholder={t("peers.questionPlaceholder")}
-                onChange={(event) => setQuestion(event.target.value)}
-              />
-            </div>
-            <button type="submit" className="btn-accent" disabled={question.trim() === ""}>
-              {t("peers.askButton")}
-            </button>
-          </form>
           {peersLoading ? (
             <LoadingSkeleton lines={5} />
           ) : peersError !== null ? (

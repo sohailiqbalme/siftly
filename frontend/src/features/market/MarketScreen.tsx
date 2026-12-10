@@ -50,18 +50,20 @@ export function MarketScreen() {
         <LoadingSkeleton lines={4} />
       ) : (
         <div className="stack">
-          <section className="panel" aria-label={t("market.sectorMovesHeading")}>
-            <h3>{t("market.sectorMovesHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.riskMeterHeading")}>
-            <h3>{t("market.riskMeterHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.fredHeading")}>
-            <h3>{t("market.fredHeading")}</h3>
-          </section>
-          <section className="panel" aria-label={t("market.watchlistHeading")}>
-            <h3>{t("market.watchlistHeading")}</h3>
-          </section>
+          <div className="card-grid-wide">
+            <section className="glass-panel" aria-label={t("market.sectorMovesHeading")}>
+              <h3>{t("market.sectorMovesHeading")}</h3>
+            </section>
+            <section className="glass-panel" aria-label={t("market.riskMeterHeading")}>
+              <h3>{t("market.riskMeterHeading")}</h3>
+            </section>
+            <section className="glass-panel" aria-label={t("market.fredHeading")}>
+              <h3>{t("market.fredHeading")}</h3>
+            </section>
+            <section className="glass-panel" aria-label={t("market.watchlistHeading")}>
+              <h3>{t("market.watchlistHeading")}</h3>
+            </section>
+          </div>
           {error ? (
             <ErrorState
               message={t("notAvailable.market")}
