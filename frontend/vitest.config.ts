@@ -12,5 +12,11 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ["./src/test/testSetup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      // Brief section 10: at least 80% line coverage on the frontend.
+      thresholds: { lines: 80 },
+    },
   },
 });
