@@ -19,9 +19,7 @@ describe("AuthWorkspace axe smoke test", () => {
       }),
     );
     render(<App />);
-    fireEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Sign in" }),
-    );
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked

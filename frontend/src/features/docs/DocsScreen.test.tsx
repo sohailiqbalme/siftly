@@ -61,8 +61,9 @@ describe("DocsScreen", () => {
     const groups = document.querySelectorAll("[data-group]");
     expect(groups).toHaveLength(8);
     expect(
-      Array.from(document.querySelectorAll("#docs-formulas > div > h4"), (heading) =>
-        heading.textContent,
+      Array.from(
+        document.querySelectorAll("#docs-formulas > div > h4"),
+        (heading) => heading.textContent,
       ),
     ).toEqual([
       "Growth",

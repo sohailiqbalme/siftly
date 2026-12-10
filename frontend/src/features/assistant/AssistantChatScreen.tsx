@@ -256,11 +256,7 @@ export function AssistantChatScreen({
   // A question carried in from another screen is sent once when it
   // arrives; the ref guard stops a re-send on later renders.
   useEffect(() => {
-    if (
-      initialQuestion &&
-      initialQuestion !== initialSentRef.current &&
-      ticker !== null
-    ) {
+    if (initialQuestion && initialQuestion !== initialSentRef.current && ticker !== null) {
       initialSentRef.current = initialQuestion;
       send(initialQuestion);
     }

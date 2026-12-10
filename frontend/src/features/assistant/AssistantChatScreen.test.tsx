@@ -206,10 +206,7 @@ class MockUtterance {
   }
 }
 
-function renderScreen(
-  onSelectCompany: () => void = vi.fn(),
-  initialQuestion?: string,
-) {
+function renderScreen(onSelectCompany: () => void = vi.fn(), initialQuestion?: string) {
   render(
     <AssistantChatScreen
       ticker="TEST"

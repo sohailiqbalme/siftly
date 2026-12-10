@@ -75,9 +75,7 @@ function signedInFetch(input: unknown) {
     return Promise.resolve(new Response(JSON.stringify(EMPTY_REPORT), { status: 200 }));
   }
   if (url.startsWith("/api/v1/peers/companies/")) {
-    return Promise.resolve(
-      new Response(JSON.stringify({ comparisons: [] }), { status: 200 }),
-    );
+    return Promise.resolve(new Response(JSON.stringify({ comparisons: [] }), { status: 200 }));
   }
   return Promise.resolve(
     new Response(JSON.stringify({ error: "not_found", message: "Not found." }), {
@@ -173,9 +171,7 @@ describe("App", () => {
 
   test("opens the account view and checks the session when asked", async () => {
     render(<App />);
-    fireEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", { name: "Sign in" }),
-    );
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Sign in" }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
     });

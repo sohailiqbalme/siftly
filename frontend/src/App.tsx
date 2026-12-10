@@ -2,11 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { Icon } from "./components/Icon";
-import {
-  fetchCurrentUser,
-  logoutAccount,
-  type UserProfile,
-} from "./api/client";
+import { fetchCurrentUser, logoutAccount, type UserProfile } from "./api/client";
 import { AssistantChatScreen } from "./features/assistant/AssistantChatScreen";
 import { AuthWorkspace } from "./features/auth/AuthWorkspace";
 import { CompanyReportScreen } from "./features/company/CompanyReportScreen";
@@ -47,7 +43,11 @@ const VIEW_TITLE_KEYS: Record<View, string | null> = {
   account: "auth.accountAccess",
 };
 
-const NAV_VIEWS: { view: View; icon: "chart" | "table" | "document" | "microphone" | "database" | "book"; labelKey: string }[] = [
+const NAV_VIEWS: {
+  view: View;
+  icon: "chart" | "table" | "document" | "microphone" | "database" | "book";
+  labelKey: string;
+}[] = [
   { view: "market", icon: "chart", labelKey: "nav.market" },
   { view: "peers", icon: "table", labelKey: "nav.peers" },
   { view: "company", icon: "document", labelKey: "nav.company" },
@@ -191,11 +191,7 @@ export default function App() {
             <button type="button" onClick={switchLanguage}>
               {t("app.switchLanguage")}
             </button>
-            <button
-              type="button"
-              aria-label={t("nav.search")}
-              onClick={() => goTo("search")}
-            >
+            <button type="button" aria-label={t("nav.search")} onClick={() => goTo("search")}>
               <Icon name="search" />
             </button>
             {user ? (
@@ -253,11 +249,7 @@ export default function App() {
           />
         ) : null}
         {view === "company" && ticker ? (
-          <CompanyReportScreen
-            key={ticker}
-            ticker={ticker}
-            onOpenAssistant={openAssistant}
-          />
+          <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
         ) : null}
         {view === "assistant" ? (
           <AssistantChatScreen
@@ -270,10 +262,7 @@ export default function App() {
         ) : null}
         {view === "sources" ? <SourcesScreen /> : null}
         {view === "saved" ? (
-          <SavedScreen
-            onBrowseCompanies={() => goTo("search")}
-            onOpenLive={selectCompany}
-          />
+          <SavedScreen onBrowseCompanies={() => goTo("search")} onOpenLive={selectCompany} />
         ) : null}
         {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
         {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}

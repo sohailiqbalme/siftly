@@ -105,25 +105,25 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
                 <div className="card-grid" data-group={groupIndex + 1}>
                   {group.map((formula) => (
                     <article key={formula.id} id={`formula-${formula.id}`} className="panel">
-                    <h4>
-                      {formula.name} ({formula.id})
-                    </h4>
-                    <dl>
-                      <dt>{t("docs.whatItMeasures")}</dt>
-                      <dd>{formula.measures}</dd>
-                      <dt>{t("docs.formula")}</dt>
-                      <dd className="number">{formula.formula}</dd>
-                      <dt>{t("docs.inputs")}</dt>
-                      <dd>{formula.inputs}</dd>
-                      <dt>{t("docs.source")}</dt>
-                      <dd>{formula.source}</dd>
-                      <dt>{t("docs.example")}</dt>
-                      <dd>
-                        {formula.example} {t("docs.exampleNote")}
-                      </dd>
-                    </dl>
-                  </article>
-                ))}
+                      <h4>
+                        {formula.name} ({formula.id})
+                      </h4>
+                      <dl>
+                        <dt>{t("docs.whatItMeasures")}</dt>
+                        <dd>{formula.measures}</dd>
+                        <dt>{t("docs.formula")}</dt>
+                        <dd className="number">{formula.formula}</dd>
+                        <dt>{t("docs.inputs")}</dt>
+                        <dd>{formula.inputs}</dd>
+                        <dt>{t("docs.source")}</dt>
+                        <dd>{formula.source}</dd>
+                        <dt>{t("docs.example")}</dt>
+                        <dd>
+                          {formula.example} {t("docs.exampleNote")}
+                        </dd>
+                      </dl>
+                    </article>
+                  ))}
                 </div>
               </div>
             ))}
