@@ -1,6 +1,6 @@
 # Spec: Siftly web frontend v3 (production-ready rebuild)
 
-Objective: O8 · Module: M9 · Status: draft (Sohail's brief 2026-12-10,
+Objective: O8 · Module: M9 · Status: complete (built 2026-12-10, HEAD 64600f1; Sohail's brief 2026-12-10,
 FRONTEND-DESIGN-PROMPT-v3)
 
 ## Purpose
@@ -198,10 +198,14 @@ mobile — no existing i18n key is removed or renamed.
 - V3-31: Docker multi-stage build (build, then serve static files).
   `infra/Dockerfile.frontend-prod` + static server with security headers.
   (Brief §10)
-- V3-32: CI runs, in order: lint, typecheck, unit tests, Playwright
-  smoke tests, production build. Any step failing blocks the merge.
-  (Brief §10) — extends `.github/workflows/ci.yml`; merge-blocking
-  behaviour is unchanged, Playwright is added.
+- V3-32: CI runs the checks as parallel jobs (`.github/workflows/ci.yml`):
+  the frontend-and-mobile job runs lint, typecheck, unit tests and the
+  production build; the Playwright job runs the production build first and
+  then the Playwright smoke tests against the built app (see
+  `frontend/playwright.config.ts`). The jobs have no `needs:` ordering, so
+  they run in parallel. CI runs on every push and must pass; there is no
+  branch-protection rule, so no CI step blocks a merge by itself
+  (CONTRIBUTING.md).
 - V3-33: Performance (NFR-2): saved report ≤ 5s, new analysis ≤ 30s,
   assistant answer ≤ 15s for 90% of requests. Lazy-load charts and the
   PDF export. No layout shift while number lines load (skeleton reserves
@@ -243,7 +247,7 @@ mobile — no existing i18n key is removed or renamed.
   `frontend/scripts/check-no-sample.mjs`, `frontend/src/features/{peers,
   company, market, sources, search, assistant, saved, docs, accounts,
   cover}/`, `frontend/src/components/` (shared number-line, states,
-  evidence chip), `frontend/tests/e2e/` (Playwright),
+  evidence chip), `frontend/e2e/` (Playwright),
   `infra/Dockerfile.frontend-prod`, CI extension, this spec + plan +
   tasks in `specs/frontend-v3/`.
 

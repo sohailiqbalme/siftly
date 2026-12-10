@@ -4,7 +4,7 @@ title: Interface (M9) — web and mobile screens
 version: 0.1
 status: draft
 owner: TODO
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 ---
 
 # Interface (M9) — web and mobile screens
@@ -15,11 +15,34 @@ rendering of FR-14 (notice), FR-16 (voice screens) and the FR-19.9 login
 gate. FR-1, FR-3, FR-9, FR-10 are backend features the screens display, not
 new work. No endpoint changes in this step, no new migration.
 
+Scope note (2026-12-10): the web UI is now the v3 rebuild — 10 screens,
+`specs/frontend-v3/spec.md` — and the Step 11 web screens are gone (the old
+`frontend/src/features/analysis/` and `frontend/src/features/evidence/`
+folders are empty). This document now records the Step 11 screens as built
+for mobile, which keeps them (D70), plus the Step 11 history. For the web
+screens, `specs/frontend-v3/spec.md` is the spec; the sections below describe
+the Step 11 design they replaced on web.
+
 ## Screens
 
-Web (`frontend/src/features/`) and mobile (`mobile/src/features/`,
-React Native, ADR-0003) offer the same eight screens against the same
-backend and the same validated results (FR-15):
+Web (v3, `frontend/src/features/`, `specs/frontend-v3/spec.md`):
+
+| # | Screen | Folder | Login |
+|---|---|---|---|
+| 1 | Peers | `peers/` | public |
+| 2 | Company report | `company/` | yes |
+| 3 | Market conditions | `market/` | public |
+| 4 | Sources | `sources/` | public |
+| 5 | Search | `search/` | yes |
+| 6 | Assistant | `assistant/` | yes |
+| 7 | Saved analyses | `saved/` | yes |
+| 8 | Documentation | `docs/` | public |
+| 9 | Accounts | `auth/` | — |
+| 10 | Cover page | `cover/` | public |
+
+Mobile (`mobile/src/features/`, React Native, ADR-0003) keeps the same
+eight Step 11 screens against the same backend and the same validated
+results (FR-15):
 
 | # | Screen | Folder | Login | Main API calls |
 |---|---|---|---|---|
@@ -39,13 +62,15 @@ verified text with its notice.
 
 ### Cover page (FR-20, D5)
 
-Public, no login. Project information only from the SRS and the repo docs,
-nothing invented: what the system does; how it works (pipeline: data,
+Public, no login. What the system does; how it works (pipeline: data,
 validation, metrics, risk and peers, evidence, verified explanation); what
 it does not do (no buy/sell/hold advice, no price prediction, no trading,
 no personalised advice); the educational notice; that deep analysis needs a
 free account (sign in / register). In English and
-Urdu with the language switch.
+Urdu with the language switch. (Step 11 wording; the v3 cover no longer
+shows project information — the 'Project' section was removed 2026-12-09,
+so the v3 cover shows only what the system does, how it works, its limits
+and the login call to action.)
 
 ### Documentation section (FR-21, D6)
 
@@ -123,9 +148,10 @@ web-only.
 
 ## API clients
 
-- Web: `frontend/src/api/apiClient.ts` — `ApiError` (code, message in EN +
-  UR, request ID, status, `localizedMessage()`), `requestJson`, and one
-  fetcher per endpoint used above (relative `/api/...` paths, Vite proxy).
+- Web (v3): `frontend/src/api/client.ts` — one client module for all calls
+  (`ApiError`, `requestJson`, one fetcher per endpoint; relative `/api/...`
+  paths, Vite proxy in dev). The Step 11 web client
+  (`frontend/src/api/apiClient.ts`) is replaced by it.
 - Mobile: `mobile/src/api/apiClient.ts` — the same fetchers, absolute URLs
   via exported `API_BASE_URL` (`http://127.0.0.1:8000` dev default, a
   placeholder for the emulator; production value `TODO(supervisor)`, D58).

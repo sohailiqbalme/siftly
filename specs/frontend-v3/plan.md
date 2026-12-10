@@ -43,7 +43,7 @@ New:
 - `frontend/src/features/peers/`, `company/`, `market/`, `sources/`,
   `search/`, `assistant/`, `saved/`, `docs/`, `accounts/`, `cover/` —
   one folder per v3 screen (+ its test file next to it).
-- `frontend/tests/e2e/*.spec.ts` — Playwright smoke tests.
+- `frontend/e2e/*.spec.ts` — Playwright smoke tests.
 - `frontend/playwright.config.ts`.
 - `infra/Dockerfile.frontend-prod` + `infra/nginx-frontend.conf`.
 - `specs/frontend-v3/{spec,plan,tasks}.md` (this folder).

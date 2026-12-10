@@ -7,8 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- Frontend v3 rebuild (replaces the Step 11 web screens): 10 screens with the number-line atlas design, dark violet-ink theme, one real-backend API client, no sample data anywhere — screens with no real backend source render "Not available" naming the missing source plus Retry. Playwright smoke tests (6), production frontend Docker image with nginx, CI Playwright job. Decisions D65–D71 recorded.
-- (Nothing yet — post-release work goes here.)
+- Frontend v3 rebuild (2026-12-10; replaces the Step 11 web screens): 10 screens with the number-line atlas design, dark violet-ink theme, one real-backend API client, no sample data anywhere — screens with no real backend source render "Not available" naming the missing source plus Retry. Playwright smoke tests (6), production frontend Docker image with nginx, CI Playwright job. Decisions D65–D71 recorded. Test counts at HEAD `64600f1`: backend 750 passed, frontend 133 passed, mobile 48 passed, Playwright 6 passed (`make check` exit 0, zero warnings).
+- Version decision: stay on 0.1.0 — the v3 rebuild is unreleased work under [Unreleased], so no version bump is recorded with it.
 
 ### Changed
 - Public cover page (web + mobile) no longer shows FYP authorship (project, team, supervisor); it shows only what the system does, how it works, its limits and the login call to action. Provisional risk thresholds in the docs screen no longer mention the supervisor.

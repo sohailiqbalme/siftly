@@ -4,7 +4,7 @@ title: Deployment Guide
 version: 0.2
 status: draft
 owner: TODO
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 ---
 
 # Deployment Guide
@@ -16,7 +16,7 @@ exist here. Do not present this guide as a production runbook.
 
 ## Setup
 Docker Compose is for **local development only**: `db` (PostgreSQL), `backend`, `frontend`. The frontend service runs the Vite dev server, and the backend runs uvicorn directly — neither image is a production image.
-DB URL: Compose overrides `DATABASE_URL` for the backend service (built from `POSTGRES_PASSWORD`, host `db`); the `DATABASE_URL` in `.env` is for local runs outside Compose only. Compose requires `POSTGRES_PASSWORD` to be set in `.env` (no default) and binds the database port to localhost only. The backend healthcheck (`GET /health`) gates the frontend start.
+DB URL: Compose overrides `DATABASE_URL` for the backend service (built from `POSTGRES_PASSWORD`, host `db`); the `DATABASE_URL` in `.env` is for local runs outside Compose only. The backend binds 0.0.0.0:8000 in Compose (uvicorn `--host ${BACKEND_HOST:-0.0.0.0} --port ${BACKEND_PORT:-8000}`, port `8000:8000`), which is the address the nginx `/api/` proxy below assumes. Compose requires `POSTGRES_PASSWORD` to be set in `.env` (no default) and binds the database port to localhost only. The backend healthcheck (`GET /health`) gates the frontend start.
 
 ## Production frontend image (local verification only)
 A production image for the web frontend exists, but it is for local
@@ -47,9 +47,11 @@ nothing in this section is a production runbook.
   `http://backend:8000` under Compose). In the production image, nginx
   proxies `/api/` to `http://backend:8000` — the Compose backend service
   name — so the image only works end-to-end inside the Compose network.
-  Run standalone, nginx cannot resolve `backend` at startup unless a
-  host by that name exists, and `/api/` calls fail until then (the app
-  itself still loads and shows "Not available" for data screens).
+  Run standalone, nginx fails to start: `proxy_pass http://backend:8000`
+  uses a bare hostname, which nginx resolves at startup, so an
+  unresolvable `backend` stops nginx entirely. Run the image through the
+  `frontend-prod` Compose service (same network as `backend`), or add the
+  host yourself (for example `docker run --add-host backend:<ip>`).
   No production backend URL or hosting provider exists in this repo;
   do not invent one.
 - No TLS: this image serves plain HTTP on port 80. Production HTTPS/TLS
@@ -78,5 +80,6 @@ verified on a machine with Docker before Gate 2 (D64). The same holds for the ne
 production frontend image: the `docker build` of `infra/Dockerfile.frontend-prod`,
 `nginx -t` on `infra/nginx-frontend.conf`, and `docker compose up frontend-prod`
 (port 8080, including a real `/api/` call through to the backend) all still need
-verification on a machine with Docker. The Playwright job in CI is expected red
-until the e2e tests (`frontend/e2e/`, `frontend/playwright.config.ts`) land.
+verification on a machine with Docker. The Playwright job in CI
+(`frontend/e2e/`, `frontend/playwright.config.ts`) runs the production build
+first and the smoke tests against the built app; it passes (6 smoke tests).

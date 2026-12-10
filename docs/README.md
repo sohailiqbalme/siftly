@@ -153,6 +153,8 @@ API, and if one module is empty, broken or missing, the rest of the system still
 - `specs/_templates/` — spec, plan and tasks templates.
 - `specs/m1-acquisition/` … `specs/m11-accounts/` — each module's spec.md, plan.md and
   tasks.md. No code without a spec.
+- `specs/frontend-v3/` — the v3 web frontend rebuild: spec.md, plan.md, tasks.md
+  (10 screens, replaces the Step 11 web screens; mobile keeps Step 11).
 
 ### Code (not docs, but where it lives)
 - `backend/` — FastAPI backend: `app/modules/` (one folder per module, `api.py` only
@@ -174,7 +176,7 @@ API, and if one module is empty, broken or missing, the rest of the system still
 - **CI:** `.github/workflows/ci.yml` is live on the remote (origin/main) and runs
   on every push.
 
-## 7. Current state (2026-12-09)
+## 7. Current state (2026-12-10)
 
 - **Steps 1–12 are built and verified — the complete build.** Step 1 contracts +
   canonical model (M2), Step 2 login (M11, Argon2id, server-side sessions), Step 3
@@ -185,13 +187,20 @@ API, and if one module is empty, broken or missing, the rest of the system still
   evidence and reports (M6, structured report + evidence view per figure),
   Step 9 explanation and verification (M7, claim verifier + deterministic
   fallback), Step 10 assistant (M8, cited answers, history, voice), Step 11
-  interface (M9, the same 8 screens on web and mobile, EN + UR, wireframes in
+  interface (M9, at the time the same 8 screens on web and mobile, EN + UR,
+  wireframes in
   `specs/m9-interface/wireframes.md` + 10 web screenshots), Step 12 evaluation
   (M10, measured against NFR-1–NFR-10 — see `docs/05-quality/evaluation-report.md`).
-  Remote main is `2fe079e` (the complete build). The reviewed HEAD is `2fe079e`;
-  review-loop fixes since then are local commits on top of it.
-  Last full check: `make check` exit 0, 0 warnings, backend pytest 536 passed,
-  frontend vitest 60 tests passed, mobile vitest 41 tests passed.
+  Remote main is `64600f1` (the complete build plus the frontend v3 rebuild).
+  Last full check: `make check` exit 0, 0 warnings, backend pytest 750 passed,
+  frontend vitest 133 tests passed, mobile vitest 48 tests passed, Playwright
+  smoke tests 6 passed.
+- **Frontend v3 rebuild (2026-12-10, HEAD `64600f1`):** the Step 11 web screens
+  are replaced by 10 v3 screens — Peers, Company report, Market conditions,
+  Sources, Search, Assistant, Saved analyses, Documentation, Accounts, Cover —
+  with the number-line atlas design (see `specs/frontend-v3/spec.md`). No sample
+  data anywhere: screens with no real backend source render "Not available"
+  naming the missing source. Mobile keeps its Step 11 screens (D70).
 - **SRS Word file v5** is current (FR-1–FR-24, including FR-21 documentation section,
   FR-22 module APIs, FR-23 security, FR-24 error handling, and §3.11 method/architecture/
   code organisation). FR-21–FR-24 and §3.11 wording still need supervisor confirmation.

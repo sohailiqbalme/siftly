@@ -15,18 +15,27 @@ FYP F-23-020, IIUI BSCS. Evidence-grounded fundamental analysis for companies in
 
 1. Clone this repository.
 2. Copy `.env.example` to `.env` and fill in the real values (never commit `.env`).
-3. Run `make setup` to install dependencies.
+3. Run `make setup` to install dependencies. Then install the Playwright
+   browser once: `npx playwright install --with-deps chromium` (needed for
+   the Playwright smoke tests; CI installs it in its own job).
 4. Run `make check` — it must pass before you do anything else. It is the local
    subset of the gates; CI (`.github/workflows/ci.yml`) is the full gate and also
-   runs the frontend build, dependency scans, and the secret scan, which
+   runs the frontend build, Playwright smoke tests, dependency scans, and the secret scan, which
    `make check` does not run.
 5. Run `make dev` (`docker compose up --build`), then open the frontend at
    http://localhost:5173 and check `GET http://localhost:8000/health` (also
    available versioned at `GET http://localhost:8000/api/v1/health`). Compose is
    for local development only — there is no production deployment
-   (see `docs/07-delivery/deployment.md`). To run the mobile app instead, see
+   (see `docs/07-delivery/deployment.md`). To serve the production frontend
+   build instead, run `docker compose up --build frontend-prod` and open
+   http://localhost:8080. To run the mobile app instead, see
    `mobile/README.md` (`npm start`, then `npm run android` / `npm run ios` on a
    device or emulator).
+
+No sample data anywhere: every figure comes from the real backend, and a screen
+with no real source yet shows "Not available" naming the missing source. The
+build fails if a brief §5 number appears in app code
+(`frontend/scripts/check-no-sample.mjs`).
 
 ## Docs
 

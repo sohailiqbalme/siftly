@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-09 by engineering-agent
+Last updated: 2026-12-10 by engineering-agent
 
 ## Current phase
 Step 1 (M2 contracts + schema), Step 2 (M11 login), Step 3 (M1 data acquisition), Step 4 (M2 3-tier validation engine + D1 outcomes), Step 5 (M3 metrics engine + golden tests), Step 6 (M4 risk rules), Step 7 (M5 peer comparison), Step 8 (M6 evidence and reports), Step 9 (M7 explanation and verification), Step 10 (M8 assistant), Step 11 (M9 interface) and Step 12 (M10 evaluation) complete and verified. Next: the end-of-project session (decide the open items in `docs/06-management/pending-decisions.md` — per-step D0–D5, D9–D64, review items R01–R12, developer findings D-M01–D-M14 — then make the changes for 100%). Note: decision numbers are not one unique range — D0–D5 repeat per step and the first review pass reused D9–D14, so the review items were renumbered to R01–R12 (see pending-decisions.md §7).

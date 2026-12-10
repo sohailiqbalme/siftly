@@ -6,7 +6,7 @@ export PATH := $(HOME)/.local/bin:$(PATH)
 # `make check` is the LOCAL subset of the gates: format, lint, typecheck,
 # import-linter, tests, and the OpenAPI/types drift check below. CI
 # (.github/workflows/ci.yml) is the FULL gate and additionally runs the
-# frontend build, pip-audit, npm audit, gitleaks, and the same drift check
+# frontend build, Playwright smoke tests, pip-audit, npm audit, gitleaks, and the same drift check
 # on a clean checkout. Those scans are not in `make check`: pip-audit/npm
 # audit need network, and gitleaks is not installed on this VM.
 
