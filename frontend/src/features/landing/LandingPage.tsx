@@ -199,7 +199,9 @@ export function LandingPage({
                 <p className="mono small">{formulas[0].formula}</p>
               ) : null}
               {step === 4 ? (
-                <span className="verifier-badge">✓ {t("company.verifierPassed")}</span>
+                <span className="verifier-badge">
+                  <Icon name="check" size={14} /> {t("company.verifierPassed")}
+                </span>
               ) : null}
             </article>
           ))}
@@ -258,7 +260,9 @@ export function LandingPage({
             {t("landing.assistantUrduLine")}
           </p>
           <p>
-            <span className="verifier-badge">✓ {t("company.verifierPassed")}</span>
+            <span className="verifier-badge">
+              <Icon name="check" size={14} /> {t("company.verifierPassed")}
+            </span>
           </p>
         </div>
       </section>

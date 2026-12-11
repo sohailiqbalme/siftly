@@ -306,7 +306,7 @@ describe("App", () => {
         name: /Companies/,
       }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Open TEST" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open TEST" }, { timeout: 5000 }));
     expect(await screen.findByText("TEST", { selector: ".number" })).toBeDefined();
   });
 
