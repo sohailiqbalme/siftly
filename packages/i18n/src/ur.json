@@ -750,7 +750,20 @@
     "metricRevenueGrowth": "آمدنی میں اضافہ (5 سال)",
     "metricRoc": "سرمائے پر منافع",
     "addToWatchlist": "واچ لسٹ میں شامل کریں",
-    "removeFromWatchlist": "واچ لسٹ سے ہٹائیں"
+    "removeFromWatchlist": "واچ لسٹ سے ہٹائیں",
+    "subheading": "صرف ہم عصروں کے مقابلے میں مقام — درمیانی قدر اور حد، کبھی درجہ بندی نہیں۔ لائسنس یافتہ قیمت فراہم کنندہ منسلک ہونے تک قیمتیں دستیاب نہیں۔",
+    "companiesHeading": "کمپنیاں",
+    "tickerColumn": "ٹکر",
+    "nameColumn": "کمپنی",
+    "sectorColumn": "سیکٹر",
+    "priceColumn": "قیمت",
+    "watchlistColumn": "واچ لسٹ",
+    "sortBy": "{{column}} کے مطابق ترتیب دیں",
+    "summaryHeading": "درمیانی قدر اور حد کا خلاصہ",
+    "priceNote": "قیمتیں: دستیاب نہیں — ابھی کوئی لائسنس یافتہ قیمت فراہم کنندہ منسلک نہیں (فیصلہ B2)۔",
+    "starAdd": "{{ticker}} کو واچ لسٹ میں شامل کریں",
+    "starRemove": "{{ticker}} کو واچ لسٹ سے ہٹائیں",
+    "openCompany": "{{ticker}} کھولیں"
   },
   "company": {
     "scoresHeading": "شعبے کے حساب سے اسکور",

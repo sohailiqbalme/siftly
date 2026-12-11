@@ -744,7 +744,20 @@
     "metricRevenueGrowth": "Revenue Growth (5Y)",
     "metricRoc": "Return on Capital",
     "addToWatchlist": "Add to watchlist",
-    "removeFromWatchlist": "Remove from watchlist"
+    "removeFromWatchlist": "Remove from watchlist",
+    "subheading": "Position against peers only — median and range, never a ranking. Prices are not available until a licensed price provider is connected.",
+    "companiesHeading": "Companies",
+    "tickerColumn": "Ticker",
+    "nameColumn": "Company",
+    "sectorColumn": "Sector",
+    "priceColumn": "Price",
+    "watchlistColumn": "Watchlist",
+    "sortBy": "Sort by {{column}}",
+    "summaryHeading": "Median and range summary",
+    "priceNote": "Prices: not available — no licensed price provider is connected yet (decision B2).",
+    "starAdd": "Add {{ticker}} to watchlist",
+    "starRemove": "Remove {{ticker}} from watchlist",
+    "openCompany": "Open {{ticker}}"
   },
   "company": {
     "scoresHeading": "Scores by area",

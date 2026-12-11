@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import { PeersScreen } from "./PeersScreen";
@@ -237,12 +237,16 @@ describe("PeersScreen", () => {
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
+    // v6: company-rows heading first, median/range summary last; the
+    // five number lines keep their fixed order between them.
     expect(headings).toEqual([
+      "Companies",
       "Altman Z-Score",
       "Return on Capital",
       "P/E",
       "Revenue Growth (5Y)",
       "Debt / Equity",
+      "Median and range summary",
     ]);
     // Synthetic SYN1 values, formatted with one decimal.
     expect(screen.getAllByText("2.5").length).toBeGreaterThan(0);
@@ -258,14 +262,20 @@ describe("PeersScreen", () => {
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
+    // v6: company-rows heading first, median/range summary last; the
+    // five number lines keep their fixed order between them.
     expect(headings).toEqual([
+      "Companies",
       "Altman Z-Score",
       "Return on Capital",
       "P/E",
       "Revenue Growth (5Y)",
       "Debt / Equity",
+      "Median and range summary",
     ]);
-    expect(screen.getAllByText("Not available")).toHaveLength(1);
+    // 1 number line + 3 price cells + 3 median/range cells for the
+    // missing metric.
+    expect(screen.getAllByText("Not available")).toHaveLength(7);
   });
 
   test("a sector pill changes the viewed company and loads its peers", async () => {
@@ -399,7 +409,8 @@ describe("PeersScreen", () => {
     mockBackend(() => ["MET-025", "MET-008", "MET-020", "MET-001", "MET-011"]);
     renderPeers();
     await screen.findByRole("heading", { name: "Altman Z-Score" });
-    expect(screen.getAllByText("Not available")).toHaveLength(5);
+    // 5 number lines + 3 price cells + 15 median/range cells.
+    expect(screen.getAllByText("Not available")).toHaveLength(23);
   });
 
   test("an API error shows ErrorState and Retry re-runs the load", async () => {
@@ -439,5 +450,26 @@ describe("PeersScreen", () => {
     expect(screen.getByText("req-test-1")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
+  });
+  test("company rows are alphabetical by default, user-sortable, starred, price not available, no rank column", async () => {
+    const onToggleWatchlist = vi.fn();
+    renderPeers({ onToggleWatchlist });
+    await screen.findByRole("heading", { name: "Altman Z-Score" });
+    const table = within(screen.getByLabelText("Companies")).getByRole("table") as HTMLTableElement;
+    const rowTickers = () =>
+      Array.from(table.querySelectorAll("tbody tr")).map(
+        (row) => row.querySelector("td")?.textContent,
+      );
+    expect(rowTickers()).toEqual(["SYN1", "SYN2", "SYN3"]);
+    expect(within(table).queryByText(/rank/i)).toBeNull();
+    expect(screen.getByText(/Prices: not available/)).toBeDefined();
+    // User-chosen sort: by sector puts Other Sector (SYN3) first.
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Sector" }));
+    expect(rowTickers()).toEqual(["SYN3", "SYN1", "SYN2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Add SYN2 to watchlist" }));
+    expect(onToggleWatchlist).toHaveBeenCalledWith("SYN2");
+    // Median/range summary from the real comparison.
+    expect(screen.getByRole("heading", { name: "Median and range summary" })).toBeDefined();
+    expect(screen.getByText("Peer median")).toBeDefined();
   });
 });

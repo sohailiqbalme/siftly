@@ -39,6 +39,10 @@ export function PeersScreen({
   const [viewedTicker, setViewedTicker] = useState<string | null>(null);
   const [watchlistOnly, setWatchlistOnly] = useState(false);
   const [question, setQuestion] = useState("");
+  // Company rows sort alphabetically by ticker until the user picks a
+  // column; there is never a rank column (standing rule).
+  const [sortKey, setSortKey] = useState<"ticker" | "name" | "sector">("ticker");
+  const [sortAsc, setSortAsc] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
   const notifiedTicker = useRef<string | null>(null);
   const sourceCards = t("sources.cards", { returnObjects: true }) as unknown as {
@@ -147,12 +151,27 @@ export function PeersScreen({
   };
 
   const inWatchlist = effectiveTicker !== null && watchlist.includes(effectiveTicker);
+  const sortedCompanies = [...visibleCompanies].sort((a, b) => {
+    const compared = a[sortKey].localeCompare(b[sortKey]);
+    return sortAsc ? compared : -compared;
+  });
+  const toggleSort = (key: "ticker" | "name" | "sector") => {
+    if (key === sortKey) {
+      setSortAsc((asc) => !asc);
+    } else {
+      setSortKey(key);
+      setSortAsc(true);
+    }
+  };
 
   return (
     <section className="screen" aria-label={t("peers.heading")}>
-      <h2 className="screen-heading">
-        <Icon name="chart" /> {t("peers.heading")}
-      </h2>
+      <div className="page-head">
+        <h2 className="screen-heading">
+          <Icon name="chart" /> {t("peers.heading")}
+        </h2>
+        <p className="muted">{t("peers.subheading")}</p>
+      </div>
       {companiesLoading ? (
         <LoadingSkeleton lines={5} label={t("common.loading")} />
       ) : companiesError !== null ? (
@@ -237,6 +256,79 @@ export function PeersScreen({
               </button>
             </form>
           </div>
+          <section className="panel stack" aria-label={t("peers.companiesHeading")}>
+            <h3>{t("peers.companiesHeading")}</h3>
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    {(
+                      [
+                        ["ticker", t("peers.tickerColumn")],
+                        ["name", t("peers.nameColumn")],
+                        ["sector", t("peers.sectorColumn")],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <th
+                        key={key}
+                        scope="col"
+                        aria-sort={
+                          sortKey === key ? (sortAsc ? "ascending" : "descending") : undefined
+                        }
+                      >
+                        <button
+                          type="button"
+                          className="sort-btn"
+                          aria-label={t("peers.sortBy", { column: label })}
+                          onClick={() => toggleSort(key)}
+                        >
+                          {label}
+                          {sortKey === key ? (sortAsc ? " \u2191" : " \u2193") : ""}
+                        </button>
+                      </th>
+                    ))}
+                    <th scope="col">{t("peers.priceColumn")}</th>
+                    <th scope="col">{t("peers.watchlistColumn")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedCompanies.map((company) => {
+                    const watched = watchlist.includes(company.ticker);
+                    return (
+                      <tr key={company.ticker}>
+                        <td className="number">
+                          <button
+                            type="button"
+                            aria-label={t("peers.openCompany", { ticker: company.ticker })}
+                            onClick={() => setViewedTicker(company.ticker)}
+                          >
+                            {company.ticker}
+                          </button>
+                        </td>
+                        <td>{company.name}</td>
+                        <td>{company.sector}</td>
+                        <td className="muted">{t("analysis.notAvailable")}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-btn star-btn"
+                            aria-pressed={watched}
+                            aria-label={t(watched ? "peers.starRemove" : "peers.starAdd", {
+                              ticker: company.ticker,
+                            })}
+                            onClick={() => onToggleWatchlist(company.ticker)}
+                          >
+                            <Icon name="star" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">{t("peers.priceNote")}</p>
+          </section>
           {peersLoading ? (
             <LoadingSkeleton lines={5} label={t("common.loading")} />
           ) : peersError !== null ? (
@@ -270,6 +362,38 @@ export function PeersScreen({
                   />
                 );
               })}
+              <section className="panel stack" aria-label={t("peers.summaryHeading")}>
+                <h3>{t("peers.summaryHeading")}</h3>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("peers.nameColumn")}</th>
+                        <th scope="col">{t("analysis.peerMedian")}</th>
+                        <th scope="col">{t("analysis.peerMin")}</th>
+                        <th scope="col">{t("analysis.peerMax")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {METRIC_ROWS.map((row) => {
+                        const found = peers?.find((metric) => metric.metric === row.metric);
+                        const cell = (value: number | null | undefined) =>
+                          value === null || value === undefined
+                            ? t("analysis.notAvailable")
+                            : formatNumber(value);
+                        return (
+                          <tr key={row.metric}>
+                            <th scope="row">{t(row.labelKey)}</th>
+                            <td className="number">{cell(found?.median)}</td>
+                            <td className="number">{cell(found?.min)}</td>
+                            <td className="number">{cell(found?.max)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           )}
         </div>
