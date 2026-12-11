@@ -90,7 +90,8 @@
     "starter1": "What is the Altman Z-Score?",
     "starter2": "How does the debt compare with peers?",
     "starter3": "What did the latest filing show?",
-    "speaking": "Reading the answer aloud…"
+    "speaking": "Reading the answer aloud…",
+    "subheading": "Ask about verified figures only. Answers carry their evidence and a verifier badge; advice questions get a plain refusal."
   },
   "auth": {
     "accountAccess": "Account access",
@@ -847,7 +848,8 @@
     "exportPdf": "Export PDF",
     "delete": "Delete",
     "immutableBadge": "Immutable snapshot",
-    "snapshotBanner": "Snapshot from {{date}}. Figures are frozen; open the live report for today's numbers."
+    "snapshotBanner": "Snapshot from {{date}}. Figures are frozen; open the live report for today's numbers.",
+    "subheading": "Frozen snapshots of past analyses will live here once the backend stores them."
   },
   "notAvailable": {
     "market": "Not available yet — no real source is connected for market data.",

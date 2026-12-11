@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import { SavedScreen } from "./SavedScreen";
 
-const NOT_AVAILABLE_MESSAGE = "Not available yet — saved analyses are not stored by the backend.";
+const NOT_AVAILABLE_MESSAGE =
+  "Not available yet — saved analyses are not stored by the backend (decision D67).";
 
 beforeEach(() => {
   // listSavedAnalyses() throws before any fetch, but the fetch stub keeps

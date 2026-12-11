@@ -27,7 +27,9 @@ describe("SavedScreen axe smoke test", () => {
   test("saved screen with the not-available error has no axe violations", async () => {
     render(<SavedScreen onBrowseCompanies={() => undefined} onOpenLive={() => undefined} />);
     expect(
-      await screen.findByText("Not available yet — saved analyses are not stored by the backend."),
+      await screen.findByText(
+        "Not available yet — saved analyses are not stored by the backend (decision D67).",
+      ),
     ).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked

@@ -81,7 +81,10 @@ export function SavedScreen({
   return (
     <section className="screen" aria-label={t("saved.heading")}>
       <div className="stack">
-        <h2 className="screen-heading">{t("saved.heading")}</h2>
+        <div className="page-head">
+          <h2 className="screen-heading">{t("saved.heading")}</h2>
+          <p className="muted">{t("saved.subheading")}</p>
+        </div>
         {loading ? (
           <LoadingSkeleton lines={3} label={t("common.loading")} />
         ) : error ? (

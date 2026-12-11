@@ -57,20 +57,26 @@ function AnswerBlock({
   return (
     <div className="stack">
       <p>{answer.text}</p>
-      {answer.figures.map((figure, index) => (
-        <EvidenceChip
-          key={`${figure.source}-${index}`}
-          source={figure.source}
-          filedDate={figure.filedDate}
-        />
-      ))}
+      {answer.figures.length > 0 ? (
+        <details>
+          <summary>{t("assistant.citationsHeading")}</summary>
+          <div className="row">
+            {answer.figures.map((figure, index) => (
+              <EvidenceChip
+                key={`${figure.source}-${index}`}
+                source={figure.source}
+                filedDate={figure.filedDate}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
       {answer.isAdvice ? null : (
         <p>
-          <span
-            className={answer.verifierPassed ? "status-dot" : "status-dot-delayed"}
-            aria-hidden="true"
-          />{" "}
-          {answer.verifierPassed ? t("company.verifierPassed") : t("company.verifierFailed")}
+          <span className="verifier-badge">
+            <Icon name="check" size={14} />
+            {answer.verifierPassed ? t("company.verifierPassed") : t("company.verifierFailed")}
+          </span>
         </p>
       )}
       {showVerified && verified.length > 0 ? (
@@ -464,11 +470,14 @@ export function AssistantChatScreen({
 
   return (
     <section className="screen" aria-label={t("assistant.heading")}>
-      <h2 className="screen-heading">
-        <Icon name="document" /> {t("assistant.heading")}
-        {companyName ? ` — ${companyName}` : null}
-      </h2>
-      <div className="row">
+      <div className="page-head">
+        <h2 className="screen-heading">
+          <Icon name="document" /> {t("assistant.heading")}
+          {companyName ? ` — ${companyName}` : null}
+        </h2>
+        <p className="muted">{t("assistant.subheading")}</p>
+      </div>
+      <div className="assistant-layout">
         <aside className="panel" aria-label={t("assistant.historyHeading")}>
           <h3>{t("assistant.historyHeading")}</h3>
           {historyLoading ? <LoadingSkeleton lines={3} label={t("common.loading")} /> : null}
