@@ -840,7 +840,9 @@
     "evidenceTabHeading": "Every figure, with its trace",
     "evidenceEmpty": "No figures with evidence traces are stored for this company yet.",
     "priceNote": "Price: not available — no licensed price provider is connected yet (decision B2).",
-    "rangeNote": "Ranges need a licensed price provider (decision B2)."
+    "rangeNote": "Ranges need a licensed price provider (decision B2).",
+    "showAllPeriods": "Show all periods ({{count}})",
+    "showLatestPeriods": "Show latest period per metric ({{count}})"
   },
   "coverHighlights": {
     "pipelineTitle": "From SEC Filing to Verified Insight",

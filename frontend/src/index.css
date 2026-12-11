@@ -221,6 +221,12 @@ label textarea {
 
 .screen {
   animation: page-rise 220ms ease both;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stack {
+  min-width: 0;
 }
 
 @keyframes page-rise {
@@ -390,6 +396,8 @@ label textarea {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 20px 22px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .clay-card-interactive {
@@ -464,6 +472,8 @@ label textarea {
 
 .table-scroll {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .data-table {
@@ -1841,7 +1851,29 @@ html[lang="ur"] .auth-forest .auth-motto {
     padding: 16px 20px 110px;
   }
   .topbar {
-    padding: 12px 20px 4px;
+    padding: 10px 14px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .topbar .row {
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .landing-nav {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lang-toggle button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .topbar .btn-accent {
+    padding: 6px 12px;
+    min-height: 36px;
+    font-size: 13px;
   }
   .landing,
   .landing-header {
@@ -1918,11 +1950,14 @@ html[lang="ur"] .auth-forest .auth-motto {
   .bottom-nav-more-menu button:hover {
     background: var(--color-soft-fill);
   }
-  .search-pill .search-pill-text {
+  .search-pill .search-pill-text,
+  .search-pill .kbd-chip {
     display: none;
   }
   .search-pill {
     flex: none;
+    padding: 6px 10px;
+    min-height: 36px;
   }
 }
 

@@ -117,6 +117,7 @@ export function CompanyReportScreen({
   const [tab, setTab] = useState<CompanyTab>("overview");
 
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [showAllPeriods, setShowAllPeriods] = useState(false);
   // The evidence modal (Mac, acef153): the modal itself is declared once
   // here, not inside the load effect, so it survives the review's single
   // merged effect above.
@@ -338,6 +339,24 @@ export function CompanyReportScreen({
   const allMetrics = [...(detail.computedMetrics ?? [])].sort((a, b) =>
     b.periodEnd.localeCompare(a.periodEnd),
   );
+  const latestAllMetricsMap = new Map<string, ComputedMetric>();
+  for (const metric of allMetrics) {
+    const prev = latestAllMetricsMap.get(metric.metricId);
+    if (!prev) {
+      latestAllMetricsMap.set(metric.metricId, metric);
+      continue;
+    }
+    const prevComputed = prev.status === "computed";
+    const nextComputed = metric.status === "computed";
+    if (
+      (nextComputed && !prevComputed) ||
+      (nextComputed === prevComputed && metric.periodEnd > prev.periodEnd)
+    ) {
+      latestAllMetricsMap.set(metric.metricId, metric);
+    }
+  }
+  const latestAllMetrics = Array.from(latestAllMetricsMap.values());
+  const tableMetrics = showAllPeriods ? allMetrics : latestAllMetrics;
   // Filings tab: the filing/field references the stored report's own
   // evidence records carry — no filings-list endpoint exists yet.
   const filingRefs = [
@@ -689,9 +708,22 @@ export function CompanyReportScreen({
 
             {tab === "financials" ? (
               <section className="panel stack">
-                <h2>{t("company.financialsHeading")}</h2>
+                <div className="row-between">
+                  <h2>{t("company.financialsHeading")}</h2>
+                  {allMetrics.length > latestAllMetrics.length ? (
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={() => setShowAllPeriods((prev) => !prev)}
+                    >
+                      {showAllPeriods
+                        ? t("company.showLatestPeriods", { count: latestAllMetrics.length })
+                        : t("company.showAllPeriods", { count: allMetrics.length })}
+                    </button>
+                  ) : null}
+                </div>
                 <p className="muted">{t("company.financialsNote")}</p>
-                {allMetrics.length === 0 ? (
+                {tableMetrics.length === 0 ? (
                   <p role="status" className="muted">
                     {t("analysis.noMetrics")}
                   </p>
@@ -708,7 +740,7 @@ export function CompanyReportScreen({
                         </tr>
                       </thead>
                       <tbody>
-                        {allMetrics.map((metric) => (
+                        {tableMetrics.map((metric) => (
                           <tr key={`${metric.metricId}-${metric.periodEnd}`}>
                             <th scope="row">
                               {metric.name} <span className="small muted">{metric.metricId}</span>
@@ -843,14 +875,27 @@ export function CompanyReportScreen({
 
             {tab === "evidence" ? (
               <section className="panel stack">
-                <h2>{t("company.evidenceTabHeading")}</h2>
-                {allMetrics.length === 0 && riskFindings.length === 0 ? (
+                <div className="row-between">
+                  <h2>{t("company.evidenceTabHeading")}</h2>
+                  {allMetrics.length > latestAllMetrics.length ? (
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={() => setShowAllPeriods((prev) => !prev)}
+                    >
+                      {showAllPeriods
+                        ? t("company.showLatestPeriods", { count: latestAllMetrics.length })
+                        : t("company.showAllPeriods", { count: allMetrics.length })}
+                    </button>
+                  ) : null}
+                </div>
+                {tableMetrics.length === 0 && riskFindings.length === 0 ? (
                   <p role="status" className="muted">
                     {t("company.evidenceEmpty")}
                   </p>
                 ) : (
                   <ul className="stack">
-                    {allMetrics.map((metric) => (
+                    {tableMetrics.map((metric) => (
                       <li key={`${metric.metricId}-${metric.periodEnd}`} className="row-between">
                         <span>
                           {metric.name}{" "}

@@ -235,10 +235,36 @@ async function fetchBackendReport(companyId: string): Promise<BackendCompanyRepo
 interface CompanyBundle {
   company: BackendCompany;
   report: BackendCompanyReport | null;
-  comparison: BackendPeerComparison;
+  comparison: BackendPeerComparison | null;
 }
 
 const companyBundleInflight = new Map<string, Promise<CompanyBundle>>();
+
+async function resolveOrIngestCandidate(ticker: string): Promise<BackendCompany> {
+  try {
+    return await resolveBackendCompany(ticker);
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) {
+      throw err;
+    }
+    // Check whether ticker is a known backend candidate not yet ingested into DB
+    const candidates = await fetchBackendCandidates().catch(() => [] as CompanyListItem[]);
+    const isCandidate = candidates.some(
+      (item) => item.ticker.toUpperCase() === ticker.toUpperCase(),
+    );
+    if (!isCandidate) {
+      throw err;
+    }
+    const res = await requestJson<{ company: BackendCompany }>("/api/v1/acquisition/ingest", {
+      method: "POST",
+      body: JSON.stringify({
+        ticker: ticker.toUpperCase(),
+        market_code: "US",
+      }),
+    });
+    return res.company;
+  }
+}
 
 function loadCompanyBundle(ticker: string): Promise<CompanyBundle> {
   const key = ticker.toUpperCase();
@@ -253,7 +279,11 @@ function loadCompanyBundle(ticker: string): Promise<CompanyBundle> {
     const comparison = await requestJson<BackendPeerComparison>(
       `/api/v1/peers/companies/${encodeURIComponent(company.company_id)}`,
       { method: "GET" },
-    );
+    ).catch((err: unknown) => {
+      // Zero-peer companies (e.g. TSLA, GOOGL, JPM) return 404 on peers before/after report build.
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    });
     return { company, report, comparison };
   })();
   companyBundleInflight.set(key, promise);
@@ -542,7 +572,22 @@ export async function listCompanies(): Promise<CompanyListItem[]> {
 }
 
 export async function getCompany(ticker: string): Promise<CompanyDetail> {
-  const { company, report } = await loadCompanyBundle(ticker);
+  let company: BackendCompany;
+  let report: BackendCompanyReport | null;
+  try {
+    const bundle = await loadCompanyBundle(ticker);
+    company = bundle.company;
+    report = bundle.report;
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) {
+      throw err;
+    }
+    company = await resolveOrIngestCandidate(ticker);
+    report = await fetchBackendReport(company.company_id).catch((repErr: unknown) => {
+      if (repErr instanceof ApiError && repErr.status === 404) return null;
+      throw repErr;
+    });
+  }
   // A missing report is built by the same pipeline the old getCompany ran
   // on a 404 (ingest → validate → analyze → risk → peers → report), so
   // the number-line data exists when the peers screen asks for it. The
@@ -603,6 +648,9 @@ export async function ingestCompanyByTicker(ticker: string): Promise<CompanyList
 
 export async function getPeers(ticker: string): Promise<PeerMetric[]> {
   const { report, comparison } = await loadCompanyBundle(ticker);
+  if (comparison === null) {
+    return [];
+  }
   const results = report?.metrics.status === "available" ? report.metrics.results : undefined;
   const chartSeries = report?.metrics.chart_series ?? [];
   return (comparison.comparisons ?? []).map((item) => {
