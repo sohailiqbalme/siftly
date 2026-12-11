@@ -36,8 +36,8 @@ const CompanyReportScreen = lazy(() =>
     default: m.CompanyReportScreen,
   })),
 );
-const CoverPage = lazy(() =>
-  import("./features/cover/CoverPage").then((m) => ({ default: m.CoverPage })),
+const LandingPage = lazy(() =>
+  import("./features/landing/LandingPage").then((m) => ({ default: m.LandingPage })),
 );
 const DocsScreen = lazy(() =>
   import("./features/docs/DocsScreen").then((m) => ({ default: m.DocsScreen })),
@@ -399,15 +399,7 @@ export default function App() {
 
   const screen = (
     <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-      {view === "landing" ? (
-        <CoverPage
-          user={user}
-          onGoToLogin={() => goTo("login")}
-          onGoToRegister={() => goTo("register")}
-          onGoToSearch={() => goTo("search")}
-          onGoToDocs={() => goTo("docs")}
-        />
-      ) : null}
+      {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
       {view === "market" ? <MarketScreen /> : null}
       {view === "peers" ? (
         <PeersScreen
@@ -510,19 +502,22 @@ export default function App() {
       <a href="#main-content" className="skip-link">
         {t("app.skipToContent")}
       </a>
-      <TickerTape />
+      {isLanding ? null : <TickerTape />}
       {isLanding || isAuthView ? (
         <>
           {isLanding ? (
-            <Topbar
-              theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-              onOpenPalette={() => setPaletteOpen(true)}
-              onNavigate={goTo}
-              showBrand
-              landing
-              user={user}
-            />
+            <>
+              <Topbar
+                theme={theme}
+                onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+                onOpenPalette={() => setPaletteOpen(true)}
+                onNavigate={goTo}
+                showBrand
+                landing
+                user={user}
+              />
+              <TickerTape />
+            </>
           ) : null}
           <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
             {online ? null : <OfflineBanner message={t("common.offline")} />}

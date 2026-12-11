@@ -133,7 +133,9 @@ describe("App", () => {
     expect(healthPath).toBe("/health");
 
     render(<App />);
-    expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+    ).toBeDefined();
     expect(screen.getByRole("region", { name: "Latest reported figures" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Open search" })).toBeDefined();
     // The footer carries the product columns.
@@ -159,8 +161,8 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    const cover = screen.getByRole("region", { name: "See what the numbers actually say." });
-    fireEvent.click(within(cover).getByRole("button", { name: "Search" }));
+    const hero = screen.getByRole("region", { name: "Evidence-grounded fundamentals for every market" });
+    fireEvent.click(within(hero).getByRole("button", { name: "Search companies" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
@@ -186,7 +188,7 @@ describe("App", () => {
       expect(document.documentElement.lang).toBe("ur");
     });
     // The cover is a lazy screen: its content arrives after the chunk loads.
-    expect(await screen.findByText(ur.cover.v3heading)).toBeDefined();
+    expect((await screen.findAllByText(ur.brand.motto)).length).toBeGreaterThan(0);
   });
 
   test("switches to Urdu with rtl direction and universal subtitle", async () => {
@@ -196,7 +198,7 @@ describe("App", () => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect(await screen.findByText(ur.cover.v3heading)).toBeDefined();
+    expect((await screen.findAllByText(ur.brand.motto)).length).toBeGreaterThan(0);
   });
 
   test("opens the account view and checks the session when asked", async () => {
@@ -380,7 +382,9 @@ describe("App", () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/logout", expect.any(Object));
     });
-    expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+    ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeNull();
   });
 
@@ -441,10 +445,10 @@ describe("App", () => {
         );
       }
       if (url.startsWith("/api/v1/acquisition/companies/search")) {
-        // The cover's own candidate lookup succeeds; only the typed
-        // search meets the expired session.
+        // The tape and landing candidate lookups succeed; only the
+        // typed search meets the expired session.
         searchCalls += 1;
-        if (searchCalls === 1) {
+        if (searchCalls <= 2) {
           return Promise.resolve(new Response(JSON.stringify(TEST_COMPANY), { status: 200 }));
         }
         return Promise.resolve(

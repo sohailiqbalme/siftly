@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import i18n from "../../i18n";
-import { CoverPage } from "./CoverPage";
+import { LandingPage } from "./LandingPage";
 
 /**
  * Fixtures are synthetic test numbers only — invented here for the test,
@@ -55,10 +55,10 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-describe("CoverPage axe smoke test", () => {
+describe("LandingPage axe smoke test", () => {
   // axe.run takes several seconds; the default 5s test timeout flakes under
   // load, so allow 15s. The assertions are unchanged.
-  test("cover page with a live number line has no axe violations", async () => {
+  test("landing page with a live number line has no axe violations", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
@@ -84,16 +84,10 @@ describe("CoverPage axe smoke test", () => {
         return { ok: true, status: 200, json: async () => ({}) };
       }),
     );
-    render(
-      <CoverPage
-        user={null}
-        onGoToLogin={() => undefined}
-        onGoToRegister={() => undefined}
-        onGoToSearch={() => undefined}
-        onGoToDocs={() => undefined}
-      />,
-    );
-    expect(await screen.findByText("See what the numbers actually say.")).toBeDefined();
+    render(<LandingPage user={null} onNavigate={() => undefined} />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+    ).toBeDefined();
     // Let the live number line settle before running axe. The value
     // appears twice: the visible number line and the visually-hidden
     // peer table cell.

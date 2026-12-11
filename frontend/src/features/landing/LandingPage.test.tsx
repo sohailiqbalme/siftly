@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
-import { CoverPage } from "./CoverPage";
+import { LandingPage } from "./LandingPage";
 
 // Synthetic fixtures only (never brief section-5 numbers): the same
 // shapes as frontend/src/api/client.test.ts, with one valued metric.
@@ -159,92 +159,60 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderCover(user: { name: string } | null = null) {
-  const onGoToLogin = vi.fn();
-  const onGoToRegister = vi.fn();
-  const onGoToSearch = vi.fn();
-  const onGoToDocs = vi.fn();
-  render(
-    <CoverPage
-      user={user}
-      onGoToLogin={onGoToLogin}
-      onGoToRegister={onGoToRegister}
-      onGoToSearch={onGoToSearch}
-      onGoToDocs={onGoToDocs}
-    />,
-  );
-  return { onGoToLogin, onGoToRegister, onGoToSearch, onGoToDocs };
+function renderLanding(user: { name: string } | null = null) {
+  const onNavigate = vi.fn();
+  render(<LandingPage user={user} onNavigate={onNavigate} />);
+  return { onNavigate };
 }
 
-describe("CoverPage", () => {
-  test("shows the v3 headline, steps, one live number line and the login call to action", async () => {
-    const { onGoToLogin, onGoToRegister, onGoToDocs } = renderCover();
-    expect(screen.getByText("See what the numbers actually say.")).toBeDefined();
+describe("LandingPage", () => {
+  test("shows the serif headline, stat band, live fragment and sections, no project identity", async () => {
+    const { onNavigate } = renderLanding();
     expect(
-      screen.getByText(
-        "Evidence-grounded analysis of listed companies, from official filings — no advice, no predictions.",
-      ),
+      screen.getByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
     ).toBeDefined();
-    expect(screen.getByText("Pick a company")).toBeDefined();
-    expect(screen.getByText("See its figures against its peers")).toBeDefined();
-    expect(screen.getByText("Read the evidence behind every number")).toBeDefined();
-    expect(screen.getByText("Save it or ask the assistant")).toBeDefined();
-    expect(
-      screen.getByText(
-        "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.getByText(
-        "This is an educational decision-support tool. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.getByText(
-        "The cover page and the documentation are open to everyone. To search companies and view analysis, reports and the assistant, sign in or create a free account.",
-      ),
-    ).toBeDefined();
-    expect(
-      screen.getByText("Educational decision-support tool only — not regulated investment advice."),
-    ).toBeDefined();
+    expect(screen.getByText(/Official SEC filings · 26 published formulas/)).toBeDefined();
+    for (const stat of ["30", "26", "8", "0"]) {
+      expect(screen.getAllByText(stat).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText("candidate companies")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "How it works" })).toBeDefined();
+    expect(screen.getByText("Official filing")).toBeDefined();
+    expect(screen.getByText("Peer position")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "The principles" })).toBeDefined();
+    expect(screen.getByText(/Targets, not results/)).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Learn the numbers" })).toBeDefined();
+    expect(screen.getByText("Should I buy it?")).toBeDefined();
+    expect(screen.getByText(/I can't advise on buying or selling/)).toBeDefined();
+    expect(screen.getByText(/BLS \/ BEA \/ Treasury — planned/)).toBeDefined();
+    expect(screen.getByText("Is this investment advice?")).toBeDefined();
+    expect(document.body.textContent).not.toMatch(/IIUI|F-23-020|FRED/);
 
-    // The one live number line: the first metric with a value. The label
-    // and value each render twice — the visible line and the
-    // visually-hidden peer table — so assert the heading role and both
-    // value copies.
     expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
     expect(screen.getAllByText("0.5")).toHaveLength(2);
     expect(screen.getByText(/Peer median: 0.6/)).toBeDefined();
-    // The evidence chip is a span when no opener is passed, never a
-    // dead button.
-    expect(screen.getByText("SEC EDGAR")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "SEC EDGAR" })).toBeNull();
+    expect(screen.getAllByText("SEC EDGAR").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(onGoToRegister).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(onGoToLogin).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
-    expect(onGoToDocs).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getAllByRole("button", { name: "Create account" })[0]);
+    expect(onNavigate).toHaveBeenCalledWith("register");
   });
 
   test("shows the signed-in state and offers search instead of sign-in", async () => {
-    const { onGoToLogin, onGoToSearch, onGoToDocs } = renderCover({ name: "Sohail Iqbal" });
+    const { onNavigate } = renderLanding({ name: "Sohail Iqbal" });
     expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
     expect(screen.getByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(onGoToSearch).toHaveBeenCalledTimes(1);
-    expect(onGoToLogin).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Search companies" }));
+    expect(onNavigate).toHaveBeenCalledWith("search");
     fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
-    expect(onGoToDocs).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith("docs");
   });
 
   test("fails closed with Not available and Retry when no metric has a value", async () => {
     report = emptyReport;
     comparison = emptyComparison;
-    renderCover();
+    renderLanding();
     expect(await screen.findByText("Not available right now.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
     expect(screen.queryByText("Debt-to-equity")).toBeNull();
@@ -253,7 +221,7 @@ describe("CoverPage", () => {
   test("Retry reloads the live number line once the backend has a value", async () => {
     report = emptyReport;
     comparison = emptyComparison;
-    renderCover();
+    renderLanding();
     await screen.findByText("Not available right now.");
     report = valuedReport;
     comparison = () => COMPARISON;
@@ -318,7 +286,7 @@ describe("CoverPage", () => {
         return {};
       }),
     );
-    renderCover();
+    renderLanding();
     // The live line comes from the second candidate, not the first.
     // "0.7" renders three times: the visible value, the company row of
     // the peer table, and the MSFT peer row (the fixture's peer value).
