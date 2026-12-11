@@ -49,7 +49,10 @@ export function SourcesScreen() {
 
   return (
     <section className="screen" aria-label={t("sources.heading")}>
-      <h2 className="screen-heading">{t("sources.heading")}</h2>
+      <div className="page-head">
+        <h2 className="screen-heading">{t("sources.heading")}</h2>
+        <p className="muted">{t("sources.subheading")}</p>
+      </div>
       {loading ? (
         <LoadingSkeleton lines={5} label={t("common.loading")} />
       ) : error ? (
@@ -75,7 +78,7 @@ export function SourcesScreen() {
                       className={source.status === "live" ? "status-dot" : "status-dot-delayed"}
                       aria-hidden="true"
                     />
-                    {source.status === "live" ? t("sources.live") : t("sources.delayed")}
+                    {source.status === "live" ? t("sources.live") : t("sources.planned")}
                   </span>
                 </div>
                 <p>{source.provides}</p>
@@ -85,6 +88,11 @@ export function SourcesScreen() {
               </article>
             ))}
           </div>
+          <article className="panel stack">
+            <h3>{t("sources.adapterHeading")}</h3>
+            <p>{t("sources.adapterBody")}</p>
+            <p className="muted">{t("sources.adapterCurrency")}</p>
+          </article>
           <article className="glass-panel stack">
             <h3>{t("sources.neverHeading")}</h3>
             <ul className="stack">

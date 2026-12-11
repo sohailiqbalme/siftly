@@ -645,7 +645,7 @@ export async function getSources(): Promise<SourceInfo[]> {
   const cards = copy?.sources?.cards ?? [];
   return cards.map((card) => ({
     ...card,
-    status: (card.name === "SEC EDGAR" ? "live" : "delayed") as SourceInfo["status"],
+    status: (card.name === "SEC EDGAR" ? "live" : "planned") as SourceInfo["status"],
   }));
 }
 

@@ -38,7 +38,7 @@ describe("SourcesScreen", () => {
     await screen.findByText("SEC EDGAR");
   });
 
-  test("renders one card per real source with its live or delayed status", async () => {
+  test("renders one card per real source with its live or planned status", async () => {
     render(<SourcesScreen />);
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
     expect(screen.getByText("Sources")).toBeDefined();
@@ -46,17 +46,27 @@ describe("SourcesScreen", () => {
     expect(screen.getByText("BLS / BEA / Treasury")).toBeDefined();
     expect(screen.getByText("13F filings (EDGAR)")).toBeDefined();
     expect(screen.getByText("Form 4 insider filings (EDGAR)")).toBeDefined();
-    // EDGAR is the only live source today; the rest are delayed.
+    expect(screen.getByText("News headline tone")).toBeDefined();
+    // EDGAR is the only live source today; the rest are planned or
+    // not approved yet.
     expect(screen.getAllByText("Live")).toHaveLength(1);
-    expect(screen.getAllByText("Delayed")).toHaveLength(4);
+    expect(screen.getAllByText("Planned")).toHaveLength(5);
     expect(document.querySelectorAll(".status-dot")).toHaveLength(1);
-    expect(document.querySelectorAll(".status-dot-delayed")).toHaveLength(4);
+    expect(document.querySelectorAll(".status-dot-delayed")).toHaveLength(5);
     // Card copy comes from the i18n bundle, not invented here.
     expect(screen.getByText("Official company filings (10-K, 10-Q, 8-K).")).toBeDefined();
-    expect(screen.getByText("Filings as published.")).toBeDefined();
-    expect(screen.getByText("Provides the figures Siftly analyses.")).toBeDefined();
-    expect(screen.getByText("EDGAR never provides market prices.")).toBeDefined();
+    expect(screen.getByText(/Filings as published/)).toBeDefined();
+    expect(screen.getByText(/Provides the figures Siftly analyses/)).toBeDefined();
+    expect(screen.getByText(/EDGAR never provides market prices/)).toBeDefined();
     expect(screen.getByText("No live source connected yet.")).toBeDefined();
+  });
+
+  test("explains the adapter model and the local-currency rule", async () => {
+    render(<SourcesScreen />);
+    expect(await screen.findByText("How a new market is added")).toBeDefined();
+    expect(screen.getByText(/One data adapter per market/)).toBeDefined();
+    expect(screen.getByText(/never silently converted/)).toBeDefined();
+    expect(screen.getByText(/not approved \(decision D81\)/)).toBeDefined();
   });
 
   test("ends with the what-Siftly-never-does card", async () => {

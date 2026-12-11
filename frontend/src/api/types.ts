@@ -192,7 +192,7 @@ export interface MarketData {
 
 export interface SourceInfo {
   name: string;
-  status: "live" | "delayed";
+  status: "live" | "planned";
   provides: string;
   freshness: string;
   does: string;

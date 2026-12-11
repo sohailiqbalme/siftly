@@ -634,12 +634,12 @@ describe("client", () => {
     await expect(getMarket()).rejects.toMatchObject({ code: "not_available" });
   });
 
-  test("getSources lists EDGAR live and the rest delayed in production", async () => {
+  test("getSources lists EDGAR live and the rest planned in production", async () => {
     const sources = await getSources();
-    expect(sources).toHaveLength(5);
+    expect(sources).toHaveLength(6);
     expect(sources[0].name).toBe("SEC EDGAR");
     expect(sources[0].status).toBe("live");
-    expect(sources.slice(1).every((source) => source.status === "delayed")).toBe(true);
+    expect(sources.slice(1).every((source) => source.status === "planned")).toBe(true);
   });
 
   test("search returns real companies with no figure line", async () => {

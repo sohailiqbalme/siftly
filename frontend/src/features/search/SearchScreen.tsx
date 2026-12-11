@@ -8,6 +8,7 @@ import {
 } from "../../api/client";
 import type { SearchResult } from "../../api/types";
 import { Icon } from "../../components/Icon";
+import { NotAvailableCard } from "../../components/NotAvailableCard";
 import {
   EmptyState,
   ErrorState,
@@ -132,15 +133,36 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
     setError(null);
   };
 
+  const catalogue = t("docs.formulas", { returnObjects: true }) as unknown as {
+    id: string;
+    name: string;
+    measures: string;
+    formula: string;
+  }[];
+  const needle = query.trim().toLowerCase();
+  const formulaMatches =
+    needle.length < 2
+      ? []
+      : catalogue
+          .filter(
+            (item) =>
+              item.name.toLowerCase().includes(needle) ||
+              item.measures.toLowerCase().includes(needle) ||
+              item.id.toLowerCase().includes(needle),
+          )
+          .slice(0, 8);
+
   const handleRetry = () => {
     void runSearch(query, sector, verifiedOnly);
   };
 
   return (
     <section className="screen" aria-label={t("search.heading")}>
-      <h2 className="screen-heading">
-        <Icon name="search" /> {t("search.heading")}
-      </h2>
+      <div className="page-head">
+        <h2 className="screen-heading">
+          <Icon name="search" /> {t("search.heading")}
+        </h2>
+      </div>
       <form onSubmit={handleSubmit} className="glass-panel stack">
         <div className="field">
           <label htmlFor="search-query">{t("search.label")}</label>
@@ -217,34 +239,69 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       ) : null}
 
       {!loading && error === null && searched && results !== null ? (
-        results.length === 0 ? (
-          <EmptyState
-            message={t("search.empty")}
-            actionLabel={t("search.clear")}
-            onAction={handleClear}
-          />
+        results.length === 0 && formulaMatches.length === 0 ? (
+          <div className="stack">
+            <EmptyState
+              message={t("search.empty")}
+              actionLabel={t("search.clear")}
+              onAction={handleClear}
+            />
+            <p className="muted">{t("search.suggestions")}</p>
+          </div>
         ) : (
           <div className="stack">
-            <h3>{t("search.resultsHeading")}</h3>
-            <p role="status" className="muted small">
-              {t("search.resultsCount", { count: results.length })}
-            </p>
-            <ul className="card-grid">
-              {results.map((result) => (
-                <li key={result.ticker}>
-                  <button
-                    type="button"
-                    className="clay-card clay-card-interactive stack"
-                    onClick={() => onSelectCompany(result.ticker)}
-                  >
-                    <span className="number stat-card-value">{result.ticker}</span>
-                    <span>{result.name}</span>
-                    <span className="badge badge-indigo">{result.sector}</span>
-                    <span className="muted small">{t("search.figuresNotAvailable")}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <section aria-label={t("search.companiesGroup")} className="stack">
+              <h3>{t("search.companiesGroup")}</h3>
+              <p role="status" className="muted small">
+                {t("search.resultsCount", { count: results.length })}
+              </p>
+              {results.length === 0 ? (
+                <p role="status" className="muted">
+                  {t("search.empty")}
+                </p>
+              ) : (
+                <ul className="card-grid">
+                  {results.map((result) => (
+                    <li key={result.ticker}>
+                      <button
+                        type="button"
+                        className="clay-card clay-card-interactive stack"
+                        onClick={() => onSelectCompany(result.ticker)}
+                      >
+                        <span className="number stat-card-value">{result.ticker}</span>
+                        <span>{result.name}</span>
+                        <span className="badge badge-indigo">{result.sector}</span>
+                        <span className="muted small">{t("search.figuresNotAvailable")}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            {formulaMatches.length > 0 ? (
+              <section aria-label={t("search.formulasGroup")} className="panel stack">
+                <h3>{t("search.formulasGroup")}</h3>
+                <ul className="stack">
+                  {formulaMatches.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.name}</strong>
+                      <p className="muted">{item.measures}</p>
+                      <p className="small">
+                        <code>{item.formula}</code>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            <NotAvailableCard
+              heading={t("search.lessonsGroup")}
+              note={t("search.lessonsNotAvailable")}
+            />
+            <NotAvailableCard
+              heading={t("search.filingsGroup")}
+              note={t("search.filingsNotAvailable")}
+            />
           </div>
         )
       ) : null}

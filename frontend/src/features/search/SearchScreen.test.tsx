@@ -339,4 +339,14 @@ describe("SearchScreen", () => {
       fetchMock.mock.calls.filter(([url]) => String(url).includes("/acquisition/companies/search")),
     ).toHaveLength(2);
   });
+  test("grouped results: formulas from the catalogue, lessons and filings not available", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("revenue growth");
+    expect(await screen.findByRole("heading", { name: "Formulas" })).toBeDefined();
+    expect(screen.getByText("Revenue growth")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Companies" })).toBeDefined();
+    expect(screen.getByText(/lesson content is being built/)).toBeDefined();
+    expect(screen.getByText(/no filings search endpoint is connected/)).toBeDefined();
+  });
 });

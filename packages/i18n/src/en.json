@@ -662,44 +662,58 @@
     "empty": "No company matches that search.",
     "allSectors": "All sectors",
     "figuresNotAvailable": "Figures not available for this result.",
-    "sectorsUnavailable": "Sector filters could not be loaded. Search still works."
+    "sectorsUnavailable": "Sector filters could not be loaded. Search still works.",
+    "companiesGroup": "Companies",
+    "formulasGroup": "Formulas",
+    "lessonsGroup": "Lessons",
+    "filingsGroup": "Filings",
+    "lessonsNotAvailable": "Not available yet — lesson content is being built from the formula catalogue.",
+    "filingsNotAvailable": "Not available yet — no filings search endpoint is connected; open a company to see its filing references.",
+    "suggestions": "Try a ticker, a company name, or a formula name such as revenue growth."
   },
   "sources": {
     "cards": [
       {
-        "does": "Provides the figures Siftly analyses.",
-        "freshness": "Filings as published.",
         "name": "SEC EDGAR",
-        "neverDoes": "EDGAR never provides market prices.",
-        "provides": "Official company filings (10-K, 10-Q, 8-K)."
+        "provides": "Official company filings (10-K, 10-Q, 8-K).",
+        "freshness": "Filings as published; figures carry their filing date.",
+        "does": "Licence basis: public filings under SEC fair-access rules, rate-limited. Provides the figures Siftly analyses.",
+        "neverDoes": "Limits: EDGAR never provides market prices, and filings describe a past period."
       },
       {
-        "does": "Provides market prices.",
-        "freshness": "No live source connected yet.",
         "name": "Licensed price provider",
-        "neverDoes": "Never provides filings.",
-        "provides": "Market prices."
+        "provides": "Market prices, ranges and index/sector feeds — planned (decision B2).",
+        "freshness": "No live source connected yet.",
+        "does": "Licence basis: a paid licence is still to be chosen; nothing is shown until then.",
+        "neverDoes": "Never provides filings. Prices say Not available rather than guessing."
       },
       {
-        "does": "Provides macro numbers.",
-        "freshness": "As published by BLS, BEA and the Treasury.",
         "name": "BLS / BEA / Treasury",
-        "neverDoes": "Never provides company figures.",
-        "provides": "Macroeconomic data (rates, CPI, unemployment)."
+        "provides": "Macroeconomic data (rates, CPI, unemployment) — planned.",
+        "freshness": "As published by BLS, BEA and the Treasury, once the adapter is built.",
+        "does": "Licence basis: public statistics from the three agencies; the adapter is not built yet.",
+        "neverDoes": "Never provides company figures."
       },
       {
-        "does": "Shows who holds the shares.",
-        "freshness": "Quarterly, up to 45 days after quarter-end.",
         "name": "13F filings (EDGAR)",
-        "neverDoes": "Never shows live holdings.",
-        "provides": "Institutional ownership."
+        "provides": "Institutional ownership — not approved yet.",
+        "freshness": "Quarterly, up to 45 days after quarter-end, if approved.",
+        "does": "Would show who held the shares at quarter-end.",
+        "neverDoes": "Never shows live holdings. Ownership says Not available until a source is approved."
       },
       {
-        "does": "Shows insider buys and sells.",
-        "freshness": "As filed.",
         "name": "Form 4 insider filings (EDGAR)",
-        "neverDoes": "Never says what a trade means.",
-        "provides": "Insider trades."
+        "provides": "Insider trades — not approved yet.",
+        "freshness": "As filed, if approved.",
+        "does": "Would show insider buys and sells as filed.",
+        "neverDoes": "Never says what a trade means."
+      },
+      {
+        "name": "News headline tone",
+        "provides": "Headline tone labels — not approved (decision D81).",
+        "freshness": "No news source connected.",
+        "does": "Would label headline tone only, never a score, if a licensed news source is approved.",
+        "neverDoes": "Never a sentiment score, never used in formulas or risk rules."
       }
     ],
     "heading": "Sources",
@@ -707,7 +721,12 @@
     "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"],
     "live": "Live",
     "delayed": "Delayed",
-    "empty": "No data sources to show yet."
+    "empty": "No data sources to show yet.",
+    "planned": "Planned",
+    "subheading": "Where every figure comes from, what each source may be used for, and what is not connected yet.",
+    "adapterHeading": "How a new market is added",
+    "adapterBody": "One data adapter per market feeds the same engines: validation, the published formulas, risk rules, peer comparison and evidence never change. The first dataset is US companies because SEC EDGAR filings are open; any other market is added through its own adapter and its own licence.",
+    "adapterCurrency": "Figures stay in the market's local currency. A currency is never silently converted; any conversion would name its rate, source and date."
   },
   "voice": {
     "heading": "Voice",

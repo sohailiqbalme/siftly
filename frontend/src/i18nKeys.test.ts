@@ -100,10 +100,10 @@ describe("v3 i18n keys", () => {
     expect(Object.keys(ur).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("has five source cards in both languages", () => {
+  it("has six source cards in both languages (incl. news tone, D81)", () => {
     const enCards = lookup(en, "sources.cards");
     const urCards = lookup(ur, "sources.cards");
-    expect(Array.isArray(enCards) && enCards.length).toBe(5);
-    expect(Array.isArray(urCards) && urCards.length).toBe(5);
+    expect(Array.isArray(enCards) && enCards.length).toBe(6);
+    expect(Array.isArray(urCards) && urCards.length).toBe(6);
   });
 });
