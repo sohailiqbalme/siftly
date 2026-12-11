@@ -300,7 +300,8 @@ describe("App", () => {
     ).toBeDefined();
     // Wait for the peer lines to load: only then has Peers reported the
     // company it is showing back to the shell.
-    expect(await screen.findByText("Altman Z-Score")).toBeDefined();
+    // Heading, not text: the median/range summary repeats the metric name.
+    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
         name: /Companies/,

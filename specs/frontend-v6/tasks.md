@@ -7,11 +7,11 @@
 - [x] T05 Landing page (no FYP identity, no sample data)
 - [x] T06 Auth split screen: register/verify/login/forgot/reset
 - [x] T07 Onboarding (client state only) + settings/delete/admin
-- [ ] T08 Market page (Not available sections named)
-- [ ] T09 Peers page in v6 shell
-- [ ] T10 Companies list + Company page tabs + evidence trace
-- [ ] T11 Assistant + Saved in v6 shell
-- [ ] T12 Sources (truthful licences, BLS/BEA/Treasury) + Search results
+- [x] T08 Market page (Not available sections named)
+- [x] T09 Peers page in v6 shell
+- [x] T10 Companies list + Company page tabs + evidence trace
+- [x] T11 Assistant + Saved in v6 shell
+- [x] T12 Sources (truthful licences, BLS/BEA/Treasury) + Search results
 - [ ] T13 Learn path + lessons from formula catalogue (EN+UR)
 - [ ] T14 Docs + Legal (privacy/terms/disclosures) + About + 404/500/maintenance
 - [ ] T15 Mobile tokens/theme/i18n alignment + mirrored screens
