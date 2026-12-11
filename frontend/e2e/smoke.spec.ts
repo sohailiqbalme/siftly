@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Smoke tests for the v3 web frontend (T061). Every test is hermetic: all
+ * Smoke tests for the v6 web frontend (T17; first written for v3, T061). Every test is hermetic: all
  * /api/** calls are intercepted with Playwright route handlers, so no
  * request ever reaches the dev server's /api proxy (no backend runs here).
  *
@@ -111,19 +111,39 @@ function reportFor(ticker: string) {
     metrics: {
       status: "available",
       reason: "",
+      // Full contract shape (name/period_end/unit/evidence), as the real
+      // backend returns — the v6 company screen sorts by period_end.
       results: Object.entries(values).map(([metric_id, value]) => ({
         metric_id,
+        name: METRIC_NAMES[metric_id],
+        period_end: "2025-12-31",
         status: "computed",
         value,
+        unit: "ratio",
+        reason: "",
+        evidence: {
+          source: "SEC EDGAR",
+          filing_or_field: "10-K",
+          formula: "synthetic test formula",
+          inputs: { synthetic_input: String(value) },
+        },
       })),
       chart_series: Object.entries(values).map(([metric_id, value]) => ({
         metric_id,
+        name: METRIC_NAMES[metric_id],
+        unit: "ratio",
+        periods: ["2021-12-31", "2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"],
         values: [null, null, null, null, value],
       })),
     },
-    findings: { status: "available", reason: "", results: [] },
+    findings: { status: "available", reason: "", findings: [] },
     peers: { status: "available", reason: "", comparison: null },
-    data_quality: { status: "available", reason: "", provenance_complete: true },
+    data_quality: {
+      status: "available",
+      reason: "",
+      provenance_complete: true,
+      provenance_gaps: [],
+    },
     contract_version: "1.0.0",
   };
 }
@@ -210,6 +230,21 @@ async function mockApi(page: Page, state: MockState): Promise<void> {
         state.signedIn = true;
         return json(200, { user: SIGNED_IN_USER });
       }
+      if (path === "/api/v1/auth/register" && method === "POST") {
+        // Registration issues no session in the UI flow: the check-email
+        // screen follows, and email delivery is honestly not connected.
+        return json(201, { user: { ...SIGNED_IN_USER, email_verified: false } });
+      }
+      if (path === "/api/v1/auth/password/reset-request" && method === "POST") {
+        return json(200, {
+          message: "If an account with that email exists, a reset link has been sent.",
+          message_ur: "",
+        });
+      }
+      if (path === "/api/v1/auth/verify-email" && method === "POST") {
+        // Verification returns the user but issues no session cookie.
+        return json(200, { user: SIGNED_IN_USER });
+      }
       if (path === "/api/v1/acquisition/companies/candidates") {
         if (state.failCandidates)
           return errorJson(500, "internal_error", "Candidates unavailable.");
@@ -260,43 +295,72 @@ async function mockApi(page: Page, state: MockState): Promise<void> {
   );
 }
 
-/** Open the cover, then the Peers screen, so a company is selected. */
+/** The v6 sidebar / landing topbar navigation (footer nav is separate). */
+function mainNav(page: Page) {
+  return page.getByRole("navigation", { name: "Main navigation" });
+}
+
+/** Open Peers from the main navigation, so a company is selected. */
 async function selectCompanyViaPeers(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Peers", exact: true }).click();
+  await mainNav(page).getByRole("button", { name: "Peers", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
 }
 
-test("cover loads with the headline, the footer notice and no invented figures", async ({
+/** Open the SYN1 company page through the Companies list. */
+async function openCompany(page: Page): Promise<void> {
+  await mainNav(page).getByRole("button", { name: "Companies", exact: true }).click();
+  await page.getByRole("button", { name: "Open SYN1", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "SYN1" })).toBeVisible();
+}
+
+test("landing loads with the v6 headline, footer notices and no invented figures", async ({
   page,
 }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "See what the numbers actually say." }),
+    page.getByRole("heading", { name: "Every figure, with its receipt.", level: 1 }),
   ).toBeVisible();
   await expect(
     page
       .locator("footer")
       .getByText("Educational decision-support tool only — not regulated investment advice."),
   ).toBeVisible();
+  await expect(
+    page
+      .locator("footer")
+      .getByText(
+        "Educational research tool, not investment advice. Data may be delayed — check the filing before acting.",
+      ),
+  ).toBeVisible();
   // The live number line loads from the mocked backend too, and the only
-  // figures on the cover are the fixture's own values — no invented data.
+  // figures on the landing page are the fixture's own values.
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
   await expect(page.getByText("Peer median: 2.2")).toBeVisible();
+  // Planned macro sources are named BLS / BEA / Treasury, never FRED, and
+  // no FYP identity appears on the public landing page.
+  await expect(page.getByText("BLS / BEA / Treasury — planned")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("FRED");
+  await expect(page.locator("body")).not.toContainText("IIUI");
+  await expect(page.locator("body")).not.toContainText("F-23-020");
 });
 
-test("login gate: signed out, the Company pill shows the sign-in gate", async ({ page }) => {
+test("login gate: signed out, a gated destination shows the sign-in gate", async ({ page }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Company", exact: true }).click();
+  // Assistant is gated (FR-19.9); the footer Product nav reaches it.
+  await page
+    .getByRole("navigation", { name: "Product" })
+    .getByRole("button", { name: "Assistant", exact: true })
+    .click();
 
   await expect(page.getByRole("alert")).toContainText("Sign in required");
   await expect(page.getByRole("alert")).toContainText(
     "Deep analysis needs a login. Sign in or create an account to continue.",
   );
-  await expect(page.getByRole("tab", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("peers: signed in, the Altman number line shows the peer median", async ({ page }) => {
@@ -316,13 +380,40 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   await page.goto("/");
 
   await selectCompanyViaPeers(page);
-  await page.getByRole("button", { name: "Company", exact: true }).click();
+  await openCompany(page);
 
-  await expect(page.getByRole("heading", { name: "SYN1" })).toBeVisible();
-  // The evidence chips are plain spans here: the company screen passes
-  // no opener, so there is no button to click.
+  // The price evidence chip is a plain span (no source to open), and the
+  // deterministic summary carries the verifier badge.
   await expect(page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first()).toBeVisible();
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Price: not available — no licensed price provider is connected yet (decision B2).",
+    ),
+  ).toBeVisible();
+});
+
+test("company tabs: valuation is honestly Not available, evidence tab traces figures", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: true, failCandidates: false });
+  await page.goto("/");
+
+  await selectCompanyViaPeers(page);
+  await openCompany(page);
+
+  await page.getByRole("tab", { name: "Valuation", exact: true }).click();
+  // Scoped to the tab panel: the right rail repeats the fair-value card.
+  const panel = page.getByRole("tabpanel", { name: "Valuation" });
+  await expect(panel.getByRole("heading", { name: "Fair value" })).toBeVisible();
+  await expect(
+    panel.getByText(
+      "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+    ),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "Evidence", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Every figure, with its trace" })).toBeVisible();
 });
 
 test("assistant: signed in with a company, the answer appears with the verifier badge", async ({
@@ -332,10 +423,7 @@ test("assistant: signed in with a company, the answer appears with the verifier 
   await page.goto("/");
 
   await selectCompanyViaPeers(page);
-  await page
-    .getByRole("navigation")
-    .getByRole("button", { name: "Assistant", exact: true })
-    .click();
+  await mainNav(page).getByRole("button", { name: "Assistant", exact: true }).click();
 
   await page.getByLabel("Your question").fill("What is the Altman Z-Score?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -346,30 +434,70 @@ test("assistant: signed in with a company, the answer appears with the verifier 
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
 });
 
-test("login flow: signed out, the sign-in form signs the user in", async ({ page }) => {
+test("login flow: signed out, the sign-in form signs the user in to onboarding", async ({
+  page,
+}) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
-  // The header sits inside <main>, so it is not a banner landmark in a
-  // real browser; scope by the element, not the role.
-  await page.locator("header").getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email").fill("test@example.com");
-  await page.getByLabel("Password").fill("test-password-123");
+  await page.getByLabel("Password", { exact: true }).fill("test-password-123");
   await page
     .locator("form")
     .filter({ has: page.getByLabel("Email") })
     .getByRole("button", { name: "Sign in", exact: true })
     .click();
 
-  // The mocked login marks the session signed in, so later /auth/me calls
-  // return the user: the header shows the user menu and the account view
-  // shows the profile.
-  await expect(page.getByRole("button", { name: "Sohail Iqbal" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+  // First sign-in lands on onboarding (device state only); the sidebar
+  // shows the signed-in user.
+  await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeVisible();
 });
 
-test("bottom bar at 360px: the five destinations show and navigate, the top pills hide", async ({
+test("register flow: creating an account lands on check-email with the honest delivery note", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: false, failCandidates: false });
+  await page.goto("/");
+
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
+  await page.getByLabel("Full name").fill("Test User");
+  await page.getByLabel("Email").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("test-password-123");
+  await page.getByLabel("Confirm password").fill("test-password-123");
+  await page.getByRole("checkbox").check();
+  await page
+    .locator("form")
+    .filter({ has: page.getByLabel("Email") })
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByText(/email delivery is not connected yet/)).toBeVisible();
+});
+
+test("legal pages: footer Privacy opens the privacy draft with a last-updated date", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: false, failCandidates: false });
+  await page.goto("/");
+
+  await page
+    .getByRole("navigation", { name: "Legal" })
+    .getByRole("button", { name: "Privacy", exact: true })
+    .click();
+
+  await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
+  await expect(page.getByText("Last updated: 11 December 2026")).toBeVisible();
+});
+
+test("bottom bar at 360px: the five destinations show and navigate, the sidebar hides", async ({
   page,
 }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
@@ -378,8 +506,7 @@ test("bottom bar at 360px: the five destinations show and navigate, the top pill
 
   const bottomNav = page.getByRole("navigation", { name: "Bottom navigation" });
   await expect(bottomNav).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
-  for (const label of ["Market", "Peers", "Company", "Assistant", "More"]) {
+  for (const label of ["Market", "Peers", "Companies", "Assistant", "More"]) {
     await expect(bottomNav.getByRole("button", { name: label, exact: true })).toBeVisible();
   }
 
@@ -387,6 +514,9 @@ test("bottom bar at 360px: the five destinations show and navigate, the top pill
   await expect(
     page.getByRole("heading", { name: "Where each company sits, not who's ahead." }),
   ).toBeVisible();
+  // In the app shell at this width the sidebar is hidden; the bottom
+  // bar is the navigation.
+  await expect(mainNav(page)).toBeHidden();
 
   // More opens the remaining destinations: Sources is public.
   await bottomNav.getByRole("button", { name: "More", exact: true }).click();
@@ -399,10 +529,10 @@ test("API failure: a 500 on candidates shows an error state with Retry", async (
   await mockApi(page, state);
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Peers", exact: true }).click();
+  await mainNav(page).getByRole("button", { name: "Peers", exact: true }).click();
 
   await expect(page.getByText("Candidates unavailable.")).toBeVisible();
-  const retry = page.getByRole("button", { name: "Retry", exact: true });
+  const retry = page.getByRole("main").getByRole("button", { name: "Retry", exact: true });
   await expect(retry).toBeVisible();
 
   // The retry re-requests: once the endpoint recovers, the screen loads.

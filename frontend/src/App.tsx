@@ -354,6 +354,10 @@ export default function App() {
 
   const handleUserChange = useCallback(
     (nextUser: UserProfile | null) => {
+      // Sync the ref before any navigate(): the hashchange gate reads
+      // userRef, and the effect that mirrors state runs too late — a
+      // just-signed-in user was bounced back to login with the gate.
+      userRef.current = nextUser;
       setUser(nextUser);
       if (nextUser) {
         setGateShown(false);
@@ -380,6 +384,7 @@ export default function App() {
 
   const handleSignOut = useCallback(() => {
     void logoutAccount().finally(() => {
+      userRef.current = null;
       setUser(null);
       setTicker(null);
       setNotice(null);
@@ -512,6 +517,7 @@ export default function App() {
             onRemoveWatchlist={toggleWatchlist}
             onUserUpdated={handleUserChange}
             onSignedOut={() => {
+              userRef.current = null;
               setUser(null);
               setTicker(null);
               navigate("landing");
