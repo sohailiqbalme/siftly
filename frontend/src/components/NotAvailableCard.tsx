@@ -19,7 +19,7 @@ export function NotAvailableCard({
   const { t } = useTranslation();
   return (
     <section className="panel not-available-card stack" aria-label={heading}>
-      <h3>{heading}</h3>
+      <h2>{heading}</h2>
       <p role="status" className="muted">
         <Icon name="database" size={16} /> {note}
       </p>

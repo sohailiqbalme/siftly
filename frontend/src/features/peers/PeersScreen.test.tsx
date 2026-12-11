@@ -235,7 +235,7 @@ describe("PeersScreen", () => {
     expect(select.value).toBe("SYN1");
     expect(onSelectCompany).toHaveBeenCalledWith("SYN1");
     const headings = screen
-      .getAllByRole("heading", { level: 3 })
+      .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
     // v6: company-rows heading first, median/range summary last; the
     // five number lines keep their fixed order between them.
@@ -260,7 +260,7 @@ describe("PeersScreen", () => {
     renderPeers();
     await screen.findByRole("heading", { name: "Altman Z-Score" });
     const headings = screen
-      .getAllByRole("heading", { level: 3 })
+      .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
     // v6: company-rows heading first, median/range summary last; the
     // five number lines keep their fixed order between them.

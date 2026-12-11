@@ -64,12 +64,12 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           <Icon name="back" /> {t("common.back")}
         </button>
       </p>
-      <h2 className="screen-heading">{t("docs.heading")}</h2>
+      <h1 className="screen-heading">{t("docs.heading")}</h1>
       <p className="muted">{t("docs.intro")}</p>
 
       <div className="docs-grid">
         <nav className="glass-panel docs-toc stack" aria-label={t("docs.contentsHeading")}>
-          <h3>{t("docs.contentsHeading")}</h3>
+          <h2>{t("docs.contentsHeading")}</h2>
           <ul className="stack">
             {(
               [
@@ -99,7 +99,7 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
 
         <div className="stack">
           <section id="docs-how" aria-label={t("docs.howHeading")}>
-            <h3>{t("docs.howHeading")}</h3>
+            <h2>{t("docs.howHeading")}</h2>
             <ol>
               {pipelineSteps.map((step) => (
                 <li key={step}>{step}</li>
@@ -108,11 +108,11 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           </section>
 
           <section id="docs-formulas" aria-label={t("docs.formulasHeading")}>
-            <h3>{t("docs.formulasHeading")}</h3>
+            <h2>{t("docs.formulasHeading")}</h2>
             <p>{t("docs.formulasIntro")}</p>
             {formulaGroups.map((group, groupIndex) => (
               <div key={groupIndex}>
-                <h4>{groupNames[groupIndex] ?? ""}</h4>
+                <h3>{groupNames[groupIndex] ?? ""}</h3>
                 <div className="card-grid" data-group={groupIndex + 1}>
                   {group.map((formula) => (
                     <article key={formula.id} id={`formula-${formula.id}`} className="panel">
@@ -141,14 +141,14 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           </section>
 
           <section id="docs-risk-rules" aria-label={t("docs.riskRulesHeading")}>
-            <h3>{t("docs.riskRulesHeading")}</h3>
+            <h2>{t("docs.riskRulesHeading")}</h2>
             <p>{t("docs.riskRulesIntro")}</p>
             <div className="card-grid">
               {riskRules.map((rule) => (
                 <article key={rule.id} id={`rule-${rule.id}`} className="panel">
-                  <h4>
+                  <h3>
                     {rule.name} ({rule.id})
-                  </h4>
+                  </h3>
                   <dl>
                     <dt>{t("docs.whatItChecks")}</dt>
                     <dd>{rule.checks}</dd>
@@ -169,18 +169,18 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           </section>
 
           <section id="docs-limits" aria-label={t("docs.limitsHeading")}>
-            <h3>{t("docs.limitsHeading")}</h3>
+            <h2>{t("docs.limitsHeading")}</h2>
             <p>{t("docs.limitsText")}</p>
             <p role="note">{t("app.educationalNotice")}</p>
           </section>
 
           <section id="docs-references" aria-label={t("docs.referencesHeading")}>
-            <h3>{t("docs.referencesHeading")}</h3>
+            <h2>{t("docs.referencesHeading")}</h2>
             <p>{t("docs.referencesText")}</p>
           </section>
 
           <section id="docs-glossary" aria-label={t("docs.glossaryHeading")}>
-            <h3>{t("docs.glossaryHeading")}</h3>
+            <h2>{t("docs.glossaryHeading")}</h2>
             <p>{t("docs.glossaryIntro")}</p>
             <GlossaryList />
           </section>

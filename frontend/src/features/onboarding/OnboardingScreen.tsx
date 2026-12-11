@@ -98,7 +98,7 @@ export function OnboardingScreen({
   return (
     <section className="screen onboarding-card panel stack" aria-label={t("onboarding.heading")}>
       <div>
-        <h2 className="screen-heading">{t("onboarding.heading")}</h2>
+        <h1 className="screen-heading">{t("onboarding.heading")}</h1>
         <p className="muted small">{t("onboarding.stepOf", { step })}</p>
         <div className="progress-dots" aria-hidden="true">
           {[1, 2, 3].map((dot) => (
@@ -109,7 +109,7 @@ export function OnboardingScreen({
 
       {step === 1 ? (
         <div className="stack">
-          <h3>{t("onboarding.step1Title")}</h3>
+          <h2>{t("onboarding.step1Title")}</h2>
           <p className="muted">{t("onboarding.step1Body")}</p>
           {languagePills(
             "onboarding.interfaceLanguage",
@@ -125,7 +125,7 @@ export function OnboardingScreen({
 
       {step === 2 ? (
         <div className="stack">
-          <h3>{t("onboarding.step2Title")}</h3>
+          <h2>{t("onboarding.step2Title")}</h2>
           <p className="muted">{t("onboarding.step2Body")}</p>
           {companiesError ? (
             <p role="status" className="honest-note">
@@ -158,7 +158,7 @@ export function OnboardingScreen({
 
       {step === 3 ? (
         <div className="stack">
-          <h3>{t("onboarding.step3Title")}</h3>
+          <h2>{t("onboarding.step3Title")}</h2>
           <p className="muted">{t("onboarding.step3Body")}</p>
           {LEVELS.map((item) => (
             <button

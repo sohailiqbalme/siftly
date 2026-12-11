@@ -82,7 +82,7 @@ export function SavedScreen({
     <section className="screen" aria-label={t("saved.heading")}>
       <div className="stack">
         <div className="page-head">
-          <h2 className="screen-heading">{t("saved.heading")}</h2>
+          <h1 className="screen-heading">{t("saved.heading")}</h1>
           <p className="muted">{t("saved.subheading")}</p>
         </div>
         {loading ? (

@@ -48,17 +48,48 @@ export function LandingPage({
     void (async () => {
       try {
         const companies = await listCompanies();
-        for (const candidate of companies) {
+        const flagship = ["AVGO", "AAPL", "MSFT", "NVDA", "META"];
+        const ordered = [
+          ...flagship
+            .map((tkr) => companies.find((c) => c.ticker === tkr))
+            .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+          ...companies.filter((c) => !flagship.includes(c.ticker)),
+        ];
+        let fallback: LiveMetric | null = null;
+        for (const candidate of ordered) {
           try {
             const metrics = await getPeers(candidate.ticker);
-            const valued = metrics.find((metric) => metric.companyValue !== null);
-            if (valued && active) {
-              setLive({ metric: valued, ticker: candidate.ticker, companyName: candidate.name });
+            const comparable = metrics.find(
+              (metric) =>
+                metric.companyValue !== null &&
+                metric.median !== null &&
+                metric.peers.filter((peer) => peer.value !== null).length >= 3,
+            );
+            if (comparable && active) {
+              setLive({
+                metric: comparable,
+                ticker: candidate.ticker,
+                companyName: candidate.name,
+              });
               return;
+            }
+            if (!fallback) {
+              const valued = metrics.find((metric) => metric.companyValue !== null);
+              if (valued) {
+                fallback = {
+                  metric: valued,
+                  ticker: candidate.ticker,
+                  companyName: candidate.name,
+                };
+              }
             }
           } catch {
             continue;
           }
+        }
+        if (fallback && active) {
+          setLive(fallback);
+          return;
         }
         throw new ApiError({ code: "not_available", message: "" }, 0);
       } catch (err) {
@@ -198,6 +229,11 @@ export function LandingPage({
               {step === 2 && formulas[0] ? (
                 <p className="mono small">{formulas[0].formula}</p>
               ) : null}
+              {step === 3 ? (
+                <span className="evidence-chip">
+                  {t("analysis.peerMin")} · {t("analysis.peerMedian")} · {t("analysis.peerMax")}
+                </span>
+              ) : null}
               {step === 4 ? (
                 <span className="verifier-badge">
                   <Icon name="check" size={14} /> {t("company.verifierPassed")}
@@ -251,26 +287,30 @@ export function LandingPage({
       </section>
 
       <section className="landing-section" aria-label={t("landing.assistantHeading")}>
-        <h2>{t("landing.assistantHeading")}</h2>
-        <p className="muted">{t("landing.assistantSub")}</p>
-        <div className="assistant-fragment stack">
-          <p className="chat-bubble-user">{t("landing.assistantQuestion")}</p>
-          <p className="chat-bubble-assistant">{t("assistant.adviceReply")}</p>
-          <p className="chat-bubble-assistant" lang="ur" dir="rtl">
-            {t("landing.assistantUrduLine")}
-          </p>
-          <p>
-            <span className="verifier-badge">
-              <Icon name="check" size={14} /> {t("company.verifierPassed")}
-            </span>
-          </p>
+        <div className="landing-assistant-split">
+          <div className="stack">
+            <h2>{t("landing.assistantHeading")}</h2>
+            <p className="muted">{t("landing.assistantSub")}</p>
+          </div>
+          <div className="assistant-fragment stack">
+            <p className="chat-bubble-user">{t("landing.assistantQuestion")}</p>
+            <p className="chat-bubble-assistant">{t("assistant.adviceReply")}</p>
+            <p className="chat-bubble-assistant" lang="ur" dir="rtl">
+              {t("landing.assistantUrduLine")}
+            </p>
+            <p>
+              <span className="verifier-badge">
+                <Icon name="check" size={14} /> {t("company.verifierPassed")}
+              </span>
+            </p>
+          </div>
         </div>
       </section>
 
       <section className="landing-section" aria-label={t("landing.sourcesHeading")}>
         <h2>{t("landing.sourcesHeading")}</h2>
         <p className="muted">{t("landing.sourcesSub")}</p>
-        <div className="card-grid-wide">
+        <div className="sources-landing-grid">
           <article className="panel">
             <h3>{t("landing.sourceEdgarTitle")}</h3>
             <p className="muted">{t("landing.sourceEdgarBody")}</p>
@@ -287,14 +327,14 @@ export function LandingPage({
             <h3>{t("landing.limitsTitle")}</h3>
             <p className="muted">{t("landing.limitsBody")}</p>
           </article>
-        </div>
-        <div className="panel" style={{ marginTop: 16 }}>
-          <h3>{t("landing.evaluationHeading")}</h3>
-          <p className="muted">{t("landing.evaluationBody")}</p>
+          <article className="panel">
+            <h3>{t("landing.evaluationHeading")}</h3>
+            <p className="muted">{t("landing.evaluationBody")}</p>
+          </article>
         </div>
       </section>
 
-      <section className="landing-section faq-list" aria-label={t("landing.faqHeading")}>
+      <section className="faq-list landing-section" aria-label={t("landing.faqHeading")}>
         <h2>{t("landing.faqHeading")}</h2>
         {faqs.map((item) => (
           <details key={item}>
@@ -306,13 +346,28 @@ export function LandingPage({
 
       <section className="final-cta" aria-label={t("landing.finalBody")}>
         <LeafMark size={36} />
-        <h2>{t("landing.finalHeading")}</h2>
-        <p className="muted">{t("landing.finalBody")}</p>
-        {!user ? (
-          <button type="button" className="btn-accent" onClick={() => onNavigate("register")}>
-            {t("landing.createAccount")}
-          </button>
-        ) : null}
+        {user ? (
+          <>
+            <h2>{t("landing.finalHeading")}</h2>
+            <p className="muted">{t("landing.finalBody")}</p>
+            <div className="row system-actions">
+              <button type="button" className="btn-accent" onClick={() => onNavigate("companies")}>
+                {t("nav.companies")}
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => onNavigate("peers")}>
+                {t("nav.peers")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>{t("landing.finalHeading")}</h2>
+            <p className="muted">{t("landing.finalBody")}</p>
+            <button type="button" className="btn-accent" onClick={() => onNavigate("register")}>
+              {t("landing.createAccount")}
+            </button>
+          </>
+        )}
       </section>
     </div>
   );

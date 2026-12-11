@@ -38,7 +38,7 @@ export function GlossaryList() {
   return (
     <div className="stack">
       <div>
-        <h4>{t("docs.glossaryFormulas")}</h4>
+        <h3>{t("docs.glossaryFormulas")}</h3>
         <ul className="glossary-terms">
           {formulas.map((formula) =>
             termButton(`formula-${formula.id}`, formula.name, formula.measures),
@@ -46,7 +46,7 @@ export function GlossaryList() {
         </ul>
       </div>
       <div>
-        <h4>{t("docs.glossaryRiskRules")}</h4>
+        <h3>{t("docs.glossaryRiskRules")}</h3>
         <ul className="glossary-terms">
           {riskRules.map((rule) => termButton(`rule-${rule.id}`, rule.name, rule.checks))}
         </ul>

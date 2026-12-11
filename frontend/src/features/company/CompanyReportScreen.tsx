@@ -480,9 +480,9 @@ export function CompanyReportScreen({
                   <span className="badge badge-mint">{t("analysis.dataQualityHeading")}</span>
                 ) : null}
               </div>
-              <h2 className="screen-heading">
+              <h1 className="screen-heading">
                 <span className="ticker number">{detail.ticker}</span>
-              </h2>
+              </h1>
               <p>{detail.name}</p>
               <p role="status" className="muted">
                 {t("company.priceNote")}{" "}

@@ -108,7 +108,7 @@ export function TickerTape() {
               >
                 <span className="tape-ticker">{item.ticker}</span>
                 <span>
-                  {item.metricLabel} {formatNumber(item.value)}
+                  {item.metricLabel} {formatNumber(item.value, 2)}
                 </span>
                 <span className="tape-source">SEC EDGAR</span>
               </span>

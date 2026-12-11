@@ -193,6 +193,7 @@ export default function App() {
   const [welcomeShown, setWelcomeShown] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const mainRef = useRef<HTMLElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
   const firstViewRef = useRef(true);
   const pendingViewRef = useRef<View | null>(null);
   const userRef = useRef<UserProfile | null>(null);
@@ -250,17 +251,31 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Command palette shortcut.
+  // Command palette shortcut + Escape closes the BottomNav overflow menu.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
+      } else if (event.key === "Escape") {
+        setMoreOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && moreRef.current && !moreRef.current.contains(target)) {
+        setMoreOpen(false);
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, [moreOpen]);
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -620,7 +635,7 @@ export default function App() {
             <Icon name={item.icon} size={20} /> {t(item.labelKey)}
           </button>
         ))}
-        <div className="bottom-nav-more">
+        <div className="bottom-nav-more" ref={moreRef}>
           <button
             type="button"
             aria-haspopup="menu"

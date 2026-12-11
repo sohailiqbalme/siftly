@@ -56,7 +56,7 @@ export function AppFooter({ onNavigate }: { onNavigate: (view: View) => void }) 
           </div>
           {COLUMNS.map((column) => (
             <nav key={column.headingKey} className="footer-col" aria-label={t(column.headingKey)}>
-              <h3>{t(column.headingKey)}</h3>
+              <h2>{t(column.headingKey)}</h2>
               <ul>
                 {column.links.map((link) => (
                   <li key={`${link.view}-${link.labelKey}`}>

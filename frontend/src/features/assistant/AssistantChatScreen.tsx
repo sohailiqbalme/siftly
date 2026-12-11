@@ -471,15 +471,15 @@ export function AssistantChatScreen({
   return (
     <section className="screen" aria-label={t("assistant.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">
+        <h1 className="screen-heading">
           <Icon name="document" /> {t("assistant.heading")}
           {companyName ? ` — ${companyName}` : null}
-        </h2>
+        </h1>
         <p className="muted">{t("assistant.subheading")}</p>
       </div>
       <div className="assistant-layout">
         <aside className="panel" aria-label={t("assistant.historyHeading")}>
-          <h3>{t("assistant.historyHeading")}</h3>
+          <h2>{t("assistant.historyHeading")}</h2>
           {historyLoading ? <LoadingSkeleton lines={3} label={t("common.loading")} /> : null}
           {historyError ? (
             <ErrorState
@@ -534,7 +534,7 @@ export function AssistantChatScreen({
             </article>
           ))}
           <div className="glass-panel stack">
-            <h3>{t("assistant.starterHeading")}</h3>
+            <h2>{t("assistant.starterHeading")}</h2>
             <div className="pill-row">
               {starters.map((starter) => (
                 <button

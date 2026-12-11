@@ -39,7 +39,7 @@ export function NotFoundPage({ onNavigate }: { onNavigate: (view: View) => void 
     <section className="screen not-found panel" aria-label={t("notFound.title")}>
       <LeafMark size={40} />
       <p className="not-found-code">{t("notFound.code")}</p>
-      <h2 className="screen-heading">{t("notFound.title")}</h2>
+      <h1 className="screen-heading">{t("notFound.title")}</h1>
       <p className="muted">{t("notFound.body")}</p>
       <SystemActions onNavigate={onNavigate} />
     </section>
@@ -60,7 +60,7 @@ export function ErrorPage({
     <section className="screen not-found panel" aria-label={t("system.errorTitle")}>
       <LeafMark size={40} />
       <p className="not-found-code">{t("system.errorCode")}</p>
-      <h2 className="screen-heading">{t("system.errorTitle")}</h2>
+      <h1 className="screen-heading">{t("system.errorTitle")}</h1>
       <p className="muted">{t("system.errorBody")}</p>
       {requestId && requestId !== "-" ? (
         <p className="mono small">{t("system.requestId", { id: requestId })}</p>
@@ -75,7 +75,7 @@ export function MaintenancePage({ onNavigate }: { onNavigate: (view: View) => vo
   return (
     <section className="screen not-found panel" aria-label={t("system.maintenanceTitle")}>
       <LeafMark size={40} />
-      <h2 className="screen-heading">{t("system.maintenanceTitle")}</h2>
+      <h1 className="screen-heading">{t("system.maintenanceTitle")}</h1>
       <p className="muted">{t("system.maintenanceBody")}</p>
       <SystemActions onNavigate={onNavigate} />
     </section>

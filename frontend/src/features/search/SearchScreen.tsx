@@ -159,9 +159,9 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   return (
     <section className="screen" aria-label={t("search.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">
+        <h1 className="screen-heading">
           <Icon name="search" /> {t("search.heading")}
-        </h2>
+        </h1>
       </div>
       <form onSubmit={handleSubmit} className="glass-panel stack">
         <div className="field">
@@ -179,7 +179,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
           <button type="submit" className="btn-accent" disabled={query.trim() === ""}>
             {t("search.button")}
           </button>
-          <label>
+          <label className="checkbox-row">
             <input
               type="checkbox"
               checked={verifiedOnly}
@@ -251,7 +251,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         ) : (
           <div className="stack">
             <section aria-label={t("search.companiesGroup")} className="stack">
-              <h3>{t("search.companiesGroup")}</h3>
+              <h2>{t("search.companiesGroup")}</h2>
               <p role="status" className="muted small">
                 {t("search.resultsCount", { count: results.length })}
               </p>
@@ -280,7 +280,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
             </section>
             {formulaMatches.length > 0 ? (
               <section aria-label={t("search.formulasGroup")} className="panel stack">
-                <h3>{t("search.formulasGroup")}</h3>
+                <h2>{t("search.formulasGroup")}</h2>
                 <ul className="stack">
                   {formulaMatches.map((item) => (
                     <li key={item.id}>

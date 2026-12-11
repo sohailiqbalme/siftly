@@ -181,18 +181,29 @@ async function searchBackendCompanies(query: string): Promise<BackendCompany[]> 
   return res.companies;
 }
 
-async function fetchBackendCandidates(): Promise<CompanyListItem[]> {
-  const res = await requestJson<{
-    prototype_test_set: string[];
-    sectors: Record<string, string[]>;
-  }>("/api/v1/acquisition/companies/candidates", { method: "GET" });
-  const items: CompanyListItem[] = [];
-  for (const [sector, tickers] of Object.entries(res.sectors)) {
-    for (const ticker of tickers) {
-      items.push({ ticker, name: ticker, sector });
+let candidatesInflight: Promise<CompanyListItem[]> | null = null;
+
+function fetchBackendCandidates(): Promise<CompanyListItem[]> {
+  if (candidatesInflight) return candidatesInflight;
+  const promise = (async () => {
+    const res = await requestJson<{
+      prototype_test_set: string[];
+      sectors: Record<string, string[]>;
+    }>("/api/v1/acquisition/companies/candidates", { method: "GET" });
+    const items: CompanyListItem[] = [];
+    for (const [sector, tickers] of Object.entries(res.sectors ?? {})) {
+      for (const ticker of tickers) {
+        items.push({ ticker, name: ticker, sector });
+      }
     }
-  }
-  return items;
+    return items;
+  })();
+  candidatesInflight = promise;
+  const clear = () => {
+    if (candidatesInflight === promise) candidatesInflight = null;
+  };
+  promise.then(clear, clear);
+  return promise;
 }
 
 async function ingestBackendCompany(

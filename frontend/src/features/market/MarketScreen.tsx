@@ -61,7 +61,7 @@ export function MarketScreen() {
   return (
     <section className="screen" aria-label={t("market.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">{t("market.heading")}</h2>
+        <h1 className="screen-heading">{t("market.heading")}</h1>
         <p className="muted">{t("market.subheading")}</p>
       </div>
       {loading ? (
@@ -78,7 +78,7 @@ export function MarketScreen() {
               />
             ) : (
               <section key={section.heading} className="panel" aria-label={section.heading}>
-                <h3>{section.heading}</h3>
+                <h2>{section.heading}</h2>
               </section>
             ),
           )}

@@ -61,7 +61,7 @@ export function SettingsScreen({
 
   return (
     <section className="screen stack" aria-label={t("settings.heading")}>
-      <h2 className="screen-heading">{t("settings.heading")}</h2>
+      <h1 className="screen-heading">{t("settings.heading")}</h1>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {errorMessage ? <p role="alert">{errorMessage}</p> : null}
       <div className="settings-grid">
@@ -78,7 +78,7 @@ export function SettingsScreen({
         </div>
         <div className="stack">
           <div className="panel stack">
-            <h3>{t("settings.preferencesHeading")}</h3>
+            <h2>{t("settings.preferencesHeading")}</h2>
             {pills(
               "settings.language",
               [
@@ -118,7 +118,7 @@ export function SettingsScreen({
             ) : null}
           </div>
           <div className="panel stack">
-            <h3>{t("settings.watchlistHeading")}</h3>
+            <h2>{t("settings.watchlistHeading")}</h2>
             <p className="muted small">{t("settings.watchlistNote")}</p>
             {watchlist.length === 0 ? (
               <p role="status" className="muted">

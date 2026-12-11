@@ -52,7 +52,7 @@ export function AdminScreen() {
   return (
     <section className="screen stack" aria-label={t("admin.heading")}>
       <div>
-        <h2 className="screen-heading">{t("admin.heading")}</h2>
+        <h1 className="screen-heading">{t("admin.heading")}</h1>
         <p className="muted">{t("admin.subheading")}</p>
       </div>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
