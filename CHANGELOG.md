@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Public cover page (web + mobile) no longer shows FYP authorship (project, team, supervisor); it shows only what the system does, how it works, its limits and the login call to action. Provisional risk thresholds in the docs screen no longer mention the supervisor.
 - Company screen summary on mount (review pass 3, decision D79): deterministic lines built from the already-fetched report instead of the LLM-written explanation — the `/explain` rebuild POST is gone from the mount (mobile still calls `/explain` on demand). `getPeers` now fails closed on a non-404 report error instead of degrading to comparison-only.
 
+### Fixed
+- Flaky backend test `test_directory_cache_evicts_dead_clients`: it asserted the total directory-cache entry count, so an unrelated dead client's eviction in the same garbage collection failed GitHub CI on `edad5ae` (1 of 762 backend tests); the test now checks that specific client via a weak reference.
+
 ## [0.1.0] - 2026-12-09
 
 The complete build: Steps 1–12 (M1–M11), verified at HEAD `2fe079e`

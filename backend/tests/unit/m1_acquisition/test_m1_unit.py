@@ -1,6 +1,7 @@
 """Offline unit tests for M1 SEC EDGAR adapter, FakeMarketDataSource, parser, and quality."""
 
 import gc
+import weakref
 from collections.abc import Generator
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -1058,13 +1059,15 @@ def test_sec_pacing_exits_when_clock_does_not_advance() -> None:
 
 def test_directory_cache_evicts_dead_clients() -> None:
     """m-P17: dropping a client evicts its cached directory entry."""
-    before = len(_directory_cache)
     client = _make_mock_edgar_client()
+    client_ref = weakref.ref(client)
     _get_directory_index(client)
-    assert len(_directory_cache) == before + 1
+    assert client in _directory_cache
     del client
     gc.collect()
-    assert len(_directory_cache) == before
+    # Check this client, not the total count: entries for other dead
+    # clients can be evicted by the same gc.collect() (CI flake, edad5ae).
+    assert client_ref() is None
 
 
 def test_edgar_parser_extracts_m3_canonical_capex_tax_debt_and_bank_tags() -> None:
