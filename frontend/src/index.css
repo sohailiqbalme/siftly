@@ -1939,3 +1939,13 @@ html[lang="ur"] .auth-forest .auth-motto {
     animation: none !important;
   }
 }
+
+.topbar-brand {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .topbar-brand {
+    display: inline-flex;
+  }
+}

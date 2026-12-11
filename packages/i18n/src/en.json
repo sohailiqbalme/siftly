@@ -810,5 +810,64 @@
     "companies": "Companies",
     "assistant": "Assistant",
     "saved": "Saved analyses"
+  },
+  "shell": {
+    "searchPlaceholder": "Search ticker, company, or ask a question…",
+    "openSearch": "Open search",
+    "notifications": "Notifications",
+    "notificationsNotAvailable": "Notifications are not available yet — no notification source is connected.",
+    "watchlistEmpty": "No companies on your watchlist yet. Add one from Peers or a company page.",
+    "watchlistPriceNotAvailable": "Price not available",
+    "watchlistNote": "Saved on this device only.",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "signedInAs": "Signed in as {{name}}",
+    "languageEn": "EN",
+    "languageUr": "اردو"
+  },
+  "command": {
+    "label": "Command palette",
+    "placeholder": "Search companies, jump to a page, or ask the assistant…",
+    "companies": "Companies",
+    "pages": "Pages",
+    "askAssistant": "Ask the assistant: {{question}}",
+    "noResults": "No matching company or page.",
+    "searching": "Searching companies…",
+    "close": "Close command palette",
+    "hint": "Use arrow keys and Enter. Esc closes."
+  },
+  "placeholder": {
+    "learnTitle": "Learn path",
+    "learnBody": "Lessons are being built from the published formula catalogue. Until they are ready, the Documentation page explains every formula in plain words.",
+    "learnMissing": "Missing source: lesson content from the formula catalogue.",
+    "legalTitle": "Legal pages",
+    "legalBody": "This page is a draft and is still under review. Until the final text is published, the educational notice in the footer is the standing statement: this is an educational research tool, not investment advice.",
+    "legalMissing": "Missing source: reviewed legal text.",
+    "aboutTitle": "About Siftly",
+    "aboutBody": "Siftly reads official company filings, checks the data, calculates 26 published formulas, applies 8 risk rules, compares each company with its peers (median and range only), and explains the verified figures in English and Urdu with the source next to every number.",
+    "aboutMissing": "A fuller method and evaluation page is being prepared.",
+    "retry": "Retry",
+    "goDocs": "Open documentation",
+    "goHome": "Go to the home page",
+    "adminTitle": "Admin",
+    "adminBody": "The admin user list is being wired to the accounts backend.",
+    "adminMissing": "Missing source: admin user list endpoint in the interface.",
+    "settingsTitle": "Settings",
+    "settingsBody": "Profile and account settings open after sign-in.",
+    "settingsMissing": "Missing source: a signed-in session."
+  },
+  "companies": {
+    "heading": "Companies",
+    "subheading": "Candidate companies from the backend, grouped by sector. Open one to see its verified figures.",
+    "loading": "Loading companies…",
+    "empty": "No candidate companies were returned by the backend.",
+    "error": "Companies could not be loaded from the backend.",
+    "open": "Open {{ticker}}"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "This page does not exist",
+    "body": "The link may be old or mistyped. Nothing here was guessed or filled in for you.",
+    "home": "Go to the home page"
   }
 }

@@ -39,6 +39,7 @@ export const ICON_NAMES = [
   "globe",
   "clock",
   "users",
+  "bell",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -223,6 +224,12 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <circle cx="12" cy="12" r="10" />
       <path d="M12 6v6l4 2" />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
     </>
   ),
   users: (
