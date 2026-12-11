@@ -30,6 +30,37 @@
     404/500/maintenance routable; error boundary shows request ID
     when the error carries one. Footer + auth terms/privacy links
     land on these routes.
-- [ ] T15 Mobile tokens/theme/i18n alignment + mirrored screens
+- [x] T15 Mobile tokens/theme/i18n alignment + mirrored screens
+  - Mirrored: v6 tokens (mobile copy of the T02 plain values, AA pairs
+    pinned by test; shared tokens package is phase two), light-cream
+    default + dark-forest toggle in Settings (session-only, no storage
+    dependency bundled), every existing screen tokenised (no hard-coded
+    hex outside tokens), serif display / system sans / mono figure
+    roles via honest platform fallbacks (Playfair/Inter/Plex not
+    bundled, no font files added), header leaf + wordmark + EN | اردو
+    + honest bell, slim tape (real reported figures via existing
+    candidates/search/metrics endpoints, else Not available + Retry;
+    never a price), forest bottom tabs Market · Peers · Company ·
+    Assistant · More with gold-dot active state, Market (same 8
+    Not-available sections/order as web), Peers (selected company,
+    median/range only), Company (search, existing analysis + the web
+    Not-available list: price, ranges, scores, fair value, analysts,
+    ownership, insiders), Assistant/voice (existing screens, choose-a-
+    company state), More (Saved, Learn, Docs, Sources, Settings,
+    Privacy, Terms, Disclosures, Cover, Account), Saved (fails closed,
+    D67), Learn (14 lesson titles/aims), Sources (truthful cards +
+    adapter explainer, BLS/BEA/Treasury), Legal (full privacy/terms/
+    disclosures text), Settings (theme, language, account, sign out),
+    evidence trace as forest-band sheet card. Shared i18n untouched
+    (748 keys EN=UR); mobile tests 48 → 66, frontend 258 green.
+  - Phase two (exact remainder): onboarding, command palette/search
+    pill, auth register/verify/forgot/reset screens (login only, as
+    before), landing/cover v6 composition, lesson bodies +
+    check-yourself + device progress, peers sector pills + number
+    lines + watchlist, company tabs/right-rail composition, saved
+    snapshots offline (needs D67 backend), profile edit/delete/admin,
+    theme/language persistence, bundled Playfair/Inter/Plex fonts,
+    true swipe-up evidence bottom sheet, tape auto-scroll animation
+    (horizontal scroll today), splash screen.
 - [ ] T16 Decisions D84+ (three lists), STATUS, CHANGELOG
 - [ ] T17 Playwright smoke extended; production build; make check; grep proofs
