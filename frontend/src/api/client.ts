@@ -957,3 +957,23 @@ export async function deleteOwnAccount(confirm: boolean): Promise<AuthMessage> {
     body: JSON.stringify({ confirm }),
   });
 }
+
+/** Admin user list (FR-19.8): GET /api/v1/auth/users, Admin role only.
+ * Verified against backend/app/modules/m11_accounts/router.py. */
+export async function adminListUsers(limit = 50, offset = 0): Promise<UserProfile[]> {
+  const res = await requestJson<{ users: UserProfile[] }>(
+    `/api/v1/auth/users?limit=${limit}&offset=${offset}`,
+    { method: "GET" },
+  );
+  return res.users;
+}
+
+/** Disable a user and revoke their sessions (FR-19.8):
+ * POST /api/v1/auth/users/{user_id}/disable, Admin role only. */
+export async function adminDisableUser(userId: string): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>(
+    `/api/v1/auth/users/${encodeURIComponent(userId)}/disable`,
+    { method: "POST" },
+  );
+  return res.user;
+}

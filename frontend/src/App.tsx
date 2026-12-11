@@ -17,6 +17,7 @@ import { Sidebar } from "./features/shell/Sidebar";
 import { TickerTape } from "./features/shell/TickerTape";
 import { Topbar } from "./features/shell/Topbar";
 import { AUTH_VIEWS, GATED_VIEWS, hashForView, parseHash, type View } from "./features/shell/views";
+import { isOnboardingDone } from "./features/settings/preferences";
 
 // Every screen loads on demand: the initial bundle carries the shell
 // only, and each screen arrives as its own chunk when first opened.
@@ -62,6 +63,17 @@ const SavedScreen = lazy(() =>
 );
 const SearchScreen = lazy(() =>
   import("./features/search/SearchScreen").then((m) => ({ default: m.SearchScreen })),
+);
+const AdminScreen = lazy(() =>
+  import("./features/admin/AdminScreen").then((m) => ({ default: m.AdminScreen })),
+);
+const OnboardingScreen = lazy(() =>
+  import("./features/onboarding/OnboardingScreen").then((m) => ({
+    default: m.OnboardingScreen,
+  })),
+);
+const SettingsScreen = lazy(() =>
+  import("./features/settings/SettingsScreen").then((m) => ({ default: m.SettingsScreen })),
 );
 const SourcesScreen = lazy(() =>
   import("./features/sources/SourcesScreen").then((m) => ({ default: m.SourcesScreen })),
@@ -163,6 +175,7 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [welcomeShown, setWelcomeShown] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const mainRef = useRef<HTMLElement>(null);
   const firstViewRef = useRef(true);
@@ -344,7 +357,7 @@ export default function App() {
       const hadPending = pendingViewRef.current !== null;
       handleUserChange(nextUser);
       if (!hadPending) {
-        navigate("market");
+        navigate(isOnboardingDone() ? "market" : "onboarding");
       }
     },
     [handleUserChange, navigate],
@@ -414,7 +427,20 @@ export default function App() {
   const screen = (
     <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
       {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
-      {view === "market" ? <MarketScreen /> : null}
+      {view === "market" ? (
+        <>
+          {welcomeShown ? (
+            <div className="panel stack" role="status" style={{ marginBottom: 16 }}>
+              <h2>{t("onboarding.welcomeHeading")}</h2>
+              <p className="muted">{t("onboarding.welcomeBody")}</p>
+              <button type="button" className="btn-ghost" onClick={() => setWelcomeShown(false)}>
+                {t("company.closeModal")}
+              </button>
+            </div>
+          ) : null}
+          <MarketScreen />
+        </>
+      ) : null}
       {view === "peers" ? (
         <PeersScreen
           watchlist={watchlist}
@@ -466,24 +492,35 @@ export default function App() {
           onNavigate={goTo}
         />
       ) : null}
-      {view === "admin" ? (
-        <PlaceholderPage
-          titleKey="placeholder.adminTitle"
-          bodyKey="placeholder.adminBody"
-          missingKey="placeholder.adminMissing"
-          onNavigate={goTo}
-        />
-      ) : null}
+      {view === "admin" ? <AdminScreen /> : null}
       {view === "onboarding" ? (
-        <PlaceholderPage
-          titleKey="nav.onboarding"
-          bodyKey="placeholder.settingsBody"
-          missingKey="placeholder.settingsMissing"
-          onNavigate={goTo}
+        <OnboardingScreen
+          watchlist={watchlist}
+          onToggleWatchlist={toggleWatchlist}
+          onFinish={() => {
+            setWelcomeShown(true);
+            navigate("market");
+          }}
         />
       ) : null}
-      {view === "settings" ? (
+      {view === "settings" && !user ? (
         <AuthWorkspace key="settings" initialTab="login" onUserChange={handleUserChange} />
+      ) : null}
+      {view === "settings" && user ? (
+        <SettingsScreen
+          user={user}
+          theme={theme}
+          watchlist={watchlist}
+          onThemeChange={setTheme}
+          onRemoveWatchlist={toggleWatchlist}
+          onUserUpdated={handleUserChange}
+          onSignedOut={() => {
+            setUser(null);
+            setTicker(null);
+            navigate("landing");
+          }}
+          onNavigate={goTo}
+        />
       ) : null}
       {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
     </Suspense>

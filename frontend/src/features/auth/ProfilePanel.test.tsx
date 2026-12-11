@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import i18n from "../../i18n";
@@ -105,16 +105,14 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
     expect((screen.getByLabelText("New password") as HTMLInputElement).value).toBe("");
   });
 
-  test("delete account without the confirmation box asks for confirmation and sends nothing", async () => {
+  test("delete account modal blocks deletion until the confirmation box is checked", async () => {
     const fetchMock = await renderSignedIn(200, { message: "Password updated." });
 
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
-
-    await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain(
-        "Please check the confirmation box first.",
-      );
-    });
+    const dialog = await screen.findByRole("dialog", { name: "Delete your account?" });
+    const confirmButton = within(dialog).getByRole("button", { name: "Delete account" });
+    expect((confirmButton as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(confirmButton);
     expect(fetchMock).not.toHaveBeenCalledWith(
       "/api/v1/auth/me",
       expect.objectContaining({ method: "DELETE" }),
@@ -162,8 +160,10 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
   test("delete account with confirmation deletes the account and signs the user out", async () => {
     const fetchMock = await renderSignedIn(200, { message: "Password updated." });
 
-    fireEvent.click(screen.getByLabelText("I confirm deleting my account permanently"));
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete your account?" });
+    fireEvent.click(within(dialog).getByLabelText("I confirm deleting my account permanently"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

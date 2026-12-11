@@ -121,3 +121,35 @@ describe("requestJson error path", () => {
     expect((caught as ApiError).localizedMessage("ur")).toBe("Current password is wrong.");
   });
 });
+
+describe("admin user functions", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("adminListUsers reads the real admin endpoint", async () => {
+    const { adminListUsers } = await import("./client");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify({ users: [sampleUser] }), { status: 200 }));
+    await expect(adminListUsers()).resolves.toEqual([sampleUser]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/auth/users?limit=50&offset=0",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+
+  test("adminDisableUser posts to the real disable endpoint", async () => {
+    const { adminDisableUser } = await import("./client");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ user: { ...sampleUser, is_active: false } }), {
+        status: 200,
+      }),
+    );
+    await expect(adminDisableUser("u-1")).resolves.toMatchObject({ is_active: false });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/auth/users/u-1/disable",
+      expect.objectContaining({ method: "POST", credentials: "include" }),
+    );
+  });
+});

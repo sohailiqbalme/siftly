@@ -34,6 +34,7 @@ export function ProfilePanel({
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
@@ -219,21 +220,55 @@ export function ProfilePanel({
         {signingOut ? t("auth.pleaseWait") : t("auth.signOut")}
       </button>
 
-      <form onSubmit={(e) => void handleDelete(e)}>
+      <div className="panel danger-zone stack">
         <h3>{t("auth.deleteAccountHeading")}</h3>
-        <label>
-          <input
-            type="checkbox"
-            name="confirm-delete"
-            checked={confirmDelete}
-            onChange={(e) => setConfirmDelete(e.target.checked)}
-          />
-          {t("auth.confirmDelete")}
-        </label>
-        <button type="submit" disabled={deleting}>
-          {deleting ? t("auth.pleaseWait") : t("auth.deleteAccount")}
+        <p className="muted small">{t("settings.deleteNote")}</p>
+        <button
+          type="button"
+          className="btn-danger"
+          onClick={() => setDeleteModalOpen(true)}
+          disabled={deleting}
+        >
+          {t("auth.deleteAccount")}
         </button>
-      </form>
+      </div>
+
+      {deleteModalOpen ? (
+        <div className="command-backdrop">
+          <div
+            className="modal-glass stack"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("settings.deleteConfirmTitle")}
+          >
+            <h3>{t("settings.deleteConfirmTitle")}</h3>
+            <p className="muted">{t("settings.deleteConfirmBody")}</p>
+            <form onSubmit={(e) => void handleDelete(e)}>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  name="confirm-delete"
+                  checked={confirmDelete}
+                  onChange={(e) => setConfirmDelete(e.target.checked)}
+                />
+                {t("auth.confirmDelete")}
+              </label>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setDeleteModalOpen(false)}
+                >
+                  {t("settings.cancel")}
+                </button>
+                <button type="submit" className="btn-danger" disabled={deleting || !confirmDelete}>
+                  {deleting ? t("auth.pleaseWait") : t("auth.deleteAccount")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
