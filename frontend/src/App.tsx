@@ -104,7 +104,7 @@ const BOTTOM_NAV_VIEWS = NAV_VIEWS.slice(0, 4);
 export default function App() {
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
-  const [theme, setTheme] = useState<ThemeMode>("dark");
+  const [theme, setTheme] = useState<ThemeMode>("light");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [view, setView] = useState<View>("cover");
   const [user, setUser] = useState<UserProfile | null>(null);
