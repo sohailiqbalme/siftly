@@ -52,31 +52,39 @@ describe("MarketScreen", () => {
     render(<MarketScreen />);
     expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
     // Let the rejected load settle inside act so no update leaks past the test.
-    await screen.findByText("Not available yet — no sector-move source is connected.");
+    await screen.findByText(
+      "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
+    );
   });
 
-  test("names the four sections, each with its own plain Not available note", async () => {
+  test("names the eight v6 sections, each with its own plain Not available note naming the missing source", async () => {
     render(<MarketScreen />);
     expect(screen.getByText("Is risk building up?")).toBeDefined();
     // The sections render once the load settles.
     expect(
-      await screen.findByText("Not available yet — no sector-move source is connected."),
+      await screen.findByText(
+        "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
+      ),
     ).toBeDefined();
     expect(screen.getByText("Sector moves, 1 month")).toBeDefined();
     expect(screen.getByText("Risk meter")).toBeDefined();
     expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
     expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
-    // One plain status note per section — never an alert, never a Retry
-    // that can never succeed on a permanently unavailable section.
+    // One plain status note per section naming its missing source —
+    // never an alert; each card carries a Retry that re-runs the load.
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    for (const heading of ["Index cards", "Market breadth", "Earnings calendar", "Desk wire"]) {
+      expect(screen.getByText(heading)).toBeDefined();
+    }
     for (const note of [
-      "Not available yet — no risk-meter source is connected.",
-      "Not available yet — no BLS/BEA/Treasury macro source is connected.",
-      "Not available yet — no index-comparison source is connected.",
+      "Not available yet — no licensed index and sector price feed is connected (decision B2).",
+      "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
+      "Not available yet — the BLS / BEA / Treasury macro adapter is not built yet.",
+      "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
     ]) {
       expect(screen.getByText(note)).toBeDefined();
     }
+    expect(screen.getAllByRole("button", { name: /^Retry:/ })).toHaveLength(8);
     expect(mockedGetMarket).toHaveBeenCalledTimes(1);
   });
 

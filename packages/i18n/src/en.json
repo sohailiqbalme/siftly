@@ -794,7 +794,12 @@
     "sectorMovesHeading": "Sector moves, 1 month",
     "riskMeterHeading": "Risk meter",
     "fredHeading": "Macro numbers (BLS / BEA / Treasury)",
-    "watchlistHeading": "Watchlist vs S&P 500"
+    "watchlistHeading": "Watchlist vs S&P 500",
+    "subheading": "What the filings can and cannot say today. Sections without a connected source say so plainly.",
+    "indexHeading": "Index cards",
+    "breadthHeading": "Market breadth",
+    "earningsHeading": "Earnings calendar",
+    "deskWireHeading": "Desk wire"
   },
   "saved": {
     "heading": "Saved analyses",
@@ -816,10 +821,14 @@
     "saved": "Not available yet — saved analyses are not stored by the backend.",
     "price": "Not available yet — no price provider is connected.",
     "chart": "Not available yet — no price history is connected.",
-    "riskMeter": "Not available yet — no risk-meter source is connected.",
-    "fred": "Not available yet — no BLS/BEA/Treasury macro source is connected.",
-    "sectorMoves": "Not available yet — no sector-move source is connected.",
-    "watchlist": "Not available yet — no index-comparison source is connected."
+    "riskMeter": "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
+    "fred": "Not available yet — the BLS / BEA / Treasury macro adapter is not built yet.",
+    "sectorMoves": "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
+    "watchlist": "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
+    "indexCards": "Not available yet — no licensed index and sector price feed is connected (decision B2).",
+    "breadth": "Not available yet — advancer and decliner counts need a licensed index and sector price feed (decision B2).",
+    "earnings": "Not available yet — no earnings-calendar source is connected.",
+    "deskWire": "Not available yet — no dated events feed is connected."
   },
   "brand": {
     "name": "Siftly",

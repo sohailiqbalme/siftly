@@ -1,0 +1,40 @@
+import { useTranslation } from "react-i18next";
+import { Icon } from "./Icon";
+
+/**
+ * One honest "Not available" section (v6 standing rule): the heading, a
+ * plain note naming the missing source, and a Retry that re-runs the
+ * real load. Never an invented figure, never an assertive alert for a
+ * section whose source simply is not connected yet.
+ */
+export function NotAvailableCard({
+  heading,
+  note,
+  onRetry,
+}: {
+  heading: string;
+  note: string;
+  onRetry?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section className="panel not-available-card stack" aria-label={heading}>
+      <h3>{heading}</h3>
+      <p role="status" className="muted">
+        <Icon name="database" size={16} /> {note}
+      </p>
+      {onRetry ? (
+        <div>
+          <button
+            type="button"
+            className="pill"
+            aria-label={`${t("common.retry")}: ${heading}`}
+            onClick={onRetry}
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
