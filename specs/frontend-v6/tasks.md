@@ -1,6 +1,6 @@
 # Tasks: frontend v6
 
-- [ ] T01 Spec, plan, tasks (this folder)
+- [x] T01 Spec, plan, tasks (this folder)
 - [x] T02 Design tokens + fonts + index.css v6 system (light + dark)
 - [x] T03 Leaf mark, ticker tape (real figures / Not available), footer
 - [x] T04 Sidebar shell + topbar + command palette + App routing
@@ -62,5 +62,25 @@
     theme/language persistence, bundled Playfair/Inter/Plex fonts,
     true swipe-up evidence bottom sheet, tape auto-scroll animation
     (horizontal scroll today), splash screen.
-- [ ] T16 Decisions D84+ (three lists), STATUS, CHANGELOG
-- [ ] T17 Playwright smoke extended; production build; make check; grep proofs
+- [x] T16 Decisions D84+ (three lists), STATUS, CHANGELOG
+  - D84–D92 in all three lists (repo pending-decisions §20, handover
+    full list, easy-wording list): v6 supersedes v3 with standing
+    rules kept (Sohail's ruling), new-scope surfaces + backend gaps
+    (D67/D69/B2/D81 cross-referenced), legal drafts/contact/history
+    cascade, device-state only, delete-account password re-entry,
+    verify-email session/resend/D-M04, mobile phase-two remainder,
+    missing reference image, mobile fonts/tokens copies. STATUS v6
+    entry, CHANGELOG Unreleased entry, interface.md updated to v6.
+- [x] T17 Playwright smoke extended; production build; make check; grep proofs
+  - Smoke rewritten to the v6 shell and extended 8 → 11 tests
+    (landing, login gate, peers, company, valuation/evidence tabs,
+    assistant, login→onboarding, register→check-email, legal
+    privacy, 360px bottom bar, API-failure retry), hermetic mocks,
+    11 passed. Found + fixed: login bounce (hashchange gate read a
+    stale signed-out ref), two stale architecture invariants pinned
+    to v6 reality, i18n Prettier formatting. `make check` exit 0:
+    backend 762, frontend 258, mobile 66. Production build passes.
+    Grep proofs: no sample/SAMPLE in non-test frontend/src or i18n;
+    IIUI/F-23-020/FRED only in tests asserting absence; localStorage
+    only preference keys (theme/language/watchlist/learn/onboarding),
+    no token storage, no AsyncStorage.

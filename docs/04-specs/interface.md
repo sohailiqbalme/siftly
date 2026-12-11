@@ -4,7 +4,7 @@ title: Interface (M9) — web and mobile screens
 version: 0.1
 status: draft
 owner: TODO
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 ---
 
 # Interface (M9) — web and mobile screens
@@ -15,34 +15,61 @@ rendering of FR-14 (notice), FR-16 (voice screens) and the FR-19.9 login
 gate. FR-1, FR-3, FR-9, FR-10 are backend features the screens display, not
 new work. No endpoint changes in this step, no new migration.
 
-Scope note (2026-12-10): the web UI is now the v3 rebuild — 10 screens,
-`specs/frontend-v3/spec.md` — and the Step 11 web screens are gone (the old
-`frontend/src/features/analysis/` and `frontend/src/features/evidence/`
-folders are empty). This document now records the Step 11 screens as built
-for mobile, which keeps them (D70), plus the Step 11 history. For the web
-screens, `specs/frontend-v3/spec.md` is the spec; the sections below describe
-the Step 11 design they replaced on web.
+Scope note (2026-12-11): the web UI is now the v6 rebuild —
+`specs/frontend-v6/spec.md`, sage/cream/serif, superseding the v3 look
+(decision D84; standing rules kept: no sample data, no FYP identity in
+the product UI, macro named BLS/BEA/Treasury, no-source sections
+"Not available" naming the missing source). Mobile is aligned to v6
+tokens/theme with mirrored screens; full parity is phase two (D90).
+This document records the v6 screens at the top and keeps the Step 11
+design below as history where it still describes mobile behaviour.
 
 ## Screens
 
-Web (v3, `frontend/src/features/`, `specs/frontend-v3/spec.md`):
+Web (v6, `frontend/src/features/`, `specs/frontend-v6/spec.md`).
+Hash routing (`#/company/<TICKER>` for a company); landing and auth
+views have no sidebar, app views sit in the forest sidebar shell with
+ticker tape, topbar, command palette and footer; bottom navigation
+(Market · Peers · Companies · Assistant · More) at ≤700px:
 
-| # | Screen | Folder | Login |
-|---|---|---|---|
-| 1 | Peers | `peers/` | public |
-| 2 | Company report | `company/` | yes |
-| 3 | Market conditions | `market/` | public |
-| 4 | Sources | `sources/` | public |
-| 5 | Search | `search/` | yes |
-| 6 | Assistant | `assistant/` | yes |
-| 7 | Saved analyses | `saved/` | yes |
-| 8 | Documentation | `docs/` | public |
-| 9 | Accounts | `auth/` | — |
-| 10 | Cover page | `cover/` | public |
+| Screen | Folder | Login |
+|---|---|---|
+| Landing | `landing/` | public |
+| Market | `market/` | public |
+| Peers | `peers/` | public |
+| Companies | `companies/` | public |
+| Company (tabs: overview/financials/peers/valuation/ownership/filings/evidence) | `company/` | yes |
+| Assistant | `assistant/` | yes |
+| Saved analyses | `saved/` | yes (fails closed, D67) |
+| Search | `search/` | yes |
+| Learn (14 lessons + glossary) | `learn/` | public |
+| Documentation | `docs/` | public |
+| Sources | `sources/` | public |
+| About | `about/` | public |
+| Legal (privacy/terms/disclosures) | `legal/` | public (drafts, D86) |
+| Auth split screen (login/register/verify/forgot/reset/check-email) | `auth/` | — |
+| Onboarding | `onboarding/` | yes (device state only, D87) |
+| Settings / delete account | `settings/` | yes |
+| Admin | `admin/` | admin |
+| 404 / 500 / maintenance | `system/` | public |
+| Shell (sidebar/topbar/tape/palette/footer) | `shell/` | — |
 
-Mobile (`mobile/src/features/`, React Native, ADR-0003) keeps the same
-eight Step 11 screens against the same backend and the same validated
-results (FR-15):
+Sections with no real backend source render "Not available" naming
+the missing source + Retry: market index/sector/breadth/risk/earnings
+and prices/ranges (B2), macro (BLS/BEA/Treasury adapter not built),
+fair value + area scores (D69), 13F/insiders/analysts (no source),
+saved list (D67). Watchlist, onboarding picks, Learn progress, theme
+and language are device-state only (D87); notifications show
+not-available. Legal drafts await team/supervisor review (D86).
+
+Mobile (`mobile/src/features/`, React Native, ADR-0003) is aligned to
+the v6 tokens/theme (copied values, platform font fallbacks — D92)
+with forest bottom tabs (Market · Peers · Company · Assistant · More),
+a slim tape of real reported figures, and mirrored Market, Peers,
+Company, Assistant, More, Saved, Learn (titles/aims), Sources, Legal
+and Settings screens against the same backend (FR-15). Full parity
+remainder is listed in D90. The Step 11 mobile screen table below is
+kept as history:
 
 | # | Screen | Folder | Login | Main API calls |
 |---|---|---|---|---|
@@ -148,7 +175,7 @@ web-only.
 
 ## API clients
 
-- Web (v3): `frontend/src/api/client.ts` — one client module for all calls
+- Web (v6, as v3): `frontend/src/api/client.ts` — one client module for all calls
   (`ApiError`, `requestJson`, one fetcher per endpoint; relative `/api/...`
   paths, Vite proxy in dev). The Step 11 web client
   (`frontend/src/api/apiClient.ts`) is replaced by it.
@@ -242,7 +269,13 @@ component tests — no device screenshots exist for mobile.
 
 ## Tests
 
-- Web: `apiClient.test.ts` (13), `Icon.test` (audit), `TrendChart.test`
+- Web v6 (2026-12-11): frontend 258 tests, Playwright smoke 11
+  (`frontend/e2e/smoke.spec.ts`, hermetic mocks: landing, login gate,
+  peers, company + valuation/evidence tabs, assistant,
+  login→onboarding, register→check-email, legal privacy, 360px bottom
+  bar, API-failure retry). Mobile 66 tests. Backend 762.
+  `make check` exit 0; production build passes.
+- Web (Step 11, history): `apiClient.test.ts` (13), `Icon.test` (audit), `TrendChart.test`
   (2), search / analysis / report / evidence / assistant / voice / cover /
   docs screen tests, `App.test.tsx` (7, incl. gate, signed-in search →
   select → analysis, Urdu RTL, docs navigation).
@@ -252,7 +285,15 @@ component tests — no device screenshots exist for mobile.
 - Fixtures are clearly synthetic ("TEST"); no test calls the internet or a
   real LLM or speech service.
 
-## Decisions (handover list D45–D58)
+## Decisions (handover list D45–D58, v6 D84–D92)
+
+Frontend v6: D84 v6 supersedes v3 with standing rules kept (Sohail's
+ruling), D85 new-scope surfaces + backend gaps, D86 legal drafts /
+contact channel / history-delete wording, D87 device-state only, D88
+delete-account password re-entry, D89 verify-email session/resend,
+D90 mobile parity phase two, D91 reference image missing, D92 mobile
+fonts/tokens copies. Recorded in
+`docs/06-management/pending-decisions.md` §20 and both handover lists.
 
 D45 scope, D46 screen list, D47 charts, D48 language + RTL, D49 icons,
 D50 cover page, D51 documentation, D52 voice screens, D53 wireframes
@@ -265,6 +306,8 @@ order) and B7 (React Native confirmation) stay open.
 
 ## Open items
 
+- Mobile parity phase two (D90), reference image side-by-side test
+  (D91), legal draft review (D86).
 - `docker compose up` still never run (no Docker on this VM) — needs the
   Mac.
 - D54–D58 (above) are `TODO(supervisor)` for the end of the project.
