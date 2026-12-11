@@ -38,7 +38,7 @@ describe("Icon", () => {
       expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
       unmount();
     }
-    expect(ICON_NAMES).toHaveLength(16);
+    expect(ICON_NAMES).toHaveLength(33);
   });
 
   test("no banned icon name or emoji appears in any web source file", () => {

@@ -556,7 +556,20 @@
     "saved": "Saved",
     "sources": "Sources",
     "more": "More",
-    "bottomNavigation": "Bottom navigation"
+    "bottomNavigation": "Bottom navigation",
+    "companies": "Companies",
+    "learn": "Learn",
+    "settings": "Settings",
+    "admin": "Admin",
+    "about": "About",
+    "desk": "Desk",
+    "watchlist": "Watchlist",
+    "home": "Home",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "disclosures": "Disclosures",
+    "onboarding": "Getting started"
   },
   "numberLine": {
     "ariaLabel": "{{label}} number line",
@@ -764,5 +777,38 @@
     "fred": "Not available yet — no FRED source is connected.",
     "sectorMoves": "Not available yet — no sector-move source is connected.",
     "watchlist": "Not available yet — no index-comparison source is connected."
+  },
+  "brand": {
+    "name": "Siftly",
+    "tagline": "Evidence · Clarity · Trust",
+    "motto": "Every figure, with its receipt.",
+    "signOff": "Read the filing · Trust the evidence"
+  },
+  "tape": {
+    "label": "Latest reported figures",
+    "notAvailable": "Reported figures are not available yet — no company report could be loaded from the backend.",
+    "priceNotAvailable": "Prices not available — no licensed price provider is connected yet.",
+    "clockLabel": "Pakistan time",
+    "retry": "Retry loading reported figures"
+  },
+  "footer": {
+    "educational": "Educational research tool, not investment advice. Data may be delayed — check the filing before acting.",
+    "product": "Product",
+    "learn": "Learn",
+    "company": "Company",
+    "legal": "Legal",
+    "about": "About",
+    "sources": "Sources",
+    "docs": "Documentation",
+    "learnPath": "Learn path",
+    "method": "Sources and method",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "disclosures": "Disclosures",
+    "market": "Market",
+    "peers": "Peers",
+    "companies": "Companies",
+    "assistant": "Assistant",
+    "saved": "Saved analyses"
   }
 }
