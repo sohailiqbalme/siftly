@@ -30,12 +30,46 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
     buttonText: { fontSize: 16, fontWeight: "600" },
     buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
     error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
-    fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
-    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    card: {
+      backgroundColor: palette.panel,
+      borderColor: palette.border,
+      borderRadius: 16,
+      borderWidth: 1,
+      marginTop: 12,
+      overflow: "hidden",
+      padding: 16,
+    },
+    fieldLabel: {
+      color: palette.olive,
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      fontWeight: "700",
+      marginTop: 14,
+    },
+    fieldValue: { fontFamily: fonts.mono, fontSize: 14, marginTop: 2 },
+    figureId: { color: palette.sidebarMuted, fontFamily: fonts.mono, fontSize: 13, marginTop: 4 },
+    heading: {
+      color: palette.sidebarText,
+      fontFamily: fonts.display,
+      fontSize: 22,
+      fontWeight: "bold",
+    },
+    sheetHeader: {
+      backgroundColor: palette.sidebarFrom,
+      borderRadius: 16,
+      marginTop: 8,
+      padding: 16,
+    },
   });
 }
 
-/** Full Evidence record for one figure in a stored report (FR-9, FR-10). */
+/**
+ * Evidence trace for one figure in a stored report (FR-9, FR-10),
+ * presented as the v6 sheet: forest header band, then source, filing,
+ * formula, inputs, result, version and output label in mono rows. A
+ * true swipe-up bottom sheet is phase two; the trace content and order
+ * already match the web evidence modal.
+ */
 export function EvidenceScreen({
   company,
   reportId,
@@ -88,12 +122,14 @@ export function EvidenceScreen({
           <Text style={styles.buttonText}>{t("common.back")}</Text>
         </View>
       </Pressable>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {t("evidence.heading")}
-      </Text>
-      <Text>
-        {company.name} — {figureId}
-      </Text>
+      <View style={styles.sheetHeader}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {t("evidence.heading")}
+        </Text>
+        <Text style={styles.figureId}>
+          {company.name} — {figureId}
+        </Text>
+      </View>
 
       {loading ? <Text accessibilityLiveRegion="polite">{t("evidence.loading")}</Text> : null}
       {error ? (
@@ -104,17 +140,17 @@ export function EvidenceScreen({
       {evidence === null && !error && !loading ? <Text>{t("evidence.notAvailable")}</Text> : null}
 
       {evidence !== null ? (
-        <View>
+        <View style={styles.card}>
           <Text style={styles.fieldLabel}>{t("evidence.source")}</Text>
-          <Text>{evidence.source}</Text>
+          <Text style={styles.fieldValue}>{evidence.source}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.filing")}</Text>
-          <Text>{evidence.filing_or_field}</Text>
+          <Text style={styles.fieldValue}>{evidence.filing_or_field}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.formula")}</Text>
-          <Text>{evidence.formula}</Text>
+          <Text style={styles.fieldValue}>{evidence.formula}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.inputs")}</Text>
           {evidence.inputs && Object.keys(evidence.inputs).length > 0 ? (
             Object.entries(evidence.inputs).map(([name, value]) => (
-              <Text key={name}>
+              <Text key={name} style={styles.fieldValue}>
                 {name}: {value}
               </Text>
             ))
@@ -122,9 +158,9 @@ export function EvidenceScreen({
             <Text>—</Text>
           )}
           <Text style={styles.fieldLabel}>{t("evidence.result")}</Text>
-          <Text>{evidence.result}</Text>
+          <Text style={styles.fieldValue}>{evidence.result}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.version")}</Text>
-          <Text>{evidence.version}</Text>
+          <Text style={styles.fieldValue}>{evidence.version}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.outputLabel")}</Text>
           <Text>{t(OUTPUT_LABEL_KEYS[evidence.output_label] ?? "")}</Text>
         </View>

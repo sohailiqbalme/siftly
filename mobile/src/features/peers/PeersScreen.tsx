@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import {
+  ApiError,
+  fetchPeerComparison,
+  type Company,
+  type PeerComparison,
+} from "../../api/apiClient";
+import { ScreenTitle } from "../../components/ScreenTitle";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import { PeerList } from "../analysis/PeerList";
+
+/**
+ * Peers tab (v6 brief section 9): the selected company's position
+ * against its peers — median and range only, never a ranking — from the
+ * same backend comparison the analysis screen uses. With no company
+ * chosen it says so and offers company search; sector pills and the
+ * full-width number lines of the web page are phase two.
+ */
+export function PeersScreen({
+  company,
+  onChooseCompany,
+}: {
+  company: Company | null;
+  onChooseCompany: () => void;
+}) {
+  const { palette, fonts } = useTheme();
+  const { t, i18n } = useTranslation();
+  const [comparison, setComparison] = useState<PeerComparison | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(company !== null);
+
+  useEffect(() => {
+    if (!company) return;
+    let active = true;
+    void fetchPeerComparison(company.company_id).then(
+      (data) => {
+        if (active) {
+          setComparison(data);
+          setLoading(false);
+        }
+      },
+      (err: unknown) => {
+        if (active) {
+          setError(
+            err instanceof ApiError ? err.localizedMessage(i18n.language) : t("auth.genericError"),
+          );
+          setLoading(false);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+    // t/i18n.language only localise the error text; refetching on a
+    // language switch would repeat the same backend read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company]);
+
+  const styles = StyleSheet.create({
+    button: {
+      alignItems: "center",
+      backgroundColor: palette.accentButtonBg,
+      borderRadius: 999,
+      justifyContent: "center",
+      marginTop: 16,
+      minHeight: 44,
+      paddingHorizontal: 20,
+    },
+    buttonText: { color: palette.accentButtonText, fontSize: 16, fontWeight: "600" },
+    companyName: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold", marginTop: 12 },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    note: { color: palette.textMuted, fontSize: 15, marginTop: 12 },
+  });
+
+  return (
+    <View accessibilityLabel={t("nav.peers")}>
+      <ScreenTitle title={t("peers.heading")} subtitle={t("peers.subheading")} />
+      {company ? (
+        <View>
+          <Text accessibilityRole="header" style={styles.companyName}>
+            {company.name}
+          </Text>
+          {loading ? <Text accessibilityLiveRegion="polite">{t("peers.loading")}</Text> : null}
+          {error ? (
+            <Text accessibilityLiveRegion="assertive" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
+          {comparison && !loading ? <PeerList comparison={comparison} /> : null}
+        </View>
+      ) : (
+        <View>
+          <Text style={styles.note}>{t("app.viewNeedsCompany")}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("peers.chooseCompany")}
+            onPress={onChooseCompany}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>{t("peers.chooseCompany")}</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}

@@ -1,18 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  I18nManager,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { I18nManager, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, isRtlLanguage, normalizeLanguage } from "@siftly/i18n";
-import { Icon } from "./src/components/Icon";
+import { Icon, type IconName } from "./src/components/Icon";
+import { LeafMark } from "./src/components/LeafMark";
 import type { Company } from "./src/api/apiClient";
 import { AnalysisScreen } from "./src/features/analysis/AnalysisScreen";
+import { CompanyNotAvailable } from "./src/features/analysis/CompanyNotAvailable";
 import { AssistantScreen } from "./src/features/assistant/AssistantScreen";
 import { VoicePanel } from "./src/features/assistant/VoicePanel";
 import {
@@ -26,11 +20,25 @@ import { CoverPage } from "./src/features/cover/CoverPage";
 import { DocsScreen } from "./src/features/docs/DocsScreen";
 import { EvidenceScreen } from "./src/features/evidence/EvidenceScreen";
 import { ReportScreen } from "./src/features/evidence/ReportScreen";
+import { LearnScreen } from "./src/features/learn/LearnScreen";
+import { LegalScreen } from "./src/features/legal/LegalScreen";
+import { MarketScreen } from "./src/features/market/MarketScreen";
+import { MoreScreen } from "./src/features/more/MoreScreen";
+import { PeersScreen } from "./src/features/peers/PeersScreen";
+import { SavedScreen } from "./src/features/saved/SavedScreen";
 import { SearchScreen } from "./src/features/search/SearchScreen";
+import { SettingsScreen } from "./src/features/settings/SettingsScreen";
+import { TickerTape } from "./src/features/shell/TickerTape";
+import { SourcesScreen } from "./src/features/sources/SourcesScreen";
+import { ThemedText as Text } from "./src/theme/ThemedText";
+import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
 import "./src/i18n";
 
 type AppView =
   | "cover"
+  | "market"
+  | "peers"
+  | "company"
   | "docs"
   | "search"
   | "analysis"
@@ -38,74 +46,66 @@ type AppView =
   | "evidence"
   | "assistant"
   | "voice"
+  | "more"
+  | "saved"
+  | "learn"
+  | "sources"
+  | "settings"
+  | "privacy"
+  | "terms"
+  | "disclosures"
   | "account";
 
-const GATED_VIEWS: AppView[] = ["search", "analysis", "report", "evidence", "assistant", "voice"];
+type Tab = "market" | "peers" | "company" | "assistant" | "more";
 
-const NAV_VIEWS: { view: AppView; icon: "home" | "book" | "search" | "user"; labelKey: string }[] =
-  [
-    { view: "cover", icon: "home", labelKey: "nav.cover" },
-    { view: "docs", icon: "book", labelKey: "nav.docs" },
-    { view: "search", icon: "search", labelKey: "nav.search" },
-    { view: "account", icon: "user", labelKey: "nav.account" },
-  ];
+const GATED_VIEWS: AppView[] = [
+  "market",
+  "peers",
+  "company",
+  "search",
+  "analysis",
+  "report",
+  "evidence",
+  "assistant",
+  "voice",
+  "saved",
+];
 
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 16,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonDisabled: {
-    backgroundColor: "#e8e8e8",
-    borderColor: "#888888",
-  },
-  buttonFocused: {
-    borderColor: "#000000",
-    borderWidth: 2,
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  // No justifyContent here: the screen content scrolls (B01), so centring
-  // would push tall screens off the top and bottom of the viewport.
-  container: { flex: 1, padding: 24 },
-  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
-  navButton: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  navButtonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  restartNotice: { fontSize: 14, marginTop: 12 },
-  scroll: { flex: 1 },
-  subtitle: { fontSize: 16, marginTop: 8 },
-  title: { fontSize: 24, fontWeight: "bold" },
-});
+const TABS: { tab: Tab; view: AppView; icon: IconName; labelKey: string }[] = [
+  { tab: "market", view: "market", icon: "chart", labelKey: "nav.market" },
+  { tab: "peers", view: "peers", icon: "table", labelKey: "nav.peers" },
+  { tab: "company", view: "company", icon: "search", labelKey: "nav.company" },
+  { tab: "assistant", view: "assistant", icon: "message", labelKey: "nav.assistant" },
+  { tab: "more", view: "more", icon: "book", labelKey: "nav.more" },
+];
 
-/** App shell: the cover page is the default view; the documentation is
- * public; search, analysis, report, evidence, assistant and voice need a
- * login (FR-19.9) and show a clear message instead when signed out. */
-export default function App() {
+function activeTab(view: AppView): Tab {
+  if (view === "market") return "market";
+  if (view === "peers") return "peers";
+  if (["company", "search", "analysis", "report", "evidence"].includes(view)) return "company";
+  if (view === "assistant" || view === "voice") return "assistant";
+  return "more";
+}
+
+/**
+ * App shell (v6 brief section 9): compact header (leaf mark + wordmark,
+ * EN | اردو toggle, honest bell), slim ticker tape under it, and the
+ * forest bottom tab bar Market · Peers · Company · Assistant · More
+ * with a gold dot on the active tab. The cover page is the public
+ * default; deep views need a login (FR-19.9) and show the gate instead
+ * when signed out. Docs, Learn, Sources, Legal and Settings are public,
+ * as on the web.
+ */
+function AppShell() {
+  const { palette, fonts } = useTheme();
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
   const direction = getTextDirection(activeLanguage);
   const [showRestartNotice, setShowRestartNotice] = useState(false);
+  const [bellNote, setBellNote] = useState(false);
   const [view, setView] = useState<AppView>("cover");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [focusedControl, setFocusedControl] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signedOutMessage, setSignedOutMessage] = useState("");
   const [signOutError, setSignOutError] = useState("");
@@ -143,8 +143,8 @@ export default function App() {
   const switchLanguage = () => {
     const nextLanguage = activeLanguage === "en" ? "ur" : "en";
     // forceRTL only takes effect after a restart, so tell the user. The
-    // in-app direction style (both Views take `direction`) still mirrors
-    // the layout immediately where React Native allows it.
+    // in-app direction style still mirrors the layout immediately where
+    // React Native allows it.
     if (isRtlLanguage(nextLanguage) !== isRtlLanguage(activeLanguage)) {
       setShowRestartNotice(true);
     }
@@ -204,60 +204,160 @@ export default function App() {
     setView("analysis");
   };
 
+  const styles = StyleSheet.create({
+    bellButton: {
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: 44,
+      minWidth: 44,
+    },
+    button: {
+      alignItems: "center",
+      backgroundColor: palette.accentButtonBg,
+      borderRadius: 999,
+      justifyContent: "center",
+      marginTop: 16,
+      minHeight: 44,
+      paddingHorizontal: 20,
+    },
+    buttonDisabled: { backgroundColor: palette.beige },
+    buttonText: { color: palette.accentButtonText, fontSize: 16, fontWeight: "600" },
+    container: { backgroundColor: palette.background, flex: 1 },
+    content: { padding: 20, paddingBottom: 36 },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    header: {
+      alignItems: "center",
+      backgroundColor: palette.panel,
+      borderBottomColor: palette.border,
+      borderBottomWidth: 1,
+      flexDirection: "row",
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+    headerSpacer: { flex: 1 },
+    langButton: {
+      alignItems: "center",
+      borderColor: palette.olive,
+      borderRadius: 999,
+      borderWidth: 1,
+      justifyContent: "center",
+      minHeight: 44,
+      paddingHorizontal: 14,
+    },
+    langText: { fontFamily: fonts.body, fontSize: 14, fontWeight: "700" },
+    note: { color: palette.textMuted, fontSize: 14, marginTop: 12 },
+    restartNotice: { fontSize: 14, marginTop: 12 },
+    scroll: { flex: 1 },
+    tab: {
+      alignItems: "center",
+      flex: 1,
+      justifyContent: "center",
+      minHeight: 60,
+      paddingVertical: 6,
+    },
+    tabBar: { backgroundColor: palette.sidebarFrom, flexDirection: "row" },
+    tabDot: {
+      backgroundColor: palette.gold,
+      borderRadius: 3,
+      height: 6,
+      marginTop: 3,
+      width: 6,
+    },
+    tabDotHidden: { height: 6, marginTop: 3, width: 6 },
+    tabLabel: { color: palette.sidebarMuted, fontSize: 12, marginTop: 2 },
+    tabLabelActive: { color: palette.sidebarText, fontWeight: "700" },
+    wordmark: { fontFamily: fonts.display, fontSize: 22, fontWeight: "bold" },
+  });
+
+  const tab = activeTab(view);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={{ direction }}>
-        <Text style={styles.title}>{t("app.title")}</Text>
-        <Text style={styles.subtitle}>{t("app.subtitle")}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={switchLanguage}
-          onFocus={() => setFocusedControl("language")}
-          onBlur={() => setFocusedControl(null)}
-          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
-            styles.button,
-            pressed ? styles.buttonPressed : null,
-            focused || focusedControl === "language" ? styles.buttonFocused : null,
-          ]}
-        >
-          <Text style={styles.buttonText}>{t("app.switchLanguage")}</Text>
-        </Pressable>
+        <View style={styles.header}>
+          <LeafMark />
+          <Text style={styles.wordmark}>{t("brand.name")}</Text>
+          <View style={styles.headerSpacer} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("app.switchLanguage")}
+            onPress={switchLanguage}
+            style={styles.langButton}
+          >
+            <Text style={styles.langText}>
+              {t("shell.languageEn")} | {t("shell.languageUr")}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("shell.notifications")}
+            accessibilityState={{ selected: bellNote }}
+            onPress={() => setBellNote((open) => !open)}
+            style={styles.bellButton}
+          >
+            <Icon name="bell" color={palette.olive} />
+          </Pressable>
+        </View>
+        <TickerTape />
+        {bellNote ? (
+          <Text accessibilityLiveRegion="polite" style={styles.note}>
+            {t("shell.notificationsNotAvailable")}
+          </Text>
+        ) : null}
         {showRestartNotice ? (
           <Text style={styles.restartNotice}>{t("app.restartNotice")}</Text>
         ) : null}
-
-        <View>
-          {NAV_VIEWS.map((item) => (
-            <Pressable
-              key={item.view}
-              accessibilityRole="button"
-              accessibilityLabel={t(item.labelKey)}
-              onPress={() => goTo(item.view)}
-              onFocus={() => setFocusedControl(item.view)}
-              onBlur={() => setFocusedControl(null)}
-              style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
-                styles.navButton,
-                pressed ? styles.buttonPressed : null,
-                focused || focusedControl === item.view ? styles.buttonFocused : null,
-              ]}
-            >
-              <View style={styles.navButtonContent}>
-                <Icon name={item.icon} />
-                <Text style={styles.buttonText}>{t(item.labelKey)}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
       </View>
 
       <ScrollView style={styles.scroll}>
-        <View style={{ direction }}>
+        <View style={[styles.content, { direction }]}>
           {checkingSession ? (
             <Text accessibilityLiveRegion="polite">{t("auth.loadingSession")}</Text>
           ) : null}
 
           {view === "cover" ? <CoverPage onGoToLogin={() => goTo("account")} /> : null}
-          {view === "docs" ? <DocsScreen onBack={() => goTo("cover")} /> : null}
+          {view === "market" ? <MarketScreen /> : null}
+          {view === "peers" ? (
+            <PeersScreen
+              key={company?.company_id ?? "none"}
+              company={company}
+              onChooseCompany={() => goTo("company")}
+            />
+          ) : null}
+          {view === "company" ? (
+            company ? (
+              <View>
+                <AnalysisScreen
+                  key={company.company_id}
+                  company={company}
+                  onOpenReport={() => goTo("report")}
+                  onOpenEvidence={openEvidence}
+                  onOpenAssistant={() => goTo("assistant")}
+                />
+                <CompanyNotAvailable />
+              </View>
+            ) : (
+              <SearchScreen onSelect={selectCompany} />
+            )
+          ) : null}
+          {view === "more" ? <MoreScreen onOpen={(destination) => goTo(destination)} /> : null}
+          {view === "saved" ? <SavedScreen onBrowseCompanies={() => goTo("company")} /> : null}
+          {view === "learn" ? <LearnScreen /> : null}
+          {view === "docs" ? <DocsScreen onBack={() => goTo("more")} /> : null}
+          {view === "sources" ? <SourcesScreen /> : null}
+          {view === "settings" ? (
+            <SettingsScreen
+              signedIn={user !== null}
+              signingOut={signingOut}
+              onSwitchLanguage={switchLanguage}
+              onOpenAccount={() => goTo("account")}
+              onSignOut={signOut}
+            />
+          ) : null}
+          {view === "privacy" || view === "terms" || view === "disclosures" ? (
+            <LegalScreen kind={view} />
+          ) : null}
           {view === "account" ? (
             <View>
               {gateShown ? (
@@ -286,7 +386,7 @@ export default function App() {
                     disabled={signingOut}
                     style={({ pressed }: { pressed: boolean }) => [
                       styles.button,
-                      pressed ? styles.buttonPressed : null,
+                      pressed ? { opacity: 0.7 } : null,
                       signingOut ? styles.buttonDisabled : null,
                     ]}
                   >
@@ -307,13 +407,16 @@ export default function App() {
           ) : null}
           {view === "search" ? <SearchScreen onSelect={selectCompany} /> : null}
           {view === "analysis" && company ? (
-            <AnalysisScreen
-              key={company.company_id}
-              company={company}
-              onOpenReport={() => goTo("report")}
-              onOpenEvidence={openEvidence}
-              onOpenAssistant={() => goTo("assistant")}
-            />
+            <View>
+              <AnalysisScreen
+                key={company.company_id}
+                company={company}
+                onOpenReport={() => goTo("report")}
+                onOpenEvidence={openEvidence}
+                onOpenAssistant={() => goTo("assistant")}
+              />
+              <CompanyNotAvailable />
+            </View>
           ) : null}
           {view === "report" && company ? (
             <ReportScreen
@@ -332,13 +435,27 @@ export default function App() {
               onBack={() => goTo(evidenceReturn)}
             />
           ) : null}
-          {view === "assistant" && company ? (
-            <AssistantScreen
-              key={company.company_id}
-              company={company}
-              onBack={() => goTo("analysis")}
-              onOpenVoice={() => goTo("voice")}
-            />
+          {view === "assistant" ? (
+            company ? (
+              <AssistantScreen
+                key={company.company_id}
+                company={company}
+                onBack={() => goTo("analysis")}
+                onOpenVoice={() => goTo("voice")}
+              />
+            ) : (
+              <View>
+                <Text style={styles.note}>{t("assistant.noCompany")}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("peers.chooseCompany")}
+                  onPress={() => goTo("company")}
+                  style={styles.button}
+                >
+                  <Text style={styles.buttonText}>{t("peers.chooseCompany")}</Text>
+                </Pressable>
+              </View>
+            )
           ) : null}
           {view === "voice" && company ? (
             <VoicePanel
@@ -349,6 +466,42 @@ export default function App() {
           ) : null}
         </View>
       </ScrollView>
+
+      <View accessibilityLabel={t("nav.bottomNavigation")} style={[styles.tabBar, { direction }]}>
+        {TABS.map((item) => {
+          const selected = tab === item.tab;
+          return (
+            <Pressable
+              key={item.tab}
+              accessibilityRole="button"
+              accessibilityLabel={t(item.labelKey)}
+              accessibilityState={{ selected }}
+              onPress={() => goTo(item.view)}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.tab,
+                pressed ? { opacity: 0.7 } : null,
+              ]}
+            >
+              <Icon
+                name={item.icon}
+                color={selected ? palette.sidebarText : palette.sidebarMuted}
+              />
+              <Text style={[styles.tabLabel, selected ? styles.tabLabelActive : null]}>
+                {t(item.labelKey)}
+              </Text>
+              <View accessible={false} style={selected ? styles.tabDot : styles.tabDotHidden} />
+            </Pressable>
+          );
+        })}
+      </View>
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppShell />
+    </ThemeProvider>
   );
 }

@@ -38,7 +38,7 @@ describe("Icon", () => {
       expect(screen.queryByLabelText(`icon-${name}`)).toBeNull();
       unmount();
     }
-    expect(ICON_NAMES).toHaveLength(11);
+    expect(ICON_NAMES).toHaveLength(13);
   });
 
   test("no banned icon name or emoji appears in any mobile source file", () => {

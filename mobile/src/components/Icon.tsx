@@ -5,7 +5,8 @@ import { useTheme } from "../theme/ThemeContext";
 // The only icons in the mobile app (FR-18). Neutral finance and navigation
 // icons only, drawn as plain views — no icon font, no image asset. Same
 // allowed set as the web Icon: chart, table, document, search, home, book,
-// user, back, microphone (voice input) and play/stop (voice output). No
+// user, back, microphone (voice input), play/stop (voice output), bell
+// (notifications) and message (assistant). No
 // AI-character icon anywhere — see Icon.test.tsx, which scans the sources
 // for the banned names.
 export const ICON_NAMES = [
@@ -20,6 +21,8 @@ export const ICON_NAMES = [
   "microphone",
   "play",
   "stop",
+  "bell",
+  "message",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -94,6 +97,29 @@ function makeStyles(color: string) {
       height: 8,
       marginTop: 2,
       width: 16,
+    },
+    bellBody: {
+      borderColor: color,
+      borderTopLeftRadius: 8,
+      borderTopRightRadius: 8,
+      borderWidth: 2,
+      height: 14,
+      width: 14,
+    },
+    bellClapper: { backgroundColor: color, borderRadius: 2, height: 4, marginTop: 2, width: 4 },
+    messageBody: {
+      borderColor: color,
+      borderRadius: 6,
+      borderWidth: 2,
+      height: 14,
+      width: 18,
+    },
+    messageTail: {
+      backgroundColor: color,
+      height: 6,
+      marginLeft: 4,
+      transform: [{ rotate: "45deg" }],
+      width: 6,
     },
     square: { backgroundColor: color, height: 12, width: 12 },
   });
@@ -184,6 +210,24 @@ function MicrophoneIcon({ styles }: { styles: IconStyles }) {
   );
 }
 
+function BellIcon({ styles }: { styles: IconStyles }) {
+  return (
+    <View style={{ alignItems: "center" }}>
+      <View style={styles.bellBody} />
+      <View style={styles.bellClapper} />
+    </View>
+  );
+}
+
+function MessageIcon({ styles }: { styles: IconStyles }) {
+  return (
+    <View>
+      <View style={styles.messageBody} />
+      <View style={styles.messageTail} />
+    </View>
+  );
+}
+
 const ICON_VIEWS: Record<IconName, (props: { styles: IconStyles }) => JSX.Element> = {
   back: BackIcon,
   book: BookIcon,
@@ -194,6 +238,8 @@ const ICON_VIEWS: Record<IconName, (props: { styles: IconStyles }) => JSX.Elemen
   play: ({ styles }) => <View style={styles.playTriangle} />,
   search: SearchIcon,
   stop: ({ styles }) => <View style={styles.square} />,
+  bell: BellIcon,
+  message: MessageIcon,
   table: TableIcon,
   user: UserIcon,
 };

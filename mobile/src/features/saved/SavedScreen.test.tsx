@@ -1,0 +1,21 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { SavedScreen } from "./SavedScreen";
+import "../../i18n";
+
+describe("SavedScreen", () => {
+  afterEach(cleanup);
+
+  test("fails closed naming the missing saved-list backend", () => {
+    const onBrowse = vi.fn();
+    render(<SavedScreen onBrowseCompanies={onBrowse} />);
+    expect(screen.getByText("You have no saved analyses yet.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Not available yet — saved analyses are not stored by the backend (decision D67).",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Browse companies" }));
+    expect(onBrowse).toHaveBeenCalled();
+  });
+});

@@ -51,8 +51,13 @@ describe("Mobile App", () => {
     await waitFor(() => {
       expect(screen.queryByText("Checking your session…")).toBeNull();
     });
-    expect(screen.getAllByText(en.app.title)).toHaveLength(2);
-    expect(screen.getAllByText(en.app.subtitle)).toHaveLength(2);
+    // v6 shell: leaf + wordmark header, cover below, bottom tab bar.
+    expect(screen.getByText(en.brand.name)).toBeDefined();
+    expect(screen.getByText(en.app.title)).toBeDefined();
+    expect(screen.getByText(en.app.subtitle)).toBeDefined();
+    for (const label of ["Market", "Peers", "Company", "Assistant", "More"]) {
+      expect(screen.getByRole("button", { name: label })).toBeDefined();
+    }
     expect(screen.getByRole("region", { name: "About this project" })).toBeDefined();
     expect(I18nManager.isRTL).toBe(false);
   });
@@ -64,18 +69,18 @@ describe("Mobile App", () => {
       expect(screen.getAllByRole("region", { name: "direction-rtl" }).length).toBeGreaterThan(0);
     });
     expect(I18nManager.isRTL).toBe(true);
-    expect(screen.getAllByText(ur.app.subtitle)).toHaveLength(2);
+    expect(screen.getByText(ur.app.subtitle)).toBeDefined();
   });
 
-  test("shows the login gate when a signed-out visitor opens search", async () => {
+  test("shows the login gate when a signed-out visitor opens the Company tab", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(screen.getByRole("button", { name: "Company" }));
     expect(await screen.findByText(/Deep analysis needs a login/)).toBeDefined();
     expect(screen.getByText(/Sign in required/)).toBeDefined();
     expect(screen.getAllByText("Sign in")).toHaveLength(2);
   });
 
-  test("a signed-in user opens search without the gate", async () => {
+  test("a signed-in user opens company search without the gate", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const url = String(input);
       if (url === `${API_BASE_URL}/api/v1/auth/me`) {
@@ -84,11 +89,12 @@ describe("Mobile App", () => {
       return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
     });
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(
       await screen.findByText("Your profile — Sohail Iqbal (sohail@example.com)"),
     ).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(screen.getByRole("button", { name: "Company" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
@@ -105,6 +111,7 @@ describe("Mobile App", () => {
       return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
     });
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(
       await screen.findByText("Your profile — Sohail Iqbal (sohail@example.com)"),
@@ -115,10 +122,40 @@ describe("Mobile App", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDefined();
   });
 
-  test("opens the public documentation from the navigation", async () => {
+  test("opens the public documentation from the More tab", async () => {
     render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
     expect(await screen.findByText("Formula catalogue")).toBeDefined();
-    expect(screen.getAllByText("Documentation")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Documentation" })).toBeDefined();
+  });
+
+  test("the bell is honest: no notification source, no fake count", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(
+      await screen.findByText(
+        "Notifications are not available yet — no notification source is connected.",
+      ),
+    ).toBeDefined();
+  });
+
+  test("a signed-in user opens the Market tab with its Not available sections", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url === `${API_BASE_URL}/api/v1/auth/me`) {
+        return Promise.resolve(jsonResponse({ user: sampleUser }));
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.queryByText("Checking your session…")).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Market" }));
+    expect(await screen.findByText("Is risk building up?")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Market" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
   });
 });

@@ -95,6 +95,19 @@ function companyPath(companyId: string): string {
   return `/api/v1/analysis/companies/${encodeURIComponent(companyId)}`;
 }
 
+/**
+ * Candidate tickers by sector — the same existing acquisition endpoint
+ * the web tape and companies list read. Tickers only; figures still come
+ * from each company's own report endpoints.
+ */
+export async function fetchCandidateTickers(): Promise<string[]> {
+  const res = await requestJson<{
+    prototype_test_set: string[];
+    sectors: Record<string, string[]>;
+  }>("/api/v1/acquisition/companies/candidates", { method: "GET" });
+  return Object.values(res.sectors).flat();
+}
+
 export async function searchCompanies(query: string): Promise<Company[]> {
   const res = await requestJson<{ companies: Company[] }>(
     `/api/v1/acquisition/companies/search?q=${encodeURIComponent(query)}`,
