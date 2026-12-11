@@ -1,4 +1,8 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { ChartSeries } from "../../api/apiClient";
 
@@ -9,15 +13,17 @@ import type { ChartSeries } from "../../api/apiClient";
 const MAX_BAR_HEIGHT = 120;
 const MIN_BAR_HEIGHT = 8;
 
-const styles = StyleSheet.create({
-  bar: { backgroundColor: "#005fcc", width: 28 },
-  barsRow: { alignItems: "flex-end", flexDirection: "row", gap: 8 },
-  column: { alignItems: "center", width: 48 },
-  container: { marginTop: 8 },
-  gap: { height: MAX_BAR_HEIGHT, width: 28 },
-  periodLabel: { fontSize: 12, marginTop: 4 },
-  valueLabel: { fontSize: 12, marginBottom: 4 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    bar: { backgroundColor: palette.olive, width: 28 },
+    barsRow: { alignItems: "flex-end", flexDirection: "row", gap: 8 },
+    column: { alignItems: "center", width: 48 },
+    container: { marginTop: 8 },
+    gap: { height: MAX_BAR_HEIGHT, width: 28 },
+    periodLabel: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 12, marginTop: 4 },
+    valueLabel: { fontFamily: fonts.mono, fontSize: 12, marginBottom: 4 },
+  });
+}
 
 function numericValue(raw: string | null | undefined): number | null {
   if (raw === null || raw === undefined) {
@@ -28,6 +34,8 @@ function numericValue(raw: string | null | undefined): number | null {
 }
 
 export function TrendChart({ series }: { series: ChartSeries }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   const periods = series.periods ?? [];
   const values = series.values ?? [];

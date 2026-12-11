@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { ApiError, fetchFigureEvidence, type Company, type Evidence } from "../../api/apiClient";
 import { Icon } from "../../components/Icon";
@@ -11,23 +15,25 @@ const OUTPUT_LABEL_KEYS: Record<string, string> = {
   llm_generated: "evidence.outputLlm",
 };
 
-const styles = StyleSheet.create({
-  backButton: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
-  fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    backButton: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginBottom: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+  });
+}
 
 /** Full Evidence record for one figure in a stored report (FR-9, FR-10). */
 export function EvidenceScreen({
@@ -41,6 +47,8 @@ export function EvidenceScreen({
   figureId: string;
   onBack: () => void;
 }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [error, setError] = useState<ApiError | null>(null);

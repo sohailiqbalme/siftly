@@ -1,27 +1,35 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    button: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginTop: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+  });
+}
 
 /** Public cover page (FR-20): what it does, how it works, limits and the
  * educational notice. Deep analysis stays behind login. */
 export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   const steps = t("cover.howSteps", { returnObjects: true }) as unknown as string[];
   return (

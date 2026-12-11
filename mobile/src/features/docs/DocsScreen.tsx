@@ -1,4 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 
@@ -21,28 +25,32 @@ type DocsRiskRule = {
   source: string;
 };
 
-const styles = StyleSheet.create({
-  backButton: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-  itemHeading: { fontSize: 17, fontWeight: "bold", marginTop: 12 },
-  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    backButton: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginBottom: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+    fieldLabel: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    itemHeading: { fontFamily: fonts.display, fontSize: 17, fontWeight: "bold", marginTop: 12 },
+    sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+  });
+}
 
 /** Public documentation (FR-21): the 26-formula catalogue, the 8 risk
  * rules, how the system works, its limits and its references. */
 export function DocsScreen({ onBack }: { onBack?: () => void }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   const formulas = t("docs.formulas", { returnObjects: true }) as unknown as DocsFormula[];
   const riskRules = t("docs.riskRules", { returnObjects: true }) as unknown as DocsRiskRule[];

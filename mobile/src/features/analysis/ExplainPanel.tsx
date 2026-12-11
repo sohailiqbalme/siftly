@@ -1,13 +1,21 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { VerifiedExplanation } from "../../api/apiClient";
 
-const styles = StyleSheet.create({
-  heading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-  notice: { fontSize: 14, marginTop: 12 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    heading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+    notice: { color: palette.textMuted, fontSize: 14, marginTop: 12 },
+  });
+}
 
 export function ExplainPanel({ explanation }: { explanation: VerifiedExplanation }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   return (
     <View accessibilityLabel={t("analysis.explanationHeading")}>

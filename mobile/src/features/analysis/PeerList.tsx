@@ -1,4 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { PeerComparison } from "../../api/apiClient";
 
@@ -15,13 +19,25 @@ const PEER_STATUS_KEYS: Record<string, string> = {
   not_comparable: "analysis.peerStatusNotComparable",
 };
 
-const styles = StyleSheet.create({
-  row: { marginTop: 8 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    row: {
+      backgroundColor: palette.panel,
+      borderColor: palette.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      fontFamily: fonts.body,
+      marginTop: 8,
+      padding: 12,
+    },
+  });
+}
 
 /** Peer-comparison list (median and range only, never a ranking) shared by
  * the analysis dashboard and the report view. */
 export function PeerList({ comparison }: { comparison: PeerComparison }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   if (!comparison.comparisons || comparison.comparisons.length === 0) {
     return <Text>{t("analysis.noPeers")}</Text>;

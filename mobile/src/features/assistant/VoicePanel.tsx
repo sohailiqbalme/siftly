@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import {
@@ -11,50 +15,54 @@ import {
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
 
-const styles = StyleSheet.create({
-  backButton: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  button: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  buttonDisabled: {
-    backgroundColor: "#e8e8e8",
-    borderColor: "#888888",
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-  input: {
-    borderColor: "#888888",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 4,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
-  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    backButton: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginBottom: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    button: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginTop: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+    buttonDisabled: {
+      backgroundColor: palette.beige,
+      borderColor: palette.sage,
+    },
+    buttonPressed: {
+      opacity: 0.7,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    input: {
+      backgroundColor: palette.panel,
+      color: palette.text,
+      borderColor: palette.sage,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginTop: 4,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
+    sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+  });
+}
 
 /** Voice on mobile (FR-18): a typed question with a spoken answer. Voice
  * recording needs a native recording library, which is not chosen for this
@@ -62,6 +70,8 @@ const styles = StyleSheet.create({
  * TODO(supervisor): choose the native audio library for recording and
  * playback on mobile. */
 export function VoicePanel({ company, onBack }: { company: Company; onBack: () => void }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);

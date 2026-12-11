@@ -1,4 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
 
@@ -8,21 +12,23 @@ const DIRECTION_KEYS: Record<string, string> = {
   flat: "analysis.directionFlat",
 };
 
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  row: { marginTop: 8 },
-  small: { color: "#444444", fontSize: 14 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    button: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginTop: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    row: { marginTop: 8 },
+    small: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 13 },
+  });
+}
 
 export function metricFigureId(metric: MetricResult): string {
   return `metric:${metric.metric_id}:${metric.period_end}`;
@@ -40,6 +46,8 @@ export function MetricList({
   company: Company;
   onOpenEvidence: (company: Company, reportId: string, figureId: string) => void;
 }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t } = useTranslation();
   return (
     <View>

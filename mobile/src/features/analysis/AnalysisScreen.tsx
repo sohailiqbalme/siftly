@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import {
   ApiError,
@@ -23,24 +27,26 @@ import { MetricList } from "./MetricList";
 import { PeerList } from "./PeerList";
 import { TrendChart } from "./TrendChart";
 
-const styles = StyleSheet.create({
-  button: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginTop: 12,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-  row: { marginTop: 8 },
-  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-  small: { color: "#444444", fontSize: 14 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    button: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginTop: 12,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    row: { marginTop: 8 },
+    sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+    small: { color: palette.textMuted, fontSize: 14 },
+  });
+}
 
 export function AnalysisScreen({
   company,
@@ -53,6 +59,8 @@ export function AnalysisScreen({
   onOpenEvidence: (company: Company, reportId: string, figureId: string) => void;
   onOpenAssistant: (company: Company) => void;
 }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState<MetricResult[] | null>(null);

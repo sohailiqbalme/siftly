@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { ThemedText as Text } from "../../theme/ThemedText";
+import { useTheme } from "../../theme/ThemeContext";
+import type { ThemeFonts } from "../../theme/ThemeContext";
+import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { ApiError, fetchReport, type Company, type CompanyReport } from "../../api/apiClient";
 import { FindingsList } from "../analysis/FindingsList";
@@ -8,24 +12,26 @@ import { PeerList } from "../analysis/PeerList";
 import { TrendChart } from "../analysis/TrendChart";
 import { Icon } from "../../components/Icon";
 
-const styles = StyleSheet.create({
-  backButton: {
-    backgroundColor: "#dbeafe",
-    borderColor: "#005fcc",
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
-  error: { color: "#b00020", fontSize: 14, fontWeight: "bold", marginTop: 8 },
-  heading: { fontSize: 20, fontWeight: "bold" },
-  sectionHeading: { fontSize: 18, fontWeight: "bold", marginTop: 16 },
-  small: { color: "#444444", fontSize: 14 },
-});
+function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
+  return StyleSheet.create({
+    backButton: {
+      backgroundColor: palette.softFill,
+      borderColor: palette.olive,
+      borderRadius: 12,
+      borderWidth: 1,
+      marginBottom: 8,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    buttonText: { fontSize: 16, fontWeight: "600" },
+    buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+    error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
+    heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
+    sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
+    small: { color: palette.textMuted, fontSize: 14 },
+  });
+}
 
 /** Structured company report (FR-10): four sections in a fixed order —
  * metrics + trends, findings, peer comparison, data-quality information —
@@ -39,6 +45,8 @@ export function ReportScreen({
   onOpenEvidence: (company: Company, reportId: string, figureId: string) => void;
   onBack: () => void;
 }) {
+  const { palette, fonts } = useTheme();
+  const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [report, setReport] = useState<CompanyReport | null>(null);
   const [error, setError] = useState<ApiError | null>(null);

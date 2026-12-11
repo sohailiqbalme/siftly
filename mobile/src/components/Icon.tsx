@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { StyleSheet, View } from "react-native";
+import { useTheme } from "../theme/ThemeContext";
 
 // The only icons in the mobile app (FR-18). Neutral finance and navigation
 // icons only, drawn as plain views — no icon font, no image asset. Same
@@ -23,80 +24,84 @@ export const ICON_NAMES = [
 
 export type IconName = (typeof ICON_NAMES)[number];
 
-const styles = StyleSheet.create({
-  bar: { backgroundColor: "#1a1a1a", width: 4 },
-  body: { backgroundColor: "#1a1a1a", height: 10, width: 16 },
-  bookHalf: { backgroundColor: "#1a1a1a", height: 16, width: 8 },
-  cell: { borderColor: "#1a1a1a", borderWidth: 1, height: 8, width: 8 },
-  circle: {
-    borderColor: "#1a1a1a",
-    borderRadius: 9,
-    borderWidth: 2,
-    height: 18,
-    width: 18,
-  },
-  container: { alignItems: "center", height: 24, justifyContent: "center", width: 24 },
-  diagonal: {
-    backgroundColor: "#1a1a1a",
-    height: 2,
-    transform: [{ rotate: "45deg" }],
-    width: 12,
-  },
-  document: {
-    borderColor: "#1a1a1a",
-    borderWidth: 2,
-    height: 20,
-    paddingTop: 4,
-    width: 15,
-  },
-  documentLine: { backgroundColor: "#1a1a1a", height: 2, marginTop: 3, width: 9 },
-  head: {
-    backgroundColor: "#1a1a1a",
-    borderRadius: 5,
-    height: 10,
-    width: 10,
-  },
-  mic: { backgroundColor: "#1a1a1a", borderRadius: 4, height: 12, width: 8 },
-  micStand: { backgroundColor: "#1a1a1a", height: 2, marginTop: 2, width: 12 },
-  playTriangle: {
-    borderBottomWidth: 7,
-    borderLeftColor: "#1a1a1a",
-    borderLeftWidth: 12,
-    borderStyle: "solid",
-    borderTopWidth: 7,
-    height: 0,
-    width: 0,
-  },
-  roof: {
-    borderBottomColor: "#1a1a1a",
-    borderBottomWidth: 10,
-    borderLeftWidth: 11,
-    borderRightWidth: 11,
-    borderStyle: "solid",
-    height: 0,
-    width: 0,
-  },
-  row: { flexDirection: "row" },
-  searchLine: {
-    backgroundColor: "#1a1a1a",
-    height: 2,
-    marginLeft: -3,
-    marginTop: 12,
-    transform: [{ rotate: "45deg" }],
-    width: 8,
-  },
-  shoulders: {
-    backgroundColor: "#1a1a1a",
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    height: 8,
-    marginTop: 2,
-    width: 16,
-  },
-  square: { backgroundColor: "#1a1a1a", height: 12, width: 12 },
-});
+function makeStyles(color: string) {
+  return StyleSheet.create({
+    bar: { backgroundColor: color, width: 4 },
+    body: { backgroundColor: color, height: 10, width: 16 },
+    bookHalf: { backgroundColor: color, height: 16, width: 8 },
+    cell: { borderColor: color, borderWidth: 1, height: 8, width: 8 },
+    circle: {
+      borderColor: color,
+      borderRadius: 9,
+      borderWidth: 2,
+      height: 18,
+      width: 18,
+    },
+    container: { alignItems: "center", height: 24, justifyContent: "center", width: 24 },
+    diagonal: {
+      backgroundColor: color,
+      height: 2,
+      transform: [{ rotate: "45deg" }],
+      width: 12,
+    },
+    document: {
+      borderColor: color,
+      borderWidth: 2,
+      height: 20,
+      paddingTop: 4,
+      width: 15,
+    },
+    documentLine: { backgroundColor: color, height: 2, marginTop: 3, width: 9 },
+    head: {
+      backgroundColor: color,
+      borderRadius: 5,
+      height: 10,
+      width: 10,
+    },
+    mic: { backgroundColor: color, borderRadius: 4, height: 12, width: 8 },
+    micStand: { backgroundColor: color, height: 2, marginTop: 2, width: 12 },
+    playTriangle: {
+      borderBottomWidth: 7,
+      borderLeftColor: color,
+      borderLeftWidth: 12,
+      borderStyle: "solid",
+      borderTopWidth: 7,
+      height: 0,
+      width: 0,
+    },
+    roof: {
+      borderBottomColor: color,
+      borderBottomWidth: 10,
+      borderLeftWidth: 11,
+      borderRightWidth: 11,
+      borderStyle: "solid",
+      height: 0,
+      width: 0,
+    },
+    row: { flexDirection: "row" },
+    searchLine: {
+      backgroundColor: color,
+      height: 2,
+      marginLeft: -3,
+      marginTop: 12,
+      transform: [{ rotate: "45deg" }],
+      width: 8,
+    },
+    shoulders: {
+      backgroundColor: color,
+      borderTopLeftRadius: 8,
+      borderTopRightRadius: 8,
+      height: 8,
+      marginTop: 2,
+      width: 16,
+    },
+    square: { backgroundColor: color, height: 12, width: 12 },
+  });
+}
 
-function ChartIcon() {
+type IconStyles = ReturnType<typeof makeStyles>;
+
+function ChartIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={[styles.row, { alignItems: "flex-end", gap: 3 }]}>
       <View style={[styles.bar, { height: 8 }]} />
@@ -106,7 +111,7 @@ function ChartIcon() {
   );
 }
 
-function TableIcon() {
+function TableIcon({ styles }: { styles: IconStyles }) {
   return (
     <View>
       <View style={styles.row}>
@@ -121,7 +126,7 @@ function TableIcon() {
   );
 }
 
-function DocumentIcon() {
+function DocumentIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={styles.document}>
       <View style={styles.documentLine} />
@@ -130,7 +135,7 @@ function DocumentIcon() {
   );
 }
 
-function SearchIcon() {
+function SearchIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={styles.row}>
       <View style={styles.circle} />
@@ -139,7 +144,7 @@ function SearchIcon() {
   );
 }
 
-function HomeIcon() {
+function HomeIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={{ alignItems: "center" }}>
       <View style={styles.roof} />
@@ -148,7 +153,7 @@ function HomeIcon() {
   );
 }
 
-function BookIcon() {
+function BookIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={styles.row}>
       <View style={styles.bookHalf} />
@@ -157,7 +162,7 @@ function BookIcon() {
   );
 }
 
-function UserIcon() {
+function UserIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={{ alignItems: "center" }}>
       <View style={styles.head} />
@@ -166,11 +171,11 @@ function UserIcon() {
   );
 }
 
-function BackIcon() {
+function BackIcon({ styles }: { styles: IconStyles }) {
   return <View style={[styles.diagonal, { transform: [{ rotate: "-45deg" }] }]} />;
 }
 
-function MicrophoneIcon() {
+function MicrophoneIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={{ alignItems: "center" }}>
       <View style={styles.mic} />
@@ -179,25 +184,27 @@ function MicrophoneIcon() {
   );
 }
 
-const ICON_VIEWS: Record<IconName, () => JSX.Element> = {
+const ICON_VIEWS: Record<IconName, (props: { styles: IconStyles }) => JSX.Element> = {
   back: BackIcon,
   book: BookIcon,
   chart: ChartIcon,
   document: DocumentIcon,
   home: HomeIcon,
   microphone: MicrophoneIcon,
-  play: () => <View style={styles.playTriangle} />,
+  play: ({ styles }) => <View style={styles.playTriangle} />,
   search: SearchIcon,
-  stop: () => <View style={styles.square} />,
+  stop: ({ styles }) => <View style={styles.square} />,
   table: TableIcon,
   user: UserIcon,
 };
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, color }: { name: IconName; color?: string }) {
+  const { palette } = useTheme();
+  const styles = makeStyles(color ?? palette.text);
   const Shape = ICON_VIEWS[name];
   return (
     <View accessible={false} style={styles.container}>
-      <Shape />
+      <Shape styles={styles} />
     </View>
   );
 }

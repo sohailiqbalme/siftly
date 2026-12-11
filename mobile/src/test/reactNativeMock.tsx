@@ -7,9 +7,28 @@ export const I18nManager = {
   },
 };
 
+export const Platform = {
+  OS: "ios",
+  select<T>(options: { ios?: T; android?: T; default?: T }): T | undefined {
+    return options.ios ?? options.default;
+  },
+};
+
 export const StyleSheet = {
   create<T extends Record<string, Record<string, unknown>>>(styles: T): T {
     return styles;
+  },
+  flatten(
+    style: Record<string, unknown> | (Record<string, unknown> | undefined | null)[] | undefined,
+  ): Record<string, unknown> {
+    if (!style) return {};
+    if (!Array.isArray(style)) return style;
+    return Object.assign(
+      {},
+      ...style.filter(
+        (entry): entry is Record<string, unknown> => typeof entry === "object" && entry !== null,
+      ),
+    );
   },
 };
 
@@ -42,21 +61,22 @@ export function View({
   accessible,
 }: {
   children?: ReactNode;
-  style?: Record<string, unknown>;
+  style?: Record<string, unknown> | Record<string, unknown>[];
   accessibilityLabel?: string;
   accessibilityRole?: string;
   accessible?: boolean;
 }) {
-  const dir = typeof style?.direction === "string" ? style.direction : "ltr";
+  const flatStyle = StyleSheet.flatten(style as never);
+  const dir = typeof flatStyle.direction === "string" ? flatStyle.direction : "ltr";
   if (accessible === false) {
     // Decorative only: hidden from assistive technology, like React Native.
-    return <div style={style}>{children}</div>;
+    return <div style={flatStyle}>{children}</div>;
   }
   return (
     <div
       role={accessibilityRole ?? "region"}
       aria-label={accessibilityLabel ?? `direction-${dir}`}
-      style={style}
+      style={flatStyle}
     >
       {children}
     </div>
@@ -105,7 +125,7 @@ export function Pressable({
   onBlur?: () => void;
   accessibilityRole?: string;
   accessibilityLabel?: string;
-  accessibilityState?: { disabled?: boolean };
+  accessibilityState?: { disabled?: boolean; selected?: boolean };
   disabled?: boolean;
   style?: Record<string, unknown> | ((state: { pressed: boolean; focused?: boolean }) => unknown);
 }) {
@@ -125,6 +145,7 @@ export function Pressable({
       role={accessibilityRole}
       aria-label={accessibilityLabel}
       aria-disabled={isDisabled ? true : undefined}
+      aria-selected={accessibilityState?.selected}
       disabled={isDisabled}
       style={resolvedStyle}
       onClick={onPress}
