@@ -15,6 +15,7 @@ import { en, ur } from "@siftly/i18n";
  */
 
 const NAMESPACES = [
+  "about",
   "analysis",
   "apiErrors",
   "app",
@@ -25,16 +26,22 @@ const NAMESPACES = [
   "cover",
   "docs",
   "evidence",
+  "footer",
   "gate",
+  "learn",
+  "legal",
   "market",
   "nav",
   "notAvailable",
   "numberLine",
   "peers",
   "report",
+  "notFound",
+  "placeholder",
   "saved",
   "search",
   "sources",
+  "system",
   "voice",
 ];
 

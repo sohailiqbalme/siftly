@@ -8,7 +8,7 @@ describe("DocsScreen", () => {
     cleanup();
   });
 
-  test("shows the five-section left nav, all 26 formulas in 8 groups, all 8 risk rules, limits and references", () => {
+  test("shows the six-section left nav, all 26 formulas in 8 groups, all 8 risk rules, limits, references and glossary", () => {
     const onBack = vi.fn();
     render(<DocsScreen onBack={onBack} />);
 
@@ -18,23 +18,20 @@ describe("DocsScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
 
-    // The left nav links to the five sections and nothing else.
+    // The left nav scrolls to the six sections and nothing else. The
+    // entries are buttons, not hash links: routing is hash-based, so a
+    // "#docs-..." link would navigate away from this page.
     const nav = screen.getByRole("navigation");
-    const navLinks = within(nav).getAllByRole("link");
-    expect(navLinks).toHaveLength(5);
-    expect(navLinks.map((link) => link.getAttribute("href"))).toEqual([
-      "#docs-how",
-      "#docs-formulas",
-      "#docs-risk-rules",
-      "#docs-limits",
-      "#docs-references",
-    ]);
-    expect(navLinks.map((link) => link.textContent)).toEqual([
+    expect(within(nav).queryAllByRole("link")).toHaveLength(0);
+    const navButtons = within(nav).getAllByRole("button");
+    expect(navButtons).toHaveLength(6);
+    expect(navButtons.map((button) => button.textContent)).toEqual([
       "How the system works",
       "Formula catalogue",
       "Risk rules",
       "Limits",
       "References",
+      "Glossary",
     ]);
 
     // Every section exists with its heading.
@@ -43,6 +40,7 @@ describe("DocsScreen", () => {
     expect(document.querySelector("#docs-risk-rules")).toBeDefined();
     expect(document.querySelector("#docs-limits")).toBeDefined();
     expect(document.querySelector("#docs-references")).toBeDefined();
+    expect(document.querySelector("#docs-glossary")).toBeDefined();
 
     // The pipeline steps, unchanged from i18n: five steps, with Evidence
     // and Explanation as one step (both sentences kept word for word).
@@ -135,7 +133,7 @@ describe("DocsScreen", () => {
     expect(screen.getAllByText(/Config value, provisional/)).toHaveLength(5);
     expect(screen.getAllByText(/No threshold. The test is a direction check./)).toHaveLength(3);
 
-    // "Limits" and "References" each appear twice: nav link + section heading.
+    // "Limits" and "References" each appear twice: nav entry + section heading.
     expect(screen.getAllByText("Limits")).toHaveLength(2);
     expect(
       screen.getByText("Educational decision-support tool only — not regulated investment advice."),
@@ -143,5 +141,20 @@ describe("DocsScreen", () => {
     expect(screen.getAllByText("References")).toHaveLength(2);
     // "SEC beginners' guide" appears in a formula source and in references.
     expect(screen.getAllByText(/SEC beginners' guide/)).toHaveLength(2);
+
+    // Glossary: all 26 formula terms and 8 risk-rule terms are tappable,
+    // and a tapped term shows its catalogue definition unchanged.
+    const glossary = document.querySelector("#docs-glossary") as HTMLElement;
+    expect(within(glossary).getAllByRole("button")).toHaveLength(34);
+    fireEvent.click(within(glossary).getByRole("button", { name: "Net margin" }));
+    expect(
+      within(glossary).getByText(/left as profit after all costs, interest and tax/),
+    ).toBeDefined();
+    fireEvent.click(within(glossary).getByRole("button", { name: "Data quality" }));
+    expect(
+      within(glossary).getByText(
+        /data behind a metric or a rule is missing, stale or inconsistent/,
+      ),
+    ).toBeDefined();
   });
 });

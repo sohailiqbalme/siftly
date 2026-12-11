@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { GlossaryList } from "../../components/GlossaryList";
 import { Icon } from "../../components/Icon";
 
 type DocsFormula = {
@@ -40,8 +41,10 @@ function groupFormulas(formulas: DocsFormula[]): DocsFormula[][] {
 }
 
 /** Public documentation (FR-21): the 26-formula catalogue in its 8 groups,
- * the 8 risk rules, how the system works, its limits and its references.
- * Every formula and rule is rendered unchanged from i18n. */
+ * the 8 risk rules, how the system works, its limits, its references and
+ * the tap-any-term glossary. Every formula and rule is rendered unchanged
+ * from i18n. Contents entries are buttons that scroll, not hash links:
+ * routing is hash-based, so a "#docs-..." link would leave this page. */
 export function DocsScreen({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
   const formulas = t("docs.formulas", { returnObjects: true }) as unknown as DocsFormula[];
@@ -68,21 +71,29 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
         <nav className="glass-panel docs-toc stack" aria-label={t("docs.contentsHeading")}>
           <h3>{t("docs.contentsHeading")}</h3>
           <ul className="stack">
-            <li>
-              <a href="#docs-how">{t("docs.howHeading")}</a>
-            </li>
-            <li>
-              <a href="#docs-formulas">{t("docs.formulasHeading")}</a>
-            </li>
-            <li>
-              <a href="#docs-risk-rules">{t("docs.riskRulesHeading")}</a>
-            </li>
-            <li>
-              <a href="#docs-limits">{t("docs.limitsHeading")}</a>
-            </li>
-            <li>
-              <a href="#docs-references">{t("docs.referencesHeading")}</a>
-            </li>
+            {(
+              [
+                ["docs-how", "docs.howHeading"],
+                ["docs-formulas", "docs.formulasHeading"],
+                ["docs-risk-rules", "docs.riskRulesHeading"],
+                ["docs-limits", "docs.limitsHeading"],
+                ["docs-references", "docs.referencesHeading"],
+                ["docs-glossary", "docs.glossaryHeading"],
+              ] as const
+            ).map(([sectionId, labelKey]) => (
+              <li key={sectionId}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById(sectionId)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                >
+                  {t(labelKey)}
+                </button>
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -166,6 +177,12 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
           <section id="docs-references" aria-label={t("docs.referencesHeading")}>
             <h3>{t("docs.referencesHeading")}</h3>
             <p>{t("docs.referencesText")}</p>
+          </section>
+
+          <section id="docs-glossary" aria-label={t("docs.glossaryHeading")}>
+            <h3>{t("docs.glossaryHeading")}</h3>
+            <p>{t("docs.glossaryIntro")}</p>
+            <GlossaryList />
           </section>
         </div>
       </div>

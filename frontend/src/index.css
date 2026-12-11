@@ -2018,3 +2018,82 @@ html[lang="ur"] .auth-forest .auth-motto {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Learn + glossary (T13) ---------- */
+
+.learn-progress {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-skeleton);
+  overflow: hidden;
+}
+.learn-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-olive);
+  border-radius: var(--radius-pill);
+  transition: width 220ms ease;
+}
+.learn-path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.learn-step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.learn-step-number {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-soft-fill);
+  border: 1px solid var(--color-border);
+  color: var(--color-company-dot);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.learn-step-body {
+  flex: 1;
+  min-width: 0;
+}
+.learn-option {
+  text-align: start;
+  justify-content: flex-start;
+}
+.learn-option[aria-pressed="true"] {
+  background: var(--color-accent-btn-bg);
+  color: var(--color-accent-btn-text);
+  border-color: var(--color-accent-btn-bg);
+}
+.glossary-terms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.glossary-terms > li {
+  display: contents;
+}
+.glossary-definition {
+  flex-basis: 100%;
+  background: var(--color-soft-fill);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: 12px 16px;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .learn-step {
+    flex-wrap: wrap;
+  }
+}

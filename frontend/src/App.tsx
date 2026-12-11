@@ -78,6 +78,9 @@ const SettingsScreen = lazy(() =>
 const SourcesScreen = lazy(() =>
   import("./features/sources/SourcesScreen").then((m) => ({ default: m.SourcesScreen })),
 );
+const LearnScreen = lazy(() =>
+  import("./features/learn/LearnScreen").then((m) => ({ default: m.LearnScreen })),
+);
 
 const VIEW_TITLE_KEYS: Record<View, string | null> = {
   landing: null,
@@ -466,14 +469,7 @@ export default function App() {
       {view === "saved" ? (
         <SavedScreen onBrowseCompanies={() => goTo("companies")} onOpenLive={selectCompany} />
       ) : null}
-      {view === "learn" ? (
-        <PlaceholderPage
-          titleKey="placeholder.learnTitle"
-          bodyKey="placeholder.learnBody"
-          missingKey="placeholder.learnMissing"
-          onNavigate={goTo}
-        />
-      ) : null}
+      {view === "learn" ? <LearnScreen /> : null}
       {view === "docs" ? <DocsScreen onBack={() => goTo("landing")} /> : null}
       {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
       {view === "about" ? (

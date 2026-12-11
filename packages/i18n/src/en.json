@@ -562,7 +562,11 @@
       "Efficiency",
       "Valuation",
       "Named models"
-    ]
+    ],
+    "glossaryHeading": "Glossary",
+    "glossaryIntro": "Tap any term to see what it measures, in the same plain words used in the catalogue above. The definitions come from the formula catalogue and the risk rules — nothing here adds a new meaning.",
+    "glossaryFormulas": "Formula terms",
+    "glossaryRiskRules": "Risk rule terms"
   },
   "evidence": {
     "filed": "filed {{date}}",
@@ -1120,5 +1124,214 @@
     "confirmDisable": "Yes, disable",
     "cancel": "Cancel",
     "disabledDone": "{{name}} has been disabled."
+  },
+  "learn": {
+    "heading": "Learn path",
+    "intro": "Fourteen short lessons, built only from the published formula catalogue, the 8 risk rules, and how the system works. Every lesson ends with one check-yourself question. Nothing here is advice about any company.",
+    "pathHeading": "The 14 lessons",
+    "progressText": "{{done}} of {{total}} lessons done",
+    "progressDeviceNote": "Your progress is saved on this device only. It is not sent to the server and does not follow your account to another device.",
+    "resetProgress": "Reset progress on this device",
+    "minutes": "About 3 minutes",
+    "lessonNumber": "Lesson {{number}}",
+    "done": "Done",
+    "startLesson": "Start lesson",
+    "reviewLesson": "Review lesson",
+    "backToPath": "Back to the lesson path",
+    "checkHeading": "Check yourself",
+    "checkCorrect": "Correct.",
+    "checkWrong": "Not quite. Try another answer, or read the lesson again.",
+    "markDone": "Mark this lesson done",
+    "markedDone": "Lesson marked done on this device.",
+    "nextLesson": "Next lesson",
+    "formulasHeading": "Formulas in this lesson",
+    "riskRulesHeading": "Risk rules in this lesson",
+    "pipelineHeading": "The five steps",
+    "limitsHeading": "What the system does not do",
+    "lessons": [
+      {
+        "id": "how-it-works",
+        "title": "How the system works",
+        "aim": "The five steps every figure passes through, from filing to explanation.",
+        "question": "What happens before any formula is calculated?",
+        "options": [
+          "Every value is checked first (validation)",
+          "The explanation is written first",
+          "Peers are compared first"
+        ],
+        "answer": 0,
+        "why": "Step 2 is validation: every value is checked before it is used. Metrics are step 3."
+      },
+      {
+        "id": "growth",
+        "title": "Growth: sales and profit",
+        "aim": "How fast revenue and net income grow from one period to the next.",
+        "question": "Revenue rose from $900m to $1,000m. What is the revenue growth?",
+        "options": [
+          "11.1%",
+          "10.0%",
+          "$100m"
+        ],
+        "answer": 0,
+        "why": "(1,000 - 900) / 900 = 11.1%. Growth is a percentage change, not the money difference. Illustrative numbers, not a real company."
+      },
+      {
+        "id": "margins",
+        "title": "Margins: what is left of each sale",
+        "aim": "Gross, operating and net margin: how much of each rupee/dollar of sales is left at each stage.",
+        "question": "Gross margin is calculated as which of these?",
+        "options": [
+          "Gross profit / Revenue",
+          "Net income / Revenue",
+          "Revenue / Total assets"
+        ],
+        "answer": 0,
+        "why": "Gross margin = Gross profit / Revenue. Net income / Revenue is the net margin, after all costs, interest and tax."
+      },
+      {
+        "id": "returns",
+        "title": "Returns: profit on money put in",
+        "aim": "Return on equity, return on assets and return on invested capital.",
+        "question": "Return on equity divides net income by what?",
+        "options": [
+          "Average shareholders' equity",
+          "Revenue",
+          "Average total assets"
+        ],
+        "answer": 0,
+        "why": "ROE = Net income / Average shareholders' equity. Dividing by average total assets gives return on assets instead."
+      },
+      {
+        "id": "liquidity",
+        "title": "Liquidity: paying short-term bills",
+        "aim": "Current ratio and quick ratio, and the liquidity risk rule that uses them.",
+        "question": "The quick ratio takes current assets and removes what, before dividing by current liabilities?",
+        "options": [
+          "Inventory (stock)",
+          "Interest-bearing debt",
+          "Revenue"
+        ],
+        "answer": 0,
+        "why": "Quick ratio = (Current assets - Inventory) / Current liabilities. It asks whether bills can be paid without selling stock first."
+      },
+      {
+        "id": "leverage",
+        "title": "Leverage: borrowed money",
+        "aim": "Debt-to-equity, debt-to-assets and interest coverage, and the leverage risk rule.",
+        "question": "Interest coverage is 10.0. What does that mean?",
+        "options": [
+          "Operating profit covers the interest bill 10 times",
+          "The company owes 10 times its equity",
+          "Interest is 10% of revenue"
+        ],
+        "answer": 0,
+        "why": "Interest coverage = EBIT / Interest expense. In the worked example, $200m / $20m = 10.0 times. Illustrative numbers, not a real company."
+      },
+      {
+        "id": "cash-flow",
+        "title": "Cash flow: cash the business brings in",
+        "aim": "Operating cash flow, free cash flow and free cash flow margin, and the free-cash-flow risk rule.",
+        "question": "Operating cash flow is $180m and capital spending is $60m. What is free cash flow?",
+        "options": [
+          "$120m",
+          "$240m",
+          "$60m"
+        ],
+        "answer": 0,
+        "why": "Free cash flow = Operating cash flow - Capital spending: 180 - 60 = $120m. Illustrative numbers, not a real company."
+      },
+      {
+        "id": "efficiency",
+        "title": "Efficiency: using assets well",
+        "aim": "Asset turnover, inventory turnover and receivables turnover.",
+        "question": "Inventory turnover measures what?",
+        "options": [
+          "How many times the company sells and replaces its stock in a period",
+          "How much profit is left from each sale",
+          "How much the company owes compared with equity"
+        ],
+        "answer": 0,
+        "why": "Inventory turnover = Cost of goods sold / Average inventory. In the worked example, $600m / $140m = 4.3 times."
+      },
+      {
+        "id": "valuation",
+        "title": "Valuation: price compared with figures",
+        "aim": "Price-to-earnings, price-to-book, EV/EBITDA and dividend yield. These four need a share price.",
+        "note": "These formulas need a share price from a licensed market-data provider. That provider is not connected yet, so these figures show as Not available in the app today. The formulas themselves are published here in full.",
+        "question": "Which input does price-to-earnings need that does not come from the filing?",
+        "options": [
+          "Share price",
+          "Net income",
+          "Shares outstanding"
+        ],
+        "answer": 0,
+        "why": "P/E = Share price / Earnings per share. Net income and shares outstanding come from the filing; the share price comes from the market-data provider."
+      },
+      {
+        "id": "piotroski",
+        "title": "Piotroski F-Score: nine yes/no signals",
+        "aim": "Nine simple signals from past statements, each worth 1 point if true and 0 if false.",
+        "question": "What is the highest possible F-Score?",
+        "options": [
+          "9",
+          "5",
+          "100"
+        ],
+        "answer": 0,
+        "why": "There are 9 signals and each is 1 point if true, 0 if false, so the score runs from 0 to 9. It is a count of signals, shown with each signal."
+      },
+      {
+        "id": "altman",
+        "title": "Altman Z-Score: financial distress zones",
+        "aim": "A combined score with three zones. Built for manufacturing companies; it does not apply to banks and other financial companies.",
+        "question": "In the worked example the Z-Score is 2.39. Which zone is that?",
+        "options": [
+          "The grey zone (1.81 to 2.99)",
+          "The safe zone (above 2.99)",
+          "The distress zone (below 1.81)"
+        ],
+        "answer": 0,
+        "why": "2.39 sits between 1.81 and 2.99, so it is in the grey zone. Illustrative numbers, not a real company."
+      },
+      {
+        "id": "sloan",
+        "title": "Sloan accrual ratio: profit or cash?",
+        "aim": "How much of the profit is accruals rather than cash, and the two divergence risk rules.",
+        "question": "The accrual ratio is negative. What does that mean?",
+        "options": [
+          "Cash flow is higher than profit",
+          "Profit is higher than cash flow",
+          "The company has no cash"
+        ],
+        "answer": 0,
+        "why": "Accrual ratio = (Net income - Operating cash flow) / Average total assets. A negative value means cash flow is higher than profit."
+      },
+      {
+        "id": "risk-rules",
+        "title": "The 8 risk rules",
+        "aim": "Each rule checks one thing, with its test, its threshold and its source. A flag is a prompt to look closer, not a verdict.",
+        "question": "A threshold marked provisional means what?",
+        "options": [
+          "It is a config value that is not final yet",
+          "It is final and can never change",
+          "Each user sets their own value"
+        ],
+        "answer": 0,
+        "why": "Provisional thresholds are config values that are not final yet. Three of the 8 rules have no threshold at all: their test is a direction check."
+      },
+      {
+        "id": "limits",
+        "title": "Limits: what this system does not do",
+        "aim": "The standing limits, so you can read every figure for what it is and no more.",
+        "question": "Peer comparison in this system shows what?",
+        "options": [
+          "The median and range only",
+          "A rank for each company",
+          "One combined score for each company"
+        ],
+        "answer": 0,
+        "why": "Peer comparison shows the median and range only — no ranking, no best company, and no combined score."
+      }
+    ]
   }
 }
