@@ -1168,11 +1168,7 @@
         "title": "Growth: sales and profit",
         "aim": "How fast revenue and net income grow from one period to the next.",
         "question": "Revenue rose from $900m to $1,000m. What is the revenue growth?",
-        "options": [
-          "11.1%",
-          "10.0%",
-          "$100m"
-        ],
+        "options": ["11.1%", "10.0%", "$100m"],
         "answer": 0,
         "why": "(1,000 - 900) / 900 = 11.1%. Growth is a percentage change, not the money difference. Illustrative numbers, not a real company."
       },
@@ -1181,11 +1177,7 @@
         "title": "Margins: what is left of each sale",
         "aim": "Gross, operating and net margin: how much of each rupee/dollar of sales is left at each stage.",
         "question": "Gross margin is calculated as which of these?",
-        "options": [
-          "Gross profit / Revenue",
-          "Net income / Revenue",
-          "Revenue / Total assets"
-        ],
+        "options": ["Gross profit / Revenue", "Net income / Revenue", "Revenue / Total assets"],
         "answer": 0,
         "why": "Gross margin = Gross profit / Revenue. Net income / Revenue is the net margin, after all costs, interest and tax."
       },
@@ -1194,11 +1186,7 @@
         "title": "Returns: profit on money put in",
         "aim": "Return on equity, return on assets and return on invested capital.",
         "question": "Return on equity divides net income by what?",
-        "options": [
-          "Average shareholders' equity",
-          "Revenue",
-          "Average total assets"
-        ],
+        "options": ["Average shareholders' equity", "Revenue", "Average total assets"],
         "answer": 0,
         "why": "ROE = Net income / Average shareholders' equity. Dividing by average total assets gives return on assets instead."
       },
@@ -1207,11 +1195,7 @@
         "title": "Liquidity: paying short-term bills",
         "aim": "Current ratio and quick ratio, and the liquidity risk rule that uses them.",
         "question": "The quick ratio takes current assets and removes what, before dividing by current liabilities?",
-        "options": [
-          "Inventory (stock)",
-          "Interest-bearing debt",
-          "Revenue"
-        ],
+        "options": ["Inventory (stock)", "Interest-bearing debt", "Revenue"],
         "answer": 0,
         "why": "Quick ratio = (Current assets - Inventory) / Current liabilities. It asks whether bills can be paid without selling stock first."
       },
@@ -1233,11 +1217,7 @@
         "title": "Cash flow: cash the business brings in",
         "aim": "Operating cash flow, free cash flow and free cash flow margin, and the free-cash-flow risk rule.",
         "question": "Operating cash flow is $180m and capital spending is $60m. What is free cash flow?",
-        "options": [
-          "$120m",
-          "$240m",
-          "$60m"
-        ],
+        "options": ["$120m", "$240m", "$60m"],
         "answer": 0,
         "why": "Free cash flow = Operating cash flow - Capital spending: 180 - 60 = $120m. Illustrative numbers, not a real company."
       },
@@ -1260,11 +1240,7 @@
         "aim": "Price-to-earnings, price-to-book, EV/EBITDA and dividend yield. These four need a share price.",
         "note": "These formulas need a share price from a licensed market-data provider. That provider is not connected yet, so these figures show as Not available in the app today. The formulas themselves are published here in full.",
         "question": "Which input does price-to-earnings need that does not come from the filing?",
-        "options": [
-          "Share price",
-          "Net income",
-          "Shares outstanding"
-        ],
+        "options": ["Share price", "Net income", "Shares outstanding"],
         "answer": 0,
         "why": "P/E = Share price / Earnings per share. Net income and shares outstanding come from the filing; the share price comes from the market-data provider."
       },
@@ -1273,11 +1249,7 @@
         "title": "Piotroski F-Score: nine yes/no signals",
         "aim": "Nine simple signals from past statements, each worth 1 point if true and 0 if false.",
         "question": "What is the highest possible F-Score?",
-        "options": [
-          "9",
-          "5",
-          "100"
-        ],
+        "options": ["9", "5", "100"],
         "answer": 0,
         "why": "There are 9 signals and each is 1 point if true, 0 if false, so the score runs from 0 to 9. It is a count of signals, shown with each signal."
       },

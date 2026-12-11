@@ -66,8 +66,30 @@ def test_frontend_and_mobile_contain_no_ai_icon_identifiers() -> None:
     assert not matches, "Forbidden AI icon references found:\n" + "\n".join(matches)
 
 
-def test_frontend_and_mobile_never_use_local_storage() -> None:
-    """Tokens must never be stored in browser localStorage (FR-19.10, FR-23.2)."""
+def test_frontend_and_mobile_never_store_tokens_in_browser_storage() -> None:
+    """Tokens never touch localStorage/AsyncStorage (FR-19.10, FR-23.2).
+
+    Device-only preferences (theme, language, watchlist, onboarding,
+    learn progress — decision D87) may use localStorage, but only from
+    the three named preference modules and only under the pinned
+    preference keys below. Any other file, any AsyncStorage use, or any
+    token/auth/session/password storage key fails this test.
+    """
+    allowed_local_storage_files = {
+        "frontend/src/App.tsx",
+        "frontend/src/features/learn/learnProgress.ts",
+        "frontend/src/features/settings/preferences.ts",
+    }
+    allowed_preference_keys = {
+        "siftly-theme",
+        "siftly-language",
+        "siftly-watchlist",
+        "siftly-learn-progress",
+        "siftly-voice-language",
+        "siftly-experience",
+        "siftly-onboarding-done",
+    }
+    allowed_session_storage_files = {"frontend/src/features/auth/AuthSplitScreen.tsx"}
     ui_roots = [
         REPO_ROOT / "frontend" / "src",
         REPO_ROOT / "mobile" / "src",
@@ -79,6 +101,24 @@ def test_frontend_and_mobile_never_use_local_storage() -> None:
         for file_path in files:
             if "test" in file_path.name.lower():
                 continue
-            if "localStorage" in file_path.read_text(encoding="utf-8"):
-                hits.append(str(file_path.relative_to(REPO_ROOT)))
-    assert not hits, f"Forbidden localStorage usage found in: {hits}"
+            text = file_path.read_text(encoding="utf-8")
+            relative = str(file_path.relative_to(REPO_ROOT))
+            if "AsyncStorage" in text:
+                hits.append(f"{relative}: AsyncStorage")
+            if "localStorage" in text and relative not in allowed_local_storage_files:
+                hits.append(f"{relative}: localStorage outside preference modules")
+            if "sessionStorage" in text and relative not in allowed_session_storage_files:
+                hits.append(f"{relative}: sessionStorage outside auth check-email")
+            if relative in allowed_local_storage_files:
+                keys = set(re.findall(r'"(siftly-[a-z-]+)"', text))
+                unknown = keys - allowed_preference_keys
+                if unknown:
+                    hits.append(f"{relative}: unpinned storage keys {sorted(unknown)}")
+            if re.search(
+                r"(?:localStorage|sessionStorage)\.(?:setItem|getItem)\([^)]*"
+                r"(?:token|auth|session|password)",
+                text,
+                re.IGNORECASE,
+            ):
+                hits.append(f"{relative}: credential-like storage key")
+    assert not hits, f"Forbidden browser-storage usage found: {hits}"

@@ -146,13 +146,39 @@ def test_all_modules_follow_vertical_slice_layout() -> None:
 
 
 def test_frontend_and_mobile_features_mirror_each_other() -> None:
-    """frontend/src/features and mobile/src/features share identical feature directories."""
+    """Feature folders are pinned exactly; web/mobile-only sets are recorded.
+
+    The v6 web rebuild added web-only surfaces (landing, onboarding,
+    companies, about, admin, system) whose mobile parity is phase two
+    (decision D90), and mobile keeps its cover/more shell folders. The
+    shared core must stay mirrored, and any new feature folder on either
+    side must be added here consciously — never silently.
+    """
     fe_features_dir = REPO_ROOT / "frontend" / "src" / "features"
     mob_features_dir = REPO_ROOT / "mobile" / "src" / "features"
     fe_features = sorted(p.name for p in fe_features_dir.iterdir() if p.is_dir())
     mob_features = sorted(p.name for p in mob_features_dir.iterdir() if p.is_dir())
-    assert fe_features, "Expected feature folders in frontend/src/features"
-    assert fe_features == mob_features
+    shared = [
+        "analysis",
+        "assistant",
+        "auth",
+        "company",
+        "docs",
+        "evidence",
+        "learn",
+        "legal",
+        "market",
+        "peers",
+        "saved",
+        "search",
+        "settings",
+        "shell",
+        "sources",
+    ]
+    assert fe_features == sorted(
+        [*shared, "about", "admin", "companies", "landing", "onboarding", "system"]
+    )
+    assert mob_features == sorted([*shared, "cover", "more"])
 
 
 def test_boundary_checker_allows_valid_api_import(tmp_path: Path) -> None:
