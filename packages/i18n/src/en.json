@@ -1333,5 +1333,120 @@
         "why": "Peer comparison shows the median and range only — no ranking, no best company, and no combined score."
       }
     ]
+  },
+  "legal": {
+    "navHeading": "Legal pages",
+    "lastUpdated": "Last updated: {{date}}",
+    "updatedDate": "11 December 2026",
+    "privacy": {
+      "title": "Privacy",
+      "intro": "This page says, in plain words, what information Siftly stores, where it is stored, and what is not collected at all. It describes the system as it works today.",
+      "sections": [
+        {
+          "heading": "Information you give us",
+          "body": "When you create an account we store your name, your email address, a one-way hash of your password (never the password itself), an optional short bio, and your language preference. When you ask the assistant a question, we store the question and the verified answer in your assistant history, tied to your account."
+        },
+        {
+          "heading": "Information the system records",
+          "body": "To keep accounts safe, the system records login sessions (only a hash of each session token, with its expiry time), failed login attempts and any temporary lock, and a security audit log of account events such as registering, signing in, signing out, password resets and account deletion. Each audit entry holds only an account ID, the event, the time and the result."
+        },
+        {
+          "heading": "Cookies",
+          "body": "Siftly uses one cookie: the sign-in session cookie. It is an httpOnly cookie, which means page scripts cannot read it, and it expires after a set time. There are no advertising cookies and no analytics or tracking cookies."
+        },
+        {
+          "heading": "Storage on your device",
+          "body": "Some preferences are saved in your browser's local storage on this device only and are never sent to the server: your theme (light or dark), your language, the company tickers on your watchlist, your getting-started choices (experience level, voice language, and whether you finished getting started), and your Learn lesson progress. While you are creating an account, the email address you typed is also kept in session storage so the check-email screen can show it; that copy is cleared when the tab closes. Login tokens are never stored in local storage."
+        },
+        {
+          "heading": "The assistant and voice",
+          "body": "No personal data is sent to a language model. The assistant only ever receives verified figures and your question. Today the assistant and the voice features run on built-in test components inside the system, not on an outside model provider, so your questions and voice input are not sent to an outside model. If that changes, this page will be updated first."
+        },
+        {
+          "heading": "Email",
+          "body": "Email delivery is not connected yet. Verification and password-reset emails are not actually sent today, and email verification is not required to sign in at present. Because of this, a password-reset request cannot reach you by email yet; keep your password somewhere safe."
+        },
+        {
+          "heading": "Sharing",
+          "body": "We do not sell personal information, and the app carries no advertising. Requests to data sources such as SEC EDGAR ask for company filings; they do not include your name, email or account details."
+        },
+        {
+          "heading": "Deleting your account",
+          "body": "You can delete your account in Settings. Deleting removes your account record (name, email, bio and preferences), your login sessions and any one-time verification or reset tokens. The security audit log entries described above are kept after deletion; they contain only an account ID, the event, the time and the result, with no name or email. Preferences saved on your device stay there until you clear them in your browser."
+        },
+        {
+          "heading": "Security",
+          "body": "Passwords are stored only as strong one-way hashes (Argon2id), never as plain text. Session and one-time tokens are stored only as hashes. Sign-in attempts are rate-limited and repeated failures can lock the account for a time. No system can promise perfect security, so use a password you do not use elsewhere."
+        },
+        {
+          "heading": "Changes to this page",
+          "body": "If what we store or how the system works changes, this page will be updated and the date at the top will change with it."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "These terms say what Siftly is for, what you agree to when you use it, and where its limits are. They describe the system as it works today.",
+      "sections": [
+        {
+          "heading": "What Siftly is",
+          "body": "Siftly is an educational research tool. It reads official company filings, checks the data, calculates 26 published formulas, applies 8 risk rules, compares each company with its peers using the median and range only, and explains the verified figures with their sources. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice."
+        },
+        {
+          "heading": "Your account",
+          "body": "Use an email address you control and keep your password private. You are responsible for activity under your account. Email delivery is not connected yet, so verification and password-reset emails are not actually sent today; keep your password somewhere safe."
+        },
+        {
+          "heading": "Fair use",
+          "body": "Do not overload the service or work around its rate limits, do not try to break its security or reach another person's account or data, and do not copy or redistribute filing data beyond what the data source's own terms allow. Do not use the assistant to obtain advice or predictions; it is built to refuse those requests."
+        },
+        {
+          "heading": "Data and availability",
+          "body": "Figures come from company filings and can be delayed; always check the filing date shown with each figure. Some sections have no data source yet — for example share prices and macro figures — and show as Not available rather than guessing. Figures can contain errors, and the service can change or be unavailable for a time, including for maintenance. Nothing here is a promise that a figure is complete or correct."
+        },
+        {
+          "heading": "Assistant and voice",
+          "body": "The assistant explains verified figures only, and every statement is checked against its evidence before it is shown; statements that fail the check are dropped. Today the assistant and voice features run on built-in test components, so answers are limited. Always check the evidence shown with an answer before relying on it."
+        },
+        {
+          "heading": "Ending your account",
+          "body": "You can delete your account at any time in Settings; what deletion removes and what audit entries are kept is described on the Privacy page. An account that is misused to break these terms may be disabled."
+        },
+        {
+          "heading": "Changes to these terms",
+          "body": "If these terms change, this page will be updated and the date at the top will change with it. Continuing to use Siftly after a change means you accept the updated terms."
+        }
+      ]
+    },
+    "disclosures": {
+      "title": "Disclosures",
+      "intro": "The standing disclosures for every figure, formula and explanation in Siftly, in plain words.",
+      "sections": [
+        {
+          "heading": "Educational only, not advice",
+          "body": "Siftly is an educational decision-support tool, not regulated investment advice. It gives no buy, sell or hold advice, no price prediction, no trading and no personalised advice. Any decision you make is your own; if you need advice about your own money, speak to a licensed professional."
+        },
+        {
+          "heading": "Where figures come from",
+          "body": "Company figures come from official filings, today through SEC EDGAR. Every figure is shown with its source and filing date, and tapping a figure shows its evidence trace: the source, the formula, the inputs and the result. Filing data can be delayed, so check the date before acting on a figure."
+        },
+        {
+          "heading": "What is not available yet",
+          "body": "A licensed share-price provider is not connected yet, so price-based figures (such as price-to-earnings) show as Not available. Macro figures are planned from BLS, BEA and Treasury sources, but that adapter is not built yet, so the macro section also shows as Not available. Ownership, insider and analyst figures are not shown, because no source for them is connected. A Not available section means the system has no honest figure to show; it never fills the gap with a guess."
+        },
+        {
+          "heading": "Formulas, risk rules and thresholds",
+          "body": "All 26 formulas and all 8 risk rules are published in full on the Documentation page, with plain meanings, inputs and sources. Some risk-rule thresholds are config values marked provisional, which means they are not final yet. Peer comparison shows the median and range only — no ranking and no combined score. The two named models are shown with their parts: the Piotroski F-Score with each of its 9 signals, and the Altman Z-Score with its zone, which does not apply to banks and other financial companies."
+        },
+        {
+          "heading": "Worked examples",
+          "body": "Worked examples in the Documentation and Learn pages use illustrative numbers for an example company. They are not figures for any real company."
+        },
+        {
+          "heading": "Past figures and errors",
+          "body": "Figures describe past filings; they do not predict future results. Data can be missing, stale or inconsistent, and one risk rule exists to flag exactly that. When a check fails, the system shows Not available instead of a guessed number. Errors are still possible, so check the original filing before relying on any figure."
+        }
+      ]
+    }
   }
 }

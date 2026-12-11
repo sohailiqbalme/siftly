@@ -81,6 +81,9 @@ const SourcesScreen = lazy(() =>
 const LearnScreen = lazy(() =>
   import("./features/learn/LearnScreen").then((m) => ({ default: m.LearnScreen })),
 );
+const LegalScreen = lazy(() =>
+  import("./features/legal/LegalScreen").then((m) => ({ default: m.LegalScreen })),
+);
 
 const VIEW_TITLE_KEYS: Record<View, string | null> = {
   landing: null,
@@ -480,14 +483,9 @@ export default function App() {
           onNavigate={goTo}
         />
       ) : null}
-      {view === "legal-privacy" || view === "legal-terms" || view === "legal-disclosures" ? (
-        <PlaceholderPage
-          titleKey="placeholder.legalTitle"
-          bodyKey="placeholder.legalBody"
-          missingKey="placeholder.legalMissing"
-          onNavigate={goTo}
-        />
-      ) : null}
+      {view === "legal-privacy" ? <LegalScreen page="privacy" onNavigate={goTo} /> : null}
+      {view === "legal-terms" ? <LegalScreen page="terms" onNavigate={goTo} /> : null}
+      {view === "legal-disclosures" ? <LegalScreen page="disclosures" onNavigate={goTo} /> : null}
       {view === "admin" ? <AdminScreen /> : null}
       {view === "onboarding" ? (
         <OnboardingScreen
