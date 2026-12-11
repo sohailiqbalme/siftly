@@ -64,7 +64,7 @@ describe("MarketScreen", () => {
     ).toBeDefined();
     expect(screen.getByText("Sector moves, 1 month")).toBeDefined();
     expect(screen.getByText("Risk meter")).toBeDefined();
-    expect(screen.getByText("Macro numbers (FRED)")).toBeDefined();
+    expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
     expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
     // One plain status note per section — never an alert, never a Retry
     // that can never succeed on a permanently unavailable section.
@@ -72,7 +72,7 @@ describe("MarketScreen", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     for (const note of [
       "Not available yet — no risk-meter source is connected.",
-      "Not available yet — no FRED source is connected.",
+      "Not available yet — no BLS/BEA/Treasury macro source is connected.",
       "Not available yet — no index-comparison source is connected.",
     ]) {
       expect(screen.getByText(note)).toBeDefined();
@@ -85,7 +85,7 @@ describe("MarketScreen", () => {
     render(<MarketScreen />);
     expect(await screen.findByText("Sector moves, 1 month")).toBeDefined();
     expect(screen.getByText("Risk meter")).toBeDefined();
-    expect(screen.getByText("Macro numbers (FRED)")).toBeDefined();
+    expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
     expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/Not available yet/)).toBeNull();

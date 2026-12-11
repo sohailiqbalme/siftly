@@ -681,8 +681,8 @@
       },
       {
         "does": "Provides macro numbers.",
-        "freshness": "As published by FRED.",
-        "name": "FRED",
+        "freshness": "As published by BLS, BEA and the Treasury.",
+        "name": "BLS / BEA / Treasury",
         "neverDoes": "Never provides company figures.",
         "provides": "Macroeconomic data (rates, CPI, unemployment)."
       },
@@ -793,7 +793,7 @@
     "heading": "Is risk building up?",
     "sectorMovesHeading": "Sector moves, 1 month",
     "riskMeterHeading": "Risk meter",
-    "fredHeading": "Macro numbers (FRED)",
+    "fredHeading": "Macro numbers (BLS / BEA / Treasury)",
     "watchlistHeading": "Watchlist vs S&P 500"
   },
   "saved": {
@@ -817,7 +817,7 @@
     "price": "Not available yet — no price provider is connected.",
     "chart": "Not available yet — no price history is connected.",
     "riskMeter": "Not available yet — no risk-meter source is connected.",
-    "fred": "Not available yet — no FRED source is connected.",
+    "fred": "Not available yet — no BLS/BEA/Treasury macro source is connected.",
     "sectorMoves": "Not available yet — no sector-move source is connected.",
     "watchlist": "Not available yet — no index-comparison source is connected."
   },

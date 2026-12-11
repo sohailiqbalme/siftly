@@ -4,7 +4,7 @@ import { ApiError, getMarket } from "../../api/client";
 import { LoadingSkeleton } from "../../components/ScreenStates";
 
 /**
- * Market overview: sector moves, risk meter, FRED macro numbers and
+ * Market overview: sector moves, risk meter, BLS/BEA/Treasury macro numbers and
  * watchlist vs index. No market backend exists yet (D67), so getMarket()
  * throws not_available and the screen fails closed: each of the four
  * sections names its own "Not available" note as a plain status line —

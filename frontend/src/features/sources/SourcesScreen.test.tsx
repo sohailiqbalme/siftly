@@ -43,7 +43,7 @@ describe("SourcesScreen", () => {
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
     expect(screen.getByText("Sources")).toBeDefined();
     expect(screen.getByText("Licensed price provider")).toBeDefined();
-    expect(screen.getByText("FRED")).toBeDefined();
+    expect(screen.getByText("BLS / BEA / Treasury")).toBeDefined();
     expect(screen.getByText("13F filings (EDGAR)")).toBeDefined();
     expect(screen.getByText("Form 4 insider filings (EDGAR)")).toBeDefined();
     // EDGAR is the only live source today; the rest are delayed.

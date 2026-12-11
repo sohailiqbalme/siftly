@@ -632,7 +632,7 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
 }
 
 export async function getMarket(): Promise<MarketData> {
-  // No market backend exists (D67): sector moves, risk meter, FRED and
+  // No market backend exists (D67): sector moves, risk meter, macro and
   // watchlist-vs-index have no endpoint yet.
   return notAvailable();
 }
