@@ -15,6 +15,8 @@ export function CompaniesScreen({
   const [companies, setCompanies] = useState<CompanyListItem[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const [sector, setSector] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,15 +36,28 @@ export function CompaniesScreen({
     };
   }, [attempt]);
 
+  const sectors = useMemo(
+    () => [...new Set((companies ?? []).map((company) => company.sector))].sort(),
+    [companies],
+  );
   const bySector = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     const groups = new Map<string, CompanyListItem[]>();
     for (const company of companies ?? []) {
+      if (sector !== null && company.sector !== sector) continue;
+      if (
+        needle !== "" &&
+        !company.ticker.toLowerCase().includes(needle) &&
+        !company.name.toLowerCase().includes(needle)
+      ) {
+        continue;
+      }
       const group = groups.get(company.sector) ?? [];
       group.push(company);
       groups.set(company.sector, group);
     }
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [companies]);
+  }, [companies, query, sector]);
 
   return (
     <section className="screen stack" aria-label={t("companies.heading")}>
@@ -51,6 +66,40 @@ export function CompaniesScreen({
         <p className="muted">{t("companies.subheading")}</p>
         <p className="muted small">{t("tape.priceNotAvailable")}</p>
       </div>
+      <div className="field">
+        <label htmlFor="companies-search">{t("companies.searchLabel")}</label>
+        <input
+          id="companies-search"
+          type="search"
+          value={query}
+          placeholder={t("companies.searchPlaceholder")}
+          maxLength={120}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      {sectors.length > 0 ? (
+        <div className="pill-row">
+          <button
+            type="button"
+            className="pill"
+            aria-pressed={sector === null}
+            onClick={() => setSector(null)}
+          >
+            {t("companies.allSectors")}
+          </button>
+          {sectors.map((sectorName) => (
+            <button
+              key={sectorName}
+              type="button"
+              className="pill"
+              aria-pressed={sector === sectorName}
+              onClick={() => setSector(sectorName)}
+            >
+              {sectorName}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {error ? (
         <ErrorState
           message={`${t("companies.error")} ${error.displayMessage((key: string) => t(key), i18n.language)}`}
@@ -67,6 +116,10 @@ export function CompaniesScreen({
       ) : companies.length === 0 ? (
         <p role="status" className="panel">
           {t("companies.empty")}
+        </p>
+      ) : bySector.length === 0 ? (
+        <p role="status" className="panel">
+          {t("companies.noMatch")}
         </p>
       ) : (
         bySector.map(([sector, items]) => (

@@ -161,24 +161,23 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("SYN")).toBeDefined();
-    // Once in the header, once in the number-line legend, once in the
-    // number-line text-alternative table.
-    expect(screen.getAllByText("Synthetic Test Company")).toHaveLength(3);
+    // Header only on Overview; the number line lives on the Peers tab.
+    expect(screen.getAllByText("Synthetic Test Company")).toHaveLength(1);
     expect(screen.getByText("Synthetic Sector")).toBeDefined();
 
     // The real client never invents a price: all four key figures are
     // Not available, each with its source chip.
     expect(screen.getByText("Key figures")).toBeDefined();
     expect(screen.getAllByText("Not available")).toHaveLength(4);
-    expect(screen.getAllByText("Licensed price provider")).toHaveLength(3);
-    // One chip on the EPS-growth figure, one on the number line.
-    expect(screen.getAllByText("SEC EDGAR")).toHaveLength(2);
+    expect(screen.getAllByText("Licensed price provider")).toHaveLength(4); // 3 key figures + header price chip
+    // One chip on the EPS-growth figure (number line is on Peers tab).
+    expect(screen.getAllByText("SEC EDGAR")).toHaveLength(1);
 
     // Scores are all null today.
     expect(screen.getByText("Scores by area")).toBeDefined();
     expect(
       screen.getAllByText(
-        "Not available yet — the per-area scores are not defined in the backend.",
+        "Not available yet — Value, Quality and Growth scores are not defined in the backend (decision D69).",
       ),
     ).toHaveLength(3);
   });
@@ -187,12 +186,15 @@ describe("CompanyReportScreen", () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
-    expect(await screen.findByText("Where it sits")).toBeDefined();
+    expect(await screen.findByText("SYN")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Peers" }));
+    expect(screen.getByText("Where it sits")).toBeDefined();
     // Once as the number-line heading, once as the table caption.
     expect(screen.getAllByText("Debt-to-equity")).toHaveLength(2);
     // Once in the value line, once in the text-alternative table.
     expect(screen.getAllByText("12.5")).toHaveLength(2);
 
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     // Chart: first metric with a trail value, five annual points.
     expect(screen.getByText("Debt-to-equity: 5-year trail")).toBeDefined();
     expect(screen.getByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeDefined();
@@ -204,7 +206,7 @@ describe("CompanyReportScreen", () => {
     // The chart's text alternative is linked from the chart.
     expect(document.querySelector("[aria-describedby='company-chart-text']")).not.toBeNull();
     // No price-history note under a rendered chart.
-    expect(screen.queryByText("Not available yet — no price history is connected.")).toBeNull();
+    expect(screen.queryByText(/no licensed price history is connected/)).toBeNull();
 
     // Verified summary with the verifier badge: one line per computed
     // figure in the fetched report, quoted verbatim.
@@ -217,17 +219,26 @@ describe("CompanyReportScreen", () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
+    // Fair value is in the right rail on load.
     expect(await screen.findByText("Fair value")).toBeDefined();
-    expect(screen.getByText("Not available yet — no fair-value model is connected.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Valuation" }));
     expect(screen.getByText("Analyst ratings")).toBeDefined();
     expect(
       screen.getByText("Not available yet — no analyst-ratings source is connected."),
     ).toBeDefined();
-    expect(screen.getByText("Ownership")).toBeDefined();
-    expect(screen.getByText("Not available yet — no ownership source is connected.")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Ownership" }));
+    expect(screen.getByRole("heading", { name: "Ownership" })).toBeDefined();
+    expect(
+      screen.getByText("Not available yet — no 13F ownership source is connected."),
+    ).toBeDefined();
     expect(screen.getByText("Insider activity")).toBeDefined();
     expect(
-      screen.getByText("Not available yet — no insider-filings source is connected."),
+      screen.getByText("Not available yet — no Form 4 insider-filings source is connected."),
     ).toBeDefined();
   });
 
@@ -269,7 +280,9 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("5-year trail")).toBeDefined();
-    expect(screen.getByText("Not available yet — no price history is connected.")).toBeDefined();
+    expect(
+      screen.getByText(/no licensed price history is connected \(decision B2\)/),
+    ).toBeDefined();
     expect(screen.queryByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeNull();
   });
 
@@ -286,18 +299,23 @@ describe("CompanyReportScreen", () => {
     expect(await screen.findByText("SYN")).toBeDefined();
   });
 
-  test("fair-value section shows a plain note with no Retry", async () => {
+  test("fair-value section shows a plain note naming D69, with Retry", async () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("Fair value")).toBeDefined();
-    expect(screen.getByText("Not available yet — no fair-value model is connected.")).toBeDefined();
+    expect(screen.getByText(/no fair-value model is approved \(decision D69\)/)).toBeDefined();
     const fairValueSection = screen.getByText("Fair value").closest("section");
-    expect(fairValueSection?.querySelector("button")).toBeNull();
-    // The same holds for the other permanently-unavailable sections.
-    for (const heading of ["Analyst ratings", "Ownership", "Insider activity"]) {
-      const section = screen.getByText(heading).closest("section");
-      expect(section?.querySelector("button")).toBeNull();
+    expect(fairValueSection?.querySelector("button")).not.toBeNull();
+    // The same holds for the other no-source sections, on their tabs.
+    fireEvent.click(screen.getByRole("tab", { name: "Valuation" }));
+    expect(
+      screen.getByText("Analyst ratings").closest("section")?.querySelector("button"),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Ownership" }));
+    for (const heading of ["Ownership", "Insider activity"]) {
+      const section = screen.getByRole("heading", { name: heading }).closest("section");
+      expect(section?.querySelector("button")).not.toBeNull();
     }
   });
 
@@ -315,7 +333,9 @@ describe("CompanyReportScreen", () => {
     );
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
-    expect(await screen.findByText("Where it sits")).toBeDefined();
+    expect(await screen.findByText("SYN")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Peers" }));
+    expect(screen.getByText("Where it sits")).toBeDefined();
     expect(screen.getByText("No peer comparison for this company yet.")).toBeDefined();
   });
 
@@ -325,7 +345,9 @@ describe("CompanyReportScreen", () => {
 
     expect(await screen.findByText("SYN")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Save this analysis" }));
-    expect(await screen.findByText("Not available right now.")).toBeDefined();
+    expect(
+      await screen.findByText(/saved analyses are not stored by the backend \(decision D67\)/),
+    ).toBeDefined();
   });
 
   test("Export PDF calls window.print and the assistant button opens the assistant", async () => {
@@ -419,7 +441,9 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
     expect(await screen.findByText("SEC EDGAR Computed Fundamentals")).toBeDefined();
     expect(screen.getByText("Gross margin")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Peers" }));
     expect(screen.getByText("No peer comparison for this company yet.")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.getByText("Deterministic Risk Audit Rules")).toBeDefined();
     expect(screen.getByText("Leverage check")).toBeDefined();
 
@@ -431,5 +455,19 @@ describe("CompanyReportScreen", () => {
     expect(await screen.findByText("180000")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  test("financials, filings and evidence tabs list report figures with traces", async () => {
+    vi.stubGlobal("fetch", mockFetch(successHandler()));
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+    expect(await screen.findByText("SYN")).toBeDefined();
+    // Header price and ranges name the missing licensed provider.
+    expect(screen.getByText(/Price: not available/)).toBeDefined();
+    expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
+    expect(screen.getByText("Financials from the report")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Filings" }));
+    expect(screen.getByText("Filings behind these figures")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Evidence" }));
+    expect(screen.getByText("Every figure, with its trace")).toBeDefined();
   });
 });
