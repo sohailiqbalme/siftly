@@ -987,7 +987,8 @@
     "code": "404",
     "title": "This page does not exist",
     "body": "The link may be old or mistyped. Nothing here was guessed or filled in for you.",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "search": "Search companies"
   },
   "landing": {
     "kicker": "Evidence-grounded fundamentals for every market",
@@ -1448,5 +1449,32 @@
         }
       ]
     }
+  },
+  "about": {
+    "heading": "About Siftly",
+    "intro": "Siftly is an educational research tool for reading company filings with evidence. This page explains what the product does, the method behind every figure, the targets it is evaluated against, and its limits.",
+    "productHeading": "The product",
+    "productBody": "Siftly reads official company filings, checks the data, calculates 26 published formulas, applies 8 risk rules, and compares each company with its peers using the median and range only. Every figure is shown with its source and filing date, and the assistant explains verified figures in English and Urdu. Sections with no honest data source yet show as Not available instead of guessing.",
+    "methodHeading": "The method",
+    "methodIntro": "The pipeline is deterministic: the same filing data always produces the same figures. The assistant only explains results that have already been calculated and checked, and every statement it makes is verified against the evidence before it is shown. Statements that fail the check are dropped.",
+    "evaluationHeading": "Evaluation targets",
+    "evaluationIntro": "These are targets the system is evaluated against. They are targets, not results: a target is only claimed as met when the evaluation has actually been run and recorded.",
+    "targets": [
+      "Calculation accuracy target: each formula matches a hand-calculated value from an official filing, within a written rounding limit, for a reference set of at least 10 companies, with 100% of the reference cases passing before release.",
+      "Speed target: a saved report opens in 5 seconds or less, a new analysis finishes in 30 seconds or less, and 90% of assistant answers, with verification, come back in 15 seconds or less under the evaluation test conditions.",
+      "Answer faithfulness target: on a fixed set of at least 50 questions, at least 95% of the numbers shown in assistant answers match the saved evidence, and the verifier catches at least 90% of wrong figures placed in answers on purpose.",
+      "Account security target: on a fixed set of at least 20 login and security test cases, 100% pass before release."
+    ],
+    "limitsHeading": "Limits",
+    "limitsBody": "Figures describe past filings and can be delayed; they do not predict future results. Share-price and macro figures are not available yet because their data sources are not connected, and some risk-rule thresholds are provisional config values that are not final yet. The full limits are stated on the Disclosures page."
+  },
+  "system": {
+    "errorCode": "500",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page could not be shown, so nothing was guessed or filled in for you. No figure on this screen can be trusted right now. Try again, or go back to a page that works.",
+    "requestId": "Request ID: {{id}}",
+    "retry": "Try again",
+    "maintenanceTitle": "Down for maintenance",
+    "maintenanceBody": "Siftly is paused for planned maintenance. While it is paused, no figures are shown at all, rather than showing stale or guessed numbers. Please come back later."
   }
 }

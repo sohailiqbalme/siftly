@@ -18,6 +18,7 @@ import { TickerTape } from "./features/shell/TickerTape";
 import { Topbar } from "./features/shell/Topbar";
 import { AUTH_VIEWS, GATED_VIEWS, hashForView, parseHash, type View } from "./features/shell/views";
 import { isOnboardingDone } from "./features/settings/preferences";
+import { ErrorBoundary } from "./features/system/ErrorBoundary";
 
 // Every screen loads on demand: the initial bundle carries the shell
 // only, and each screen arrives as its own chunk when first opened.
@@ -52,11 +53,17 @@ const MarketScreen = lazy(() =>
 const PeersScreen = lazy(() =>
   import("./features/peers/PeersScreen").then((m) => ({ default: m.PeersScreen })),
 );
-const PlaceholderPage = lazy(() =>
-  import("./features/placeholder/PlaceholderPage").then((m) => ({ default: m.PlaceholderPage })),
+const AboutScreen = lazy(() =>
+  import("./features/about/AboutScreen").then((m) => ({ default: m.AboutScreen })),
 );
 const NotFoundPage = lazy(() =>
-  import("./features/placeholder/PlaceholderPage").then((m) => ({ default: m.NotFoundPage })),
+  import("./features/system/SystemPages").then((m) => ({ default: m.NotFoundPage })),
+);
+const ErrorPage = lazy(() =>
+  import("./features/system/SystemPages").then((m) => ({ default: m.ErrorPage })),
+);
+const MaintenancePage = lazy(() =>
+  import("./features/system/SystemPages").then((m) => ({ default: m.MaintenancePage })),
 );
 const SavedScreen = lazy(() =>
   import("./features/saved/SavedScreen").then((m) => ({ default: m.SavedScreen })),
@@ -104,6 +111,8 @@ const VIEW_TITLE_KEYS: Record<View, string | null> = {
   "legal-disclosures": "nav.disclosures",
   about: "nav.about",
   "not-found": "notFound.title",
+  error: "system.errorTitle",
+  maintenance: "system.maintenanceTitle",
   login: "auth.signIn",
   register: "auth.createAccount",
   "forgot-password": "auth.resetHeading",
@@ -431,98 +440,102 @@ export default function App() {
   const isLanding = view === "landing";
 
   const screen = (
-    <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-      {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
-      {view === "market" ? (
-        <>
-          {welcomeShown ? (
-            <div className="panel stack" role="status" style={{ marginBottom: 16 }}>
-              <h2>{t("onboarding.welcomeHeading")}</h2>
-              <p className="muted">{t("onboarding.welcomeBody")}</p>
-              <button type="button" className="btn-ghost" onClick={() => setWelcomeShown(false)}>
-                {t("company.closeModal")}
-              </button>
-            </div>
-          ) : null}
-          <MarketScreen />
-        </>
-      ) : null}
-      {view === "peers" ? (
-        <PeersScreen
-          watchlist={watchlist}
-          onToggleWatchlist={toggleWatchlist}
-          onAskQuestion={askQuestion}
-          onSelectCompany={noteCompany}
-        />
-      ) : null}
-      {view === "companies" ? <CompaniesScreen onSelectCompany={selectCompany} /> : null}
-      {view === "company" && ticker ? (
-        <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
-      ) : null}
-      {view === "assistant" ? (
-        <AssistantChatScreen
-          key={ticker ?? "none"}
-          ticker={ticker}
-          companyName={ticker}
-          initialQuestion={assistantQuestion ?? undefined}
-          onSelectCompany={() => goTo("search")}
-        />
-      ) : null}
-      {view === "sources" ? <SourcesScreen /> : null}
-      {view === "saved" ? (
-        <SavedScreen onBrowseCompanies={() => goTo("companies")} onOpenLive={selectCompany} />
-      ) : null}
-      {view === "learn" ? <LearnScreen /> : null}
-      {view === "docs" ? <DocsScreen onBack={() => goTo("landing")} /> : null}
-      {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
-      {view === "about" ? (
-        <PlaceholderPage
-          titleKey="placeholder.aboutTitle"
-          bodyKey="placeholder.aboutBody"
-          missingKey="placeholder.aboutMissing"
-          onNavigate={goTo}
-        />
-      ) : null}
-      {view === "legal-privacy" ? <LegalScreen page="privacy" onNavigate={goTo} /> : null}
-      {view === "legal-terms" ? <LegalScreen page="terms" onNavigate={goTo} /> : null}
-      {view === "legal-disclosures" ? <LegalScreen page="disclosures" onNavigate={goTo} /> : null}
-      {view === "admin" ? <AdminScreen /> : null}
-      {view === "onboarding" ? (
-        <OnboardingScreen
-          watchlist={watchlist}
-          onToggleWatchlist={toggleWatchlist}
-          onFinish={() => {
-            setWelcomeShown(true);
-            navigate("market");
-          }}
-        />
-      ) : null}
-      {view === "settings" && !user ? (
-        <AuthWorkspace key="settings" initialTab="login" onUserChange={handleUserChange} />
-      ) : null}
-      {view === "settings" && user ? (
-        <SettingsScreen
-          user={user}
-          theme={theme}
-          watchlist={watchlist}
-          onThemeChange={setTheme}
-          onRemoveWatchlist={toggleWatchlist}
-          onUserUpdated={handleUserChange}
-          onSignedOut={() => {
-            setUser(null);
-            setTicker(null);
-            navigate("landing");
-          }}
-          onNavigate={goTo}
-        />
-      ) : null}
-      {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
-    </Suspense>
+    <ErrorBoundary key={view} onNavigate={goTo}>
+      <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+        {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
+        {view === "market" ? (
+          <>
+            {welcomeShown ? (
+              <div className="panel stack" role="status" style={{ marginBottom: 16 }}>
+                <h2>{t("onboarding.welcomeHeading")}</h2>
+                <p className="muted">{t("onboarding.welcomeBody")}</p>
+                <button type="button" className="btn-ghost" onClick={() => setWelcomeShown(false)}>
+                  {t("company.closeModal")}
+                </button>
+              </div>
+            ) : null}
+            <MarketScreen />
+          </>
+        ) : null}
+        {view === "peers" ? (
+          <PeersScreen
+            watchlist={watchlist}
+            onToggleWatchlist={toggleWatchlist}
+            onAskQuestion={askQuestion}
+            onSelectCompany={noteCompany}
+          />
+        ) : null}
+        {view === "companies" ? <CompaniesScreen onSelectCompany={selectCompany} /> : null}
+        {view === "company" && ticker ? (
+          <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
+        ) : null}
+        {view === "assistant" ? (
+          <AssistantChatScreen
+            key={ticker ?? "none"}
+            ticker={ticker}
+            companyName={ticker}
+            initialQuestion={assistantQuestion ?? undefined}
+            onSelectCompany={() => goTo("search")}
+          />
+        ) : null}
+        {view === "sources" ? <SourcesScreen /> : null}
+        {view === "saved" ? (
+          <SavedScreen onBrowseCompanies={() => goTo("companies")} onOpenLive={selectCompany} />
+        ) : null}
+        {view === "learn" ? <LearnScreen /> : null}
+        {view === "docs" ? <DocsScreen onBack={() => goTo("landing")} /> : null}
+        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
+        {view === "about" ? <AboutScreen onNavigate={goTo} /> : null}
+        {view === "legal-privacy" ? <LegalScreen page="privacy" onNavigate={goTo} /> : null}
+        {view === "legal-terms" ? <LegalScreen page="terms" onNavigate={goTo} /> : null}
+        {view === "legal-disclosures" ? <LegalScreen page="disclosures" onNavigate={goTo} /> : null}
+        {view === "admin" ? <AdminScreen /> : null}
+        {view === "onboarding" ? (
+          <OnboardingScreen
+            watchlist={watchlist}
+            onToggleWatchlist={toggleWatchlist}
+            onFinish={() => {
+              setWelcomeShown(true);
+              navigate("market");
+            }}
+          />
+        ) : null}
+        {view === "settings" && !user ? (
+          <AuthWorkspace key="settings" initialTab="login" onUserChange={handleUserChange} />
+        ) : null}
+        {view === "settings" && user ? (
+          <SettingsScreen
+            user={user}
+            theme={theme}
+            watchlist={watchlist}
+            onThemeChange={setTheme}
+            onRemoveWatchlist={toggleWatchlist}
+            onUserUpdated={handleUserChange}
+            onSignedOut={() => {
+              setUser(null);
+              setTicker(null);
+              navigate("landing");
+            }}
+            onNavigate={goTo}
+          />
+        ) : null}
+        {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
+        {view === "error" ? <ErrorPage onNavigate={goTo} /> : null}
+        {view === "maintenance" ? <MaintenancePage onNavigate={goTo} /> : null}
+      </Suspense>
+    </ErrorBoundary>
   );
 
   return (
     <div className="app-shell">
-      <a href="#main-content" className="skip-link">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+      >
         {t("app.skipToContent")}
       </a>
       {isLanding ? null : <TickerTape />}

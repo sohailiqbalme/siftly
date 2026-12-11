@@ -20,6 +20,8 @@ export type View =
   | "legal-disclosures"
   | "about"
   | "not-found"
+  | "error"
+  | "maintenance"
   | "login"
   | "register"
   | "forgot-password"
@@ -48,6 +50,8 @@ export const VIEW_PATHS: Record<View, string> = {
   "legal-disclosures": "/legal/disclosures",
   about: "/about",
   "not-found": "/not-found",
+  error: "/error",
+  maintenance: "/maintenance",
   login: "/login",
   register: "/register",
   "forgot-password": "/forgot-password",

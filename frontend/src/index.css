@@ -2131,3 +2131,7 @@ html[lang="ur"] .auth-forest .auth-motto {
     position: static;
   }
 }
+.system-actions {
+  justify-content: center;
+  margin-top: 18px;
+}
