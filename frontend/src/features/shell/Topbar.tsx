@@ -41,7 +41,7 @@ export function Topbar({
   const [bellNote, setBellNote] = useState(false);
 
   return (
-    <div>
+    <header>
       <div className="topbar">
         {showBrand ? (
           <span className={landing ? undefined : "topbar-brand"}>
@@ -133,6 +133,6 @@ export function Topbar({
           {t("shell.notificationsNotAvailable")}
         </p>
       ) : null}
-    </div>
+    </header>
   );
 }

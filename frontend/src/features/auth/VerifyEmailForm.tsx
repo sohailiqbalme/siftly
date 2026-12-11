@@ -5,12 +5,14 @@ import { verifyEmailToken, type UserProfile } from "../../api/client";
 export function VerifyEmailForm({
   onVerified,
   onError,
+  initialToken = "",
 }: {
   onVerified: (user: UserProfile) => void;
   onError: (err: unknown) => void;
+  initialToken?: string;
 }) {
   const { t } = useTranslation();
-  const [token, setToken] = useState("");
+  const [token, setToken] = useState(initialToken);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -33,6 +35,7 @@ export function VerifyEmailForm({
     <form onSubmit={(e) => void handleSubmit(e)}>
       <h2 className="screen-heading">{t("auth.verifyHeading")}</h2>
       <p>{t("auth.verificationNotice")}</p>
+      <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
       <label>
         {t("auth.token")}
         <input
@@ -44,7 +47,7 @@ export function VerifyEmailForm({
           required
         />
       </label>
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="btn-accent" disabled={submitting}>
         {submitting ? t("auth.pleaseWait") : t("auth.verifyEmail")}
       </button>
     </form>

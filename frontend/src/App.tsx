@@ -28,6 +28,9 @@ const AssistantChatScreen = lazy(() =>
 const AuthWorkspace = lazy(() =>
   import("./features/auth/AuthWorkspace").then((m) => ({ default: m.AuthWorkspace })),
 );
+const AuthSplitScreen = lazy(() =>
+  import("./features/auth/AuthSplitScreen").then((m) => ({ default: m.AuthSplitScreen })),
+);
 const CompaniesScreen = lazy(() =>
   import("./features/companies/CompaniesScreen").then((m) => ({ default: m.CompaniesScreen })),
 );
@@ -336,6 +339,17 @@ export default function App() {
     [navigate],
   );
 
+  const handleSignedIn = useCallback(
+    (nextUser: UserProfile) => {
+      const hadPending = pendingViewRef.current !== null;
+      handleUserChange(nextUser);
+      if (!hadPending) {
+        navigate("market");
+      }
+    },
+    [handleUserChange, navigate],
+  );
+
   const handleSignOut = useCallback(() => {
     void logoutAccount().finally(() => {
       setUser(null);
@@ -471,28 +485,6 @@ export default function App() {
       {view === "settings" ? (
         <AuthWorkspace key="settings" initialTab="login" onUserChange={handleUserChange} />
       ) : null}
-      {isAuthView ? (
-        <>
-          {gateShown ? (
-            <p role="alert" className="honest-note" style={{ margin: "16px 34px 0" }}>
-              <strong>{t("gate.title")}</strong> — {t("gate.message")}
-            </p>
-          ) : null}
-          <AuthWorkspace
-            key={view}
-            initialTab={
-              view === "register"
-                ? "register"
-                : view === "forgot-password" || view === "reset-password"
-                  ? "reset"
-                  : view === "verify-email" || view === "check-email"
-                    ? "verify"
-                    : "login"
-            }
-            onUserChange={handleUserChange}
-          />
-        </>
-      ) : null}
       {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
     </Suspense>
   );
@@ -519,10 +511,25 @@ export default function App() {
               <TickerTape />
             </>
           ) : null}
-          <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
-            {online ? null : <OfflineBanner message={t("common.offline")} />}
-            {screen}
-          </main>
+          {isAuthView ? (
+            <main id="main-content" ref={mainRef} tabIndex={-1}>
+              {online ? null : <OfflineBanner message={t("common.offline")} />}
+              <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+                <AuthSplitScreen
+                  key={view}
+                  view={view}
+                  gateShown={gateShown}
+                  onNavigate={goTo}
+                  onSignedIn={handleSignedIn}
+                />
+              </Suspense>
+            </main>
+          ) : (
+            <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
+              {online ? null : <OfflineBanner message={t("common.offline")} />}
+              {screen}
+            </main>
+          )}
           <AppFooter onNavigate={goTo} />
         </>
       ) : (

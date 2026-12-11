@@ -86,6 +86,9 @@ describe("PasswordResetPanel (via AuthWorkspace)", () => {
     fireEvent.change(screen.getByLabelText("Verification or reset token"), {
       target: { value: "reset-tok-123" },
     });
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "NewStrong1" },
+    });
     fireEvent.change(screen.getByLabelText("New password"), {
       target: { value: "NewStrong1" },
     });
@@ -153,6 +156,9 @@ describe("PasswordResetPanel (via AuthWorkspace)", () => {
 
     fireEvent.change(screen.getByLabelText("Verification or reset token"), {
       target: { value: "bad-token" },
+    });
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "NewStrong1" },
     });
     fireEvent.change(screen.getByLabelText("New password"), {
       target: { value: "NewStrong1" },

@@ -161,7 +161,9 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    const hero = screen.getByRole("region", { name: "Evidence-grounded fundamentals for every market" });
+    const hero = screen.getByRole("region", {
+      name: "Evidence-grounded fundamentals for every market",
+    });
     fireEvent.click(within(hero).getByRole("button", { name: "Search companies" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
@@ -409,13 +411,13 @@ describe("App", () => {
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
 
-  test("the cover Create account button opens the register tab", async () => {
+  test("the landing Create account button opens the register screen", async () => {
     render(<App />);
     fireEvent.click((await screen.findAllByRole("button", { name: "Create account" }))[0]);
     expect(await screen.findByRole("heading", { name: "Create account" })).toBeDefined();
-    expect(screen.getByRole("tab", { name: "Register" }).getAttribute("aria-selected")).toBe(
-      "true",
-    );
+    expect(screen.getByLabelText("Confirm password")).toBeDefined();
+    expect(screen.getByLabelText(/I accept the/)).toBeDefined();
+    expect(screen.getByRole("img", { name: /Password strength/ })).toBeDefined();
   });
 
   test("an expired session routes to the account view with the gate", async () => {

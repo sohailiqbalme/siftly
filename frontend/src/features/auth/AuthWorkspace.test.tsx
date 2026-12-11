@@ -72,6 +72,10 @@ describe("AuthWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Sohail Iqbal" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sohail@example.com" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "StrongPass1" },
+    });
+    fireEvent.click(screen.getByLabelText(/I accept the/));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => {

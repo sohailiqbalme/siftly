@@ -10,6 +10,8 @@ describe("AuthWorkspace axe smoke test", () => {
     cleanup();
     vi.restoreAllMocks();
     await i18n.changeLanguage("en");
+    window.location.hash = "";
+    window.localStorage.clear();
   });
 
   test("auth workspace has no axe violations", async () => {
@@ -29,7 +31,7 @@ describe("AuthWorkspace axe smoke test", () => {
     });
     expect(results.violations).toEqual([]);
     await waitFor(() => {
-      expect(document.title).toBe("Investment Analysis — Account access");
+      expect(document.title).toBe("Siftly — Sign in");
     });
   });
 });

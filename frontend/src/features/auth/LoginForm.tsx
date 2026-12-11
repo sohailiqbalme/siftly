@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { loginAccount, type UserProfile } from "../../api/client";
+import { PasswordField } from "./PasswordField";
 
 export function LoginForm({
   onSuccess,
@@ -48,21 +49,16 @@ export function LoginForm({
           required
         />
       </label>
-      <label>
-        {t("auth.password")}
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={hasAuthError === true}
-          aria-describedby={hasAuthError ? "auth-error" : undefined}
-          maxLength={256}
-          required
-        />
-      </label>
-      <button type="submit" disabled={submitting}>
+      <PasswordField
+        label={t("auth.password")}
+        name="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={setPassword}
+        invalid={hasAuthError === true}
+        describedBy={hasAuthError ? "auth-error" : undefined}
+      />
+      <button type="submit" className="btn-accent" disabled={submitting}>
         {submitting ? t("auth.pleaseWait") : t("auth.signIn")}
       </button>
     </form>
