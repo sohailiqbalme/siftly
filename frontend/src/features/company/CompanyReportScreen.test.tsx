@@ -26,8 +26,8 @@ function reportFixture(chartValues: (string | null)[]) {
       reason: "",
       results: [
         {
-          metric_id: "MET-SYN",
-          name: "Debt-to-equity",
+          metric_id: "MET-011",
+          name: "Debt to equity",
           company_id: "c-syn",
           period_end: "2025-12-31",
           status: "computed",
@@ -46,8 +46,8 @@ function reportFixture(chartValues: (string | null)[]) {
       ],
       chart_series: [
         {
-          metric_id: "MET-SYN",
-          name: "Debt-to-equity",
+          metric_id: "MET-011",
+          name: "Debt to equity",
           unit: "",
           values: chartValues,
         },
@@ -66,8 +66,8 @@ const PEERS_FIXTURE = {
   peer_company_ids: ["c-peer1", "c-peer2"],
   comparisons: [
     {
-      metric_id: "MET-SYN",
-      name: "Debt-to-equity",
+      metric_id: "MET-011",
+      name: "Debt to equity",
       target_company_id: "c-syn",
       target_position: "above_median",
       peer_median: "11.0",
@@ -209,7 +209,7 @@ describe("CompanyReportScreen", () => {
     ).toHaveLength(3);
   });
 
-  test("renders number lines, the chart, and the verified summary", async () => {
+  test("renders number lines, the chart, and the grouped summary", async () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
@@ -217,17 +217,17 @@ describe("CompanyReportScreen", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Peers" }));
     expect(screen.getByText("Where it sits")).toBeDefined();
     // Once as the number-line heading, once as the table caption.
-    expect(screen.getAllByText("Debt-to-equity")).toHaveLength(2);
+    expect(screen.getAllByText("Debt to equity")).toHaveLength(2);
     // Once in the value line, once in the text-alternative table.
-    expect(screen.getAllByText("12.50")).toHaveLength(2);
+    expect(screen.getAllByText("12.50×")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     // Chart: first metric with a trail value, five annual points.
-    expect(screen.getByText("Debt-to-equity: 5-year trail")).toBeDefined();
-    expect(screen.getByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeDefined();
+    expect(screen.getByText("Debt to equity: 5-year trail")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Debt to equity, 5-year trail" })).toBeDefined();
     expect(
       screen.getByText(
-        "Debt-to-equity — 5-year trail: 1: Not available, 2: Not available, 3: 10.00, 4: 11.00, 5: 12.00.",
+        "Debt to equity — 5-year trail: 1: Not available, 2: Not available, 3: 10.00×, 4: 11.00×, 5: 12.00×.",
       ),
     ).toBeDefined();
     // The chart's text alternative is linked from the chart.
@@ -235,13 +235,17 @@ describe("CompanyReportScreen", () => {
     // No price-history note under a rendered chart.
     expect(screen.queryByText(/no price-history chart is connected/)).toBeNull();
 
-    // Verified summary with the verifier badge: one line per computed
-    // figure in the fetched report, quoted verbatim.
+    // Grouped summary mirroring the backend standard, with the honest
+    // deterministic badge (no verifier ran on these lines).
     expect(screen.getByText("What the verified figures say")).toBeDefined();
     expect(
-      screen.getByText("Debt-to-equity was 12.50 for the period ended 31 Dec 2025."),
+      screen.getByText(
+        "Here is a plain summary of the latest figures, for the period ended 31 Dec 2025. " +
+          "Debt and bills. Debt was 12.50× shareholders' equity.",
+      ),
     ).toBeDefined();
-    expect(screen.getByText("Verifier: all figures matched")).toBeDefined();
+    expect(screen.getByText("From the verified figures")).toBeDefined();
+    expect(screen.queryByText("Verifier: all figures matched")).toBeNull();
   });
 
   test("renders the not-available sections for fair value, analysts, ownership and insiders", async () => {
@@ -312,7 +316,7 @@ describe("CompanyReportScreen", () => {
 
     expect(await screen.findByText("5-year trail")).toBeDefined();
     expect(screen.getByText(/no price-history chart is connected/)).toBeDefined();
-    expect(screen.queryByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeNull();
+    expect(screen.queryByRole("img", { name: "Debt to equity, 5-year trail" })).toBeNull();
   });
 
   test("load failure shows an error state and Retry reloads", async () => {
