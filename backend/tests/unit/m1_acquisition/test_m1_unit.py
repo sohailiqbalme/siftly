@@ -72,6 +72,8 @@ def _make_mock_edgar_client(
             ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
             ("10-Q", "2026-07-30", "2026-06-30", "0000000001-26-000007"),
         ],
+        tickers=["TEST"],
+        exchanges=["Nasdaq"],
     )
     default_facts = make_synthetic_company_facts(
         revenue_facts=[
@@ -1399,3 +1401,128 @@ def test_fetch_submissions_handles_malformed_filings_shapes() -> None:
         )
         assert client.fetch_submissions("0000000003") == submissions
         assert fetched == []
+
+
+# --- Exchange MIC is never assumed (no US -> XNAS default) ------------------
+
+
+def _submissions_without_exchange() -> dict[str, object]:
+    """Synthetic submissions with no tickers/exchanges directory arrays."""
+    return make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[
+            ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
+            ("10-Q", "2026-07-30", "2026-06-30", "0000000001-26-000007"),
+        ],
+    )
+
+
+def _fake_bar(exchange_mic: str) -> PriceBar:
+    return PriceBar(
+        instrument_id=f"us:{exchange_mic}:TEST",
+        company_id="sec:0000000001",
+        trade_date=date(2026, 12, 4),
+        currency="USD",
+        open=Decimal("50.0000"),
+        high=Decimal("52.2500"),
+        low=Decimal("49.7500"),
+        close=Decimal("51.5000"),
+        volume=2500,
+        provider="FAKE_TEST_PROVIDER",
+        exchange_mic=exchange_mic,
+        market_code="US",
+    )
+
+
+def test_us_ingest_without_mic_or_directory_mic_fails_closed_for_prices(
+    m1_db_session: Session,
+) -> None:
+    """No explicit MIC + no directory MIC: statements ingest, no bars/instrument."""
+    outcome = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(submissions=_submissions_without_exchange()),
+        price_source=FakeMarketDataSource({"TEST": [_fake_bar("XNAS")]}),
+        reference_date=date(2026, 12, 6),
+    )
+    assert outcome.statements_ingested == 2
+    assert outcome.price_bars_ingested == 0
+    assert outcome.instrument is None
+    flags = {f.code: f for f in outcome.data_quality.flags}
+    assert "EXCHANGE_MIC_UNRESOLVED" in flags
+    # Bilingual flag: English reason plus Urdu.
+    assert "قیمت" in flags["EXCHANGE_MIC_UNRESOLVED"].reason
+    assert (
+        repository.get_stored_instrument(m1_db_session, company_id="sec:0000000001", ticker="TEST")
+        is None
+    )
+
+
+def test_us_ingest_with_explicit_mic_stores_bars_on_that_exchange(
+    m1_db_session: Session,
+) -> None:
+    """An explicit NYSE MIC is used as stated — never relabelled XNAS."""
+    outcome = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(submissions=_submissions_without_exchange()),
+        price_source=FakeMarketDataSource({"TEST": [_fake_bar("XNYS")]}),
+        exchange_mic="XNYS",
+        reference_date=date(2026, 12, 6),
+    )
+    assert outcome.price_bars_ingested == 1
+    assert outcome.instrument is not None
+    assert outcome.instrument.exchange_mic == "XNYS"
+    assert "EXCHANGE_MIC_UNRESOLVED" not in {f.code for f in outcome.data_quality.flags}
+
+
+def test_us_ingest_resolves_nyse_mic_from_submissions_directory(
+    m1_db_session: Session,
+) -> None:
+    """Directory data saying NYSE resolves XNYS, not the old XNAS default."""
+    submissions = make_synthetic_submissions(
+        name="Test Synthetic Tech Corp",
+        sic_description="Technology",
+        fiscal_year_end="0930",
+        recent_filings=[
+            ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
+            ("10-Q", "2026-07-30", "2026-06-30", "0000000001-26-000007"),
+        ],
+        tickers=["TEST"],
+        exchanges=["NYSE"],
+    )
+    outcome = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(submissions=submissions),
+        price_source=FakeMarketDataSource({"TEST": [_fake_bar("XNYS")]}),
+        reference_date=date(2026, 12, 6),
+    )
+    assert outcome.price_bars_ingested == 1
+    assert outcome.instrument is not None
+    assert outcome.instrument.exchange_mic == "XNYS"
+
+
+def test_reingest_resolves_mic_from_stored_instrument(m1_db_session: Session) -> None:
+    """Second ingest with no MIC anywhere reuses the stored instrument's MIC."""
+    first = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(submissions=_submissions_without_exchange()),
+        price_source=FakeMarketDataSource({"TEST": [_fake_bar("XNYS")]}),
+        exchange_mic="XNYS",
+        reference_date=date(2026, 12, 6),
+    )
+    assert first.price_bars_ingested == 1
+    second = ingest_company(
+        m1_db_session,
+        ticker="TEST",
+        edgar_client=_make_mock_edgar_client(submissions=_submissions_without_exchange()),
+        price_source=FakeMarketDataSource({"TEST": [_fake_bar("XNYS")]}),
+        reference_date=date(2026, 12, 6),
+    )
+    assert second.instrument is not None
+    assert second.instrument.exchange_mic == "XNYS"
+    assert "EXCHANGE_MIC_UNRESOLVED" not in {f.code for f in second.data_quality.flags}

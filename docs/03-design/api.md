@@ -33,7 +33,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   still work (fault isolation).
 
 ## Endpoints
-- `GET /health` and `GET /api/v1/health` — returns OK.
+- `GET /health` and `GET /api/v1/health` — returns OK plus `sources`:
+  configured booleans per source (EDGAR keyless; price provider selected +
+  key present; macro Treasury/BLS keyless + BEA key, per-part flags so the
+  card can read Partially live; LLM Gemini/Groq keys; voice Groq key).
+  Booleans only — key values are never returned.
 - **Auth (FR-19, M11 — implemented under `/api/v1/auth`):**
   - `POST /api/v1/auth/register` (public) — create account + send verification token
   - `POST /api/v1/auth/login` (public, rate-limited) — verify credentials, set `HttpOnly` cookie
@@ -47,7 +51,7 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
 - **Acquisition (FR-1, FR-2, FR-3, M1 — implemented under `/api/v1/acquisition`):**
   - `GET /api/v1/acquisition/companies/search?q=...` — search companies by name or ticker (`Company` contracts)
   - `GET /api/v1/acquisition/companies/candidates` — list proposed 30-company / 5-sector config (`status: proposed`)
-  - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport` (unauthenticated, per-IP rate limited only; auth decision needed before public deployment, D100)
+  - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport` (unauthenticated, per-IP rate limited only; auth decision needed before public deployment, D100). The exchange MIC is never defaulted (no US → XNAS): state `exchange_mic`/`exchange_name`, or it resolves from SEC submissions directory data / a stored instrument; unresolved → statements ingest, no bars, `EXCHANGE_MIC_UNRESOLVED` flag, `instrument: null`
   - `GET /api/v1/acquisition/companies/{company_id}/statements` — list stored canonical `FinancialStatement`s
   - `GET /api/v1/acquisition/companies/{company_id}/price` — latest validated bar's as-of labelling only (trade date, provider, currency, exchange, adjustment, retrieved-at, staleness; raw close never returned, D99), or 404 when no validated bar is stored (free EOD adapters, D94)
   - `GET /api/v1/acquisition/macro` — Treasury/BLS/BEA macro indicators with source, period, observed date and derived flag; unavailable indicators listed with reason (D95)

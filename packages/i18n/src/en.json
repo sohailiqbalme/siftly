@@ -752,7 +752,8 @@
     "adapterHeading": "How a new market is added",
     "adapterBody": "One data adapter per market feeds the same engines: validation, the published formulas, risk rules, peer comparison and evidence never change. The first dataset is US companies because SEC EDGAR filings are open; any other market is added through its own adapter and its own licence.",
     "adapterCurrency": "Figures stay in the market's local currency. A currency is never silently converted; any conversion would name its rate, source and date.",
-    "builtKeyNeeded": "Built — key needed"
+    "builtKeyNeeded": "Built — key needed",
+    "partial": "Partially live — key needed for the rest"
   },
   "voice": {
     "heading": "Voice",

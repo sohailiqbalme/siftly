@@ -31,8 +31,13 @@ of engines, contracts, or UI).
 - Identity: the port carries the expected market/currency/exchange; the
   adapter verifies the provider-returned symbol/currency/exchange and
   fails closed on mismatch or a missing field. Bars are never relabelled
-  (no USD default). Massive covers US/USD listings on known US MICs only
-  and fails closed for any other identity before calling.
+  (no USD default, no exchange default — US ingest never assumes
+  XNAS/NASDAQ; the MIC is explicit, from SEC submissions directory
+  data, or from a stored instrument, else price ingest fails closed
+  with EXCHANGE_MIC_UNRESOLVED while statements still ingest). Massive
+  covers US/USD listings on known US MICs only, requires that
+  explicit/resolved MIC (its aggregates carry no exchange field), and
+  fails closed for any other identity before calling.
 - Completed sessions only: ingest caps at the latest session that has
   closed plus the provider delay (market calendar in config); an
   incomplete current-session bar is excluded. Repeat ingests fetch

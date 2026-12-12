@@ -149,11 +149,15 @@ export function EvidenceScreen({
           <Text style={styles.fieldValue}>{evidence.formula}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.inputs")}</Text>
           {evidence.inputs && Object.keys(evidence.inputs).length > 0 ? (
-            Object.entries(evidence.inputs).map(([name, value]) => (
-              <Text key={name} style={styles.fieldValue}>
-                {name}: {value}
-              </Text>
-            ))
+            // D99 defence in depth: never render a raw-close input, even
+            // if an older payload carries one. Provenance keys stay.
+            Object.entries(evidence.inputs)
+              .filter(([name]) => name !== "share_price" && !name.endsWith(".share_price"))
+              .map(([name, value]) => (
+                <Text key={name} style={styles.fieldValue}>
+                  {name}: {value}
+                </Text>
+              ))
           ) : (
             <Text>—</Text>
           )}

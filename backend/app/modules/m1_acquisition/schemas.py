@@ -25,10 +25,16 @@ class CandidateListResponse(BaseModel):
 class IngestionRequest(BaseModel):
     """Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).
 
-    Listing identity fields are optional only for the US market (first
-    version defaults); a non-US market must state market_name, currency,
-    exchange_mic, and exchange_name explicitly or the request is a 422 —
-    USD/XNAS are never assumed for another market.
+    Market name/currency are optional only for the US market (first
+    version defaults); a non-US market must state them plus its
+    exchange explicitly or the request is a 422 — USD is never assumed
+    for another market. The exchange MIC is never defaulted for any
+    market (no US -> XNAS/NASDAQ assumption): state exchange_mic (or a
+    recognizable exchange_name), or it is resolved from SEC
+    submissions directory data / a previously stored instrument; when
+    it cannot be resolved, statements still ingest, no price bars are
+    stored, and the data-quality report carries an
+    EXCHANGE_MIC_UNRESOLVED flag.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -43,10 +49,14 @@ class IngestionRequest(BaseModel):
 
 
 class IngestionResponse(BaseModel):
-    """Summary of one idempotent ingestion run and its DataQualityReport (FR-3)."""
+    """Summary of one idempotent ingestion run and its DataQualityReport (FR-3).
+
+    ``instrument`` is null when the listing exchange MIC could not be
+    resolved (statements ingested, no price bars stored).
+    """
 
     company: Company
-    instrument: Instrument
+    instrument: Instrument | None
     statements_ingested: int
     statements_skipped_duplicate: int
     price_bars_ingested: int

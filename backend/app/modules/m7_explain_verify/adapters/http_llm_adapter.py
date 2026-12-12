@@ -49,8 +49,6 @@ logger = logging.getLogger(__name__)
 # Provisional concurrency cap per provider, from config/providers.yaml
 # (llm.max_concurrent_calls, parsed into LlmSettings). Small on
 # purpose: free tiers rate-limit quickly. TODO(supervisor): confirm.
-DEFAULT_MAX_CONCURRENT_CALLS = 4
-MAX_CONCURRENT_CALLS = DEFAULT_MAX_CONCURRENT_CALLS
 
 _SAFE_MODEL_CHARS = re.compile(r"[^A-Za-z0-9._/-]+")
 

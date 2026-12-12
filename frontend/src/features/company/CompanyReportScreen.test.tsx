@@ -405,7 +405,14 @@ describe("CompanyReportScreen", () => {
             source: "SEC EDGAR",
             filing_or_field: "10-K FY2025 GrossProfit / Revenue",
             formula: "GrossProfit / Revenue",
-            inputs: { GrossProfit: "180000", Revenue: "390000" },
+            inputs: {
+              GrossProfit: "180000",
+              Revenue: "390000",
+              // D99: even if an older payload carries the raw close,
+              // the modal must never render it (provenance stays).
+              share_price: "987.65",
+              share_price_provider: "twelve_data",
+            },
           };
         }
         if (url.includes("/evidence/companies/")) {
@@ -482,6 +489,11 @@ describe("CompanyReportScreen", () => {
       await screen.findByRole("dialog", { name: "Figure Evidence & Provenance" }),
     ).toBeDefined();
     expect(await screen.findByText("180000")).toBeDefined();
+    // D99: raw close input is filtered out; its provenance still shows.
+    expect(screen.queryByText("987.65")).toBeNull();
+    expect(screen.queryByText("share_price")).toBeNull();
+    expect(screen.getByText("share_price_provider")).toBeDefined();
+    expect(screen.getByText("twelve_data")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

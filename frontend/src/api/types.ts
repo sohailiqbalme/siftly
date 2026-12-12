@@ -161,7 +161,7 @@ export interface SourceInfo {
   /** Stable card id (sources.cards[].id), language-independent. */
   id: string;
   name: string;
-  status: "live" | "builtKeyNeeded" | "planned";
+  status: "live" | "partial" | "builtKeyNeeded" | "planned";
   provides: string;
   freshness: string;
   does: string;

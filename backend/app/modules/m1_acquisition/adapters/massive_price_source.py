@@ -8,10 +8,14 @@ history window. The API key is sent as an Authorization Bearer header,
 never in the URL. Failures raise ProviderFetchError; ingest fails closed.
 
 Identity: Massive Stocks Basic covers US listings priced in USD only, and
-its aggregates carry no currency/exchange fields. The adapter therefore
-fails closed before any call unless the requested market is US, the
-expected currency is USD, and the expected exchange MIC is a known US MIC
-(config); the returned ticker must match the requested symbol exactly.
+its aggregates carry no currency/exchange fields, so the adapter cannot
+verify the exchange from the provider response. It therefore fails
+closed before any call unless the requested market is US, the expected
+currency is USD, and the caller supplies an explicit expected exchange
+MIC (resolved from the request, filing-directory data, or a stored
+instrument — never a default) that is a known US MIC (config); the
+returned ticker must match the requested symbol exactly. The stamped
+MIC is that caller-resolved listing identity, not a provider claim.
 Prices are requested explicitly unadjusted (``adjusted=false``) and that
 basis is stored on every bar.
 """
@@ -130,14 +134,19 @@ class MassivePriceSource:
                 PROVIDER_NAME,
                 "provider covers US listings in USD only; requested identity does not match",
             )
-        verified_mic: str | None = None
-        if expected_exchange_mic is not None:
-            verified_mic = expected_exchange_mic.strip().upper()
-            if verified_mic not in self._supported_mics:
-                raise ProviderFetchError(
-                    PROVIDER_NAME,
-                    "provider does not cover the requested exchange",
-                )
+        # No MIC, no bars: aggregates carry no exchange field, so
+        # stamping an unstated MIC would be inventing the venue.
+        if expected_exchange_mic is None or not expected_exchange_mic.strip():
+            raise ProviderFetchError(
+                PROVIDER_NAME,
+                "an explicit listing exchange MIC is required; none was stated",
+            )
+        listing_mic = expected_exchange_mic.strip().upper()
+        if listing_mic not in self._supported_mics:
+            raise ProviderFetchError(
+                PROVIDER_NAME,
+                "provider does not cover the requested exchange",
+            )
         if end_date < start_date:
             return []
         clamped_start = max(start_date, end_date - timedelta(days=self._max_history_days))
@@ -186,7 +195,7 @@ class MassivePriceSource:
                     volume=parse_volume(PROVIDER_NAME, row.get("v")),
                     adjustment="unadjusted",
                     retrieved_at=retrieved_at,
-                    exchange_mic=verified_mic,
+                    exchange_mic=listing_mic,
                     market_code="US",
                 )
             )

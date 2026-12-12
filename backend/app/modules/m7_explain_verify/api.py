@@ -163,6 +163,35 @@ def _generate_explanation(
     )
 
 
+def _statement_context_by_period(db: Session, company_id: str) -> dict[str, tuple[str, str]]:
+    """Map period_end ISO -> (statement currency, filed date ISO).
+
+    The fact pack's currency and as-of date come from the validated
+    statement behind the figure — never derived from the metric unit
+    (a unit of "USD" does not prove the statement currency) and never
+    the calculation timestamp. A period with conflicting statement
+    currencies maps to ("", filed date): ambiguous means not available.
+    Any read failure yields {} (fault isolation; labels fall back to
+    period / not available, never a guess).
+    """
+    context: dict[str, tuple[str, str]] = {}
+    try:
+        for statement in list_valid_statements(db, company_id):
+            key = statement.period_end.isoformat()
+            filed = statement.filed_at.date().isoformat()
+            existing = context.get(key)
+            if existing is None:
+                context[key] = (statement.currency, filed)
+            elif existing[0] and existing[0] != statement.currency:
+                context[key] = ("", max(existing[1], filed))
+            else:
+                context[key] = (existing[0], max(existing[1], filed))
+    except Exception:
+        logger.exception("statement context lookup failed; labels fall back")
+        return {}
+    return context
+
+
 def check_question_scope(question: str | None) -> VerifiedExplanation | None:
     """Return the scope-declined explanation when `question` is out of scope, else None.
 
@@ -242,6 +271,7 @@ def explain_finding(
             EvidenceContext(
                 metric_name=finding.name,
                 period=finding.period_end.isoformat(),
+                as_of=finding.period_end.isoformat(),
             )
         ],
     )
@@ -266,15 +296,20 @@ def explain_report(
         raise ExplainDomainError(exc.code, exc.status_code) from exc
     evidence: list[Evidence] = []
     context: list[EvidenceContext] = []
+    statement_context = _statement_context_by_period(db, company_id)
     if report.metrics.status == "available":
         for result in report.metrics.results:
             evidence.append(result.evidence)
+            # Currency + as-of from the validated statement for this
+            # period; absent/ambiguous stays "" -> "not available".
+            currency, filed_date = statement_context.get(result.period_end.isoformat(), ("", ""))
             context.append(
                 EvidenceContext(
                     metric_name=result.name,
                     period=result.period_end.isoformat(),
                     unit=result.unit,
-                    currency="USD" if result.unit == "USD" else "",
+                    currency=currency,
+                    as_of=filed_date or result.period_end.isoformat(),
                 )
             )
     findings: list[RiskFinding] = []
@@ -286,12 +321,20 @@ def explain_report(
                 EvidenceContext(
                     metric_name=finding.name,
                     period=finding.period_end.isoformat(),
+                    as_of=finding.period_end.isoformat(),
                 )
             )
     if report.peers.status == "available" and report.peers.comparison is not None:
         for comparison in report.peers.comparison.comparisons:
             evidence.append(comparison.evidence)
-            context.append(EvidenceContext(metric_name=comparison.name))
+            target_period = comparison.evidence.inputs.get("target_period_end", "")
+            context.append(
+                EvidenceContext(
+                    metric_name=comparison.name,
+                    period=target_period if target_period != "none" else "",
+                    as_of=target_period if target_period != "none" else "",
+                )
+            )
     if not evidence:
         # A report with no figures to explain falls back, never a guess:
         # the adapter's plain intro alone is not a verified explanation.

@@ -26,6 +26,7 @@ import type { MacroData } from "./macroPayload";
 import { parseLatestPricePayload } from "./pricePayload";
 import type { LatestPriceInfo } from "./pricePayload";
 import { sourceConfigFromHealth, sourceStatusFor } from "./sourceStatus";
+import type { SourceConfigValue } from "./sourceStatus";
 
 export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
 export type { LatestPriceInfo } from "./pricePayload";
@@ -225,9 +226,10 @@ async function ingestBackendCompany(
   company: BackendCompany,
   ticker: string,
 ): Promise<BackendCompany> {
-  // The market comes from the searched company record, never a literal:
-  // the backend applies its IngestionRequest defaults for market_name,
-  // currency and exchange. Exchange derivation stays under decision D77.
+  // The market comes from the searched company record, never a literal.
+  // The backend never defaults the exchange MIC: it resolves it from
+  // SEC submissions directory data or a stored instrument, and fails
+  // closed for prices (statements still ingest) when it cannot.
   const res = await requestJson<{ company: BackendCompany }>("/api/v1/acquisition/ingest", {
     method: "POST",
     body: JSON.stringify({
@@ -424,7 +426,14 @@ function mapEvidence(
     source: raw?.source ?? "SEC EDGAR",
     filingOrField: raw?.filing_or_field ?? "",
     formula: raw?.formula ?? "",
-    inputs: raw?.inputs ?? {},
+    // D99 defence in depth: drop any raw-close evidence input an older
+    // payload might carry; provenance keys (share_price_provider,
+    // share_price_trade_date, ...) are not prices and stay.
+    inputs: Object.fromEntries(
+      Object.entries(raw?.inputs ?? {}).filter(
+        ([key]) => key !== "share_price" && !key.endsWith(".share_price"),
+      ),
+    ),
   };
 }
 
@@ -546,7 +555,10 @@ function mapAssistantAnswer(data: {
   history_id: string;
 }): AssistantAnswer {
   const figures: Figure[] = (data.answer.cited_evidence ?? []).map((evidence) => {
-    const firstInput = Object.values(evidence.inputs ?? {})[0];
+    // D99: a raw-close input is never a displayable figure.
+    const firstInput = Object.entries(evidence.inputs ?? {}).find(
+      ([key]) => key !== "share_price" && !key.endsWith(".share_price"),
+    )?.[1];
     const parsed = firstInput !== undefined ? Number(firstInput) : Number.NaN;
     return {
       value: Number.isNaN(parsed) ? null : parsed,
@@ -738,7 +750,7 @@ export async function getSources(): Promise<SourceInfo[]> {
   const copy = i18n.getResourceBundle(i18n.language, "translation") as
     { sources?: { cards?: Omit<SourceInfo, "status">[] } } | undefined;
   const cards = copy?.sources?.cards ?? [];
-  let config = new Map<string, boolean>();
+  let config = new Map<string, SourceConfigValue>();
   try {
     config = sourceConfigFromHealth(await getHealth());
   } catch {

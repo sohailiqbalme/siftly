@@ -22,13 +22,19 @@ def _evidence_inputs(
 
     A priced close also records its provenance (provider, trade date,
     currency, adjustment basis, retrieval time) so a price metric's
-    evidence shows exactly which bar fed the formula.
+    evidence shows exactly which bar fed the formula. The raw close
+    itself is never recorded (D99: free-tier licences are non-display):
+    the ``share_price`` input carries the non-numeric marker
+    ``"withheld"`` so the formula trace stays readable, the value can
+    never be returned or displayed, and no raw-close token can enter
+    the M7 verifier's linked-token set through the evidence inputs.
+    The marker deliberately contains no digits, so it links nothing.
     """
     inputs: dict[str, str] = {f"current.{key}": str(value) for key, value in current.items()}
     if prior is not None:
         inputs.update({f"prior.{key}": str(value) for key, value in prior.items()})
     if share_price is not None:
-        inputs["share_price"] = str(share_price)
+        inputs["share_price"] = "withheld"
         provenance = share_price.provenance if isinstance(share_price, PricedClose) else None
         if provenance is not None:
             inputs["share_price_provider"] = provenance.provider

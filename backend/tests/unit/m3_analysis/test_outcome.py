@@ -84,4 +84,70 @@ def test_unavailable_result_has_no_value_and_a_reason() -> None:
     assert result.status == "not_applicable"
     assert result.value is None
     assert result.reason
-    assert result.evidence.inputs["share_price"] == "120"
+    # D99: the raw close is never recorded in evidence inputs.
+    assert result.evidence.inputs["share_price"] == "withheld"
+
+
+def test_price_metric_evidence_payload_contains_no_raw_close() -> None:
+    """D99: a price metric's evidence payload never carries the raw close.
+
+    The close (a distinctive value) must appear nowhere in the
+    serialized MetricResult, the share_price input is the non-numeric
+    withheld marker, and price provenance keys still travel.
+    """
+    from app.modules.m3_analysis.domain.inputs import PricedClose, PriceProvenance
+
+    priced = PricedClose(
+        Decimal("987.65"),
+        provenance=PriceProvenance(
+            provider="twelve_data",
+            trade_date=date(2024, 9, 27),
+            currency="USD",
+            adjustment="unadjusted",
+            retrieved_at=datetime(2024, 9, 28, tzinfo=UTC),
+            exchange_mic="XNYS",
+            market_code="US",
+        ),
+    )
+    result = build_computed_result(
+        _definition("MET-020"),
+        _statement(),
+        Decimal("10"),
+        EXAMPLE_CURRENT,
+        EXAMPLE_PRIOR,
+        priced,
+    )
+    assert result.evidence.inputs["share_price"] == "withheld"
+    assert result.evidence.inputs["share_price_provider"] == "twelve_data"
+    assert result.evidence.inputs["share_price_trade_date"] == "2024-09-27"
+    assert result.evidence.inputs["share_price_currency"] == "USD"
+    assert result.evidence.inputs["share_price_adjustment"] == "unadjusted"
+    assert result.evidence.inputs["share_price_exchange_mic"] == "XNYS"
+    assert result.evidence.inputs["share_price_market_code"] == "US"
+    assert "987.65" not in result.model_dump_json()
+
+
+def test_evidence_contract_redacts_legacy_raw_close_input() -> None:
+    """D99 defence in depth: pre-fix stored inputs are redacted on read."""
+    from app.contracts.evidence import Evidence
+
+    evidence = Evidence(
+        source="SEC_EDGAR",
+        filing_or_field="accn-test-2024",
+        formula="Share price / Earnings per share",
+        inputs={
+            "share_price": "987.65",
+            "current.share_price": "987.65",
+            "share_price_provider": "twelve_data",
+            "current.net_income": "120",
+        },
+        timestamp=datetime(2024, 10, 15, tzinfo=UTC),
+        version="1.0.0",
+        result="10",
+        output_label="system_calculated",
+    )
+    assert evidence.inputs["share_price"] == "withheld"
+    assert evidence.inputs["current.share_price"] == "withheld"
+    assert evidence.inputs["share_price_provider"] == "twelve_data"
+    assert evidence.inputs["current.net_income"] == "120"
+    assert "987.65" not in evidence.model_dump_json()

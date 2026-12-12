@@ -9,8 +9,12 @@ statement (including its displayed text) before anything is shown.
 
 Each evidence line in the fact pack carries the metric name, period,
 unit, currency, source and as-of date alongside the result, so the
-model never has to guess what a figure is. A field the caller did not
-supply is rendered "not available", never invented. Finding reasons
+model never has to guess what a figure is. ``as_of`` is the
+filing/period date supplied by the caller (falling back to the period
+end); the Evidence calculation timestamp is labelled honestly as
+``calculated_at``, never presented as the as-of date. A field the
+caller did not supply is rendered "not available", never invented.
+Finding reasons
 are stripped of numbers that are not linked to the finding's evidence,
 so the model cannot repeat an unverified figure from a reason string.
 """
@@ -124,7 +128,12 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
                 "filing_or_field": record.filing_or_field,
                 "formula": record.formula,
                 "result": record.result,
-                "as_of": record.timestamp.date().isoformat(),
+                # Filing/period date the figure is as of; the Evidence
+                # timestamp is when it was calculated, labelled as such.
+                "as_of": (context.as_of if context else "")
+                or (context.period if context else "")
+                or _NOT_AVAILABLE,
+                "calculated_at": record.timestamp.date().isoformat(),
             }
         )
     finding_lines = [
@@ -137,7 +146,8 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
             "reason": _sanitized_reason(finding),
             "evidence_result": finding.evidence.result,
             "evidence_source": finding.evidence.source,
-            "as_of": finding.evidence.timestamp.date().isoformat(),
+            "as_of": finding.period_end.isoformat(),
+            "calculated_at": finding.evidence.timestamp.date().isoformat(),
         }
         for finding in prompt.findings
     ]

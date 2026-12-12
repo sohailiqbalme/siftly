@@ -35,8 +35,29 @@ describe("sourceConfigFromHealth", () => {
   });
 
   test("a part reporting not-configured keeps the card honest (BEA key)", () => {
+    // Treasury/BLS keyless live + BEA key missing = partial, never
+    // plain "built — key needed" for the whole macro card.
     const config = sourceConfigFromHealth({ sources: { bls: true, bea: false, treasury: true } });
-    expect(config.get("macro")).toBe(false);
+    expect(config.get("macro")).toBe("partial");
+    expect(sourceStatusFor("macro", config)).toBe("partial");
+  });
+
+  test("backend /health shape: nested parts, llm one-key live, macro partial", () => {
+    const config = sourceConfigFromHealth({
+      status: "ok",
+      sources: {
+        edgar: { configured: true },
+        price: { configured: false, provider: "twelve_data" },
+        macro: { configured: false, treasury: true, bls: true, bea: false },
+        llm: { configured: true, gemini: true, groq: false },
+        voice: { configured: false },
+      },
+    });
+    expect(sourceStatusFor("edgar", config)).toBe("live");
+    expect(sourceStatusFor("price", config)).toBe("builtKeyNeeded");
+    expect(sourceStatusFor("macro", config)).toBe("partial");
+    expect(sourceStatusFor("llm", config)).toBe("live");
+    expect(sourceStatusFor("voice", config)).toBe("builtKeyNeeded");
   });
 
   test("garbage payloads determine nothing", () => {

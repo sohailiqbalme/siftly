@@ -13,9 +13,16 @@ def make_synthetic_submissions(
     sic_description: str,
     fiscal_year_end: str,
     recent_filings: list[tuple[str, str, str, str]],
+    tickers: list[str] | None = None,
+    exchanges: list[str] | None = None,
 ) -> dict[str, object]:
-    """Build a synthetic SEC submissions/CIK*.json payload."""
-    return {
+    """Build a synthetic SEC submissions/CIK*.json payload.
+
+    ``tickers``/``exchanges`` model the real payload's parallel listing
+    arrays; omitted by default so a test must state the directory
+    exchange explicitly (ingest never assumes one).
+    """
+    payload: dict[str, object] = {
         "name": name,
         "sicDescription": sic_description,
         "fiscalYearEnd": fiscal_year_end,
@@ -28,6 +35,11 @@ def make_synthetic_submissions(
             }
         },
     }
+    if tickers is not None:
+        payload["tickers"] = tickers
+    if exchanges is not None:
+        payload["exchanges"] = exchanges
+    return payload
 
 
 def make_synthetic_company_facts(

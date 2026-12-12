@@ -56,7 +56,10 @@ ticker tape, topbar, command palette and footer; bottom navigation
 
 Sections with no real backend source render "Not available" naming
 the missing source + Retry: market index/sector/breadth/risk/earnings
-and prices/ranges (B2), macro (BLS/BEA/Treasury adapter not built),
+and prices/ranges (B2). Macro is built (Treasury/BLS keyless, BEA free
+key) and its Sources card reads Partially live until the BEA key is
+configured; source-card status comes from `GET /health` configured
+booleans (never key values).
 fair value + area scores (D69), 13F/insiders/analysts (no source),
 saved list (D67). Watchlist, onboarding picks, Learn progress, theme
 and language are device-state only (D87); notifications show

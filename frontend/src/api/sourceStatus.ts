@@ -1,13 +1,18 @@
 /**
  * Source-card status derivation. A card is only "live" when the
  * backend says the source is configured (health/config payload) — or,
- * for SEC EDGAR, because it needs no key at all. Key-dependent
+ * for SEC EDGAR, because it needs no key at all. A multi-part source
+ * with some parts live and a part still needing a key (macro:
+ * Treasury/BLS keyless, BEA key) reads "partial", never plain
+ * "built — key needed" and never hard-coded Live. Key-dependent
  * sources whose configuration is unknown read honestly as
- * "built — key needed", never hard-coded Live. Unapproved sources
- * stay "planned".
+ * "built — key needed". Unapproved sources stay "planned".
  */
 
-export type SourceStatus = "live" | "builtKeyNeeded" | "planned";
+export type SourceStatus = "live" | "partial" | "builtKeyNeeded" | "planned";
+
+/** Per-card configuration: fully configured, not, or partly (some parts live). */
+export type SourceConfigValue = boolean | "partial";
 
 /** Card ids (sources.cards[].id in i18n) that need a configured key. */
 const KEY_DEPENDENT_IDS = new Set(["price", "macro", "llm", "voice"]);
@@ -51,13 +56,31 @@ function configuredValue(value: unknown): boolean | null {
 }
 
 /**
+ * Combine a card-level flag with its part flags: fully configured
+ * wins; some parts live while the card (or a part) still needs a key
+ * is "partial"; otherwise the card-level/part verdict stands.
+ */
+function combineConfig(direct: boolean | null, parts: boolean[]): SourceConfigValue | null {
+  if (direct === true) return true;
+  const anyLive = parts.includes(true);
+  const anyMissing = direct === false || parts.includes(false);
+  if (anyLive && anyMissing) return "partial";
+  if (anyLive) return true;
+  if (anyMissing) return false;
+  return null;
+}
+
+/**
  * Read per-source configuration from a health payload, tolerating the
  * shapes a backend might send: `{sources: {...}}`, `{config: {...}}`,
- * `{providers: {...}}`, or flat top-level keys. Returns a map of card
- * id -> configured boolean for the ids it can determine.
+ * `{providers: {...}}`, or flat top-level keys. A card value may be a
+ * boolean, a status string, or a record like
+ * `{configured: false, treasury: true, bls: true, bea: false}` (the
+ * backend /health shape), which reads as "partial". Returns a map of
+ * card id -> configured value for the ids it can determine.
  */
-export function sourceConfigFromHealth(payload: unknown): Map<string, boolean> {
-  const result = new Map<string, boolean>();
+export function sourceConfigFromHealth(payload: unknown): Map<string, SourceConfigValue> {
+  const result = new Map<string, SourceConfigValue>();
   if (!isRecord(payload)) return result;
   const scopes: Record<string, unknown>[] = [payload];
   for (const key of ["sources", "config", "providers", "source_status", "configured"]) {
@@ -65,15 +88,19 @@ export function sourceConfigFromHealth(payload: unknown): Map<string, boolean> {
   }
   for (const [cardId, aliases] of Object.entries(CONFIG_ALIASES)) {
     for (const scope of scopes) {
-      // The card-level key wins; otherwise any part reporting
-      // not-configured (e.g. BEA without its key) keeps the card at
-      // "built — key needed" even if another part is live.
-      const direct = cardId in scope ? configuredValue(scope[cardId]) : null;
-      const parts = aliases
-        .filter((alias) => alias !== cardId && alias in scope)
-        .map((alias) => configuredValue(scope[alias]))
-        .filter((value): value is boolean => value !== null);
-      const found = direct ?? (parts.includes(false) ? false : parts.includes(true) ? true : null);
+      const raw = cardId in scope ? scope[cardId] : undefined;
+      const direct = configuredValue(raw);
+      // Parts may sit inside the card record (backend shape) or as
+      // sibling keys in the same scope (flat shape).
+      const partValues: boolean[] = [];
+      for (const alias of aliases) {
+        if (alias === cardId) continue;
+        const nested = isRecord(raw) ? configuredValue(raw[alias]) : null;
+        const sibling = alias in scope ? configuredValue(scope[alias]) : null;
+        const part = nested ?? sibling;
+        if (part !== null) partValues.push(part);
+      }
+      const found = combineConfig(direct, partValues);
       if (found !== null) {
         result.set(cardId, found);
         break;
@@ -86,11 +113,12 @@ export function sourceConfigFromHealth(payload: unknown): Map<string, boolean> {
 /** Status for one card given whatever configuration is known. */
 export function sourceStatusFor(
   cardId: string,
-  config: ReadonlyMap<string, boolean>,
+  config: ReadonlyMap<string, SourceConfigValue>,
 ): SourceStatus {
   if (PLANNED_IDS.has(cardId)) return "planned";
   const configured = config.get(cardId);
   if (configured === true) return "live";
+  if (configured === "partial") return "partial";
   if (configured === false) return KEY_DEPENDENT_IDS.has(cardId) ? "builtKeyNeeded" : "planned";
   if (KEYLESS_IDS.has(cardId)) return "live";
   if (KEY_DEPENDENT_IDS.has(cardId)) return "builtKeyNeeded";

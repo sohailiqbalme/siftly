@@ -2,9 +2,18 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, UtcDatetime
+
+# D99: the raw close is never returned or displayed (free-tier licences
+# are non-display). Any evidence input that would carry it — the bare
+# ``share_price`` key or a period-prefixed variant — is redacted to this
+# non-numeric marker at the contract boundary, so even evidence rows
+# stored before the source fix cannot leak the close through the API,
+# the UI, or the M7 verifier's linked-token set. No digits: the marker
+# links no number.
+WITHHELD_INPUT_VALUE = "withheld"
 
 OutputLabel = Literal[
     "provider_retrieved",
@@ -32,6 +41,24 @@ class Evidence(BaseModel):
         description="FR-9 classification: provider, calculated, rule, or LLM text."
     )
     contract_version: str = Field(default="1.0.0", min_length=1)
+
+    @field_validator("inputs")
+    @classmethod
+    def _redact_raw_close_input(cls, value: dict[str, str]) -> dict[str, str]:
+        """Redact any raw share-price input value (D99, defence in depth).
+
+        Provenance keys (``share_price_provider`` and friends) are not
+        prices and pass through untouched; only a key that is exactly
+        ``share_price`` (optionally period-prefixed) is withheld.
+        """
+        return {
+            key: (
+                WITHHELD_INPUT_VALUE
+                if key == "share_price" or key.endswith(".share_price")
+                else item
+            )
+            for key, item in value.items()
+        }
 
 
 class AnalysisSnapshot(BaseModel):

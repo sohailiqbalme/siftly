@@ -1157,12 +1157,18 @@ export function CompanyReportScreen({
                 <div className="table-scroll">
                   <table className="data-table">
                     <tbody>
-                      {Object.entries(evidenceModal.evidence.inputs).map(([key, val]) => (
-                        <tr key={key}>
-                          <th>{key}</th>
-                          <td className="number">{val}</td>
-                        </tr>
-                      ))}
+                      {/* D99 defence in depth: the raw close is never
+                          displayed, even if an older payload carries a
+                          share_price evidence input. Provenance keys
+                          (share_price_provider, trade date, ...) stay. */}
+                      {Object.entries(evidenceModal.evidence.inputs)
+                        .filter(([key]) => key !== "share_price" && !key.endsWith(".share_price"))
+                        .map(([key, val]) => (
+                          <tr key={key}>
+                            <th>{key}</th>
+                            <td className="number">{val}</td>
+                          </tr>
+                        ))}
                     </tbody>
                   </table>
                 </div>

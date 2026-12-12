@@ -33,13 +33,16 @@ class EvidenceContext:
     period, unit or currency, so the caller that assembled the evidence
     supplies them alongside, aligned by index with `LlmPrompt.evidence`.
     An empty field means "not available" and is rendered as such in the
-    fact pack — never guessed.
+    fact pack — never guessed. ``as_of`` is the filing/period date the
+    figure is as of (never the calculation timestamp, which the fact
+    pack labels ``calculated_at`` separately).
     """
 
     metric_name: str = ""
     period: str = ""
     unit: str = ""
     currency: str = ""
+    as_of: str = ""
 
 
 @dataclass(frozen=True)

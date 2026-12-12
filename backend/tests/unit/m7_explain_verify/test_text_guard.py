@@ -267,3 +267,25 @@ def test_numeric_tokens_normalizes_grouping_and_urdu_digits() -> None:
         "1234567",
         "12.5",
     ]
+
+
+def test_raw_close_never_enters_linked_tokens() -> None:
+    """D99: a share_price evidence input links no number for the verifier.
+
+    Even a legacy record built with the numeric close is redacted at
+    the Evidence contract, so a statement quoting the close is an
+    unverified number and blocks.
+    """
+    evidence = [
+        make_evidence(
+            result="10",
+            inputs={"share_price": "987.65", "share_price_provider": "twelve_data"},
+        )
+    ]
+    assert evidence[0].inputs["share_price"] == "withheld"
+    statement = ExplanationStatement(
+        kind="plain",
+        text="The share price was 987.65 at period end.",
+    )
+    (check,) = verify_statements([statement], evidence, [])
+    assert check.supported is False

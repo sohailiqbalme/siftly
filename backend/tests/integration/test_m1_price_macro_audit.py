@@ -275,6 +275,8 @@ def _mock_edgar_client() -> SecEdgarClient:
         sic_description="Technology",
         fiscal_year_end="0930",
         recent_filings=[("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010")],
+        tickers=["TEST"],
+        exchanges=["Nasdaq"],
     )
     facts = make_synthetic_company_facts(
         revenue_facts=[("0000000001-26-000010", "2026-09-30", "2500.50")],

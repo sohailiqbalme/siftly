@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Health
-         * @description Health check. Returns OK when the app runs.
+         * @description Health check: OK plus which sources are configured.
          */
         get: operations["health_health_get"];
         put?: never;
@@ -1248,13 +1248,28 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HealthResponse
+         * @description Health payload: app status plus configured sources.
+         */
+        HealthResponse: {
+            /** Status */
+            status: string;
+            sources: components["schemas"]["SourcesStatus"];
+        };
+        /**
          * IngestionRequest
          * @description Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).
          *
-         *     Listing identity fields are optional only for the US market (first
-         *     version defaults); a non-US market must state market_name, currency,
-         *     exchange_mic, and exchange_name explicitly or the request is a 422 —
-         *     USD/XNAS are never assumed for another market.
+         *     Market name/currency are optional only for the US market (first
+         *     version defaults); a non-US market must state them plus its
+         *     exchange explicitly or the request is a 422 — USD is never assumed
+         *     for another market. The exchange MIC is never defaulted for any
+         *     market (no US -> XNAS/NASDAQ assumption): state exchange_mic (or a
+         *     recognizable exchange_name), or it is resolved from SEC
+         *     submissions directory data / a previously stored instrument; when
+         *     it cannot be resolved, statements still ingest, no price bars are
+         *     stored, and the data-quality report carries an
+         *     EXCHANGE_MIC_UNRESOLVED flag.
          */
         IngestionRequest: {
             /** Ticker */
@@ -1278,10 +1293,13 @@ export interface components {
         /**
          * IngestionResponse
          * @description Summary of one idempotent ingestion run and its DataQualityReport (FR-3).
+         *
+         *     ``instrument`` is null when the listing exchange MIC could not be
+         *     resolved (statements ingested, no price bars stored).
          */
         IngestionResponse: {
             company: components["schemas"]["Company"];
-            instrument: components["schemas"]["Instrument"];
+            instrument: components["schemas"]["Instrument"] | null;
             /** Statements Ingested */
             statements_ingested: number;
             /** Statements Skipped Duplicate */
@@ -1354,6 +1372,18 @@ export interface components {
              * @enum {string}
              */
             staleness_label: "fresh" | "stale";
+        };
+        /**
+         * LlmSourceStatus
+         * @description Explanation source with per-provider key-presence flags.
+         */
+        LlmSourceStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Gemini */
+            gemini: boolean;
+            /** Groq */
+            groq: boolean;
         };
         /**
          * LoginRequest
@@ -1498,6 +1528,20 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * MacroSourceStatus
+         * @description Macro source with per-part flags (Treasury/BLS keyless, BEA key).
+         */
+        MacroSourceStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Treasury */
+            treasury: boolean;
+            /** Bls */
+            bls: boolean;
+            /** Bea */
+            bea: boolean;
         };
         /**
          * MacroUnavailable
@@ -1779,6 +1823,16 @@ export interface components {
             reason: string;
         };
         /**
+         * PriceSourceStatus
+         * @description Price source: configured flag plus the selected provider name.
+         */
+        PriceSourceStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Provider */
+            provider?: string | null;
+        };
+        /**
          * ProvenanceGap
          * @description One significant figure whose provenance is missing or incomplete (FR-9).
          */
@@ -1878,6 +1932,25 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * SourceConfigured
+         * @description One source's configured flag (never a key value).
+         */
+        SourceConfigured: {
+            /** Configured */
+            configured: boolean;
+        };
+        /**
+         * SourcesStatus
+         * @description Every source card's configured state.
+         */
+        SourcesStatus: {
+            edgar: components["schemas"]["SourceConfigured"];
+            price: components["schemas"]["PriceSourceStatus"];
+            macro: components["schemas"]["MacroSourceStatus"];
+            llm: components["schemas"]["LlmSourceStatus"];
+            voice: components["schemas"]["SourceConfigured"];
         };
         /**
          * TranscribeRequest
@@ -2081,9 +2154,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["HealthResponse"];
                 };
             };
         };
@@ -2103,9 +2174,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["HealthResponse"];
                 };
             };
         };

@@ -405,7 +405,28 @@ def test_fact_pack_carries_metric_context_and_as_of() -> None:
     assert '"unit": "ratio"' in text
     assert '"currency": "not available"' in text
     assert '"source": "SEC_EDGAR"' in text
-    assert '"as_of": "2024-10-15"' in text
+    # as_of is the period/filing date, never the calculation timestamp
+    # (2024-10-15), which is labelled calculated_at instead.
+    assert '"as_of": "2024-09-30"' in text
+    assert '"calculated_at": "2024-10-15"' in text
+
+
+def test_fact_pack_as_of_and_currency_pass_through_from_context() -> None:
+    """Caller-supplied filing date + statement currency reach the fact pack."""
+    prompt = _prompt(
+        evidence_context=[
+            EvidenceContext(
+                metric_name="Operating cash flow",
+                period="2024-09-30",
+                unit="USD",
+                currency="PKR",
+                as_of="2024-11-02",
+            )
+        ]
+    )
+    text = build_prompt_text(prompt)
+    assert '"currency": "PKR"' in text  # statement currency, not unit-derived
+    assert '"as_of": "2024-11-02"' in text
 
 
 def test_fact_pack_strips_unlinked_numbers_from_finding_reason() -> None:
@@ -575,3 +596,47 @@ def test_call_log_sanitizes_provider_controlled_strings(
     assert len(lines) == 1
     assert "forged" in lines[0]  # sanitized into the same line, not a new one
     assert "injected=1" not in lines[0]
+
+
+def test_statement_context_by_period_currency_and_filed_date(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Currency/as-of come from validated statements; conflicts -> not available."""
+    from datetime import UTC, date, datetime
+    from unittest.mock import MagicMock
+
+    from app.contracts.canonical import FinancialStatement
+    from app.modules.m7_explain_verify import api as m7_api
+
+    def _stmt(currency: str, filed: datetime) -> FinancialStatement:
+        return FinancialStatement(
+            statement_id=f"stmt-{currency}",
+            company_id="comp-test",
+            filing_type="10-K",
+            period_end=date(2024, 9, 30),
+            period_type="annual",
+            currency=currency,
+            provider="SEC_EDGAR",
+            filing_reference="accn-1",
+            filed_at=filed,
+            items={},
+        )
+
+    monkeypatch.setattr(
+        m7_api,
+        "list_valid_statements",
+        lambda db, company_id: [_stmt("PKR", datetime(2024, 11, 2, tzinfo=UTC))],
+    )
+    context = m7_api._statement_context_by_period(MagicMock(), "comp-test")
+    assert context == {"2024-09-30": ("PKR", "2024-11-02")}
+
+    monkeypatch.setattr(
+        m7_api,
+        "list_valid_statements",
+        lambda db, company_id: [
+            _stmt("PKR", datetime(2024, 11, 2, tzinfo=UTC)),
+            _stmt("USD", datetime(2024, 11, 3, tzinfo=UTC)),
+        ],
+    )
+    context = m7_api._statement_context_by_period(MagicMock(), "comp-test")
+    assert context["2024-09-30"][0] == ""  # ambiguous currency: not available

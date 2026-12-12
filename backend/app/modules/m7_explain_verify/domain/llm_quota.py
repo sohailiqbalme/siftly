@@ -19,7 +19,6 @@ from app.core.config import load_domain_config
 # valid llm.daily_call_quota. Sized to stay inside free-tier daily
 # limits with headroom for failover. TODO(supervisor): confirm.
 DEFAULT_DAILY_LLM_CALL_QUOTA = 500
-DAILY_LLM_CALL_QUOTA = DEFAULT_DAILY_LLM_CALL_QUOTA
 
 
 def configured_daily_quota() -> int:

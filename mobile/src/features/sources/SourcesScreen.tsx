@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { fetchHealth } from "../../api/apiClient";
 import { sourceConfigFromHealth, sourceStatusFor } from "../../api/sourceStatus";
-import type { SourceStatus } from "../../api/sourceStatus";
+import type { SourceConfigValue, SourceStatus } from "../../api/sourceStatus";
 import { useTranslation } from "react-i18next";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { ThemedText as Text } from "../../theme/ThemedText";
@@ -21,7 +21,8 @@ type SourceCard = {
  * Sources (mirroring web): the same truthful source cards from shared
  * i18n — licence basis and limits stated, honest status per card:
  * Live only when the backend health/config payload says the source is
- * configured (SEC EDGAR needs no key), "Built — key needed" for
+ * configured (SEC EDGAR needs no key), "Partially live" for macro
+ * while only the BEA key is missing, "Built — key needed" for other
  * key-dependent sources until then, Planned for unapproved ones.
  * Nothing here claims a live source that is not configured.
  */
@@ -29,7 +30,7 @@ export function SourcesScreen() {
   const { palette, fonts } = useTheme();
   const { t } = useTranslation();
   const cards = t("sources.cards", { returnObjects: true }) as unknown as SourceCard[];
-  const [config, setConfig] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [config, setConfig] = useState<ReadonlyMap<string, SourceConfigValue>>(new Map());
   useEffect(() => {
     let active = true;
     void fetchHealth().then(
@@ -45,9 +46,11 @@ export function SourcesScreen() {
   const statusLabel = (status: SourceStatus) =>
     status === "live"
       ? t("sources.live")
-      : status === "builtKeyNeeded"
-        ? t("sources.builtKeyNeeded")
-        : t("sources.planned");
+      : status === "partial"
+        ? t("sources.partial")
+        : status === "builtKeyNeeded"
+          ? t("sources.builtKeyNeeded")
+          : t("sources.planned");
   const neverList = t("sources.neverList", { returnObjects: true }) as unknown as string[];
   const styles = StyleSheet.create({
     body: { fontSize: 14, marginTop: 6 },

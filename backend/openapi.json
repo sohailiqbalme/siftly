@@ -8,7 +8,7 @@
     "/health": {
       "get": {
         "summary": "Health",
-        "description": "Health check. Returns OK when the app runs.",
+        "description": "Health check: OK plus which sources are configured.",
         "operationId": "health_health_get",
         "responses": {
           "200": {
@@ -16,11 +16,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Health Health Get"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -39,11 +35,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object",
-                  "title": "Response Api V1 Health Api V1 Health Get"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -3163,6 +3155,24 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/SourcesStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "sources"
+        ],
+        "title": "HealthResponse",
+        "description": "Health payload: app status plus configured sources."
+      },
       "IngestionRequest": {
         "properties": {
           "ticker": {
@@ -3250,7 +3260,7 @@
           "ticker"
         ],
         "title": "IngestionRequest",
-        "description": "Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).\n\nListing identity fields are optional only for the US market (first\nversion defaults); a non-US market must state market_name, currency,\nexchange_mic, and exchange_name explicitly or the request is a 422 \u2014\nUSD/XNAS are never assumed for another market."
+        "description": "Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).\n\nMarket name/currency are optional only for the US market (first\nversion defaults); a non-US market must state them plus its\nexchange explicitly or the request is a 422 \u2014 USD is never assumed\nfor another market. The exchange MIC is never defaulted for any\nmarket (no US -> XNAS/NASDAQ assumption): state exchange_mic (or a\nrecognizable exchange_name), or it is resolved from SEC\nsubmissions directory data / a previously stored instrument; when\nit cannot be resolved, statements still ingest, no price bars are\nstored, and the data-quality report carries an\nEXCHANGE_MIC_UNRESOLVED flag."
       },
       "IngestionResponse": {
         "properties": {
@@ -3258,7 +3268,14 @@
             "$ref": "#/components/schemas/Company"
           },
           "instrument": {
-            "$ref": "#/components/schemas/Instrument"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instrument"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "statements_ingested": {
             "type": "integer",
@@ -3291,7 +3308,7 @@
           "data_quality"
         ],
         "title": "IngestionResponse",
-        "description": "Summary of one idempotent ingestion run and its DataQualityReport (FR-3)."
+        "description": "Summary of one idempotent ingestion run and its DataQualityReport (FR-3).\n\n``instrument`` is null when the listing exchange MIC could not be\nresolved (statements ingested, no price bars stored)."
       },
       "Instrument": {
         "properties": {
@@ -3449,6 +3466,30 @@
         ],
         "title": "LatestPriceResponse",
         "description": "Latest validated price bar's as-of labelling for a company.\n\nThe raw close is deliberately NOT returned: free-tier licences are\nnon-display, so the endpoint exposes only provenance (provider,\ncurrency, exchange, adjustment basis, retrieval time) and staleness\nfor UI as-of labelling. The endpoint 404s with the standard error\nshape when no validated bar is stored \u2014 never sample data."
+      },
+      "LlmSourceStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "gemini": {
+            "type": "boolean",
+            "title": "Gemini"
+          },
+          "groq": {
+            "type": "boolean",
+            "title": "Groq"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "gemini",
+          "groq"
+        ],
+        "title": "LlmSourceStatus",
+        "description": "Explanation source with per-provider key-presence flags."
       },
       "LoginRequest": {
         "properties": {
@@ -3672,6 +3713,35 @@
         "type": "object",
         "title": "MacroSnapshot",
         "description": "All macro indicators: fetched ones plus per-indicator unavailable ones."
+      },
+      "MacroSourceStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "treasury": {
+            "type": "boolean",
+            "title": "Treasury"
+          },
+          "bls": {
+            "type": "boolean",
+            "title": "Bls"
+          },
+          "bea": {
+            "type": "boolean",
+            "title": "Bea"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "treasury",
+          "bls",
+          "bea"
+        ],
+        "title": "MacroSourceStatus",
+        "description": "Macro source with per-part flags (Treasury/BLS keyless, BEA key)."
       },
       "MacroUnavailable": {
         "properties": {
@@ -4254,6 +4324,31 @@
         "title": "PeerValue",
         "description": "One company's value for a compared metric, with fiscal/price date provenance."
       },
+      "PriceSourceStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "PriceSourceStatus",
+        "description": "Price source: configured flag plus the selected provider name."
+      },
       "ProvenanceGap": {
         "properties": {
           "figure_id": {
@@ -4469,6 +4564,49 @@
         ],
         "title": "RiskFinding",
         "description": "Structured deterministic risk or divergence finding (FR-5, FR-6)."
+      },
+      "SourceConfigured": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured"
+        ],
+        "title": "SourceConfigured",
+        "description": "One source's configured flag (never a key value)."
+      },
+      "SourcesStatus": {
+        "properties": {
+          "edgar": {
+            "$ref": "#/components/schemas/SourceConfigured"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceSourceStatus"
+          },
+          "macro": {
+            "$ref": "#/components/schemas/MacroSourceStatus"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LlmSourceStatus"
+          },
+          "voice": {
+            "$ref": "#/components/schemas/SourceConfigured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edgar",
+          "price",
+          "macro",
+          "llm",
+          "voice"
+        ],
+        "title": "SourcesStatus",
+        "description": "Every source card's configured state."
       },
       "TranscribeRequest": {
         "properties": {

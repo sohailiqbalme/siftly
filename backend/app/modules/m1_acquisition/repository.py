@@ -72,6 +72,29 @@ def _get_tables(db: Session) -> dict[str, sa.Table]:
     return tables
 
 
+def ensure_market(
+    db: Session,
+    *,
+    market_code: str,
+    market_name: str,
+    currency: str,
+) -> None:
+    """Idempotently ensure the Market row exists (no exchange assumed)."""
+    markets = _get_tables(db)["markets"]
+    existing_market = db.execute(
+        sa.select(markets.c.code).where(markets.c.code == market_code)
+    ).first()
+    if existing_market is None:
+        db.execute(
+            markets.insert().values(
+                code=market_code,
+                name=market_name,
+                currency=currency,
+                created_at=_utc_now(),
+            )
+        )
+
+
 def ensure_market_and_exchange(
     db: Session,
     *,
@@ -82,24 +105,8 @@ def ensure_market_and_exchange(
     exchange_name: str,
 ) -> None:
     """Idempotently ensure Market and Exchange rows exist."""
-    tables = _get_tables(db)
-    markets = tables["markets"]
-    exchanges = tables["exchanges"]
-    now = _utc_now()
-
-    existing_market = db.execute(
-        sa.select(markets.c.code).where(markets.c.code == market_code)
-    ).first()
-    if existing_market is None:
-        db.execute(
-            markets.insert().values(
-                code=market_code,
-                name=market_name,
-                currency=currency,
-                created_at=now,
-            )
-        )
-
+    ensure_market(db, market_code=market_code, market_name=market_name, currency=currency)
+    exchanges = _get_tables(db)["exchanges"]
     existing_exchange = db.execute(
         sa.select(exchanges.c.mic).where(exchanges.c.mic == exchange_mic)
     ).first()
@@ -109,9 +116,40 @@ def ensure_market_and_exchange(
                 mic=exchange_mic,
                 name=exchange_name,
                 market_code=market_code,
-                created_at=now,
+                created_at=_utc_now(),
             )
         )
+
+
+def get_stored_instrument(db: Session, *, company_id: str, ticker: str) -> Instrument | None:
+    """Stored instrument for this company+ticker, or None when never stored.
+
+    Ingest uses this to resolve the listing MIC on re-ingest when the
+    request and the filing directory do not state it — a previously
+    verified identity, never an assumed default.
+    """
+    instruments = _get_tables(db)["instruments"]
+    row = db.execute(
+        sa.select(
+            instruments.c.id,
+            instruments.c.company_id,
+            instruments.c.ticker,
+            instruments.c.exchange_mic,
+            instruments.c.currency,
+        ).where(
+            instruments.c.company_id == company_id,
+            instruments.c.ticker == ticker.strip().upper(),
+        )
+    ).first()
+    if row is None:
+        return None
+    return Instrument(
+        instrument_id=str(row.id),
+        company_id=str(row.company_id),
+        ticker=str(row.ticker),
+        exchange_mic=str(row.exchange_mic),
+        currency=str(row.currency),
+    )
 
 
 def upsert_company(db: Session, company: Company) -> None:

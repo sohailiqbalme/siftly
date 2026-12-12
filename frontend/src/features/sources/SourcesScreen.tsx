@@ -9,9 +9,10 @@ import { ErrorState, EmptyState, LoadingSkeleton } from "../../components/Screen
  * things Siftly never does. Status is honest: a source reads Live only
  * when the backend health/config payload says it is configured (SEC
  * EDGAR needs no key); key-dependent sources — free end-of-day prices
- * (Twelve Data / Massive), macro (BLS / BEA / Treasury), explanations
- * (Gemini / Groq) and voice (Groq Whisper / browser speech) — read
- * "Built — key needed" until configured. 13F, Form 4 and headline
+ * (Twelve Data / Massive), explanations (Gemini / Groq) and voice
+ * (Groq Whisper / browser speech) — read "Built — key needed" until
+ * configured, and macro reads "Partially live" while only the BEA
+ * key is missing (Treasury/BLS are keyless). 13F, Form 4 and headline
  * tone stay planned (D67, D81). All card copy lives in i18n
  * (sources.cards.*), so this screen holds no source wording of its own.
  */
@@ -88,9 +89,11 @@ export function SourcesScreen() {
                     />
                     {source.status === "live"
                       ? t("sources.live")
-                      : source.status === "builtKeyNeeded"
-                        ? t("sources.builtKeyNeeded")
-                        : t("sources.planned")}
+                      : source.status === "partial"
+                        ? t("sources.partial")
+                        : source.status === "builtKeyNeeded"
+                          ? t("sources.builtKeyNeeded")
+                          : t("sources.planned")}
                   </span>
                 </div>
                 <p>{source.provides}</p>

@@ -47,6 +47,8 @@ def _make_mock_edgar_client() -> SecEdgarClient:
                 ("10-K", "2026-10-30", "2026-09-30", "0000000001-26-000010"),
                 ("10-Q", "2026-07-30", "2026-06-30", "0000000001-26-000007"),
             ],
+            tickers=["TEST"],
+            exchanges=["Nasdaq"],
         ),
         "0000000002": make_synthetic_submissions(
             name="Test Synthetic Bank Corp",
@@ -55,6 +57,8 @@ def _make_mock_edgar_client() -> SecEdgarClient:
             recent_filings=[
                 ("10-K", "2026-02-20", "2025-12-31", "0000000002-26-000001"),
             ],
+            tickers=["TSTB"],
+            exchanges=["NYSE"],
         ),
     }
     facts_by_cik = {

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.core.config import settings
+from app.core.config import load_domain_config, settings
 from app.core.errors import standard_error_for_code
 from app.core.logging import configure_logging, new_request_id, request_id_var
 from app.core.security import (
@@ -15,7 +15,8 @@ from app.core.security import (
     is_immutable_read_path,
     matches_if_none_match,
 )
-from app.modules.m1_acquisition.api import AcquisitionDomainError
+from app.core.source_status import HealthResponse, build_sources_status
+from app.modules.m1_acquisition.api import AcquisitionDomainError, configured_price_provider
 from app.modules.m1_acquisition.router import router as acquisition_router
 from app.modules.m2_validation.api import ValidationDomainError
 from app.modules.m2_validation.router import router as validation_router
@@ -124,17 +125,39 @@ def create_app() -> FastAPI:
             )
         return response
 
+    def _health() -> HealthResponse:
+        """App status plus configured sources (booleans only, no keys)."""
+        try:
+            providers_config: dict[str, object] | None = load_domain_config("providers.yaml")
+        except (FileNotFoundError, ValueError):
+            providers_config = None
+        return HealthResponse(
+            status="ok",
+            sources=build_sources_status(
+                sec_user_agent=settings.sec_user_agent,
+                price_provider=configured_price_provider(),
+                twelve_data_key_present=bool(
+                    settings.twelve_data_api_key.get_secret_value().strip()
+                ),
+                massive_key_present=bool(settings.massive_api_key.get_secret_value().strip()),
+                bea_key_present=bool(settings.bea_api_key.get_secret_value().strip()),
+                gemini_key_present=bool(settings.gemini_api_key.get_secret_value().strip()),
+                groq_key_present=bool(settings.groq_api_key.get_secret_value().strip()),
+                providers_config=providers_config,
+            ),
+        )
+
     @application.get("/health")
-    def health() -> dict[str, str]:
-        """Health check. Returns OK when the app runs."""
-        return {"status": "ok"}
+    def health() -> HealthResponse:
+        """Health check: OK plus which sources are configured."""
+        return _health()
 
     api_v1_router = APIRouter(prefix="/api/v1")
 
     @api_v1_router.get("/health")
-    def api_v1_health() -> dict[str, str]:
+    def api_v1_health() -> HealthResponse:
         """Versioned health endpoint under /api/v1."""
-        return {"status": "ok"}
+        return _health()
 
     api_v1_router.include_router(acquisition_router)
     api_v1_router.include_router(validation_router)

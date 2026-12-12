@@ -16,6 +16,7 @@ from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.composition import (
     build_macro_service,
     build_market_data_source,
+    selected_price_provider,
 )
 from app.modules.m1_acquisition.domain.acquisition_service import (
     IngestionOutcome,
@@ -104,6 +105,15 @@ def _providers_config() -> dict[str, object] | None:
 
 def _key_fingerprint(*keys: str) -> str:
     return hashlib.sha256("\0".join(keys).encode("utf-8")).hexdigest()
+
+
+def configured_price_provider() -> str:
+    """Resolved price-provider selection name (env over YAML; no key values).
+
+    For the health/source-status payload: which provider is selected,
+    so its configured flag can be reported honestly.
+    """
+    return selected_price_provider(settings.price_provider, _providers_config())
 
 
 def get_market_data_source() -> MarketDataSource:
@@ -312,6 +322,7 @@ __all__ = [
     "close_edgar_client",
     "close_macro_service",
     "close_market_data_source",
+    "configured_price_provider",
     "enforce_ingest_rate_limit",
     "enforce_macro_rate_limit",
     "reset_rate_limiters",

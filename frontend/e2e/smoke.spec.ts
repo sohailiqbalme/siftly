@@ -340,7 +340,9 @@ test("landing loads with the v6 headline, footer notices and no invented figures
   await expect(page.getByText("Peer median: 2.2")).toBeVisible();
   // Macro sources are named BLS / BEA / Treasury, never FRED, and
   // no FYP identity appears on the public landing page.
-  await expect(page.getByRole("heading", { name: "BLS / BEA / Treasury — macro numbers" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "BLS / BEA / Treasury — macro numbers" }),
+  ).toBeVisible();
   await expect(page.locator("body")).not.toContainText("FRED");
   await expect(page.locator("body")).not.toContainText("IIUI");
   await expect(page.locator("body")).not.toContainText("F-23-020");

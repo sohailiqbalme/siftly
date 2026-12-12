@@ -9,6 +9,7 @@ from typing import Literal
 from app.contracts.canonical import Company, FinancialStatement, Instrument, QualityFlag
 from app.core.config import load_domain_config
 from app.modules.m1_acquisition.domain.data_quality import CORE_STATEMENT_INPUTS
+from app.modules.m1_acquisition.domain.exchange_identity import normalize_exchange_to_mic
 
 SUPPORTED_FORMS: tuple[Literal["10-K", "10-Q", "8-K"], ...] = ("10-K", "10-Q", "8-K")
 
@@ -312,6 +313,27 @@ def _extract_xbrl_facts_by_accession(
     return by_filing
 
 
+def submissions_exchange_mic(submissions_payload: dict[str, object], ticker: str) -> str | None:
+    """Exchange MIC for `ticker` from SEC submissions directory data, or None.
+
+    The submissions payload carries parallel ``tickers`` / ``exchanges``
+    arrays (e.g. ``["AAPL"]`` / ``["Nasdaq"]``). The entry matching the
+    requested ticker is normalized to a MIC; a missing ticker, a
+    missing/short exchanges array, or an unrecognized venue name yields
+    None — the caller fails closed for prices rather than assuming an
+    exchange.
+    """
+    tickers = _as_list(submissions_payload.get("tickers"))
+    exchanges = _as_list(submissions_payload.get("exchanges"))
+    target = ticker.strip().upper()
+    for index, raw_ticker in enumerate(tickers):
+        if isinstance(raw_ticker, str) and raw_ticker.strip().upper() == target:
+            if index < len(exchanges):
+                return normalize_exchange_to_mic(exchanges[index])
+            return None
+    return None
+
+
 def parse_submissions_and_facts(
     *,
     cik10: str,
@@ -319,10 +341,15 @@ def parse_submissions_and_facts(
     submissions_payload: dict[str, object],
     facts_payload: dict[str, object],
     market_code: str = "US",
-    exchange_mic: str = "XNAS",
+    exchange_mic: str | None = None,
     currency: str = "USD",
-) -> tuple[Company, Instrument, list[FinancialStatement], list[QualityFlag]]:
-    """Parse SEC submissions + XBRL companyfacts into canonical contracts and flags."""
+) -> tuple[Company, Instrument | None, list[FinancialStatement], list[QualityFlag]]:
+    """Parse SEC submissions + XBRL companyfacts into canonical contracts and flags.
+
+    ``exchange_mic`` has no default: when the listing exchange is
+    unknown the instrument is None (statements still parse) instead of
+    stamping an assumed venue such as NASDAQ/XNAS.
+    """
     flags: list[QualityFlag] = []
     normalized_cik = cik10.strip().zfill(10)
     company_id = f"sec:{normalized_cik}"
@@ -356,12 +383,16 @@ def parse_submissions_and_facts(
             "sic_description": sic_desc,
         },
     )
-    instrument = Instrument(
-        instrument_id=f"{market_code.lower()}:{exchange_mic}:{ticker.upper()}",
-        company_id=company_id,
-        ticker=ticker.upper(),
-        exchange_mic=exchange_mic,
-        currency=currency,
+    instrument = (
+        Instrument(
+            instrument_id=f"{market_code.lower()}:{exchange_mic}:{ticker.upper()}",
+            company_id=company_id,
+            ticker=ticker.upper(),
+            exchange_mic=exchange_mic,
+            currency=currency,
+        )
+        if exchange_mic
+        else None
     )
 
     facts_by_accn = _extract_xbrl_facts_by_accession(facts_payload, flags)

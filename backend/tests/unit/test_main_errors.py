@@ -68,11 +68,15 @@ def test_request_id_matches_between_header_and_json_log() -> None:
 
 
 def test_api_v1_health_returns_ok() -> None:
-    """T39: GET /api/v1/health returns 200 {'status': 'ok'}."""
+    """T39: GET /api/v1/health returns 200 with status + source booleans."""
     client = TestClient(create_app())
     response = client.get("/api/v1/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["sources"]["edgar"] == {"configured": True}
+    assert body["sources"]["macro"]["treasury"] is True
+    assert body["sources"]["macro"]["bls"] is True
 
 
 def test_404_returns_standard_bilingual_error_with_request_id() -> None:

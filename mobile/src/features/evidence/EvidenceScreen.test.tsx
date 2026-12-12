@@ -17,7 +17,14 @@ const testEvidence = {
   source: "TEST filing",
   filing_or_field: "TEST-10K",
   formula: "Gross profit / Revenue",
-  inputs: { revenue: "1000", gross_profit: "400" },
+  inputs: {
+    revenue: "1000",
+    gross_profit: "400",
+    // D99: even if an older payload carries the raw close, the screen
+    // must never render it (provenance keys stay).
+    share_price: "987.65",
+    share_price_provider: "twelve_data",
+  },
   timestamp: "2026-12-09T00:00:00Z",
   version: "1.0.0",
   result: "0.400000",
@@ -53,6 +60,8 @@ describe("EvidenceScreen", () => {
     expect(screen.getByText("Gross profit / Revenue")).toBeDefined();
     expect(screen.getByText("revenue: 1000")).toBeDefined();
     expect(screen.getByText("gross_profit: 400")).toBeDefined();
+    expect(screen.queryByText("share_price: 987.65")).toBeNull();
+    expect(screen.getByText("share_price_provider: twelve_data")).toBeDefined();
     expect(screen.getByText("0.400000")).toBeDefined();
     expect(screen.getByText("System-calculated value")).toBeDefined();
   });

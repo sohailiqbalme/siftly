@@ -27,9 +27,14 @@ from app.modules.m1_acquisition.domain.edgar_parser import (
     parse_company_directory,
     parse_submissions_and_facts,
     search_directory_index,
+    submissions_exchange_mic,
 )
 from app.modules.m1_acquisition.domain.edgar_port import EdgarClient
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
+from app.modules.m1_acquisition.domain.exchange_identity import (
+    exchange_name_for_mic,
+    normalize_exchange_to_mic,
+)
 from app.modules.m1_acquisition.domain.price_policy import PricePolicy, load_price_policy
 
 logger = logging.getLogger(__name__)
@@ -61,10 +66,14 @@ class ProposedCandidateList:
 
 @dataclass(frozen=True)
 class IngestionOutcome:
-    """Structured result of one idempotent company ingestion run."""
+    """Structured result of one idempotent company ingestion run.
+
+    ``instrument`` is None when the listing exchange MIC could not be
+    resolved (statements still ingest; no price bars are stored).
+    """
 
     company: Company
-    instrument: Instrument
+    instrument: Instrument | None
     statements_ingested: int
     statements_skipped_duplicate: int
     price_bars_ingested: int
@@ -164,14 +173,16 @@ def _resolve_cik_from_directory(edgar_client: EdgarClient, ticker: str) -> str:
     raise AcquisitionDomainError("not_found", 404)
 
 
-# First-version US listing defaults, applied only when market_code is US.
+# First-version US market defaults, applied only when market_code is US.
 # A non-US ingest must state its market name/currency/exchange explicitly;
-# USD/XNAS are never silently assumed for another market.
-_US_IDENTITY_DEFAULTS = {
+# USD is never silently assumed for another market. The exchange MIC is
+# NOT defaulted for any market (not even US -> XNAS/NASDAQ): it must be
+# stated explicitly, resolved from filing-directory data, or resolved
+# from a previously stored instrument — otherwise price ingest fails
+# closed and no bars are stored (statements still ingest).
+_US_MARKET_DEFAULTS = {
     "market_name": "United States",
     "currency": "USD",
-    "exchange_mic": "XNAS",
-    "exchange_name": "NASDAQ",
 }
 
 
@@ -182,22 +193,24 @@ def _resolve_listing_identity(
     currency: str | None,
     exchange_mic: str | None,
     exchange_name: str | None,
-) -> tuple[str, str, str, str, str]:
+) -> tuple[str, str, str, str | None, str | None]:
     """Resolve (market, market_name, currency, exchange_mic, exchange_name).
 
-    US defaults fill blanks for the US market only; any other market with
-    a missing identity field is a validation error, never a USD default.
+    Market name/currency defaults fill blanks for the US market only;
+    any other market with a missing identity field is a validation
+    error, never a USD default. The exchange MIC is never defaulted:
+    an explicit MIC wins, an explicit exchange name is normalized to
+    its MIC, and otherwise both stay None for directory/stored
+    resolution in `ingest_company` (all markets alike).
     """
     market = market_code.strip().upper()
     if not market:
         raise AcquisitionDomainError("validation_error", 422)
-    values = {
+    values: dict[str, str | None] = {
         "market_name": market_name,
         "currency": currency.strip().upper() if currency else None,
-        "exchange_mic": exchange_mic.strip().upper() if exchange_mic else None,
-        "exchange_name": exchange_name,
     }
-    for key, default in _US_IDENTITY_DEFAULTS.items():
+    for key, default in _US_MARKET_DEFAULTS.items():
         if not values[key]:
             if market != "US":
                 raise AcquisitionDomainError("validation_error", 422)
@@ -205,12 +218,22 @@ def _resolve_listing_identity(
     clean_currency = str(values["currency"])
     if len(clean_currency) != 3 or not clean_currency.isalpha():
         raise AcquisitionDomainError("validation_error", 422)
+    clean_mic = exchange_mic.strip().upper() if exchange_mic and exchange_mic.strip() else None
+    clean_name = exchange_name.strip() if exchange_name and exchange_name.strip() else None
+    if clean_mic is None and clean_name is not None:
+        clean_mic = normalize_exchange_to_mic(clean_name)
+    if market != "US" and clean_mic is None:
+        # A non-US ingest must state its exchange explicitly; there is
+        # no directory to resolve it from yet.
+        raise AcquisitionDomainError("validation_error", 422)
+    if clean_mic is not None and clean_name is None:
+        clean_name = exchange_name_for_mic(clean_mic)
     return (
         market,
         str(values["market_name"]),
         clean_currency,
-        str(values["exchange_mic"]),
-        str(values["exchange_name"]),
+        clean_mic,
+        clean_name,
     )
 
 
@@ -236,6 +259,13 @@ def ingest_company(
     delay from config), fetched incrementally (latest stored bar minus a
     correction overlap; full history only on first ingest), and identity-
     verified against the persisted instrument before storage.
+
+    The listing exchange MIC is never assumed (no US -> XNAS default):
+    an explicit request MIC/name wins, then the SEC submissions
+    directory entry for the ticker, then a previously stored
+    instrument. When none resolves, statements still ingest, no
+    instrument or price bars are stored, and an
+    EXCHANGE_MIC_UNRESOLVED quality flag (English + Urdu) says why.
     """
     clean_ticker = ticker.strip().upper()
     if not clean_ticker:
@@ -261,6 +291,17 @@ def ingest_company(
     submissions = edgar_client.fetch_submissions(resolved_cik)
     facts = edgar_client.fetch_company_facts(resolved_cik)
 
+    if exchange_mic is None:
+        exchange_mic = submissions_exchange_mic(submissions, clean_ticker)
+    if exchange_mic is None:
+        stored = repository.get_stored_instrument(
+            db, company_id=f"sec:{resolved_cik}", ticker=clean_ticker
+        )
+        if stored is not None:
+            exchange_mic = stored.exchange_mic
+    if exchange_mic is not None and exchange_name is None:
+        exchange_name = exchange_name_for_mic(exchange_mic)
+
     company, instrument, statements, parser_flags = parse_submissions_and_facts(
         cik10=resolved_cik,
         ticker=clean_ticker,
@@ -276,47 +317,82 @@ def ingest_company(
     if reference_date is not None:
         # A pinned reference date (tests/backfill) also caps the session.
         latest_completed = min(latest_completed, reference_date)
-    price_bars = _fetch_price_bars_fail_closed(
-        db,
-        price_source,
-        ticker=clean_ticker,
-        market_code=market_code,
-        currency=currency,
-        exchange_mic=exchange_mic,
-        latest_completed=latest_completed,
-        policy=policy,
-        flags=parser_flags,
-    )
+    if exchange_mic is None:
+        # Fail closed for prices only: statements still ingest below,
+        # but no instrument is invented and no bars are fetched/stored.
+        parser_flags.append(
+            QualityFlag(
+                code="EXCHANGE_MIC_UNRESOLVED",
+                severity="warning",
+                field="exchange_mic",
+                reason=(
+                    "Price bars were not fetched or stored because the listing "
+                    "exchange (MIC) was not stated and could not be resolved "
+                    "from filing-directory data or a stored instrument; "
+                    "statements were still ingested. / "
+                    "قیمت کا ڈیٹا محفوظ نہیں کیا گیا کیونکہ ایکسچینج کی شناخت "
+                    "(MIC) دستیاب نہیں تھی؛ مالیاتی بیانات پھر بھی محفوظ کر لیے گئے۔"
+                ),
+            )
+        )
+        price_bars: list[PriceBar] = []
+    else:
+        price_bars = _fetch_price_bars_fail_closed(
+            db,
+            price_source,
+            ticker=clean_ticker,
+            market_code=market_code,
+            currency=currency,
+            exchange_mic=exchange_mic,
+            latest_completed=latest_completed,
+            policy=policy,
+            flags=parser_flags,
+        )
 
-    repository.ensure_market_and_exchange(
-        db,
-        market_code=market_code,
-        market_name=market_name,
-        currency=currency,
-        exchange_mic=exchange_mic,
-        exchange_name=exchange_name,
-    )
+    if exchange_mic is not None and exchange_name is not None:
+        repository.ensure_market_and_exchange(
+            db,
+            market_code=market_code,
+            market_name=market_name,
+            currency=currency,
+            exchange_mic=exchange_mic,
+            exchange_name=exchange_name,
+        )
+    else:
+        repository.ensure_market(
+            db,
+            market_code=market_code,
+            market_name=market_name,
+            currency=currency,
+        )
     repository.upsert_company(db, company)
-    persisted_instrument_id = repository.upsert_instrument(db, instrument)
+    persisted_instrument_id = (
+        repository.upsert_instrument(db, instrument) if instrument is not None else None
+    )
 
     # Adapters stamp placeholder ids (they do not know our canonical ids);
     # rewrite only instrument/company ids so placeholders never reach
     # price_bars. Currency/exchange/market are the adapter-verified values
     # and are never relabelled to the instrument's identity.
-    price_bars = [
-        bar.model_copy(
-            update={
-                "instrument_id": persisted_instrument_id,
-                "company_id": company.company_id,
-            }
-        )
-        for bar in price_bars
-    ]
+    if persisted_instrument_id is not None:
+        price_bars = [
+            bar.model_copy(
+                update={
+                    "instrument_id": persisted_instrument_id,
+                    "company_id": company.company_id,
+                }
+            )
+            for bar in price_bars
+        ]
 
     repository.prune_empty_8k_statements(db, company.company_id)
     stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
 
-    bars_added, bars_skipped = repository.upsert_price_bars(db, price_bars, persisted_instrument_id)
+    bars_added, bars_skipped = (
+        repository.upsert_price_bars(db, price_bars, persisted_instrument_id)
+        if persisted_instrument_id is not None
+        else (0, 0)
+    )
 
     db.commit()
 

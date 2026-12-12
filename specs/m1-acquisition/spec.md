@@ -26,7 +26,11 @@ Step 1 tables, and produce a `DataQualityReport` for every ingestion (FR-3).
 4. **Idempotent canonical ingestion (FR-2, FR-3):** Persists `markets`, `exchanges`,
    `companies`, `instruments`, `financial_statements`, and `price_bars` using `Decimal`
    (never `float`) and UTC-aware timestamps. Re-running the same filing/period/provider
-   creates zero duplicate rows.
+   creates zero duplicate rows. The listing exchange MIC is never defaulted for any
+   market (no US → XNAS/NASDAQ): it is stated explicitly, resolved from SEC
+   submissions directory data (`tickers`/`exchanges`), or resolved from a previously
+   stored instrument; when unresolved, statements still ingest, no instrument or
+   price bars are stored, and the report carries `EXCHANGE_MIC_UNRESOLVED`.
 5. **Data-quality report (FR-3):** Every ingestion emits a `DataQualityReport` listing
    missing, stale, or inconsistent inputs via `QualityFlag` records (stores what arrived,
    flags issues, never guesses values).

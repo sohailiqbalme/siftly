@@ -1,62 +1,15 @@
 """Verify a provider-returned listing identity against the requested one.
 
-Providers report exchanges inconsistently (MIC code, full name, or short
-name). This module normalizes the reported value to a MIC through a small
-explicit alias table and fails closed when the reported exchange cannot be
-verified against the expected MIC — a bar is never relabelled to the
-requested exchange.
+The name->MIC table lives in domain/exchange_identity.py (shared with
+ingest identity resolution); this adapter helper fails closed when the
+provider-reported exchange cannot be verified against the expected
+MIC — a bar is never relabelled to the requested exchange.
 """
 
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
+from app.modules.m1_acquisition.domain.exchange_identity import normalize_exchange_to_mic
 
-# Provider-reported exchange names -> ISO 10383 MIC. Only well-known venues
-# are listed; anything else must arrive as a MIC code or it fails closed.
-_EXCHANGE_NAME_TO_MIC: dict[str, str] = {
-    "NASDAQ": "XNAS",
-    "NASDAQ STOCK MARKET": "XNAS",
-    "NASDAQ/NMS": "XNMS",
-    "NYSE": "XNYS",
-    "NEW YORK STOCK EXCHANGE": "XNYS",
-    "NYSE ARCA": "ARCX",
-    "NYSE AMERICAN": "XASE",
-    "AMEX": "XASE",
-    "CBOE": "XCBO",
-    "CBOE BZX": "BATS",
-    "BATS": "BATS",
-    "IEX": "IEXG",
-    "PSX": "XPAK",
-    "PAKISTAN STOCK EXCHANGE": "XPAK",
-    "LSE": "XLON",
-    "LONDON STOCK EXCHANGE": "XLON",
-    "TSX": "XTSE",
-    "TORONTO STOCK EXCHANGE": "XTSE",
-    "XETRA": "XETR",
-    "FRANKFURT": "XFRA",
-    "FRANKFURT STOCK EXCHANGE": "XFRA",
-    "TSE": "XTKS",
-    "TOKYO STOCK EXCHANGE": "XTKS",
-    "HKEX": "XHKG",
-    "HONG KONG STOCK EXCHANGE": "XHKG",
-    "SSE": "XSHG",
-    "SHANGHAI STOCK EXCHANGE": "XSHG",
-    "SZSE": "XSHE",
-    "SHENZHEN STOCK EXCHANGE": "XSHE",
-}
-
-
-def normalize_exchange_to_mic(reported: object) -> str | None:
-    """Normalize a provider-reported exchange name/MIC to a MIC, or None."""
-    if not isinstance(reported, str):
-        return None
-    clean = " ".join(reported.strip().upper().split())
-    if not clean:
-        return None
-    if clean in _EXCHANGE_NAME_TO_MIC:
-        return _EXCHANGE_NAME_TO_MIC[clean]
-    # A bare 4-character alphabetic value is treated as a MIC code itself.
-    if len(clean) == 4 and clean.isalpha():
-        return clean
-    return None
+__all__ = ["normalize_exchange_to_mic", "verify_listing_identity"]
 
 
 def verify_listing_identity(
@@ -73,7 +26,8 @@ def verify_listing_identity(
     """Fail closed unless reported symbol/currency/exchange match expectations.
 
     Returns the verified exchange MIC (the expected one when the provider
-    confirmed it, else None when no exchange was expected).
+    confirmed it, else the provider-reported one when no exchange was
+    expected).
     """
     if not isinstance(reported_symbol, str) or (
         reported_symbol.strip().upper() != expected_symbol.strip().upper()

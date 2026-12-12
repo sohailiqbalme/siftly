@@ -805,3 +805,22 @@ def test_completed_session_policy_defaults_fail_closed() -> None:
     )
     assert policy.provider_rank("twelve_data") < policy.provider_rank("unknown")
     assert RETRIEVED + timedelta(days=1) > RETRIEVED
+
+
+def test_massive_without_explicit_mic_fails_closed_before_any_call() -> None:
+    """Massive aggregates carry no exchange: no stated MIC, no stamped MIC."""
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"ticker": "TEST", "status": "OK", "results": []})
+
+    source = MassivePriceSource(SECRET, http_client=_client(handler), sleep_fn=lambda _s: None)
+    with pytest.raises(ProviderFetchError, match="explicit listing exchange MIC"):
+        source.fetch_daily_prices("TEST", "US", START, END, expected_currency="USD")
+    with pytest.raises(ProviderFetchError, match="explicit listing exchange MIC"):
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="  "
+        )
+    assert calls == 0
