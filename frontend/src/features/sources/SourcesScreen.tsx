@@ -6,15 +6,14 @@ import { ErrorState, EmptyState, LoadingSkeleton } from "../../components/Screen
 
 /**
  * Data sources: one card per source from getSources(), plus the card of
- * things Siftly never does. SEC EDGAR, the free end-of-day price
- * providers (Twelve Data / Massive, chosen in configuration), macro
- * (BLS / BEA / Treasury), the free explanation providers (Gemini /
- * Groq, with the free-tier disclosure) and voice (Groq Whisper plus
- * browser read-aloud, with the audio disclosure) are connected; each
- * card states the configuration it still needs and what shows until
- * then. 13F, Form 4 and headline tone stay planned (D67, D81). All
- * card copy lives in i18n (sources.cards.*), so this screen holds no
- * source wording of its own.
+ * things Siftly never does. Status is honest: a source reads Live only
+ * when the backend health/config payload says it is configured (SEC
+ * EDGAR needs no key); key-dependent sources — free end-of-day prices
+ * (Twelve Data / Massive), macro (BLS / BEA / Treasury), explanations
+ * (Gemini / Groq) and voice (Groq Whisper / browser speech) — read
+ * "Built — key needed" until configured. 13F, Form 4 and headline
+ * tone stay planned (D67, D81). All card copy lives in i18n
+ * (sources.cards.*), so this screen holds no source wording of its own.
  */
 export function SourcesScreen() {
   const { t, i18n } = useTranslation();
@@ -56,7 +55,9 @@ export function SourcesScreen() {
   return (
     <section className="screen" aria-label={t("sources.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">{t("sources.heading")}</h2>
+        <h2 className="screen-heading" tabIndex={-1} data-retry-focus="sources">
+          {t("sources.heading")}
+        </h2>
         <p className="muted">{t("sources.subheading")}</p>
       </div>
       {loading ? (
@@ -67,6 +68,7 @@ export function SourcesScreen() {
           requestId={error.requestId}
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
+          retryFocusKey="sources"
         />
       ) : sources !== null && sources.length === 0 ? (
         <EmptyState message={t("sources.empty")} />
@@ -74,7 +76,7 @@ export function SourcesScreen() {
         <div className="stack">
           <div className="card-grid-wide">
             {(sources ?? []).map((source) => (
-              <article key={source.name} className="clay-card clay-card-interactive stack">
+              <article key={source.id} className="clay-card clay-card-interactive stack">
                 <div className="row-between">
                   <h3>{source.name}</h3>
                   <span
@@ -84,7 +86,11 @@ export function SourcesScreen() {
                       className={source.status === "live" ? "status-dot" : "status-dot-delayed"}
                       aria-hidden="true"
                     />
-                    {source.status === "live" ? t("sources.live") : t("sources.planned")}
+                    {source.status === "live"
+                      ? t("sources.live")
+                      : source.status === "builtKeyNeeded"
+                        ? t("sources.builtKeyNeeded")
+                        : t("sources.planned")}
                   </span>
                 </div>
                 <p>{source.provides}</p>

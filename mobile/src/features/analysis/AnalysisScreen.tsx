@@ -285,6 +285,7 @@ export function AnalysisScreen({
       >
         <Text style={styles.buttonText}>{t("analysis.explainReport")}</Text>
       </Pressable>
+      <Text>{t("company.explainDisclosure")}</Text>
       {explaining ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {explainError ? (
         <Text accessibilityLiveRegion="assertive" style={styles.error}>

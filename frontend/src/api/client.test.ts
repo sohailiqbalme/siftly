@@ -4,16 +4,15 @@ import i18n from "../i18n";
 import {
   ApiError,
   askAssistant,
-  askAssistantByVoice,
   deleteSavedAnalysis,
+  explainCompany,
   fetchCurrentUser,
   getAnalystCounts,
   getAssistantHistory,
   getCompany,
   getInsiders,
-  getLatestPrice,
+  getLatestPriceInfo,
   getMacro,
-  getMarket,
   getOwnership,
   getPeers,
   getSavedAnalysis,
@@ -23,6 +22,7 @@ import {
   listSavedAnalyses,
   searchCompaniesV3,
   setUnauthorizedHandler,
+  transcribeVoice,
 } from "./client";
 
 type RouteHandler = (url: string, init: RequestInit | undefined) => unknown;
@@ -632,11 +632,13 @@ describe("client", () => {
     expect(peers[0].trail).toEqual([null, null, null, null, null]);
   });
 
-  test("getMarket is not available (no backend)", async () => {
-    await expect(getMarket()).rejects.toMatchObject({ code: "not_available" });
-  });
-
-  test("getSources lists the connected free sources live and the rest planned", async () => {
+  test("getSources: key-dependent sources read built-key-needed, never hard-coded live", async () => {
+    // Health reports no per-source configuration: only keyless EDGAR
+    // may read live; price/macro/llm/voice are built but need keys.
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(() => ({ status: "ok" })),
+    );
     const sources = await getSources();
     expect(sources).toHaveLength(8);
     expect(sources.map((source) => source.name)).toEqual([
@@ -649,8 +651,26 @@ describe("client", () => {
       "Form 4 insider filings (EDGAR)",
       "News headline tone",
     ]);
-    expect(sources.slice(0, 5).every((source) => source.status === "live")).toBe(true);
+    expect(sources[0].status).toBe("live");
+    expect(sources.slice(1, 5).every((source) => source.status === "builtKeyNeeded")).toBe(true);
     expect(sources.slice(5).every((source) => source.status === "planned")).toBe(true);
+  });
+
+  test("getSources reads live only when health says the source is configured", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(() => ({
+        status: "ok",
+        sources: { price: true, macro: { configured: true }, llm: false, voice: "configured" },
+      })),
+    );
+    const sources = await getSources();
+    const byId = new Map(sources.map((source) => [source.id, source.status]));
+    expect(byId.get("price")).toBe("live");
+    expect(byId.get("macro")).toBe("live");
+    expect(byId.get("llm")).toBe("builtKeyNeeded");
+    expect(byId.get("voice")).toBe("live");
+    expect(byId.get("headlineTone")).toBe("planned");
   });
 
   test("getMacro maps indicators and unavailable entries from the backend shape", async () => {
@@ -673,8 +693,13 @@ describe("client", () => {
             },
           ],
           unavailable: [
-            { id: "real_gdp_growth", source: "BEA", reason: "BEA key not configured." },
+            { id: "real_gdp_growth", source: "BEA", reason_code: "not_configured" },
+            // An older backend's English sentence must never pass
+            // through: it becomes the generic code the UI translates.
+            { id: "pce_yoy", source: "BEA", reason: "The BEA key is not set." },
           ],
+          retrieved_at: "2026-12-12T00:00:00Z",
+          attribution: "BLS / BEA / Treasury",
         };
       }),
     );
@@ -691,9 +716,27 @@ describe("client", () => {
           observedOn: "2026-12-11",
           retrievedAt: "2026-12-12T00:00:00Z",
           derived: true,
+          attribution: null,
         },
       ],
-      unavailable: [{ id: "real_gdp_growth", source: "BEA", reason: "BEA key not configured." }],
+      unavailable: [
+        {
+          id: "real_gdp_growth",
+          source: "BEA",
+          reasonCode: "not_configured",
+          retrievedAt: "",
+          attribution: null,
+        },
+        {
+          id: "pce_yoy",
+          source: "BEA",
+          reasonCode: "unknown",
+          retrievedAt: "",
+          attribution: null,
+        },
+      ],
+      retrievedAt: "2026-12-12T00:00:00Z",
+      attribution: "BLS / BEA / Treasury",
     });
   });
 
@@ -702,7 +745,12 @@ describe("client", () => {
       "fetch",
       mockFetch(() => ({})),
     );
-    await expect(getMacro()).resolves.toEqual({ indicators: [], unavailable: [] });
+    await expect(getMacro()).resolves.toEqual({
+      indicators: [],
+      unavailable: [],
+      retrievedAt: "",
+      attribution: null,
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -712,30 +760,35 @@ describe("client", () => {
     await expect(getMacro()).rejects.toMatchObject({ code: "server_error", status: 500 });
   });
 
-  test("getLatestPrice maps the stored close and encodes the company id", async () => {
+  test("getLatestPriceInfo drops the raw close and encodes the company id", async () => {
     const seen: string[] = [];
     vi.stubGlobal(
       "fetch",
       mockFetch((url) => {
         seen.push(url);
         return {
+          // Even if an older backend still sends the raw close, it
+          // must never reach the UI.
           close: "123.456",
-          trade_date: "2026-12-11",
-          provider: "massive",
+          as_of_date: "2026-12-11",
+          provider: "Massive",
           currency: "USD",
+          stale: true,
         };
       }),
     );
-    await expect(getLatestPrice("c syn/1")).resolves.toEqual({
-      close: "123.456",
-      tradeDate: "2026-12-11",
-      provider: "massive",
+    const info = await getLatestPriceInfo("c syn/1");
+    expect(info).toEqual({
+      asOfDate: "2026-12-11",
+      provider: "Massive",
       currency: "USD",
+      stale: true,
     });
+    expect(JSON.stringify(info)).not.toContain("123.456");
     expect(seen).toEqual(["/api/v1/acquisition/companies/c%20syn%2F1/price"]);
   });
 
-  test("getLatestPrice returns null on the no-stored-bar 404, throws otherwise", async () => {
+  test("getLatestPriceInfo returns null on the no-stored-bar 404, throws otherwise", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -747,14 +800,14 @@ describe("client", () => {
         }),
       ),
     );
-    await expect(getLatestPrice("c-syn")).resolves.toBeNull();
+    await expect(getLatestPriceInfo("c-syn")).resolves.toBeNull();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         errorResponse(500, { code: "server_error", message: "Price failed.", request_id: "r-3" }),
       ),
     );
-    await expect(getLatestPrice("c-syn")).rejects.toMatchObject({
+    await expect(getLatestPriceInfo("c-syn")).rejects.toMatchObject({
       code: "server_error",
       status: 500,
     });
@@ -945,20 +998,106 @@ describe("client", () => {
     },
   );
 
-  test("a spoken advice transcript gets the fixed reply with no voice call", async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({}),
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    const answer = await askAssistantByVoice("AAAA", "en", "AAPL", "Should I buy AAPL?");
+  test("transcribeVoice transcribes only; the advice guard fires when the transcript is sent", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        seen.push(url);
+        if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+        if (url.endsWith("/assistant/transcribe"))
+          return { transcript: "Should I buy AAPL?", language: "en" };
+        return {};
+      }),
+    );
+    const transcript = await transcribeVoice("AAAA", "en");
+    expect(transcript).toBe("Should I buy AAPL?");
+    expect(seen.some((url) => url.endsWith("/assistant/transcribe"))).toBe(true);
+    expect(seen.some((url) => url.includes("/ask"))).toBe(false);
+    // Sending that transcript gets the fixed advice reply, no /ask.
+    const answer = await askAssistant(transcript, "en", "AAPL");
     expect(answer.isAdvice).toBe(true);
-    expect(
-      (fetchMock.mock.calls as unknown as [string][]).some(([url]) =>
-        String(url).includes("/voice"),
-      ),
-    ).toBe(false);
+    expect(seen.some((url) => url.includes("/ask"))).toBe(false);
+  });
+
+  test("explainCompany posts once to /explain and maps the honest mode", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        seen.push(url);
+        return {
+          answer_text: "Synthetic plain-words explanation.",
+          mode: "deterministic_fallback",
+          language: "en",
+          claims: [{ claim_text: "synthetic", supported: true, reason: "" }],
+          cited_evidence: [],
+          generated_at: "2026-12-12T00:00:00Z",
+          notice_key: "app.educationalNotice",
+          contract_version: "1.0.0",
+        };
+      }),
+    );
+    const explanation = await explainCompany("c-aapl");
+    expect(explanation).toEqual({
+      text: "Synthetic plain-words explanation.",
+      mode: "deterministic_fallback",
+      verifierPassed: true,
+    });
+    expect(seen).toEqual(["/api/v1/explain/companies/c-aapl/reports"]);
+  });
+
+  test("non-idempotent POSTs are never retried blindly on network error or timeout", async () => {
+    // ask: search succeeds, the /ask POST fails at the network layer.
+    let askCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        askCalls += 1;
+        throw new DOMException("The operation timed out.", "AbortError");
+      }),
+    );
+    const error = await captureError(askAssistant("What is the P/E?", "en", "AAPL"));
+    expect(error.code).toBe("timeout");
+    expect(askCalls).toBe(1);
+    // explain + transcribe POSTs: one attempt each.
+    const postMock = vi.fn(async () => {
+      throw new Error("network down");
+    });
+    vi.stubGlobal("fetch", postMock);
+    await expect(explainCompany("c-aapl")).rejects.toMatchObject({ code: "network_error" });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("getMacro dedupes concurrent calls and never auto-retries", async () => {
+    let macroCalls = 0;
+    const holder: { release: (() => void) | null } = { release: null };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        macroCalls += 1;
+        await new Promise<void>((resolve) => {
+          holder.release = resolve;
+        });
+        return { ok: true, status: 200, json: async () => ({ indicators: [], unavailable: [] }) };
+      }),
+    );
+    const first = getMacro();
+    const second = getMacro();
+    expect(first).toBe(second);
+    holder.release?.();
+    await first;
+    expect(macroCalls).toBe(1);
+    // A network failure is not retried behind the cache lock.
+    const failMock = vi.fn(async () => {
+      throw new Error("network down");
+    });
+    vi.stubGlobal("fetch", failMock);
+    await expect(getMacro()).rejects.toMatchObject({ code: "network_error" });
+    expect(failMock).toHaveBeenCalledTimes(1);
   });
 
   test("a phrasing the client list does not cover still reaches the backend", async () => {

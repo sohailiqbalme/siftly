@@ -193,6 +193,8 @@ describe("CompanyReportScreen", () => {
     // The real client never invents a price: all four key figures are
     // Not available, each with its source chip.
     expect(screen.getByText("Key figures")).toBeDefined();
+    // Price loading is its own state; wait for the no-data note.
+    expect(await screen.findByText(/Price figures: not available/)).toBeDefined();
     expect(screen.getAllByText("Not available")).toHaveLength(4);
     expect(screen.getAllByText("Free EOD price provider")).toHaveLength(4); // 3 key figures + header price chip
     // One chip on the EPS-growth figure (number line is on Peers tab).
@@ -324,23 +326,24 @@ describe("CompanyReportScreen", () => {
     expect(await screen.findByText("SYN")).toBeDefined();
   });
 
-  test("fair-value section shows a plain note naming D69, with Retry", async () => {
+  test("fair-value section shows a plain note naming D69, with no Retry that cannot help", async () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("Fair value")).toBeDefined();
     expect(screen.getByText(/no fair-value model is approved \(decision D69\)/)).toBeDefined();
+    // No Retry: reloading the report cannot create a fair-value
+    // model, analyst ratings, ownership or insider source.
     const fairValueSection = screen.getByText("Fair value").closest("section");
-    expect(fairValueSection?.querySelector("button")).not.toBeNull();
-    // The same holds for the other no-source sections, on their tabs.
+    expect(fairValueSection?.querySelector("button")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Valuation" }));
     expect(
       screen.getByText("Analyst ratings").closest("section")?.querySelector("button"),
-    ).not.toBeNull();
+    ).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Ownership" }));
     for (const heading of ["Ownership", "Insider activity"]) {
       const section = screen.getByRole("heading", { name: heading }).closest("section");
-      expect(section?.querySelector("button")).not.toBeNull();
+      expect(section?.querySelector("button")).toBeNull();
     }
   });
 
@@ -486,8 +489,8 @@ describe("CompanyReportScreen", () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
     expect(await screen.findByText("SYN")).toBeDefined();
-    // Header price and ranges name the missing stored close.
-    expect(screen.getByText(/Price: not available/)).toBeDefined();
+    // Header price figures and ranges name the missing price data.
+    expect(await screen.findByText(/Price figures: not available/)).toBeDefined();
     expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
     expect(screen.getByText("Financials from the report")).toBeDefined();
@@ -497,17 +500,20 @@ describe("CompanyReportScreen", () => {
     expect(screen.getByText("Every figure, with its trace")).toBeDefined();
   });
 
-  test("shows the real stored close with currency, date and provider chip when a bar exists", async () => {
+  test("shows price-data labelling only, never the raw close, when a bar exists", async () => {
     const baseHandler = successHandler();
     vi.stubGlobal(
       "fetch",
       mockFetch((url: string) => {
         if (url.endsWith("/price")) {
           return {
+            // Even if the payload still carries a raw close, the UI
+            // must never display it (free-provider terms).
             close: "123.456",
-            trade_date: "2026-12-11",
-            provider: "twelve_data",
+            as_of_date: "2026-12-11",
+            provider: "Twelve Data",
             currency: "USD",
+            stale: true,
           };
         }
         return baseHandler(url);
@@ -515,17 +521,18 @@ describe("CompanyReportScreen", () => {
     );
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
-    // Header: close + currency + as-of trade date, labelled delayed EOD.
+    // Header: as-of date + provider + currency, delayed EOD labelling,
+    // staleness named — and no raw close anywhere on the page.
     expect(
       await screen.findByText(
-        "Price: 123.456 USD as of 2026-12-11 (end-of-day close, delayed — not a live price).",
+        "Price data as of 11 Dec 2026 · Twelve Data (USD). End-of-day, delayed — not a live price.",
       ),
     ).toBeDefined();
-    // Provider source chip in the header and on the price key figure.
-    expect(screen.getAllByText("twelve_data · 2026-12-11")).toHaveLength(2);
-    // Key figure shows the close verbatim with its currency.
-    expect(screen.getByText("123.456 USD")).toBeDefined();
-    expect(screen.queryByText(/Price: not available/)).toBeNull();
+    expect(screen.getByText(/may be out of date/)).toBeDefined();
+    expect(document.body.textContent).not.toContain("123.456");
+    // Key figure carries the as-of labelling, not a price value.
+    expect(screen.getByText("As of 11 Dec 2026")).toBeDefined();
+    expect(screen.queryByText(/Price figures: not available/)).toBeNull();
     // Ranges and fair value stay Not available (no invented history, D69).
     expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
     expect(screen.getByText(/Day and 52-week ranges are not available/)).toBeDefined();
@@ -536,7 +543,41 @@ describe("CompanyReportScreen", () => {
     ).toBeDefined();
   });
 
-  test("a failed price lookup keeps the Not available note and the report intact", async () => {
+  test("explain is explicit-action only, with disclosure, and shows the honest mode", async () => {
+    const baseHandler = successHandler();
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url: string) => {
+        seen.push(url);
+        if (url.includes("/explain/companies/")) {
+          return {
+            answer_text: "Synthetic plain-words explanation.",
+            mode: "deterministic_fallback",
+            language: "en",
+            claims: [{ claim_text: "synthetic", supported: true, reason: "" }],
+            cited_evidence: [],
+            generated_at: "2026-12-12T00:00:00Z",
+            notice_key: "app.educationalNotice",
+            contract_version: "1.0.0",
+          };
+        }
+        return baseHandler(url);
+      }),
+    );
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+    expect(await screen.findByText("What the verified figures say")).toBeDefined();
+    // Deterministic lines are labelled as such; no /explain on mount.
+    expect(screen.getByText(/no outside model wrote them/)).toBeDefined();
+    expect(screen.getByText(/Google Gemini \(free tier/)).toBeDefined();
+    expect(seen.some((url) => url.includes("/explain/"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Explain these figures in plain words" }));
+    expect(await screen.findByText("Synthetic plain-words explanation.")).toBeDefined();
+    expect(screen.getByText(/no model provider was used/)).toBeDefined();
+    expect(seen.filter((url) => url.includes("/explain/"))).toHaveLength(1);
+  });
+
+  test("a failed price lookup shows the distinct price-error state, report intact", async () => {
     const baseHandler = successHandler();
     vi.stubGlobal(
       "fetch",
@@ -550,7 +591,11 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("SYN")).toBeDefined();
-    expect(screen.getByText(/Price: not available — no stored end-of-day close/)).toBeDefined();
+    // Error is distinct from no-data: it does not claim no bar exists.
+    expect((await screen.findAllByText(/Price data could not be loaded/)).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.queryByText(/Price figures: not available/)).toBeNull();
     expect(screen.getByText("Key figures")).toBeDefined();
   });
 });

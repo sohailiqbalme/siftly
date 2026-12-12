@@ -5,7 +5,8 @@ import type { CompanyListItem } from "../../api/types";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
 /** Companies list: real candidate companies from the backend, grouped
- * by sector. Prices are not shown — no licensed price provider yet. */
+ * by sector. Raw prices are not shown (free-provider terms); price
+ * figures live on the company page. */
 export function CompaniesScreen({
   onSelectCompany,
 }: {

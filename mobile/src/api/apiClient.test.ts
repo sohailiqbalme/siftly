@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   ApiError,
   askQuestion,
-  askQuestionByVoice,
+  fetchMacro,
+  transcribeVoice,
   explainFinding,
   explainReport,
   fetchFigureEvidence,
@@ -276,21 +277,51 @@ describe("explain and assistant fetchers", () => {
     });
   });
 
-  test("askQuestionByVoice posts base64 audio", async () => {
+  test("transcribeVoice posts base64 audio to the transcribe endpoint only", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(jsonResponse({ ...testAnswer, input_method: "spoken" }));
-    const answer = await askQuestionByVoice("test-company-1", {
-      audioBase64: "QUJD",
-      language: "ur",
-    });
-    expect(answer.input_method).toBe("spoken");
+      .mockResolvedValue(jsonResponse({ transcript: "TEST transcript?" }));
+    const transcript = await transcribeVoice({ audioBase64: "QUJD", language: "ur" });
+    expect(transcript).toBe("TEST transcript?");
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("/assistant/transcribe");
     const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as Record<
       string,
       unknown
     >;
-    expect(body.audio_base64).toBe("QUJD");
-    expect(body.language).toBe("ur");
+    expect(body).toEqual({ audio_base64: "QUJD", language: "ur" });
+  });
+
+  test("fetchMacro maps reason codes and dedupes concurrent calls", async () => {
+    const holder: { release: (() => void) | null } = { release: null };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      await new Promise<void>((resolve) => {
+        holder.release = resolve;
+      });
+      return jsonResponse({
+        indicators: [
+          {
+            id: "cpi_yoy",
+            source: "BLS",
+            value: "2.345",
+            unit: "percent",
+            period: "2026-11",
+            observed_on: "2026-11-30",
+            retrieved_at: "2026-12-12T00:00:00Z",
+            derived: true,
+          },
+        ],
+        unavailable: [{ id: "pce_yoy", source: "BEA", reason: "The BEA key is missing" }],
+      });
+    });
+    const first = fetchMacro();
+    const second = fetchMacro();
+    expect(first).toBe(second);
+    holder.release?.();
+    const macro = await first;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(macro.indicators[0].value).toBe("2.345");
+    // English backend prose / env-var names never pass through.
+    expect(macro.unavailable[0].reasonCode).toBe("unknown");
   });
 
   test("fetchHistory and fetchHistoryEntry call the history endpoints", async () => {

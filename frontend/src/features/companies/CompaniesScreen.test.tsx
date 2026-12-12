@@ -40,6 +40,6 @@ describe("CompaniesScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Synthetic Sector" }));
     expect(screen.queryByRole("button", { name: "Open SYN3" })).toBeNull();
     expect(screen.getByRole("button", { name: "Open SYN2" })).toBeDefined();
-    expect(screen.getByText(/Prices not available/)).toBeDefined();
+    expect(screen.getByText(/Prices not shown here/)).toBeDefined();
   });
 });

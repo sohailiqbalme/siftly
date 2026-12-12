@@ -678,6 +678,7 @@
   "sources": {
     "cards": [
       {
+        "id": "edgar",
         "name": "SEC EDGAR",
         "provides": "Official company filings (10-K, 10-Q, 8-K).",
         "freshness": "Filings as published; figures carry their filing date.",
@@ -685,13 +686,15 @@
         "neverDoes": "Limits: EDGAR never provides market prices, and filings describe a past period."
       },
       {
+        "id": "price",
         "name": "Twelve Data / Massive",
         "provides": "End-of-day market prices (daily close) from a free provider, chosen in configuration: Twelve Data Basic or Massive Stocks Basic.",
-        "freshness": "Delayed end-of-day prices only, always labelled with the provider and the trade date — never a live quote.",
-        "does": "Licence basis: free tier for personal and internal educational use; raw prices are not redistributed. Until a provider and its free key are configured, prices say Not available rather than guessing.",
+        "freshness": "Delayed end-of-day price data only, always labelled with the provider and the date it is as of — never a live quote.",
+        "does": "Licence basis: free tier for personal and internal educational use; raw prices are not redistributed or displayed — only figures calculated from them, labelled with provider and as-of date. Until a provider and its free key are configured, price figures say Not available rather than guessing.",
         "neverDoes": "Never provides filings, live quotes, or index and sector feeds."
       },
       {
+        "id": "macro",
         "name": "BLS / BEA / Treasury",
         "provides": "Macroeconomic data: Treasury yields, CPI and core CPI, unemployment, real GDP growth, PCE and core PCE inflation.",
         "freshness": "As published by the US Treasury, BLS and BEA; every figure carries its source and observed date, and derived values are labelled derived.",
@@ -699,20 +702,23 @@
         "neverDoes": "Never provides company figures."
       },
       {
+        "id": "llm",
         "name": "Gemini / Groq",
         "provides": "Plain-language explanations of already-verified figures: Gemini free tier first, Groq free tier as backup.",
         "freshness": "Only when a free key is configured; with no key, or when both providers are down, deterministic wording built from the verified figures is shown instead.",
-        "does": "Disclosure: on Gemini's free tier, content sent to Gemini may be used by Google to improve its products. No personal data is sent — only verified figures and your question.",
+        "does": "Disclosure: on Gemini's free tier, content sent to Gemini may be used by Google to improve its products and may be reviewed by people working for Google. Groq processes the same content as backup. No personal data is sent — only verified figures and your question.",
         "neverDoes": "Never calculates or invents numbers and never gives advice; every statement passes the claim verifier before display."
       },
       {
+        "id": "voice",
         "name": "Groq Whisper / browser voice",
-        "provides": "Voice input transcribed by Groq Whisper, and answers read aloud by your browser's own voice.",
-        "freshness": "Voice input works only when a free Groq key is configured; otherwise typing stays available. Read-aloud needs a matching browser voice — Urdu is read only by an Urdu voice, never a Hindi or Arabic one.",
-        "does": "Disclosure: when you record a question, the audio is sent to Groq for transcription. Read-aloud stays in your browser. The transcript stays editable before you send it.",
+        "provides": "Voice questions transcribed by Groq Whisper or by your browser's own speech recognition, and answers read aloud by your device's own voice.",
+        "freshness": "Groq transcription works only when a free Groq key is configured; browser speech recognition depends on your browser. Otherwise typing stays available. Read-aloud needs a matching device voice — Urdu is read only by an Urdu voice, never a Hindi or Arabic one.",
+        "does": "Disclosure: recorded audio is sent to Groq for transcription (no training on it; logs may be kept for up to 30 days unless zero-retention is on), or, with browser speech recognition, to your browser's maker under its terms. Read-aloud stays on your device. The transcript stays editable before you send it.",
         "neverDoes": "Never records without your tap, and never sends a transcript you have not seen."
       },
       {
+        "id": "ownership13f",
         "name": "13F filings (EDGAR)",
         "provides": "Institutional ownership — not approved yet.",
         "freshness": "Quarterly, up to 45 days after quarter-end, if approved.",
@@ -720,6 +726,7 @@
         "neverDoes": "Never shows live holdings. Ownership says Not available until a source is approved."
       },
       {
+        "id": "insiderForm4",
         "name": "Form 4 insider filings (EDGAR)",
         "provides": "Insider trades — not approved yet.",
         "freshness": "As filed, if approved.",
@@ -727,6 +734,7 @@
         "neverDoes": "Never says what a trade means."
       },
       {
+        "id": "headlineTone",
         "name": "News headline tone",
         "provides": "Headline tone labels — not approved (decision D81).",
         "freshness": "No news source connected.",
@@ -738,13 +746,13 @@
     "neverHeading": "What Siftly never does",
     "neverList": ["No advice", "No prediction", "No trading", "No ranking", "No sentiment scores"],
     "live": "Live",
-    "delayed": "Delayed",
     "empty": "No data sources to show yet.",
     "planned": "Planned",
-    "subheading": "Where every figure comes from, what each source may be used for, and what is not connected yet.",
+    "subheading": "Where every figure comes from, what each source may be used for, and what still needs a key or approval.",
     "adapterHeading": "How a new market is added",
     "adapterBody": "One data adapter per market feeds the same engines: validation, the published formulas, risk rules, peer comparison and evidence never change. The first dataset is US companies because SEC EDGAR filings are open; any other market is added through its own adapter and its own licence.",
-    "adapterCurrency": "Figures stay in the market's local currency. A currency is never silently converted; any conversion would name its rate, source and date."
+    "adapterCurrency": "Figures stay in the market's local currency. A currency is never silently converted; any conversion would name its rate, source and date.",
+    "builtKeyNeeded": "Built — key needed"
   },
   "voice": {
     "heading": "Voice",
@@ -763,12 +771,13 @@
     "audioTooLarge": "That recording is too large to send. Try a shorter one.",
     "discardRecording": "Discard recording",
     "recordingTooLong": "That recording ran past the limit. Try a shorter one.",
-    "reviewRecording": "Review your recording before sending.",
-    "sendRecording": "Send recording",
     "unavailable": "Voice input is not available right now. You can type your question instead.",
     "noUrduVoice": "No Urdu voice is available on this device, so the answer will not be read aloud. You can still read it on screen.",
     "noEnglishVoice": "No English voice is available on this device, so the answer will not be read aloud. You can still read it on screen.",
-    "audioDisclosure": "Your recorded audio is sent to Groq to turn it into text. Groq does not train on it; logs may be kept for up to 30 days unless zero-retention is on."
+    "audioDisclosure": "Your recorded audio is sent to Groq Whisper to turn it into text. Groq does not train on it; logs may be kept for up to 30 days unless zero-retention is on. The transcript is shown to you, editable, before anything is asked.",
+    "browserDisclosure": "Your browser will turn your speech into text. That sends your audio to your browser's maker (for example Google, Microsoft or Apple) under its own terms. The transcript is shown to you, editable, before anything is asked.",
+    "transcribing": "Turning your recording into text…",
+    "transcriptError": "Your recording could not be turned into text. You can record again or type your question."
   },
   "peers": {
     "heading": "Where each company sits, not who's ahead.",
@@ -787,7 +796,7 @@
     "metricRoc": "Return on Capital",
     "addToWatchlist": "Add to watchlist",
     "removeFromWatchlist": "Remove from watchlist",
-    "subheading": "Position against peers only — median and range, never a ranking. Prices are not available until a licensed price provider is connected.",
+    "subheading": "Position against peers only — median and range, never a ranking. Price figures come from free end-of-day price data (Twelve Data or Massive) once a provider is configured.",
     "companiesHeading": "Companies",
     "tickerColumn": "Ticker",
     "nameColumn": "Company",
@@ -796,7 +805,7 @@
     "watchlistColumn": "Watchlist",
     "sortBy": "Sort by {{column}}",
     "summaryHeading": "Median and range summary",
-    "priceNote": "Prices: not available here — a stored end-of-day close from the configured free provider (Twelve Data or Massive) shows on the company page.",
+    "priceNote": "Prices are not shown here — calculated price figures, labelled with provider and as-of date, are on the company page when end-of-day price data is stored.",
     "starAdd": "Add {{ticker}} to watchlist",
     "starRemove": "Remove {{ticker}} from watchlist",
     "openCompany": "Open {{ticker}}"
@@ -857,10 +866,22 @@
     "filingsEmpty": "Not available yet — the report carries no filing references and no filings-list endpoint is connected.",
     "evidenceTabHeading": "Every figure, with its trace",
     "evidenceEmpty": "No figures with evidence traces are stored for this company yet.",
-    "priceNote": "Price: not available — no stored end-of-day close for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured and a bar stored first.",
-    "rangeNote": "Day and 52-week ranges are not available — only the latest stored end-of-day close is shown.",
-    "priceAsOf": "Price: {{close}} {{currency}} as of {{date}} (end-of-day close, delayed — not a live price).",
-    "priceDelayedNote": "End-of-day close, delayed — not a live price."
+    "priceNote": "Price figures: not available — no stored end-of-day price data for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured with its key and a price record stored first.",
+    "rangeNote": "Day and 52-week ranges are not available — only calculated figures from the latest stored end-of-day price data are shown, labelled with provider and date.",
+    "priceAsOf": "Price data as of {{date}} · {{provider}} ({{currency}}). End-of-day, delayed — not a live price.",
+    "priceDelayedNote": "Calculated from end-of-day price data, delayed — not a live price.",
+    "priceLoading": "Loading price data…",
+    "priceError": "Price data could not be loaded. Calculated price figures stay Not available until it loads.",
+    "priceStale": "This price data may be out of date — check the as-of date.",
+    "priceDataAsOf": "As of {{date}}",
+    "summaryDeterministicNote": "These lines are built directly from the verified figures — no outside model wrote them.",
+    "explainButton": "Explain these figures in plain words",
+    "explainDisclosure": "This sends the verified figures to Google Gemini (free tier; Google may use the content to improve its products and people may review it) or Groq as backup. With no key configured, wording built from the verified figures is shown instead.",
+    "explainLoading": "Writing the explanation…",
+    "explainError": "The explanation could not be loaded. The verified figures above still stand.",
+    "explainModeLlm": "Written by the model provider from the verified figures, then checked statement by statement.",
+    "explainModeFallback": "Built directly from the verified figures — no model provider was used.",
+    "explainHeading": "Plain-words explanation"
   },
   "coverHighlights": {
     "pipelineTitle": "From SEC Filing to Verified Insight",
@@ -875,9 +896,9 @@
     "heading": "Is risk building up?",
     "sectorMovesHeading": "Sector moves, 1 month",
     "riskMeterHeading": "Risk meter",
-    "fredHeading": "Macro numbers (BLS / BEA / Treasury)",
+    "macroHeading": "Macro numbers (BLS / BEA / Treasury)",
     "watchlistHeading": "Watchlist vs S&P 500",
-    "subheading": "What the filings can and cannot say today. Sections without a connected source say so plainly.",
+    "subheading": "Macro numbers from BLS, BEA and the Treasury, with their sources and dates. Sections without a connected source say so plainly.",
     "indexHeading": "Index cards",
     "breadthHeading": "Market breadth",
     "earningsHeading": "Earnings calendar",
@@ -896,12 +917,45 @@
     "macroIndicatorColumn": "Indicator",
     "macroValueColumn": "Value",
     "macroSourceColumn": "Source and date",
-    "macroDerived": "Derived",
-    "macroDerivedNote": "Derived means calculated from the source series (a spread or a year-on-year change), not published as a single figure.",
+    "macroDerived": "Calculated",
+    "macroDerivedNote": "Calculated means worked out from the source series (a spread or a year-on-year change), not published as a single figure.",
     "macroUnavailableHeading": "Not available from their source right now",
     "macroUnavailable": "{{label}} ({{source}}): not available — {{reason}}",
     "macroUnavailableNoReason": "{{label}} ({{source}}): not available.",
-    "macroEmpty": "Not available — no macro numbers were returned by BLS, BEA or the Treasury."
+    "macroEmpty": "Not available — no macro numbers were returned by BLS, BEA or the Treasury.",
+    "macroCaption": "Macro indicators with value, unit, source, period and dates",
+    "macroRetrieved": "Retrieved {{date}}",
+    "macroObserved": "Observed {{date}}",
+    "macroUnknownIndicator": "Macro indicator (name not recognised)",
+    "macroAttribution": "Source: US Bureau of Labor Statistics (BLS), US Bureau of Economic Analysis (BEA) and US Department of the Treasury, as labelled on each figure. These agencies do not endorse this product; figures are shown as retrieved and may be revised by the source.",
+    "macroUnits": {
+      "percent": "%",
+      "percentage_points": "percentage points",
+      "percent_annual_rate": "% a year",
+      "unknown": "unit not recognised"
+    },
+    "macroReasons": {
+      "not_configured": "the source key is not configured yet",
+      "missing_key": "the source key is not configured yet",
+      "key_not_configured": "the source key is not configured yet",
+      "not_returned": "the source did not return this indicator",
+      "indicator_not_returned": "the source did not return this indicator",
+      "unreachable": "the source could not be reached",
+      "source_unreachable": "the source could not be reached",
+      "rate_limited": "the source asked us to slow down; try again later",
+      "timeout": "the source took too long to answer",
+      "invalid_response": "the source returned data that could not be read",
+      "no_data": "the source has no value for this indicator yet",
+      "source_unavailable": "the source could not be reached",
+      "insufficient_data": "the source did not return enough observations to calculate it",
+      "duplicate_series": "the source returned conflicting series",
+      "invalid_observation": "the source returned an observation that did not pass checks",
+      "implausible_value": "the source returned a value outside the plausible range",
+      "future_observation": "the source returned an observation dated in the future",
+      "stale_observation": "the latest observation from the source is too old",
+      "unsupported_market": "this series is not available for this market",
+      "unknown": "it could not be loaded from its source"
+    }
   },
   "saved": {
     "heading": "Saved analyses",
@@ -922,14 +976,14 @@
     "insiders": "Not available yet — no Form 4 insider-filings source is connected.",
     "scores": "Not available yet — Value, Quality and Growth scores are not defined in the backend (decision D69).",
     "saved": "Not available yet — saved analyses are not stored by the backend (decision D67).",
-    "price": "Not available yet — no stored end-of-day close for this company. Prices come from a free end-of-day provider (Twelve Data or Massive) once one is configured.",
+    "price": "Not available yet — no stored end-of-day price data for this company. Price figures are calculated from a free end-of-day provider (Twelve Data or Massive) once one is configured with its key.",
     "chart": "Not available yet — no price-history chart is connected; the trail below uses reported metric values only.",
-    "riskMeter": "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
-    "fred": "Not available — macro numbers from BLS, BEA and the Treasury could not be loaded.",
-    "sectorMoves": "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
-    "watchlist": "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
-    "indexCards": "Not available yet — no licensed index and sector price feed is connected (decision B2).",
-    "breadth": "Not available yet — advancer and decliner counts need a licensed index and sector price feed (decision B2).",
+    "riskMeter": "Not available yet — the risk dials need an index and sector price feed, which the free end-of-day price providers do not supply.",
+    "macro": "Not available — macro numbers from BLS, BEA and the Treasury could not be loaded.",
+    "sectorMoves": "Not available yet — the sector heatmap needs an index and sector price feed, which the free end-of-day price providers do not supply.",
+    "watchlist": "Not available yet — index comparison needs an index and sector price feed, which the free end-of-day price providers do not supply.",
+    "indexCards": "Not available yet — no index and sector price feed is connected; the free end-of-day price providers do not supply one.",
+    "breadth": "Not available yet — advancer and decliner counts need an index and sector price feed, which the free end-of-day price providers do not supply.",
     "earnings": "Not available yet — no earnings-calendar source is connected.",
     "deskWire": "Not available yet — no dated events feed is connected."
   },
@@ -942,7 +996,7 @@
   "tape": {
     "label": "Latest reported figures",
     "notAvailable": "Reported figures are not available yet — no company report could be loaded from the backend.",
-    "priceNotAvailable": "Prices not available — no licensed price provider is connected yet.",
+    "priceNotAvailable": "Prices not shown here — price figures are calculated from free end-of-day data on the company page.",
     "clockLabel": "Pakistan time",
     "retry": "Retry loading reported figures"
   },
@@ -1077,10 +1131,10 @@
     "sourcesSub": "One adapter per market; the engines never change. The first dataset is US companies because SEC EDGAR filings are open. Any market can be added through its own adapter.",
     "sourceEdgarTitle": "SEC EDGAR — live",
     "sourceEdgarBody": "Official 10-K, 10-Q and 8-K filings provide the figures Siftly analyses today.",
-    "sourceMacroTitle": "BLS / BEA / Treasury — planned",
-    "sourceMacroBody": "Macro numbers will come from the Bureau of Labor Statistics, Bureau of Economic Analysis and the Treasury. Not connected yet, so macro sections say Not available.",
-    "sourcePriceTitle": "Licensed prices — planned",
-    "sourcePriceBody": "No licensed price provider is connected yet. Prices, ranges and charts say Not available rather than guessing.",
+    "sourceMacroTitle": "BLS / BEA / Treasury — macro numbers",
+    "sourceMacroBody": "Macro numbers come from the Bureau of Labor Statistics, Bureau of Economic Analysis and the Treasury, each labelled with its source and dates. BEA figures need a free BEA key; until it is set they say Not available.",
+    "sourcePriceTitle": "Free end-of-day prices",
+    "sourcePriceBody": "Price figures are calculated from free end-of-day price data (Twelve Data or Massive, whichever is configured), delayed and labelled with provider and as-of date — never a live quote, and the raw price is not displayed. Until a provider and key are configured, price figures say Not available rather than guessing.",
     "limitsTitle": "Limits, stated plainly",
     "limitsBody": "Filings arrive after the period they describe. Peer comparison needs enough comparable companies. Where data is missing, Siftly shows the gap instead of filling it.",
     "evaluationHeading": "Evaluation",
@@ -1089,7 +1143,7 @@
     "faq1Q": "Is this investment advice?",
     "faq1A": "No. Siftly is an educational research tool. It describes verified figures and refuses buy, sell or hold questions.",
     "faq2Q": "Where does the data come from?",
-    "faq2A": "Official SEC EDGAR filings today. Macro data from BLS, BEA and the Treasury and licensed prices are planned; until they are connected those sections say Not available.",
+    "faq2A": "Official SEC EDGAR filings for company figures; BLS, BEA and the Treasury for macro numbers; and free end-of-day price data (Twelve Data or Massive) for calculated price figures, delayed and labelled with provider and date. Anything without a configured source says Not available.",
     "faq3Q": "Is Urdu complete?",
     "faq3A": "The interface, explanations and learn content are written in English and Urdu, with right-to-left layout for Urdu. Figures keep Western digits inside numbers.",
     "faq4Q": "What does it cost?",
@@ -1106,7 +1160,7 @@
     "next": "Next",
     "finish": "Finish",
     "step1Title": "Language",
-    "step1Body": "Choose the interface language and the voice language. Voice models are still being decided, so voice language is saved on this device only for now.",
+    "step1Body": "Choose the interface language and the voice language. Voice questions are transcribed by Groq Whisper or your browser's speech recognition, and answers are read aloud by your device's own voice; your voice language choice is saved on this device only.",
     "interfaceLanguage": "Interface language",
     "voiceLanguage": "Voice language",
     "step2Title": "Companies to watch",
@@ -1134,10 +1188,10 @@
     "themeDark": "Dark (forest)",
     "language": "Language",
     "voiceLanguage": "Voice language",
-    "voiceNote": "Voice language is saved on this device only until voice models are decided.",
+    "voiceNote": "Voice language is saved on this device only. Voice questions are transcribed by Groq Whisper or your browser's speech recognition; answers are read aloud by your device's own voice.",
     "watchlistHeading": "Watchlist",
     "watchlistEmpty": "Your watchlist is empty.",
-    "watchlistNote": "Watchlist is saved on this device only — prices are not available until a licensed price provider is connected.",
+    "watchlistNote": "Watchlist is saved on this device only — price figures are calculated from free end-of-day data on the company page, not shown here.",
     "remove": "Remove {{ticker}}",
     "deleteNote": "Deleting removes your account. The backend asks for explicit confirmation only; it does not re-check your password, so the confirmation below is the safeguard.",
     "deleteConfirmTitle": "Delete your account?",
@@ -1278,7 +1332,7 @@
         "id": "valuation",
         "title": "Valuation: price compared with figures",
         "aim": "Price-to-earnings, price-to-book, EV/EBITDA and dividend yield. These four need a share price.",
-        "note": "These formulas need a share price from a licensed market-data provider. That provider is not connected yet, so these figures show as Not available in the app today. The formulas themselves are published here in full.",
+        "note": "These formulas need a share price from the free end-of-day price provider (Twelve Data or Massive). Until a provider and key are configured and price data is stored, these figures show as Not available in the app. The formulas themselves are published here in full.",
         "question": "Which input does price-to-earnings need that does not come from the filing?",
         "options": ["Share price", "Net income", "Shares outstanding"],
         "answer": 0,
@@ -1350,7 +1404,7 @@
   "legal": {
     "navHeading": "Legal pages",
     "lastUpdated": "Last updated: {{date}}",
-    "updatedDate": "11 December 2026",
+    "updatedDate": "12 December 2026",
     "privacy": {
       "title": "Privacy",
       "intro": "This page says, in plain words, what information Siftly stores, where it is stored, and what is not collected at all. It describes the system as it works today.",
@@ -1373,7 +1427,7 @@
         },
         {
           "heading": "The assistant and voice",
-          "body": "No personal data is sent to a language model. The assistant only ever receives verified figures and your question. Today the assistant and the voice features run on built-in test components inside the system, not on an outside model provider, so your questions and voice input are not sent to an outside model. If that changes, this page will be updated first."
+          "body": "Explanations and assistant answers are written by an outside language model when a provider key is configured: Google Gemini (free tier) first, with Groq as backup. Only verified figures and your question are sent — never your name, email or account details — but your question itself is sent, so do not put personal information in a question. On Gemini's free tier, Google may use the content sent to Gemini to improve its products, and that content may be reviewed by people working for Google. Groq processes the same verified figures and question to produce its answer. If no provider key is configured, or both providers are unavailable, wording built directly from the verified figures inside Siftly is shown instead and nothing is sent to a model provider. Voice questions are turned into text before they are answered. When recording is transcribed by Groq Whisper, your recorded audio is sent to Groq for transcription; Groq does not train on it, and logs may be kept for up to 30 days unless zero-retention is turned on. When your browser's own speech recognition is used instead, your audio is sent to your browser's maker (for example Google, Microsoft or Apple) under that maker's own terms, and Siftly cannot control how that audio is handled. The transcript is shown to you and stays editable; nothing is asked until you send it. Read-aloud uses voices on your own device and sends no audio anywhere."
         },
         {
           "heading": "Email",
@@ -1381,7 +1435,7 @@
         },
         {
           "heading": "Sharing",
-          "body": "We do not sell personal information, and the app carries no advertising. Requests to data sources such as SEC EDGAR ask for company filings; they do not include your name, email or account details."
+          "body": "We do not sell personal information, and the app carries no advertising. Requests to data sources ask only for public data — company filings from SEC EDGAR, end-of-day prices from the configured free price provider (Twelve Data or Massive), and macro statistics from BLS, BEA and the US Treasury. Those requests do not include your name, email or account details. The outside model and voice providers described above are the only services that receive your question or your recorded audio, and only when you use those features."
         },
         {
           "heading": "Deleting your account",
@@ -1415,11 +1469,11 @@
         },
         {
           "heading": "Data and availability",
-          "body": "Figures come from company filings and can be delayed; always check the filing date shown with each figure. Some sections have no data source yet — for example share prices and macro figures — and show as Not available rather than guessing. Figures can contain errors, and the service can change or be unavailable for a time, including for maintenance. Nothing here is a promise that a figure is complete or correct."
+          "body": "Company figures come from official filings and can be delayed; always check the filing date shown with each figure. Share-price figures are calculated from free end-of-day prices (Twelve Data or Massive, whichever is configured): they are delayed, they are labelled with the provider and the date they are as of, and they are never a live quote. Macro figures come from BLS, BEA and the US Treasury and carry their source, the period they describe and the date they were retrieved. Some sections still have no data source — for example ownership, insider and analyst figures — and show as Not available rather than guessing. Where a figure needs a configured provider or key that is not set, it also shows as Not available and names the missing source. Figures can contain errors, and the service can change or be unavailable for a time, including for maintenance. Nothing here is a promise that a figure is complete or correct."
         },
         {
           "heading": "Assistant and voice",
-          "body": "The assistant explains verified figures only, and every statement is checked against its evidence before it is shown; statements that fail the check are dropped. Today the assistant and voice features run on built-in test components, so answers are limited. Always check the evidence shown with an answer before relying on it."
+          "body": "The assistant explains verified figures only, and every statement is checked against its evidence before it is shown; statements that fail the check are dropped. When a provider key is configured, explanations and answers are written by Google Gemini on its free tier (content sent to Gemini may be used by Google to improve its products and may be reviewed by people) or by Groq as backup; only verified figures and your question are sent. Voice questions are transcribed by Groq Whisper or by your browser's own speech recognition, which sends audio to your browser's maker; the transcript is shown to you, editable, before anything is asked. With no key configured, or when the providers are unavailable, wording built directly from the verified figures is shown instead. Always check the evidence shown with an answer before relying on it."
         },
         {
           "heading": "Ending your account",
@@ -1441,11 +1495,11 @@
         },
         {
           "heading": "Where figures come from",
-          "body": "Company figures come from official filings, today through SEC EDGAR. Every figure is shown with its source and filing date, and tapping a figure shows its evidence trace: the source, the formula, the inputs and the result. Filing data can be delayed, so check the date before acting on a figure."
+          "body": "Company figures come from official filings, today through SEC EDGAR. Price-based figures are calculated from free end-of-day prices from the configured provider (Twelve Data or Massive): delayed, labelled with the provider and the date the price data is as of, and never a live quote — the raw price itself is not redistributed or displayed. Macro figures come from BLS, BEA and the US Treasury, each labelled with its source, period, observed date and retrieved date; a value calculated from a source series (a spread or a year-on-year change) is labelled derived. Every figure is shown with its source and date, and tapping a figure shows its evidence trace: the source, the formula, the inputs and the result. Filing and price data can be delayed, so check the date before acting on a figure."
         },
         {
-          "heading": "What is not available yet",
-          "body": "A licensed share-price provider is not connected yet, so price-based figures (such as price-to-earnings) show as Not available. Macro figures are planned from BLS, BEA and Treasury sources, but that adapter is not built yet, so the macro section also shows as Not available. Ownership, insider and analyst figures are not shown, because no source for them is connected. A Not available section means the system has no honest figure to show; it never fills the gap with a guess."
+          "heading": "What is not available, and when",
+          "body": "Price-based figures (such as price-to-earnings) appear only when a free end-of-day price provider (Twelve Data or Massive) is configured with its key and a price bar is stored for the company; until then they show as Not available and name the missing source. Macro figures appear when BLS, BEA and the Treasury can be reached; BEA figures also need a free BEA key, and any indicator that cannot be fetched shows as Not available with its source named. Ownership, insider and analyst figures are not shown, because no source for them is connected. Index, sector and market-breadth figures are also not shown: the free price providers do not supply an index or sector feed. A Not available section means the system has no honest figure to show; it never fills the gap with a guess."
         },
         {
           "heading": "Formulas, risk rules and thresholds",
@@ -1458,6 +1512,10 @@
         {
           "heading": "Past figures and errors",
           "body": "Figures describe past filings; they do not predict future results. Data can be missing, stale or inconsistent, and one risk rule exists to flag exactly that. When a check fails, the system shows Not available instead of a guessed number. Errors are still possible, so check the original filing before relying on any figure."
+        },
+        {
+          "heading": "Explanations, the assistant and voice",
+          "body": "Explanations and assistant answers are written by Google Gemini on its free tier when a key is configured, with Groq as backup; only verified figures and your question are sent, and on Gemini's free tier Google may use that content to improve its products and people working for Google may review it. With no key, or when both providers are unavailable, wording built directly from the verified figures is shown instead. Every statement, from either path, is checked against its evidence before display and unsupported statements are dropped. Voice questions are transcribed by Groq Whisper (audio sent to Groq; no training on it; logs may be kept for up to 30 days unless zero-retention is on) or by your browser's own speech recognition (audio sent to your browser's maker under its terms). The transcript is shown editable before it is sent. Read-aloud uses your device's own voices; Urdu is read only by an Urdu voice, never a Hindi or Arabic one."
         }
       ]
     }
@@ -1478,7 +1536,7 @@
       "Account security target: on a fixed set of at least 20 login and security test cases, 100% pass before release."
     ],
     "limitsHeading": "Limits",
-    "limitsBody": "Figures describe past filings and can be delayed; they do not predict future results. Share-price and macro figures are not available yet because their data sources are not connected, and some risk-rule thresholds are provisional config values that are not final yet. The full limits are stated on the Disclosures page."
+    "limitsBody": "Figures describe past filings and can be delayed; they do not predict future results. Price figures are calculated from free end-of-day data (delayed, labelled with provider and date) and macro figures come from BLS, BEA and the Treasury; where a provider or key is not configured, those figures show as Not available. Some risk-rule thresholds are provisional config values that are not final yet. The full limits are stated on the Disclosures page."
   },
   "system": {
     "errorCode": "500",

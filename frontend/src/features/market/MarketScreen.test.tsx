@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import i18n from "../../i18n";
 import { ApiError, getMacro } from "../../api/client";
 import type { MacroData } from "../../api/client";
 import { MarketScreen } from "./MarketScreen";
@@ -24,8 +24,9 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await i18n.changeLanguage("en");
   mockedGetMacro.mockClear();
   vi.unstubAllGlobals();
 });
@@ -37,41 +38,54 @@ const SYNTHETIC_MACRO: MacroData = {
       id: "treasury_10y",
       source: "US Treasury",
       value: "4.321",
-      unit: "%",
+      unit: "percent",
       period: "2026-12-11",
       observedOn: "2026-12-11",
       retrievedAt: "2026-12-12T00:00:00Z",
       derived: false,
+      attribution: null,
     },
     {
       id: "treasury_10y_2y_spread",
       source: "US Treasury",
       value: "-0.123",
-      unit: "pp",
+      unit: "percentage_points",
       period: "2026-12-11",
       observedOn: "2026-12-11",
       retrievedAt: "2026-12-12T00:00:00Z",
       derived: true,
+      attribution: null,
     },
     {
       id: "cpi_yoy",
       source: "BLS",
       value: "2.345",
-      unit: "%",
+      unit: "percent",
       period: "2026-11",
       observedOn: "2026-11-30",
       retrievedAt: "2026-12-12T00:00:00Z",
       derived: true,
+      attribution: null,
     },
   ],
   unavailable: [
     {
       id: "real_gdp_growth",
       source: "BEA",
-      reason: "BEA key not configured (synthetic).",
+      reasonCode: "not_configured",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      attribution: null,
     },
-    { id: "pce_yoy", source: "BEA", reason: "" },
+    {
+      id: "pce_yoy",
+      source: "BEA",
+      reasonCode: "some_unrecognised_code",
+      retrievedAt: "",
+      attribution: null,
+    },
   ],
+  retrievedAt: "2026-12-12T00:00:00Z",
+  attribution: null,
 };
 
 describe("MarketScreen", () => {
@@ -87,28 +101,59 @@ describe("MarketScreen", () => {
     render(<MarketScreen />);
     expect(screen.getByText("Is risk building up?")).toBeDefined();
     expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
-    expect(screen.getByText("4.321 %")).toBeDefined();
-    expect(screen.getAllByText("US Treasury · 2026-12-11 · 2026-12-11")).toHaveLength(2);
+    // Values with translated units; source, period, observed and
+    // retrieved dates formatted for the locale, never raw ISO runs.
+    expect(screen.getByText("4.321")).toBeDefined();
+    expect(screen.getAllByText("%")).toHaveLength(2);
+    expect(
+      screen.getAllByText(
+        (_content, element) =>
+          element?.tagName === "TD" &&
+          (element.textContent ?? "").includes(
+            "US Treasury · 2026-12-11 · Observed 11 Dec 2026 · Retrieved 12 Dec 2026",
+          ),
+      ),
+    ).toHaveLength(2);
     expect(screen.getByText("Treasury 10-year minus 2-year spread")).toBeDefined();
-    expect(screen.getByText("-0.123 pp")).toBeDefined();
+    expect(screen.getByText("-0.123")).toBeDefined();
+    expect(screen.getByText("percentage points")).toBeDefined();
     expect(screen.getByText("CPI inflation, year on year")).toBeDefined();
-    expect(screen.getByText("2.345 %")).toBeDefined();
-    expect(screen.getByText("BLS · 2026-11 · 2026-11-30")).toBeDefined();
-    // Both derived values are labelled, with the plain explanation.
-    expect(screen.getAllByText("Derived")).toHaveLength(2);
-    expect(screen.getByText(/Derived means calculated from the source series/)).toBeDefined();
+    expect(screen.getByText("2.345")).toBeDefined();
+    expect(
+      screen.getByText(
+        (_content, element) =>
+          element?.tagName === "TD" &&
+          (element.textContent ?? "").includes(
+            "BLS · 2026-11 · Observed 30 Nov 2026 · Retrieved 12 Dec 2026",
+          ),
+      ),
+    ).toBeDefined();
+    // Both calculated values are labelled, with the plain explanation,
+    // and BLS/BEA/Treasury attribution is always shown.
+    expect(screen.getAllByText("Calculated")).toHaveLength(2);
+    expect(screen.getByText(/Calculated means worked out from the source series/)).toBeDefined();
+    expect(screen.getByText(/do not endorse this product/)).toBeDefined();
+    // The table scroll region is keyboard-focusable.
+    expect(screen.getByRole("region", { name: /Macro indicators with value/ }).tabIndex).toBe(0);
     expect(mockedGetMacro).toHaveBeenCalledTimes(1);
   });
 
-  test("lists unavailable indicators honestly with source and reason", async () => {
+  test("lists unavailable indicators with translated reason codes, unknown code generic", async () => {
     render(<MarketScreen />);
     expect(await screen.findByText("Not available from their source right now")).toBeDefined();
     expect(
       screen.getByText(
-        "Real GDP growth (BEA): not available — BEA key not configured (synthetic).",
+        /Real GDP growth \(BEA\): not available — the source key is not configured yet · Retrieved 12 Dec 2026/,
       ),
     ).toBeDefined();
-    expect(screen.getByText("PCE inflation, year on year (BEA): not available.")).toBeDefined();
+    // An unrecognised code never renders as raw snake_case or English
+    // backend prose: the generic translated message stands.
+    expect(
+      screen.getByText(
+        "PCE inflation, year on year (BEA): not available — it could not be loaded from its source",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(/some_unrecognised_code/)).toBeNull();
   });
 
   test("the other seven sections stay Not available, naming their missing source", async () => {
@@ -126,19 +171,19 @@ describe("MarketScreen", () => {
       expect(screen.getByText(heading)).toBeDefined();
     }
     for (const note of [
-      "Not available yet — no licensed index and sector price feed is connected (decision B2).",
-      "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
-      "Not available yet — advancer and decliner counts need a licensed index and sector price feed (decision B2).",
-      "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
+      "Not available yet — no index and sector price feed is connected; the free end-of-day price providers do not supply one.",
+      "Not available yet — the sector heatmap needs an index and sector price feed, which the free end-of-day price providers do not supply.",
+      "Not available yet — advancer and decliner counts need an index and sector price feed, which the free end-of-day price providers do not supply.",
+      "Not available yet — the risk dials need an index and sector price feed, which the free end-of-day price providers do not supply.",
       "Not available yet — no earnings-calendar source is connected.",
       "Not available yet — no dated events feed is connected.",
-      "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
+      "Not available yet — index comparison needs an index and sector price feed, which the free end-of-day price providers do not supply.",
     ]) {
       expect(screen.getByText(note)).toBeDefined();
     }
-    // One Retry per unavailable section; the macro section loaded, so
-    // it carries no Retry of its own.
-    expect(screen.getAllByRole("button", { name: /^Retry:/ })).toHaveLength(7);
+    // No Retry on sections with no source: retrying could not change
+    // them. The macro section loaded, so it carries none either.
+    expect(screen.queryAllByRole("button", { name: /Retry/ })).toHaveLength(0);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -154,8 +199,23 @@ describe("MarketScreen", () => {
     expect(mockedGetMacro).toHaveBeenCalledTimes(2);
   });
 
+  test("Urdu UI: translated units/reasons/attribution, no English backend prose", async () => {
+    await i18n.changeLanguage("ur");
+    render(<MarketScreen />);
+    expect(await screen.findByText("خزانے کے 10 سالہ بانڈ کی شرح")).toBeDefined();
+    expect(screen.getByText("فیصد پوائنٹ")).toBeDefined();
+    expect(screen.getByText(/ذریعے کی کلید ابھی ترتیب نہیں ہے/)).toBeDefined();
+    expect(screen.getByText(/یہ ادارے اس مصنوع کی تائید نہیں کرتے/)).toBeDefined();
+    expect(screen.queryByText(/not configured|percentage points|some_unrecognised/)).toBeNull();
+  });
+
   test("an empty macro response says so plainly, with no invented figure", async () => {
-    mockedGetMacro.mockResolvedValueOnce({ indicators: [], unavailable: [] });
+    mockedGetMacro.mockResolvedValueOnce({
+      indicators: [],
+      unavailable: [],
+      retrievedAt: "",
+      attribution: null,
+    });
     render(<MarketScreen />);
     expect(
       await screen.findByText(

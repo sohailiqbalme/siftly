@@ -62,7 +62,9 @@ describe("TickerTape", () => {
       ),
     ).toBeDefined();
     expect(
-      screen.getByText("Prices not available — no licensed price provider is connected yet."),
+      screen.getByText(
+        "Prices not shown here — price figures are calculated from free end-of-day data on the company page.",
+      ),
     ).toBeDefined();
   });
 

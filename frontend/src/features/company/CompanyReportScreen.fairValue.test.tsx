@@ -16,7 +16,12 @@ vi.mock("../../api/client", () => ({
   },
   getCompany: vi.fn(),
   getPeers: vi.fn(),
-  getLatestPrice: vi.fn(async () => null),
+  getLatestPriceInfo: vi.fn(async () => null),
+  explainCompany: vi.fn(async () => ({
+    text: "Synthetic.",
+    mode: "deterministic_fallback",
+    verifierPassed: true,
+  })),
   getFigureEvidence: vi.fn(),
   saveAnalysis: vi.fn(),
 }));

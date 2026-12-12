@@ -33,10 +33,27 @@ describe("pickVoice", () => {
 });
 
 describe("resolveVoice", () => {
-  test("answers immediately when voices are already known", async () => {
+  test("answers immediately when a matching voice is already known", async () => {
     const synth = { getVoices: () => [voice("en-US")] };
     await expect(resolveVoice(synth, "en")).resolves.toEqual({ lang: "en-US" });
-    await expect(resolveVoice(synth, "ur")).resolves.toBeNull();
+  });
+
+  test("a partial list does not settle it: waits for voiceschanged before no-Urdu", async () => {
+    // English-only first list, Urdu voice arrives on voiceschanged.
+    let voices: SpeechVoiceLike[] = [voice("en-US"), voice("hi-IN")];
+    const holder: { listener: (() => void) | null } = { listener: null };
+    const synth = {
+      getVoices: () => voices,
+      addEventListener: vi.fn((_type: "voiceschanged", fn: () => void) => {
+        holder.listener = fn;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const pending = resolveVoice(synth, "ur");
+    expect(synth.addEventListener).toHaveBeenCalledTimes(1);
+    voices = [voice("en-US"), voice("hi-IN"), voice("ur-PK")];
+    holder.listener?.();
+    await expect(pending).resolves.toEqual({ lang: "ur-PK" });
   });
 
   test("waits for voiceschanged when the list starts empty", async () => {
@@ -100,6 +117,42 @@ describe("chunkTextForSpeech", () => {
       expect(chunk.length).toBeLessThanOrEqual(SPEECH_CHUNK_MAX_CHARS);
     }
     expect(chunks.join(" ")).toBe(text);
+  });
+
+  test("maxChars=0 or NaN falls back to the default cap instead of looping", () => {
+    const text = Array.from({ length: 80 }, () => "word").join(" ");
+    for (const cap of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const chunks = chunkTextForSpeech(text, cap);
+      expect(chunks.length).toBeGreaterThan(1);
+      for (const chunk of chunks) {
+        expect(chunk.length).toBeLessThanOrEqual(SPEECH_CHUNK_MAX_CHARS);
+      }
+      expect(chunks.join(" ")).toBe(text);
+    }
+  });
+
+  test("hard splits never break a surrogate pair", () => {
+    const text = "😀".repeat(60);
+    const chunks = chunkTextForSpeech(text, 10);
+    expect(chunks.join("")).toBe(text);
+    for (const chunk of chunks) {
+      // No lone surrogates: re-encoding round-trips.
+      expect(Array.from(chunk).join("")).toBe(chunk);
+      expect(chunk.length).toBeLessThanOrEqual(10);
+    }
+  });
+
+  test("a long numeric token is kept whole, never split mid-figure", () => {
+    const figure = "1,234,567,890.123456";
+    const chunks = chunkTextForSpeech(`value ${figure} end`, 10);
+    expect(chunks).toContain(figure);
+    expect(chunks.join(" ")).toBe(`value ${figure} end`);
+  });
+
+  test("decimals do not split sentences", () => {
+    expect(chunkTextForSpeech("The ratio is 3.45 today. It rose.")).toEqual([
+      "The ratio is 3.45 today. It rose.",
+    ]);
   });
 
   test("one over-long sentence is split on spaces within the cap", () => {

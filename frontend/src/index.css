@@ -200,6 +200,18 @@ label textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Urdu text must never be set in the mono Latin face: it breaks
+   Nastaliq shaping and wrapping. Digits keep tabular figures through
+   the Urdu face's own numerals. */
+html[lang="ur"] .number,
+html[lang="ur"] .mono,
+html[lang="ur"] .data-table td.number,
+html[lang="ur"] .data-table th.number,
+html[lang="ur"] .evidence-chip,
+html[lang="ur"] .stat-card-value {
+  font-family: var(--font-urdu);
+}
+
 .stack > * + * {
   margin-top: 16px;
 }
@@ -464,6 +476,17 @@ label textarea {
 
 .table-scroll {
   overflow-x: auto;
+}
+
+/* Keyboard-focusable scroll region (macro table): visible focus. */
+.table-scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Macro table gets the full content width, not one grid cell. */
+.macro-section {
+  margin-top: 16px;
 }
 
 .data-table {

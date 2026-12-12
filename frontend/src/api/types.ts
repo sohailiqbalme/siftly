@@ -157,42 +157,11 @@ export interface InsiderFiling {
   date: string;
 }
 
-export interface SectorMove {
-  sector: string;
-  /** One-month change, percent. Positive = above zero, negative = below. */
-  changePct1m: number;
-}
-
-export interface RiskDial {
-  name: string;
-  value: number;
-  median: number;
-  note: string;
-  source: string;
-}
-
-export interface FredValue {
-  name: string;
-  value: string;
-  source: string;
-}
-
-export interface TrailingReturn {
-  period: string;
-  basket: number | null;
-  index: number | null;
-}
-
-export interface MarketData {
-  sectorMoves: SectorMove[];
-  riskMeter: RiskDial[];
-  fred: FredValue[];
-  watchlistReturns: TrailingReturn[];
-}
-
 export interface SourceInfo {
+  /** Stable card id (sources.cards[].id), language-independent. */
+  id: string;
   name: string;
-  status: "live" | "planned";
+  status: "live" | "builtKeyNeeded" | "planned";
   provides: string;
   freshness: string;
   does: string;

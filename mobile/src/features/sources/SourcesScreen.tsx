@@ -1,10 +1,15 @@
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { fetchHealth } from "../../api/apiClient";
+import { sourceConfigFromHealth, sourceStatusFor } from "../../api/sourceStatus";
+import type { SourceStatus } from "../../api/sourceStatus";
 import { useTranslation } from "react-i18next";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
 
 type SourceCard = {
+  id: string;
   name: string;
   provides: string;
   freshness: string;
@@ -14,15 +19,35 @@ type SourceCard = {
 
 /**
  * Sources (mirroring web): the same truthful source cards from shared
- * i18n — licence basis and limits stated, planned sources named as
- * planned (licensed price provider B2; macro BLS / BEA / Treasury),
- * plus the adapter explainer. Nothing here claims a live source that
- * is not connected.
+ * i18n — licence basis and limits stated, honest status per card:
+ * Live only when the backend health/config payload says the source is
+ * configured (SEC EDGAR needs no key), "Built — key needed" for
+ * key-dependent sources until then, Planned for unapproved ones.
+ * Nothing here claims a live source that is not configured.
  */
 export function SourcesScreen() {
   const { palette, fonts } = useTheme();
   const { t } = useTranslation();
   const cards = t("sources.cards", { returnObjects: true }) as unknown as SourceCard[];
+  const [config, setConfig] = useState<ReadonlyMap<string, boolean>>(new Map());
+  useEffect(() => {
+    let active = true;
+    void fetchHealth().then(
+      (health) => {
+        if (active) setConfig(sourceConfigFromHealth(health));
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+  const statusLabel = (status: SourceStatus) =>
+    status === "live"
+      ? t("sources.live")
+      : status === "builtKeyNeeded"
+        ? t("sources.builtKeyNeeded")
+        : t("sources.planned");
   const neverList = t("sources.neverList", { returnObjects: true }) as unknown as string[];
   const styles = StyleSheet.create({
     body: { fontSize: 14, marginTop: 6 },
@@ -42,10 +67,11 @@ export function SourcesScreen() {
     <View accessibilityLabel={t("sources.heading")}>
       <ScreenTitle title={t("sources.heading")} subtitle={t("sources.subheading")} />
       {cards.map((card) => (
-        <View key={card.name} style={styles.card}>
+        <View key={card.id} style={styles.card}>
           <Text accessibilityRole="header" style={styles.name}>
             {card.name}
           </Text>
+          <Text style={styles.muted}>{statusLabel(sourceStatusFor(card.id, config))}</Text>
           <Text style={styles.body}>{card.provides}</Text>
           <Text style={styles.muted}>{card.freshness}</Text>
           <Text style={styles.body}>{card.does}</Text>

@@ -38,7 +38,7 @@ describe("SourcesScreen", () => {
     await screen.findByText("SEC EDGAR");
   });
 
-  test("renders one card per real source with its live or planned status", async () => {
+  test("renders one card per real source with honest status, never hard-coded live", async () => {
     render(<SourcesScreen />);
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
     expect(screen.getByText("Sources")).toBeDefined();
@@ -49,13 +49,14 @@ describe("SourcesScreen", () => {
     expect(screen.getByText("13F filings (EDGAR)")).toBeDefined();
     expect(screen.getByText("Form 4 insider filings (EDGAR)")).toBeDefined();
     expect(screen.getByText("News headline tone")).toBeDefined();
-    // EDGAR, free EOD prices, macro, free explanations and voice are
-    // connected; 13F, Form 4 and headline tone are planned or not
-    // approved yet.
-    expect(screen.getAllByText("Live")).toHaveLength(5);
+    // Health reports no configuration: only keyless EDGAR is Live;
+    // price/macro/llm/voice are built but need keys; 13F, Form 4 and
+    // headline tone are planned or not approved yet.
+    expect(screen.getAllByText("Live")).toHaveLength(1);
+    expect(screen.getAllByText("Built — key needed")).toHaveLength(4);
     expect(screen.getAllByText("Planned")).toHaveLength(3);
-    expect(document.querySelectorAll(".status-dot")).toHaveLength(5);
-    expect(document.querySelectorAll(".status-dot-delayed")).toHaveLength(3);
+    expect(document.querySelectorAll(".status-dot")).toHaveLength(1);
+    expect(document.querySelectorAll(".status-dot-delayed")).toHaveLength(7);
     // Card copy comes from the i18n bundle, not invented here.
     expect(screen.getByText("Official company filings (10-K, 10-Q, 8-K).")).toBeDefined();
     expect(screen.getByText(/Filings as published/)).toBeDefined();
@@ -63,15 +64,17 @@ describe("SourcesScreen", () => {
     expect(screen.getByText(/EDGAR never provides market prices/)).toBeDefined();
     // Prices: free, config-selected, delayed EOD, personal/internal use.
     expect(screen.getByText(/chosen in configuration: Twelve Data Basic or Massive/)).toBeDefined();
-    expect(screen.getByText(/Delayed end-of-day prices only/)).toBeDefined();
+    expect(screen.getByText(/Delayed end-of-day price data only/)).toBeDefined();
     expect(screen.getByText(/personal and internal educational use/)).toBeDefined();
     // Macro: BEA key named as the missing piece until configured.
     expect(screen.getByText(/BEA needs a free key/)).toBeDefined();
     // Explanations: Gemini free-tier disclosure, no personal data.
     expect(screen.getByText(/may be used by Google to improve its products/)).toBeDefined();
+    expect(screen.getByText(/reviewed by people working for Google/)).toBeDefined();
     expect(screen.getByText(/No personal data is sent/)).toBeDefined();
     // Voice: audio disclosure and Urdu-voice honesty.
-    expect(screen.getByText(/the audio is sent to Groq for transcription/)).toBeDefined();
+    expect(screen.getByText(/recorded audio is sent to Groq for transcription/)).toBeDefined();
+    expect(screen.getByText(/browser speech recognition, to your browser/)).toBeDefined();
     expect(screen.getByText(/Urdu is read only by an Urdu voice/)).toBeDefined();
   });
 

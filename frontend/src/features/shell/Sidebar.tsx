@@ -29,8 +29,8 @@ function initials(name: string): string {
 }
 
 /** Forest sidebar (brief section 5): brand lockup, DESK / LEARN nav,
- * watchlist (client-state tickers; prices Not available — no licensed
- * price provider), motto, user row. No market-status card: there is no
+ * watchlist (client-state tickers; raw prices are never displayed),
+ * motto, user row. No market-status card: there is no
  * honest market feed to fill it with. */
 export function Sidebar({
   view,

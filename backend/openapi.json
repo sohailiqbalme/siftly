@@ -124,7 +124,7 @@
           "acquisition"
         ],
         "summary": "Ingest Company Endpoint",
-        "description": "Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).",
+        "description": "Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).\n\nPer-IP rate limited (config/providers.yaml). Unauthenticated today\nbecause the web UI triggers ingest without a login; adding auth is a\nrecorded decision still to make before public deployment.",
         "operationId": "ingest_company_endpoint_api_v1_acquisition_ingest_post",
         "requestBody": {
           "content": {
@@ -209,8 +209,23 @@
           "acquisition"
         ],
         "summary": "Get Macro Endpoint",
-        "description": "Macro indicators from Treasury/BLS/BEA, per-indicator fail-closed.",
+        "description": "Macro indicators for a market (current sources: US), fail-closed.\n\nPer-IP rate limited. A non-US market returns per-indicator\n``unsupported_market`` reason codes; US series are never relabelled.",
         "operationId": "get_macro_endpoint_api_v1_acquisition_macro_get",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 8,
+              "pattern": "^[A-Za-z]{2,8}$",
+              "default": "US",
+              "title": "Market"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -218,6 +233,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MacroSnapshot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -231,7 +256,7 @@
           "acquisition"
         ],
         "summary": "Get Company Price Endpoint",
-        "description": "Latest stored close with source + as-of date, or standard 404.",
+        "description": "Latest validated bar as-of labelling (no raw close), or standard 404.",
         "operationId": "get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get",
         "parameters": [
           {
@@ -241,6 +266,42 @@
             "schema": {
               "type": "string",
               "title": "Company Id"
+            }
+          },
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticker"
+            }
+          },
+          {
+            "name": "instrument_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Instrument Id"
             }
           }
         ],
@@ -1157,6 +1218,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         }
       }
@@ -1227,6 +1298,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         }
       }
@@ -1256,6 +1337,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VerifiedExplanation"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1342,6 +1433,98 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/transcribe": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Transcribe Voice Clip",
+        "description": "Transcribe one voice clip only; edit it, then ask via /ask (FR-16).",
+        "operationId": "transcribe_voice_clip_api_v1_assistant_transcribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscribeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1415,6 +1598,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "503": {
             "content": {
@@ -2071,7 +2264,8 @@
                 "items": {
                   "type": "string"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 50
               },
               {
                 "type": "null"
@@ -2085,6 +2279,7 @@
             "default": false
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "question"
@@ -2738,11 +2933,27 @@
               }
             ],
             "title": "Question"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ur"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "ExplainRequest",
-        "description": "Optional user question for an explanation (FR-11, FR-13)."
+        "description": "Optional user question and explicit answer language (FR-11, FR-13).\n\n`language` is the caller's explicit selection; the answer language\nis never inferred from the question's script alone when it is set."
       },
       "ExplanationStatement": {
         "properties": {
@@ -2976,37 +3187,61 @@
           "market_code": {
             "type": "string",
             "maxLength": 16,
-            "minLength": 1,
+            "minLength": 2,
+            "pattern": "^[A-Za-z]{2,16}$",
             "title": "Market Code",
             "default": "US"
           },
           "market_name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Market Name",
-            "default": "United States"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Name"
           },
           "currency": {
-            "type": "string",
-            "maxLength": 3,
-            "minLength": 3,
-            "title": "Currency",
-            "default": "USD"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "exchange_mic": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Exchange Mic",
-            "default": "XNAS"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Mic"
           },
           "exchange_name": {
-            "type": "string",
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Exchange Name",
-            "default": "NASDAQ"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Name"
           }
         },
         "additionalProperties": false,
@@ -3015,7 +3250,7 @@
           "ticker"
         ],
         "title": "IngestionRequest",
-        "description": "Trigger idempotent filing + price ingestion for a company (FR-2, FR-3)."
+        "description": "Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).\n\nListing identity fields are optional only for the US market (first\nversion defaults); a non-US market must state market_name, currency,\nexchange_mic, and exchange_name explicitly or the request is a 422 \u2014\nUSD/XNAS are never assumed for another market."
       },
       "IngestionResponse": {
         "properties": {
@@ -3121,10 +3356,6 @@
             ],
             "title": "Ticker"
           },
-          "close": {
-            "type": "string",
-            "title": "Close"
-          },
           "trade_date": {
             "type": "string",
             "format": "date",
@@ -3137,19 +3368,87 @@
           "currency": {
             "type": "string",
             "title": "Currency"
+          },
+          "exchange_mic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Mic"
+          },
+          "market_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Code"
+          },
+          "adjustment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjustment"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "staleness_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Staleness Days"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          },
+          "staleness_label": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale"
+            ],
+            "title": "Staleness Label"
           }
         },
         "type": "object",
         "required": [
           "company_id",
           "ticker",
-          "close",
           "trade_date",
           "provider",
-          "currency"
+          "currency",
+          "exchange_mic",
+          "market_code",
+          "adjustment",
+          "retrieved_at",
+          "staleness_days",
+          "is_stale",
+          "staleness_label"
         ],
         "title": "LatestPriceResponse",
-        "description": "Latest stored close for a company, with source and as-of date.\n\n``close`` is a Decimal-safe string. The endpoint 404s with the standard\nerror shape when no real bar is stored \u2014 never sample data."
+        "description": "Latest validated price bar's as-of labelling for a company.\n\nThe raw close is deliberately NOT returned: free-tier licences are\nnon-display, so the endpoint exposes only provenance (provider,\ncurrency, exchange, adjustment basis, retrieval time) and staleness\nfor UI as-of labelling. The endpoint 404s with the standard error\nshape when no validated bar is stored \u2014 never sample data."
       },
       "LoginRequest": {
         "properties": {
@@ -3174,6 +3473,39 @@
         ],
         "title": "LoginRequest",
         "description": "Login payload (FR-19.2)."
+      },
+      "MacroAttribution": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source",
+            "description": "Publishing agency, e.g. BLS."
+          },
+          "attribution": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Attribution"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": ""
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "attribution"
+        ],
+        "title": "MacroAttribution",
+        "description": "Attribution + disclaimer a publishing agency requires beside its data."
       },
       "MacroIndicator": {
         "properties": {
@@ -3218,10 +3550,41 @@
             "format": "date-time",
             "title": "Retrieved At"
           },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On",
+            "description": "Calendar date (UTC) retrieved, for citation."
+          },
           "derived": {
             "type": "boolean",
             "title": "Derived",
             "description": "True when computed by us (spread, YoY)."
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "description": "Market/country this series describes; current sources are US.",
+            "default": "US"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "description": "Agency attribution shown with the figure.",
+            "default": ""
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "description": "Agency disclaimer shown with the figure.",
+            "default": ""
           },
           "contract_version": {
             "type": "string",
@@ -3260,6 +3623,45 @@
             "type": "array",
             "title": "Unavailable"
           },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "description": "Market/country the snapshot describes; current sources are US.",
+            "default": "US"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At",
+            "description": "When this snapshot was fetched (UTC)."
+          },
+          "retrieved_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved On",
+            "description": "Calendar date (UTC) retrieved, for citation."
+          },
+          "attributions": {
+            "items": {
+              "$ref": "#/components/schemas/MacroAttribution"
+            },
+            "type": "array",
+            "title": "Attributions"
+          },
           "contract_version": {
             "type": "string",
             "minLength": 1,
@@ -3283,10 +3685,26 @@
             "minLength": 1,
             "title": "Source"
           },
-          "reason": {
+          "reason_code": {
             "type": "string",
             "minLength": 1,
-            "title": "Reason"
+            "title": "Reason Code",
+            "description": "Stable code from MACRO_REASON_CODES; frontend translates it."
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": "US"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": ""
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": ""
           },
           "contract_version": {
             "type": "string",
@@ -3299,10 +3717,10 @@
         "required": [
           "id",
           "source",
-          "reason"
+          "reason_code"
         ],
         "title": "MacroUnavailable",
-        "description": "One indicator that could not be fetched, with the honest reason."
+        "description": "One indicator that could not be fetched, with a stable reason code."
       },
       "MetricCalculationResponse": {
         "properties": {
@@ -4052,6 +4470,62 @@
         "title": "RiskFinding",
         "description": "Structured deterministic risk or divergence finding (FR-5, FR-6)."
       },
+      "TranscribeRequest": {
+        "properties": {
+          "audio_base64": {
+            "type": "string",
+            "maxLength": 6990508,
+            "minLength": 1,
+            "title": "Audio Base64"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ur"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "audio_base64"
+        ],
+        "title": "TranscribeRequest",
+        "description": "One voice clip to transcribe only, for the edit-before-ask flow (FR-16)."
+      },
+      "TranscribeResponse": {
+        "properties": {
+          "transcript": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Transcript"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ur"
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcript",
+          "language"
+        ],
+        "title": "TranscribeResponse",
+        "description": "The editable transcript of one voice clip (FR-16)."
+      },
       "UpdateProfileRequest": {
         "properties": {
           "name": {
@@ -4337,6 +4811,7 @@
               "$ref": "#/components/schemas/Evidence"
             },
             "type": "array",
+            "maxItems": 256,
             "title": "Evidence"
           },
           "findings": {
@@ -4344,9 +4819,11 @@
               "$ref": "#/components/schemas/RiskFinding"
             },
             "type": "array",
+            "maxItems": 256,
             "title": "Findings"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "statements"
@@ -4358,6 +4835,7 @@
         "properties": {
           "audio_base64": {
             "type": "string",
+            "maxLength": 6990508,
             "minLength": 1,
             "title": "Audio Base64"
           },
@@ -4382,7 +4860,8 @@
                 "items": {
                   "type": "string"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 50
               },
               {
                 "type": "null"
@@ -4391,6 +4870,7 @@
             "title": "Peer Company Ids"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "audio_base64"

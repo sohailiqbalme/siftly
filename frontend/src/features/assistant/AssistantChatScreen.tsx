@@ -4,9 +4,9 @@ import { normalizeLanguage } from "@siftly/i18n";
 import {
   ApiError,
   askAssistant,
-  askAssistantByVoice,
   getAssistantHistory,
   getPeers,
+  transcribeVoice,
   type AssistantAnswerWithFlag,
 } from "../../api/client";
 import type { HistoryEntry, PeerMetric } from "../../api/types";
@@ -14,7 +14,7 @@ import { EvidenceChip } from "../../components/EvidenceChip";
 import { formatNumber } from "../../components/formatNumber";
 import { Icon } from "../../components/Icon";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import { chunkTextForSpeech, pickVoice, resolveVoice } from "./speechOutput";
+import { chunkTextForSpeech, resolveVoice } from "./speechOutput";
 
 type ChatStatus = "loading" | "done" | "error";
 
@@ -26,7 +26,6 @@ const VOICE_MAX_BLOB_BYTES = 5 * 1024 * 1024;
 interface ChatEntry {
   id: number;
   question: string;
-  voiceAudio: string | null;
   status: ChatStatus;
   answer: AssistantAnswerWithFlag | null;
   error: ApiError | null;
@@ -169,19 +168,21 @@ export function AssistantChatScreen({
   const [voiceError, setVoiceError] = useState<ApiError | null>(null);
   const [speaking, setSpeaking] = useState(false);
   // Honest read-aloud notice (e.g. no Urdu voice on this device): shown
-  // instead of speaking with a wrong-language voice.
+  // instead of speaking with a wrong-language voice. It lives in a
+  // persistent live region (below) so it is announced reliably even
+  // when it appears after an async voice-list wait.
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
-  // A recorded clip waiting for the user to review it before sending.
-  // The recorder path has no client-side transcript, so the review is
-  // the recording itself: send or discard, never sent unseen.
-  const [pendingVoiceBlob, setPendingVoiceBlob] = useState<Blob | null>(null);
+  // True while a recording is being transcribed (Groq path). The
+  // transcript then lands in the editable transcript box; nothing is
+  // asked until the user sends it.
+  const [transcribing, setTranscribing] = useState(false);
   const nextId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingTimerRef = useRef<number | undefined>(undefined);
   // Why the recorder stopped: the user, the duration cap, or the size cap.
-  const stopReasonRef = useRef<"user" | "cap" | "oversize">("user");
+  const stopReasonRef = useRef<"user" | "cap" | "oversize" | "discard">("user");
   const audioChunksRef = useRef<Blob[]>([]);
   const peersFetchedRef = useRef(false);
   const voiceOnRef = useRef(false);
@@ -214,9 +215,29 @@ export function AssistantChatScreen({
     setPeers(null);
     setEntries([]);
     setQuestion("");
+  }, [ticker]);
+
+  // A new company or a language switch clears every speech artefact of
+  // the old context: recording, transcript, notices, read-aloud. The
+  // chat itself is only cleared by the ticker effect above.
+  useEffect(() => {
     setTranscript(null);
     setVoiceError(null);
-  }, [ticker]);
+    setSpeechNotice(null);
+    setTranscribing(false);
+    speakTokenRef.current += 1;
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      stopReasonRef.current = "discard";
+      recorderRef.current.stop();
+    }
+    setRecording(false);
+  }, [ticker, language]);
 
   const speak = (text: string) => {
     if (!voiceOnRef.current) return;
@@ -241,25 +262,27 @@ export function AssistantChatScreen({
       const chunks = chunkTextForSpeech(text);
       if (chunks.length === 0) return;
       setSpeaking(true);
-      chunks.forEach((chunk, index) => {
+      // A chunk error must not hide Stop while later chunks are still
+      // queued: speaking clears only when every chunk has ended or
+      // errored (or the user stops, which cancels the queue).
+      let remaining = chunks.length;
+      const chunkDone = () => {
+        remaining -= 1;
+        if (remaining <= 0 && token === speakTokenRef.current) setSpeaking(false);
+      };
+      chunks.forEach((chunk) => {
         const utterance = new SpeechSynthesisUtterance(chunk);
         utterance.voice = voice;
         utterance.lang = language === "ur" ? "ur-PK" : "en-US";
-        if (index === chunks.length - 1) {
-          utterance.onend = () => setSpeaking(false);
-        }
-        utterance.onerror = () => setSpeaking(false);
+        utterance.onend = chunkDone;
+        utterance.onerror = chunkDone;
         synth.speak(utterance);
       });
     };
-    const voices = synth.getVoices();
-    if (voices.length > 0) {
-      speakWithVoice(pickVoice(voices, language));
-    } else {
-      // Voice list not populated yet: wait for voiceschanged, then
-      // decide from the real list instead of guessing.
-      void resolveVoice(synth, language).then(speakWithVoice);
-    }
+    // Always wait for voiceschanged (with timeout) before declaring
+    // there is no matching voice: the first list is often empty or
+    // partial, and an Urdu voice can arrive a moment later.
+    void resolveVoice(synth, language).then(speakWithVoice);
   };
 
   const stopSpeaking = () => {
@@ -279,14 +302,11 @@ export function AssistantChatScreen({
     }
   };
 
-  const runAsk = async (entryId: number, text: string, voiceAudio: string | null) => {
+  const runAsk = async (entryId: number, text: string) => {
     if (ticker === null) return;
     const askLanguage = normalizeLanguage(i18n.language);
     try {
-      const answer =
-        voiceAudio !== null
-          ? await askAssistantByVoice(voiceAudio, askLanguage, ticker)
-          : await askAssistant(text, askLanguage, ticker);
+      const answer = await askAssistant(text, askLanguage, ticker);
       setEntries((prev) =>
         prev.map((entry) =>
           entry.id === entryId ? { ...entry, status: "done", answer, error: null } : entry,
@@ -320,11 +340,11 @@ export function AssistantChatScreen({
     nextId.current += 1;
     setEntries((prev) => [
       ...prev,
-      { id, question: trimmed, voiceAudio: null, status: "loading", answer: null, error: null },
+      { id, question: trimmed, status: "loading", answer: null, error: null },
     ]);
     setQuestion("");
     setSending(true);
-    void runAsk(id, trimmed, null);
+    void runAsk(id, trimmed);
   };
 
   // A question carried in from another screen is sent once when it
@@ -346,7 +366,7 @@ export function AssistantChatScreen({
       ),
     );
     setSending(true);
-    void runAsk(entry.id, entry.question, entry.voiceAudio);
+    void runAsk(entry.id, entry.question);
   };
 
   const startSpeechRecognition = () => {
@@ -370,8 +390,15 @@ export function AssistantChatScreen({
     setRecording(true);
   };
 
-  const sendVoiceAudio = async (blob: Blob) => {
-    if (ticker === null || sending) return;
+  /**
+   * Groq path, transcribe-first: the recording is sent for
+   * transcription only, the transcript lands in the editable box, and
+   * the question is asked (through askAssistant, advice guard and
+   * all) only when the user sends it. Audio is never re-sent blindly:
+   * a transcription failure asks the user to record again or type.
+   */
+  const transcribeRecording = async (blob: Blob) => {
+    if (ticker === null) return;
     // PROVISIONAL cap (decision D75): reject oversized audio before
     // base64-encoding it.
     if (blob.size > VOICE_MAX_BLOB_BYTES) {
@@ -380,17 +407,24 @@ export function AssistantChatScreen({
     }
     const base64 = await blobToBase64(blob);
     if (base64 === null) {
-      setVoiceError(new ApiError({ code: "not_available", message: "" }, 0));
+      setVoiceError(
+        new ApiError({ code: "not_available", message: t("voice.transcriptError") }, 0),
+      );
       return;
     }
-    const id = nextId.current;
-    nextId.current += 1;
-    setEntries((prev) => [
-      ...prev,
-      { id, question: "", voiceAudio: base64, status: "loading", answer: null, error: null },
-    ]);
-    setSending(true);
-    await runAsk(id, "", base64);
+    setTranscribing(true);
+    try {
+      const text = await transcribeVoice(base64, language);
+      setTranscript(text);
+    } catch (err) {
+      setVoiceError(
+        err instanceof ApiError
+          ? err
+          : new ApiError({ code: "not_available", message: t("voice.transcriptError") }, 0),
+      );
+    } finally {
+      setTranscribing(false);
+    }
   };
 
   const startMediaRecording = async () => {
@@ -434,9 +468,13 @@ export function AssistantChatScreen({
           );
           return;
         }
-        // Review before sending: the captured audio has no client-side
-        // transcript, so the user confirms the recording itself.
-        setPendingVoiceBlob(new Blob(audioChunksRef.current));
+        if (stopReasonRef.current === "discard") {
+          stopReasonRef.current = "user";
+          return;
+        }
+        // Transcribe-first: audio goes for transcription only; the
+        // editable transcript is what the user reviews and sends.
+        void transcribeRecording(new Blob(audioChunksRef.current));
       };
       recorderRef.current = recorder;
       recorder.start();
@@ -519,7 +557,9 @@ export function AssistantChatScreen({
       </div>
       <div className="assistant-layout">
         <aside className="panel" aria-label={t("assistant.historyHeading")}>
-          <h3>{t("assistant.historyHeading")}</h3>
+          <h3 tabIndex={-1} data-retry-focus="assistant-history">
+            {t("assistant.historyHeading")}
+          </h3>
           {historyLoading ? <LoadingSkeleton lines={3} label={t("common.loading")} /> : null}
           {historyError ? (
             <ErrorState
@@ -527,6 +567,7 @@ export function AssistantChatScreen({
               requestId={historyError.requestId}
               retryLabel={t("common.retry")}
               onRetry={() => loadHistory(true)}
+              retryFocusKey="assistant-history"
             />
           ) : null}
           {history !== null && historyError === null && !historyLoading ? (
@@ -553,7 +594,12 @@ export function AssistantChatScreen({
         </aside>
         <div className="stack">
           {entries.map((entry) => (
-            <article key={entry.id} className="clay-card stack">
+            <article
+              key={entry.id}
+              className="clay-card stack"
+              tabIndex={-1}
+              data-retry-focus={`assistant-entry-${entry.id}`}
+            >
               {entry.question !== "" ? (
                 <div className="chat-bubble-user">{entry.question}</div>
               ) : null}
@@ -564,6 +610,7 @@ export function AssistantChatScreen({
                   requestId={entry.error.requestId}
                   retryLabel={t("common.retry")}
                   onRetry={() => retryEntry(entry)}
+                  retryFocusKey={`assistant-entry-${entry.id}`}
                 />
               ) : null}
               {entry.status === "done" && entry.answer ? (
@@ -619,13 +666,31 @@ export function AssistantChatScreen({
                 aria-pressed={recording}
                 disabled={sending}
               >
-                <Icon name="microphone" /> {recording ? t("voice.recording") : t("voice.record")}
+                <Icon name="microphone" /> {recording ? t("voice.stop") : t("voice.record")}
               </button>
               <button type="button" className="pill" onClick={toggleVoice} aria-pressed={voiceOn}>
                 <Icon name={voiceOn ? "stop" : "play"} />{" "}
                 {voiceOn ? t("assistant.voiceOn") : t("assistant.voiceOff")}
               </button>
             </div>
+            {/* Per-path disclosure, shown honestly before recording:
+                browser speech recognition sends audio to the browser
+                maker; the recorder path sends it to Groq Whisper. */}
+            <p className="muted small">
+              {speechRecognitionConstructor() !== null
+                ? t("voice.browserDisclosure")
+                : t("voice.audioDisclosure")}
+            </p>
+            {recording ? (
+              <p role="status" className="muted">
+                {t("voice.recording")}
+              </p>
+            ) : null}
+            {transcribing ? (
+              <p role="status" className="muted">
+                {t("voice.transcribing")}
+              </p>
+            ) : null}
           </form>
           {speaking ? (
             <div className="row">
@@ -635,33 +700,11 @@ export function AssistantChatScreen({
               </button>
             </div>
           ) : null}
-          {speechNotice ? (
-            <div className="panel">
-              <p role="status">{speechNotice}</p>
-            </div>
-          ) : null}
-          {pendingVoiceBlob !== null ? (
-            <div className="panel">
-              <p role="status">{t("voice.reviewRecording")}</p>
-              <p className="muted">{t("voice.audioDisclosure")}</p>
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn-accent"
-                  onClick={() => {
-                    const blob = pendingVoiceBlob;
-                    setPendingVoiceBlob(null);
-                    void sendVoiceAudio(blob);
-                  }}
-                >
-                  {t("voice.sendRecording")}
-                </button>
-                <button type="button" onClick={() => setPendingVoiceBlob(null)}>
-                  {t("voice.discardRecording")}
-                </button>
-              </div>
-            </div>
-          ) : null}
+          {/* Persistent live region: always in the DOM so a notice
+              that arrives asynchronously is announced reliably. */}
+          <div className="panel" aria-live="polite" aria-atomic="true">
+            {speechNotice ? <p>{speechNotice}</p> : null}
+          </div>
           {transcript !== null ? (
             <div className="panel">
               <div className="field">
@@ -674,17 +717,22 @@ export function AssistantChatScreen({
                   onChange={(event) => setTranscript(event.target.value)}
                 />
               </div>
-              <button
-                type="button"
-                className="btn-accent"
-                onClick={() => {
-                  const text = transcript;
-                  setTranscript(null);
-                  send(text);
-                }}
-              >
-                {t("assistant.sendTranscript")}
-              </button>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn-accent"
+                  onClick={() => {
+                    const text = transcript;
+                    setTranscript(null);
+                    send(text);
+                  }}
+                >
+                  {t("assistant.sendTranscript")}
+                </button>
+                <button type="button" onClick={() => setTranscript(null)}>
+                  {t("voice.discardRecording")}
+                </button>
+              </div>
             </div>
           ) : null}
           {voiceError ? (

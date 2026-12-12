@@ -33,8 +33,8 @@ function usePktClock(): string {
 
 /**
  * Ticker tape (brief section 3, standing rule: real figures only).
- * There is no licensed price provider yet, so the tape never shows a
- * price or a move. It shows real reported figures from the backend —
+ * Raw prices are never displayed (free end-of-day provider terms),
+ * so the tape never shows a price or a move. It shows real reported figures from the backend —
  * ticker, metric name, value, source named (SEC EDGAR filings) — using
  * the same public candidates + peers reads the cover uses. When no
  * reported figure can be loaded it fails closed with a truthful

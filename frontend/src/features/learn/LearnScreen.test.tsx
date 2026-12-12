@@ -102,8 +102,8 @@ describe("LearnScreen", () => {
       .getByText("Valuation: price compared with figures")
       .closest("li") as HTMLElement;
     fireEvent.click(within(item).getByRole("button", { name: /Start lesson/ }));
-    expect(screen.getByText(/licensed market-data provider/)).toBeDefined();
-    expect(screen.getByText(/show as Not available in the app today/)).toBeDefined();
+    expect(screen.getByText(/free end-of-day price provider/)).toBeDefined();
+    expect(screen.getByText(/show as Not available in the app/)).toBeDefined();
     expect(screen.getByText("Price-to-earnings (P/E)")).toBeDefined();
   });
 

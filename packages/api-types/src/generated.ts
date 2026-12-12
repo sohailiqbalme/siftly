@@ -96,6 +96,10 @@ export interface paths {
         /**
          * Ingest Company Endpoint
          * @description Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).
+         *
+         *     Per-IP rate limited (config/providers.yaml). Unauthenticated today
+         *     because the web UI triggers ingest without a login; adding auth is a
+         *     recorded decision still to make before public deployment.
          */
         post: operations["ingest_company_endpoint_api_v1_acquisition_ingest_post"];
         delete?: never;
@@ -133,7 +137,10 @@ export interface paths {
         };
         /**
          * Get Macro Endpoint
-         * @description Macro indicators from Treasury/BLS/BEA, per-indicator fail-closed.
+         * @description Macro indicators for a market (current sources: US), fail-closed.
+         *
+         *     Per-IP rate limited. A non-US market returns per-indicator
+         *     ``unsupported_market`` reason codes; US series are never relabelled.
          */
         get: operations["get_macro_endpoint_api_v1_acquisition_macro_get"];
         put?: never;
@@ -153,7 +160,7 @@ export interface paths {
         };
         /**
          * Get Company Price Endpoint
-         * @description Latest stored close with source + as-of date, or standard 404.
+         * @description Latest validated bar as-of labelling (no raw close), or standard 404.
          */
         get: operations["get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get"];
         put?: never;
@@ -474,6 +481,26 @@ export interface paths {
          * @description Ask one question about a company's analysis or a comparison (FR-12).
          */
         post: operations["ask_company_question_api_v1_assistant_companies__company_id__ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe Voice Clip
+         * @description Transcribe one voice clip only; edit it, then ask via /ask (FR-16).
+         */
+        post: operations["transcribe_voice_clip_api_v1_assistant_transcribe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1110,11 +1137,16 @@ export interface components {
         };
         /**
          * ExplainRequest
-         * @description Optional user question for an explanation (FR-11, FR-13).
+         * @description Optional user question and explicit answer language (FR-11, FR-13).
+         *
+         *     `language` is the caller's explicit selection; the answer language
+         *     is never inferred from the question's script alone when it is set.
          */
         ExplainRequest: {
             /** Question */
             question?: string | null;
+            /** Language */
+            language?: ("en" | "ur") | null;
         };
         /**
          * ExplanationStatement
@@ -1218,6 +1250,11 @@ export interface components {
         /**
          * IngestionRequest
          * @description Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).
+         *
+         *     Listing identity fields are optional only for the US market (first
+         *     version defaults); a non-US market must state market_name, currency,
+         *     exchange_mic, and exchange_name explicitly or the request is a 422 —
+         *     USD/XNAS are never assumed for another market.
          */
         IngestionRequest: {
             /** Ticker */
@@ -1229,26 +1266,14 @@ export interface components {
              * @default US
              */
             market_code: string;
-            /**
-             * Market Name
-             * @default United States
-             */
-            market_name: string;
-            /**
-             * Currency
-             * @default USD
-             */
-            currency: string;
-            /**
-             * Exchange Mic
-             * @default XNAS
-             */
-            exchange_mic: string;
-            /**
-             * Exchange Name
-             * @default NASDAQ
-             */
-            exchange_name: string;
+            /** Market Name */
+            market_name?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Exchange Mic */
+            exchange_mic?: string | null;
+            /** Exchange Name */
+            exchange_name?: string | null;
         };
         /**
          * IngestionResponse
@@ -1290,18 +1315,19 @@ export interface components {
         };
         /**
          * LatestPriceResponse
-         * @description Latest stored close for a company, with source and as-of date.
+         * @description Latest validated price bar's as-of labelling for a company.
          *
-         *     ``close`` is a Decimal-safe string. The endpoint 404s with the standard
-         *     error shape when no real bar is stored — never sample data.
+         *     The raw close is deliberately NOT returned: free-tier licences are
+         *     non-display, so the endpoint exposes only provenance (provider,
+         *     currency, exchange, adjustment basis, retrieval time) and staleness
+         *     for UI as-of labelling. The endpoint 404s with the standard error
+         *     shape when no validated bar is stored — never sample data.
          */
         LatestPriceResponse: {
             /** Company Id */
             company_id: string;
             /** Ticker */
             ticker: string | null;
-            /** Close */
-            close: string;
             /**
              * Trade Date
              * Format: date
@@ -1311,6 +1337,23 @@ export interface components {
             provider: string;
             /** Currency */
             currency: string;
+            /** Exchange Mic */
+            exchange_mic: string | null;
+            /** Market Code */
+            market_code: string | null;
+            /** Adjustment */
+            adjustment: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Staleness Days */
+            staleness_days: number;
+            /** Is Stale */
+            is_stale: boolean;
+            /**
+             * Staleness Label
+             * @enum {string}
+             */
+            staleness_label: "fresh" | "stale";
         };
         /**
          * LoginRequest
@@ -1324,6 +1367,29 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MacroAttribution
+         * @description Attribution + disclaimer a publishing agency requires beside its data.
+         */
+        MacroAttribution: {
+            /**
+             * Source
+             * @description Publishing agency, e.g. BLS.
+             */
+            source: string;
+            /** Attribution */
+            attribution: string;
+            /**
+             * Disclaimer
+             * @default
+             */
+            disclaimer: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * MacroIndicator
@@ -1367,10 +1433,33 @@ export interface components {
              */
             retrieved_at: string;
             /**
+             * Retrieved On
+             * @description Calendar date (UTC) retrieved, for citation.
+             */
+            retrieved_on?: string | null;
+            /**
              * Derived
              * @description True when computed by us (spread, YoY).
              */
             derived: boolean;
+            /**
+             * Market Code
+             * @description Market/country this series describes; current sources are US.
+             * @default US
+             */
+            market_code: string;
+            /**
+             * Attribution
+             * @description Agency attribution shown with the figure.
+             * @default
+             */
+            attribution: string;
+            /**
+             * Disclaimer
+             * @description Agency disclaimer shown with the figure.
+             * @default
+             */
+            disclaimer: string;
             /**
              * Contract Version
              * @default 1.0.0
@@ -1387,6 +1476,24 @@ export interface components {
             /** Unavailable */
             unavailable?: components["schemas"]["MacroUnavailable"][];
             /**
+             * Market Code
+             * @description Market/country the snapshot describes; current sources are US.
+             * @default US
+             */
+            market_code: string;
+            /**
+             * Retrieved At
+             * @description When this snapshot was fetched (UTC).
+             */
+            retrieved_at?: string | null;
+            /**
+             * Retrieved On
+             * @description Calendar date (UTC) retrieved, for citation.
+             */
+            retrieved_on?: string | null;
+            /** Attributions */
+            attributions?: components["schemas"]["MacroAttribution"][];
+            /**
              * Contract Version
              * @default 1.0.0
              */
@@ -1394,15 +1501,33 @@ export interface components {
         };
         /**
          * MacroUnavailable
-         * @description One indicator that could not be fetched, with the honest reason.
+         * @description One indicator that could not be fetched, with a stable reason code.
          */
         MacroUnavailable: {
             /** Id */
             id: string;
             /** Source */
             source: string;
-            /** Reason */
-            reason: string;
+            /**
+             * Reason Code
+             * @description Stable code from MACRO_REASON_CODES; frontend translates it.
+             */
+            reason_code: string;
+            /**
+             * Market Code
+             * @default US
+             */
+            market_code: string;
+            /**
+             * Attribution
+             * @default
+             */
+            attribution: string;
+            /**
+             * Disclaimer
+             * @default
+             */
+            disclaimer: string;
             /**
              * Contract Version
              * @default 1.0.0
@@ -1755,6 +1880,29 @@ export interface components {
             contract_version: string;
         };
         /**
+         * TranscribeRequest
+         * @description One voice clip to transcribe only, for the edit-before-ask flow (FR-16).
+         */
+        TranscribeRequest: {
+            /** Audio Base64 */
+            audio_base64: string;
+            /** Language */
+            language?: ("en" | "ur") | null;
+        };
+        /**
+         * TranscribeResponse
+         * @description The editable transcript of one voice clip (FR-16).
+         */
+        TranscribeResponse: {
+            /** Transcript */
+            transcript: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "ur";
+        };
+        /**
          * UpdateProfileRequest
          * @description Self-profile update payload (FR-19.6). Forbids role/email/privilege fields.
          */
@@ -2079,7 +2227,9 @@ export interface operations {
     };
     get_macro_endpoint_api_v1_acquisition_macro_get: {
         parameters: {
-            query?: never;
+            query?: {
+                market?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2095,11 +2245,23 @@ export interface operations {
                     "application/json": components["schemas"]["MacroSnapshot"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get: {
         parameters: {
-            query?: never;
+            query?: {
+                ticker?: string | null;
+                instrument_id?: string | null;
+            };
             header?: never;
             path: {
                 company_id: string;
@@ -2759,6 +2921,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     explain_company_report_api_v1_explain_companies__company_id__reports_post: {
@@ -2803,6 +2974,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     verify_draft_statements_api_v1_explain_verify_post: {
@@ -2834,6 +3014,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2889,6 +3078,84 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transcribe_voice_clip_api_v1_assistant_transcribe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscribeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     ask_company_question_by_voice_api_v1_assistant_companies__company_id__voice_post: {
@@ -2935,6 +3202,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

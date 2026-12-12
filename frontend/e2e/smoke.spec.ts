@@ -338,9 +338,9 @@ test("landing loads with the v6 headline, footer notices and no invented figures
   // figures on the landing page are the fixture's own values.
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
   await expect(page.getByText("Peer median: 2.2")).toBeVisible();
-  // Planned macro sources are named BLS / BEA / Treasury, never FRED, and
+  // Macro sources are named BLS / BEA / Treasury, never FRED, and
   // no FYP identity appears on the public landing page.
-  await expect(page.getByText("BLS / BEA / Treasury — planned")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "BLS / BEA / Treasury — macro numbers" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("FRED");
   await expect(page.locator("body")).not.toContainText("IIUI");
   await expect(page.locator("body")).not.toContainText("F-23-020");
@@ -388,7 +388,7 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   await expect(page.getByText("Verifier: all figures matched")).toBeVisible();
   await expect(
     page.getByText(
-      "Price: not available — no licensed price provider is connected yet (decision B2).",
+      "Price figures: not available — no stored end-of-day price data for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured with its key and a price record stored first.",
     ),
   ).toBeVisible();
 });
@@ -494,7 +494,7 @@ test("legal pages: footer Privacy opens the privacy draft with a last-updated da
     .click();
 
   await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
-  await expect(page.getByText("Last updated: 11 December 2026")).toBeVisible();
+  await expect(page.getByText("Last updated: 12 December 2026")).toBeVisible();
 });
 
 test("bottom bar at 360px: the five destinations show and navigate, the sidebar hides", async ({

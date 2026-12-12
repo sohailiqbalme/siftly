@@ -1,3 +1,5 @@
+import { focusAfterRetry } from "./retryFocus";
+
 /**
  * Shared screen states (brief section 7). Every screen defines all five:
  * loading (skeleton), empty, error / not available (fail closed, with
@@ -51,11 +53,15 @@ export function ErrorState({
   requestId,
   retryLabel,
   onRetry,
+  retryFocusKey,
 }: {
   message: string;
   requestId?: string;
   retryLabel?: string;
   onRetry?: () => void;
+  /** Key of the region this retry reloads (data-retry-focus), so
+   * keyboard focus lands there instead of dropping to <body>. */
+  retryFocusKey?: string;
 }) {
   return (
     <div className="panel">
@@ -66,7 +72,13 @@ export function ErrorState({
         </p>
       ) : null}
       {retryLabel && onRetry ? (
-        <button type="button" onClick={onRetry}>
+        <button
+          type="button"
+          onClick={() => {
+            onRetry();
+            if (retryFocusKey) focusAfterRetry(retryFocusKey);
+          }}
+        >
           {retryLabel}
         </button>
       ) : null}

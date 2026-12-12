@@ -184,7 +184,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { name: "Learn the numbers" })).toBeDefined();
     expect(screen.getByText("Should I buy it?")).toBeDefined();
     expect(screen.getByText(/I can't advise on buying or selling/)).toBeDefined();
-    expect(screen.getByText(/BLS \/ BEA \/ Treasury — planned/)).toBeDefined();
+    expect(screen.getByText(/BLS \/ BEA \/ Treasury — macro numbers/)).toBeDefined();
     expect(screen.getByText("Is this investment advice?")).toBeDefined();
     expect(document.body.textContent).not.toMatch(/IIUI|F-23-020|FRED/);
 

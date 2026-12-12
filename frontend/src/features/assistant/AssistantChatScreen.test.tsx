@@ -144,14 +144,8 @@ function createFetch(config: FetchConfig = {}) {
         ),
       );
     }
-    if (url.includes("/assistant/companies/") && url.endsWith("/voice")) {
-      return okResponse(
-        answerPayload(
-          config.answerText ?? "Synthetic voice answer text.",
-          config.answerSupported ?? true,
-          config.answerFigure ?? "42.5",
-        ),
-      );
+    if (url.endsWith("/assistant/transcribe")) {
+      return okResponse({ transcript: "Synthetic transcribed question?" });
     }
     if (url.includes("/evidence/companies/")) return okResponse(TEST_REPORT);
     if (url.includes("/peers/companies/")) return okResponse(TEST_COMPARISON);
@@ -366,7 +360,7 @@ describe("AssistantChatScreen", () => {
     ).toBe(true);
   });
 
-  test("without SpeechRecognition it records audio, waits for review, then asks by voice", async () => {
+  test("without SpeechRecognition: disclosure first, transcribe, editable transcript, then ask", async () => {
     const fetchMock = createFetch();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("MediaRecorder", MockMediaRecorder);
@@ -378,19 +372,28 @@ describe("AssistantChatScreen", () => {
       configurable: true,
     });
     renderScreen();
+    // Groq disclosure is shown honestly BEFORE recording starts.
+    expect(screen.getByText(/sent to Groq Whisper to turn it into text/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Record question" }));
-    await screen.findByRole("button", { name: "Recording…" });
+    await screen.findByRole("button", { name: "Stop recording" });
     expect(getUserMedia).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
-    // The clip is never sent unseen: it waits for review first.
-    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Send recording" }));
-    await screen.findByText("Synthetic voice answer text.");
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+    // Transcribe-first: audio goes to /assistant/transcribe only; the
+    // transcript is shown editable and nothing is asked yet.
+    const transcriptInput = await screen.findByLabelText("Transcript");
+    expect((transcriptInput as HTMLInputElement).value).toBe("Synthetic transcribed question?");
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith("/assistant/transcribe")),
+    ).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/ask"))).toBe(false);
+    // The user can edit, then sends: only now is /ask called.
+    fireEvent.change(transcriptInput, { target: { value: "Edited synthetic question?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send as written" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/ask"))).toBe(true);
   });
 
-  test("a recorded clip can be discarded from review without a voice call", async () => {
+  test("a transcript can be discarded without asking", async () => {
     const fetchMock = createFetch();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("MediaRecorder", MockMediaRecorder);
@@ -403,12 +406,12 @@ describe("AssistantChatScreen", () => {
     });
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Record question" }));
-    await screen.findByRole("button", { name: "Recording…" });
-    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
-    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
+    await screen.findByRole("button", { name: "Stop recording" });
+    fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+    expect(await screen.findByLabelText("Transcript")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Discard recording" }));
-    expect(screen.queryByText("Review your recording before sending.")).toBeNull();
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
+    expect(screen.queryByLabelText("Transcript")).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/ask"))).toBe(false);
   });
 
   test("a rejected microphone shows the not-available voice error", async () => {
@@ -439,7 +442,7 @@ describe("AssistantChatScreen", () => {
     expect(await screen.findByText("Not available right now.")).toBeDefined();
   });
 
-  test("an unreadable recording shows the not-available voice error", async () => {
+  test("an unreadable recording shows the transcript error and asks nothing", async () => {
     const fetchMock = createFetch();
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("MediaRecorder", MockMediaRecorder);
@@ -462,12 +465,11 @@ describe("AssistantChatScreen", () => {
     vi.stubGlobal("FileReader", MockFileReader);
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Record question" }));
-    await screen.findByRole("button", { name: "Recording…" });
-    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
-    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Send recording" }));
-    expect(await screen.findByText("Not available right now.")).toBeDefined();
+    await screen.findByRole("button", { name: "Stop recording" });
+    fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+    expect(await screen.findByText(/could not be turned into text/)).toBeDefined();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/voice"))).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/ask"))).toBe(false);
   });
 
   test("speech recognition ending stops recording, and an error shows the voice error", async () => {
@@ -650,21 +652,72 @@ describe("AssistantChatScreen", () => {
     expect((speak.mock.calls[0][0] as MockUtterance).text).toBe("Synthetic answer text.");
   });
 
-  test("recording review shows the audio disclosure before sending", async () => {
+  test("browser speech recognition disclosure is shown before recording", async () => {
     vi.stubGlobal("fetch", createFetch());
-    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
-    const getUserMedia = vi.fn(
-      async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
-    );
-    Object.defineProperty(window.navigator, "mediaDevices", {
-      value: { getUserMedia },
-      configurable: true,
+    vi.stubGlobal("SpeechRecognition", MockSpeechRecognition);
+    renderScreen();
+    // Per-path honesty: with browser recognition, audio goes to the
+    // browser maker — said before the user records, not after.
+    expect(screen.getByText(/sends your audio to your browser's maker/)).toBeDefined();
+    expect(screen.queryByText(/sent to Groq Whisper/)).toBeNull();
+  });
+
+  test("a chunk error does not hide Stop while later chunks remain", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    const sentence = "This synthetic sentence explains one verified figure in plain words.";
+    const longAnswer = Array.from({ length: 10 }, () => sentence).join(" ");
+    vi.stubGlobal("fetch", createFetch({ answerText: longAnswer }));
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", { speak, cancel, getVoices: () => [{ lang: "en-US" }] });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText(longAnswer);
+    expect(speak.mock.calls.length).toBeGreaterThan(1);
+    const first = speak.mock.calls[0][0] as MockUtterance;
+    act(() => {
+      first.onerror?.();
     });
+    // Still speaking: Stop stays visible until every chunk settles.
+    expect(screen.getByRole("button", { name: "Stop reading aloud" })).toBeDefined();
+    for (const [utterance] of speak.mock.calls.slice(1)) {
+      act(() => {
+        (utterance as MockUtterance).onend?.();
+      });
+    }
+    expect(screen.queryByText("Reading the answer aloud…")).toBeNull();
+  });
+
+  test("speech notice lives in a persistent live region", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    renderScreen();
+    const region = document.querySelector('[aria-live="polite"]');
+    expect(region).not.toBeNull();
+    expect(region?.textContent).toBe("");
+  });
+
+  test("language switch clears transcript and speech state", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechRecognition", MockSpeechRecognition);
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Record question" }));
-    await screen.findByRole("button", { name: "Recording…" });
-    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
-    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
-    expect(screen.getByText(/sent to Groq to turn it into text/)).toBeDefined();
+    act(() => {
+      MockSpeechRecognition.last?.onresult?.({
+        results: [[{ transcript: "Synthetic spoken question?" }]],
+      });
+      MockSpeechRecognition.last?.onend?.();
+    });
+    expect(await screen.findByLabelText("Transcript")).toBeDefined();
+    await act(async () => {
+      await i18n.changeLanguage("ur");
+    });
+    try {
+      expect(screen.queryByLabelText("نقل")).toBeNull();
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
   });
 });

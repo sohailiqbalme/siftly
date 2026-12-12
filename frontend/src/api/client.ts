@@ -13,7 +13,6 @@ import type {
   FigureEvidence,
   HistoryEntry,
   InsiderFiling,
-  MarketData,
   Ownership,
   PeerMetric,
   RiskFindingItem,
@@ -21,6 +20,15 @@ import type {
   SearchResult,
   SourceInfo,
 } from "./types";
+
+import { parseMacroPayload } from "./macroPayload";
+import type { MacroData } from "./macroPayload";
+import { parseLatestPricePayload } from "./pricePayload";
+import type { LatestPriceInfo } from "./pricePayload";
+import { sourceConfigFromHealth, sourceStatusFor } from "./sourceStatus";
+
+export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
+export type { LatestPriceInfo } from "./pricePayload";
 
 type BackendCompany = components["schemas"]["Company"];
 type BackendCompanyReport = components["schemas"]["CompanyReport"];
@@ -112,10 +120,28 @@ async function parseJsonBody(response: Response): Promise<unknown> {
   }
 }
 
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  // One retry on a network error or a timeout — never on an HTTP error.
+interface RequestOptions {
+  /**
+   * Automatic retry on a network error / timeout. Defaults to true
+   * only for idempotent GET/HEAD. Non-idempotent POSTs (ingest, ask,
+   * explain, voice, auth) are NEVER retried blindly: a timeout may
+   * mean the server already did the work, and repeating it could
+   * double-ingest, double-ask or double-send audio. The macro GET
+   * also opts out (see getMacro): queued retries behind the backend
+   * cache lock only pile up.
+   */
+  retry?: boolean;
+}
+
+async function requestJson<T>(
+  path: string,
+  init: RequestInit,
+  options: RequestOptions = {},
+): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const attempts = (options.retry ?? (method === "GET" || method === "HEAD")) ? 2 : 1;
   let lastNetworkError: ApiError | null = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -144,8 +170,8 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
     } catch (err) {
       if (err instanceof ApiError) throw err;
       if (err instanceof DOMException && err.name === "AbortError") {
-        // A timeout gets the same one retry as any other network error;
-        // the 30s cap still applies to each attempt.
+        // A timeout retries only when this request allows it (see
+        // RequestOptions); the 30s cap applies to each attempt.
         lastNetworkError = new ApiError(TIMEOUT_ERROR, 0);
         continue;
       }
@@ -452,9 +478,11 @@ function mapReportToDetail(
     ticker,
     name: company.name,
     sector: company.sector,
-    // The report itself carries no price figure: the company screen
-    // fetches the latest stored end-of-day close separately
-    // (getLatestPrice) and only then shows a price. Market cap and the
+    // The report itself carries no price figure, and the raw close is
+    // never displayed (free-provider terms): the company screen fetches
+    // only the price-data labelling (getLatestPriceInfo: as-of date,
+    // provider, currency, staleness) for figures calculated from the
+    // stored bars. Market cap and the
     // P/E key figure stay Not available here — price metrics computed
     // from stored bars appear in the computed-metrics list, never as a
     // guessed key figure. EPS growth (1Y) is not one of the 26
@@ -550,8 +578,9 @@ export async function getCompany(ticker: string): Promise<CompanyDetail> {
   // on a 404 (ingest → validate → analyze → risk → peers → report), so
   // the number-line data exists when the peers screen asks for it. The
   // detail carries the report's computed metrics, risk findings, data
-  // quality and chart series; the price figure is filled by the screen
-  // from getLatestPrice, and score figures stay Not available (D69).
+  // quality and chart series; price-data labelling is filled by the
+  // screen from getLatestPriceInfo, and score figures stay Not
+  // available (D69).
   // The summary is built from the fetched (or just built) report,
   // never from a second /explain rebuild POST.
   const resolvedReport = report ?? (await ensureBackendReport(company, ticker));
@@ -635,133 +664,60 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
   });
 }
 
-export async function getMarket(): Promise<MarketData> {
-  // Index cards, sector moves, breadth, risk meter, earnings calendar,
-  // desk wire and watchlist-vs-index still have no backend source (they
-  // need a licensed index/sector feed), so this stays not_available.
-  // Macro numbers are real now: the market screen reads them through
-  // getMacro() below, not through this call.
-  return notAvailable();
-}
-
-/** One macro indicator id the backend can return (free-providers spec). */
-export type MacroIndicatorId =
-  | "treasury_2y"
-  | "treasury_10y"
-  | "treasury_10y_2y_spread"
-  | "cpi_yoy"
-  | "core_cpi_yoy"
-  | "unemployment_rate"
-  | "real_gdp_growth"
-  | "pce_yoy"
-  | "core_pce_yoy";
-
-/** One real macro figure: value stays the backend's Decimal-safe string,
- * shown verbatim with its unit, source and observed date. `derived`
- * marks a value calculated from source series (spread, year-on-year). */
-export interface MacroIndicator {
-  id: MacroIndicatorId;
-  source: string;
-  value: string;
-  unit: string;
-  period: string;
-  observedOn: string;
-  retrievedAt: string;
-  derived: boolean;
-}
-
-/** One indicator the backend could not supply, with its source and the
- * plain reason — shown honestly, never replaced by a guessed number. */
-export interface MacroUnavailable {
-  id: MacroIndicatorId;
-  source: string;
-  reason: string;
-}
-
-export interface MacroData {
-  indicators: MacroIndicator[];
-  unavailable: MacroUnavailable[];
-}
-
-interface BackendMacroIndicator {
-  id: MacroIndicatorId;
-  source: string;
-  value: string;
-  unit: string;
-  period: string;
-  observed_on: string;
-  retrieved_at: string;
-  derived: boolean;
-}
-
-interface BackendMacroUnavailable {
-  id: MacroIndicatorId;
-  source: string;
-  reason: string;
-}
-
 /**
  * Real macro numbers (US Treasury / BLS / BEA through the backend macro
  * adapter): GET /api/v1/acquisition/macro. Per-indicator failures come
- * back in `unavailable`; only a whole-request failure throws.
+ * back in `unavailable` with stable reason codes; only a whole-request
+ * failure throws. The payload is runtime-validated and fails closed.
+ *
+ * One in-flight request is shared by concurrent callers and there is
+ * no automatic retry: blind retries would queue behind the backend
+ * macro cache lock. A user pressing Retry starts one fresh request.
  */
-export async function getMacro(): Promise<MacroData> {
-  const res = await requestJson<{
-    indicators?: BackendMacroIndicator[];
-    unavailable?: BackendMacroUnavailable[];
-  }>("/api/v1/acquisition/macro", { method: "GET" });
-  return {
-    indicators: (res.indicators ?? []).map((item) => ({
-      id: item.id,
-      source: item.source,
-      value: String(item.value),
-      unit: item.unit ?? "",
-      period: item.period ?? "",
-      observedOn: item.observed_on ?? "",
-      retrievedAt: item.retrieved_at ?? "",
-      derived: item.derived === true,
-    })),
-    unavailable: (res.unavailable ?? []).map((item) => ({
-      id: item.id,
-      source: item.source,
-      reason: item.reason ?? "",
-    })),
-  };
-}
+let macroInflight: Promise<MacroData> | null = null;
 
-/** The latest stored end-of-day close for a company. `close` stays the
- * backend's Decimal-safe string; `provider` names the free EOD source
- * the bar came from, `tradeDate` is the bar's own date (delayed EOD,
- * never a live quote). */
-export interface LatestPrice {
-  close: string;
-  tradeDate: string;
-  provider: string;
-  currency: string;
+export function getMacro(): Promise<MacroData> {
+  if (macroInflight) return macroInflight;
+  const promise = (async (): Promise<MacroData> => {
+    const res = await requestJson<unknown>(
+      "/api/v1/acquisition/macro",
+      { method: "GET" },
+      { retry: false },
+    );
+    try {
+      return parseMacroPayload(res);
+    } catch {
+      throw new ApiError(UNREADABLE_RESPONSE, 200);
+    }
+  })();
+  macroInflight = promise;
+  const forget = () => {
+    if (macroInflight === promise) macroInflight = null;
+  };
+  promise.then(forget, forget);
+  return promise;
 }
 
 /**
- * Latest stored price bar: GET /api/v1/acquisition/companies/{id}/price.
- * No stored bar (provider unconfigured, no key, or nothing ingested yet)
- * is a 404 and returns null — the screen shows its Not available price
- * note. Any other failure throws so it fails closed the same way.
+ * Labelling for the latest stored end-of-day price data:
+ * GET /api/v1/acquisition/companies/{id}/price. Returns as-of date,
+ * provider, currency and staleness only — the raw close is dropped by
+ * the parser even if an older backend still sends it, and is never
+ * displayed. No stored bar (provider unconfigured, no key, or nothing
+ * ingested yet) is a 404 and returns null; any other failure throws
+ * so the screen can show its distinct price-error state.
  */
-export async function getLatestPrice(companyId: string): Promise<LatestPrice | null> {
+export async function getLatestPriceInfo(companyId: string): Promise<LatestPriceInfo | null> {
   try {
-    const res = await requestJson<{
-      close: string;
-      trade_date: string;
-      provider: string;
-      currency: string;
-    }>(`/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/price`, {
-      method: "GET",
-    });
-    return {
-      close: String(res.close),
-      tradeDate: res.trade_date,
-      provider: res.provider,
-      currency: res.currency,
-    };
+    const res = await requestJson<unknown>(
+      `/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/price`,
+      { method: "GET" },
+    );
+    try {
+      return parseLatestPricePayload(res);
+    } catch {
+      throw new ApiError(UNREADABLE_RESPONSE, 200);
+    }
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       return null;
@@ -770,31 +726,29 @@ export async function getLatestPrice(companyId: string): Promise<LatestPrice | n
   }
 }
 
-/** Source cards whose adapter is built and connected. "Live" means the
- * source is wired in; the card copy itself states the configuration
- * each one still needs (a chosen free price provider and key, a BEA
- * key, free LLM/voice keys) and what shows until then. Card names are
- * provider names, identical in English and Urdu, so matching by name
- * is language-safe. */
-const LIVE_SOURCE_NAMES = new Set([
-  "SEC EDGAR",
-  "Twelve Data / Massive",
-  "BLS / BEA / Treasury",
-  "Gemini / Groq",
-  "Groq Whisper / browser voice",
-]);
-
+/**
+ * Source cards with honest status. Card copy lives in i18n
+ * (sources.cards.*, keyed by stable card id). Status comes from the
+ * backend health/config payload when it reports per-source
+ * configuration; otherwise key-dependent sources read "built — key
+ * needed" and only keyless SEC EDGAR reads live. 13F, Form 4 and
+ * headline tone wait for approval (D67, D81) and stay planned.
+ */
 export async function getSources(): Promise<SourceInfo[]> {
-  // Card copy lives in i18n (sources.cards.*). EDGAR, the free EOD
-  // price providers, macro, the free LLM explainers and voice are
-  // connected; 13F, Form 4 and headline tone wait for approval (D67,
-  // D81).
   const copy = i18n.getResourceBundle(i18n.language, "translation") as
     { sources?: { cards?: Omit<SourceInfo, "status">[] } } | undefined;
   const cards = copy?.sources?.cards ?? [];
+  let config = new Map<string, boolean>();
+  try {
+    config = sourceConfigFromHealth(await getHealth());
+  } catch {
+    // Health unreachable: fall back to the honest defaults above
+    // rather than failing the whole sources screen.
+    config = new Map();
+  }
   return cards.map((card) => ({
     ...card,
-    status: (LIVE_SOURCE_NAMES.has(card.name) ? "live" : "planned") as SourceInfo["status"],
+    status: sourceStatusFor(card.id, config),
   }));
 }
 
@@ -907,41 +861,60 @@ export async function askAssistant(
   return { ...mapAssistantAnswer(data), isAdvice: false };
 }
 
-export async function askAssistantByVoice(
-  audioBase64: string,
-  language: "en" | "ur",
-  ticker: string,
-  transcript?: string,
-): Promise<AssistantAnswerWithFlag> {
-  // A transcript, when the caller has one, gets the same advice guard as
-  // typed questions: the fixed reply, never a backend call. The recorder
-  // path has no transcript — nothing is claimed about it here.
-  if (transcript !== undefined && isAdviceQuestion(transcript)) {
-    return {
-      text: i18n.t("assistant.adviceReply", { lng: language }),
-      figures: [],
-      verifierPassed: true,
-      isAdvice: true,
-    };
+/**
+ * Transcribe a recorded voice question WITHOUT asking it:
+ * POST /api/v1/assistant/transcribe (company-free). The
+ * transcript is shown editable and only sent (through askAssistant)
+ * when the user confirms — nothing is asked unseen. Advice wording
+ * in the transcript gets the same fixed reply at send time, through
+ * askAssistant's guard. No automatic retry: audio is never re-sent
+ * blindly after a timeout.
+ */
+export async function transcribeVoice(audioBase64: string, language: "en" | "ur"): Promise<string> {
+  const data = await requestJson<{ transcript?: unknown; text?: unknown; question?: unknown }>(
+    "/api/v1/assistant/transcribe",
+    {
+      method: "POST",
+      body: JSON.stringify({ audio_base64: audioBase64, language }),
+    },
+  );
+  const transcript = [data.transcript, data.text, data.question].find(
+    (value): value is string => typeof value === "string" && value.trim() !== "",
+  );
+  if (transcript === undefined) {
+    throw new ApiError(UNREADABLE_RESPONSE, 200);
   }
-  const company = await resolveBackendCompany(ticker);
-  const data = await requestJson<{
-    answer: {
-      answer_text: string;
-      mode: string;
-      claims?: { supported: boolean }[];
-      cited_evidence?: {
-        source: string;
-        filing_or_field: string;
-        inputs?: Record<string, string>;
-      }[];
-    };
-    history_id: string;
-  }>(`/api/v1/assistant/companies/${encodeURIComponent(company.company_id)}/voice`, {
-    method: "POST",
-    body: JSON.stringify({ audio_base64: audioBase64, language, peer_company_ids: null }),
-  });
-  return { ...mapAssistantAnswer(data), isAdvice: false };
+  return transcript;
+}
+
+/** A plain-words explanation of a company's verified figures, with
+ * the honest mode: written by the model provider and verified, built
+ * deterministically from the figures, or declined. */
+export interface CompanyExplanation {
+  text: string;
+  mode: "llm_verified" | "deterministic_fallback" | "scope_declined";
+  verifierPassed: boolean;
+}
+
+/**
+ * Explain a company's report on explicit user action only (never on
+ * mount — D79 stands; the summary lines stay deterministic):
+ * POST /api/v1/explain/companies/{id}/reports. No automatic retry.
+ */
+export async function explainCompany(companyId: string): Promise<CompanyExplanation> {
+  const data = await requestJson<components["schemas"]["VerifiedExplanation"]>(
+    `/api/v1/explain/companies/${encodeURIComponent(companyId)}/reports`,
+    { method: "POST", body: JSON.stringify({ question: null }) },
+  );
+  if (typeof data.answer_text !== "string" || data.answer_text.trim() === "") {
+    throw new ApiError(UNREADABLE_RESPONSE, 200);
+  }
+  return {
+    text: data.answer_text,
+    mode: data.mode,
+    verifierPassed:
+      data.mode !== "scope_declined" && (data.claims ?? []).every((claim) => claim.supported),
+  };
 }
 
 export async function getAssistantHistory(): Promise<HistoryEntry[]> {
@@ -988,8 +961,8 @@ export async function getAnalystCounts(): Promise<AnalystCounts | null> {
   return notAvailable();
 }
 
-export async function getHealth(): Promise<{ status: string }> {
-  return requestJson<{ status: string }>("/health", { method: "GET" });
+export async function getHealth(): Promise<Record<string, unknown>> {
+  return requestJson<Record<string, unknown>>("/health", { method: "GET" });
 }
 
 /* ------------------------------------------------------------------ */

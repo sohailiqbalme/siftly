@@ -20,8 +20,8 @@ const MAX_ITEMS = 6;
 
 /**
  * Slim ticker tape under the header (v6 brief section 9), same honesty
- * as the web tape: no licensed price provider is connected, so it never
- * shows a price or a move. It shows real reported figures from the
+ * as the web tape: raw prices are never displayed (free-provider
+ * terms), so it never shows a price or a move. It shows real reported figures from the
  * backend — ticker, metric name, value, source named (SEC EDGAR) — via
  * the existing candidates, search and metrics endpoints. When no
  * reported figure can be loaded it fails closed with the Not-available

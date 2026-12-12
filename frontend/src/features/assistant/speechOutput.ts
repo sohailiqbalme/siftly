@@ -50,32 +50,38 @@ export function pickVoice<V extends SpeechVoiceLike>(
 /**
  * Resolve a matching voice, waiting briefly for `voiceschanged`.
  *
- * Browsers often return an empty voice list on first call and populate
- * it asynchronously. When voices are already known the answer is
- * immediate; when the list is empty we wait for one `voiceschanged`
- * event (or `waitMs`, whichever comes first) and then decide honestly
- * from whatever list exists.
+ * Browsers often return an empty or partial voice list on first call
+ * and populate it asynchronously — an English-only list can gain an
+ * Urdu voice a moment later. When a matching voice is already known
+ * the answer is immediate; otherwise we wait for `voiceschanged`
+ * events (re-checking on each) up to `waitMs` before honestly
+ * declaring there is no matching voice. Hindi/Arabic voices are
+ * never substituted for Urdu.
  */
 export function resolveVoice<V extends SpeechVoiceLike>(
   synth: SpeechSynthesisLike<V>,
   language: SpeechLanguage,
   waitMs = 1000,
 ): Promise<V | null> {
-  const voices = synth.getVoices();
-  if (voices.length > 0 || typeof synth.addEventListener !== "function") {
-    return Promise.resolve(pickVoice(voices, language));
+  const immediate = pickVoice(synth.getVoices(), language);
+  if (immediate !== null || typeof synth.addEventListener !== "function" || waitMs <= 0) {
+    return Promise.resolve(immediate);
   }
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const finish = (voice: V | null) => {
       if (settled) return;
       settled = true;
-      synth.removeEventListener?.("voiceschanged", finish);
+      synth.removeEventListener?.("voiceschanged", onVoicesChanged);
       window.clearTimeout(timer);
-      resolve(pickVoice(synth.getVoices(), language));
+      resolve(voice);
     };
-    const timer = window.setTimeout(finish, waitMs);
-    synth.addEventListener?.("voiceschanged", finish);
+    const onVoicesChanged = () => {
+      const voice = pickVoice(synth.getVoices(), language);
+      if (voice !== null) finish(voice);
+    };
+    const timer = window.setTimeout(() => finish(pickVoice(synth.getVoices(), language)), waitMs);
+    synth.addEventListener?.("voiceschanged", onVoicesChanged);
   });
 }
 
@@ -96,27 +102,43 @@ export function chunkTextForSpeech(
   text: string,
   maxChars: number = SPEECH_CHUNK_MAX_CHARS,
 ): string[] {
+  // A non-positive or non-finite cap would loop forever on the hard
+  // split below; fall back to the default cap instead.
+  const cap =
+    Number.isFinite(maxChars) && maxChars >= 1 ? Math.floor(maxChars) : SPEECH_CHUNK_MAX_CHARS;
   const sentences = text
     .split(/(?<=[.!?…۔؟])\s+|\n+/)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== "");
   const pieces: string[] = [];
   for (const sentence of sentences) {
-    if (sentence.length <= maxChars) {
+    if (sentence.length <= cap) {
       pieces.push(sentence);
       continue;
     }
     let current = "";
     for (const word of sentence.split(/\s+/)) {
-      if (current !== "" && current.length + 1 + word.length > maxChars) {
+      if (current !== "" && current.length + 1 + word.length > cap) {
         pieces.push(current);
         current = word;
       } else {
         current = current === "" ? word : `${current} ${word}`;
       }
-      while (current.length > maxChars) {
-        pieces.push(current.slice(0, maxChars));
-        current = current.slice(maxChars);
+      // Hard-split an over-long token by code point, never through a
+      // surrogate pair. A purely numeric token (a figure, with its
+      // decimals/commas) is kept whole even past the cap: splitting
+      // a number mid-token would make the voice read a wrong figure.
+      while (current.length > cap && !/^[\d.,%+-]+$/.test(current)) {
+        const points = Array.from(current);
+        let taken = 0;
+        let length = 0;
+        while (taken < points.length && length + points[taken].length <= cap) {
+          length += points[taken].length;
+          taken += 1;
+        }
+        if (taken === 0) taken = 1;
+        pieces.push(points.slice(0, taken).join(""));
+        current = points.slice(taken).join("");
       }
     }
     if (current !== "") pieces.push(current);
@@ -124,7 +146,7 @@ export function chunkTextForSpeech(
   const chunks: string[] = [];
   for (const piece of pieces) {
     const last = chunks[chunks.length - 1];
-    if (last !== undefined && last.length + 1 + piece.length <= maxChars) {
+    if (last !== undefined && last.length + 1 + piece.length <= cap) {
       chunks[chunks.length - 1] = `${last} ${piece}`;
     } else {
       chunks.push(piece);

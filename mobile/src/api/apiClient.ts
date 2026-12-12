@@ -1,6 +1,10 @@
 import type { components } from "@siftly/api-types";
 import { normalizeLanguage } from "@siftly/i18n";
 import { API_BASE_URL } from "./config";
+import { parseMacroPayload } from "./macroPayload";
+import type { MacroData } from "./macroPayload";
+
+export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
 
 export { API_BASE_URL } from "./config";
 
@@ -200,21 +204,31 @@ export async function askQuestion(
   );
 }
 
-export async function askQuestionByVoice(
-  companyId: string,
-  input: { audioBase64: string; language: "en" | "ur"; peerCompanyIds?: string[] },
-): Promise<AssistantAnswer> {
-  return requestJson<AssistantAnswer>(
-    `/api/v1/assistant/companies/${encodeURIComponent(companyId)}/voice`,
+/**
+ * Transcribe a recorded voice question WITHOUT asking it (the
+ * transcript is shown editable and sent through askQuestion only when
+ * the user confirms). Native recording is not in this build yet, so
+ * no screen calls this today; the contract is ready for it. Audio is
+ * never re-sent blindly after a timeout.
+ */
+export async function transcribeVoice(input: {
+  audioBase64: string;
+  language: "en" | "ur";
+}): Promise<string> {
+  const data = await requestJson<{ transcript?: unknown; text?: unknown; question?: unknown }>(
+    "/api/v1/assistant/transcribe",
     {
       method: "POST",
-      body: JSON.stringify({
-        audio_base64: input.audioBase64,
-        language: input.language,
-        peer_company_ids: input.peerCompanyIds ?? null,
-      }),
+      body: JSON.stringify({ audio_base64: input.audioBase64, language: input.language }),
     },
   );
+  const transcript = [data.transcript, data.text, data.question].find(
+    (value): value is string => typeof value === "string" && value.trim() !== "",
+  );
+  if (transcript === undefined) {
+    throw new ApiError(UNREADABLE_RESPONSE, 200);
+  }
+  return transcript;
 }
 
 export async function fetchHistory(limit = 20, offset = 0): Promise<AssistantHistoryEntry[]> {
@@ -229,4 +243,35 @@ export async function fetchHistoryEntry(entryId: string): Promise<AssistantHisto
     `/api/v1/assistant/history/${encodeURIComponent(entryId)}`,
     { method: "GET" },
   );
+}
+
+/**
+ * Real macro numbers (BLS / BEA / Treasury): GET
+ * /api/v1/acquisition/macro, runtime-validated, reason codes only.
+ * One in-flight request is shared; there is no automatic retry, so
+ * retries never queue behind the backend macro cache lock.
+ */
+let macroInflight: Promise<MacroData> | null = null;
+
+export function fetchMacro(): Promise<MacroData> {
+  if (macroInflight) return macroInflight;
+  const promise = (async (): Promise<MacroData> => {
+    const res = await requestJson<unknown>("/api/v1/acquisition/macro", { method: "GET" });
+    try {
+      return parseMacroPayload(res);
+    } catch {
+      throw new ApiError(UNREADABLE_RESPONSE, 200);
+    }
+  })();
+  macroInflight = promise;
+  const forget = () => {
+    if (macroInflight === promise) macroInflight = null;
+  };
+  promise.then(forget, forget);
+  return promise;
+}
+
+/** Backend health/config payload, for honest source-card status. */
+export async function fetchHealth(): Promise<Record<string, unknown>> {
+  return requestJson<Record<string, unknown>>("/health", { method: "GET" });
 }

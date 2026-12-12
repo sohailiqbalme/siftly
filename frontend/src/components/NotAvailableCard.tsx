@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
+import { focusAfterRetry } from "./retryFocus";
 
 /**
  * One honest "Not available" section (v6 standing rule): the heading, a
@@ -11,10 +12,15 @@ export function NotAvailableCard({
   heading,
   note,
   onRetry,
+  retryFocusKey,
 }: {
   heading: string;
   note: string;
   onRetry?: () => void;
+  /** Key of the region this retry reloads (data-retry-focus). Only
+   * pass onRetry when retrying can actually change this card — a
+   * section with no source gets no Retry button. */
+  retryFocusKey?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -29,7 +35,10 @@ export function NotAvailableCard({
             type="button"
             className="pill"
             aria-label={`${t("common.retry")}: ${heading}`}
-            onClick={onRetry}
+            onClick={() => {
+              onRetry();
+              if (retryFocusKey) focusAfterRetry(retryFocusKey);
+            }}
           >
             {t("common.retry")}
           </button>

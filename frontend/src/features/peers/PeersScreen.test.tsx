@@ -462,7 +462,7 @@ describe("PeersScreen", () => {
       );
     expect(rowTickers()).toEqual(["SYN1", "SYN2", "SYN3"]);
     expect(within(table).queryByText(/rank/i)).toBeNull();
-    expect(screen.getByText(/Prices: not available/)).toBeDefined();
+    expect(screen.getByText(/Prices are not shown here/)).toBeDefined();
     // User-chosen sort: by sector puts Other Sector (SYN3) first.
     fireEvent.click(screen.getByRole("button", { name: "Sort by Sector" }));
     expect(rowTickers()).toEqual(["SYN3", "SYN1", "SYN2"]);

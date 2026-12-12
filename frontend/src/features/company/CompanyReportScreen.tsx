@@ -2,13 +2,15 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ApiError,
+  explainCompany,
   getCompany,
   getFigureEvidence,
-  getLatestPrice,
+  getLatestPriceInfo,
   getPeers,
   saveAnalysis,
 } from "../../api/client";
-import type { LatestPrice } from "../../api/client";
+import type { CompanyExplanation, LatestPriceInfo } from "../../api/client";
+import { formatIsoDate } from "../../components/formatDate";
 import type {
   CompanyDetail,
   ComputedMetric,
@@ -33,15 +35,18 @@ import {
  * Valuation / Ownership / Filings / Evidence) and a right rail. Every
  * figure comes from the real backend through getCompany / getPeers; a
  * figure the backend does not have renders "Not available" naming its
- * missing source, never a guessed number. The price header and key
- * figure show the latest stored end-of-day close (getLatestPrice:
- * close, currency, trade date, provider chip, labelled delayed EOD)
- * only when a real bar is stored; otherwise the Not available price
- * note stands. Day/52-week ranges, candlesticks, fair value and
+ * missing source, never a guessed number. The raw end-of-day close is
+ * never displayed (free-provider terms): the header and key figure
+ * show only the price-data labelling (getLatestPriceInfo: as-of date,
+ * provider, currency, staleness) next to figures calculated from the
+ * stored bars, with loading, error and no-data as three distinct
+ * states. Day/52-week ranges, candlesticks, fair value and
  * Value/Quality/Growth scores (D69), 13F ownership, analyst counts
  * and insider filings have no connected source. The summary is the
  * deterministic line set built from the
- * fetched report (D79) — no /explain POST on mount.
+ * fetched report (D79) — no /explain POST on mount. A plain-words
+ * explanation is available only through an explicit button, labelled
+ * with where the verified figures are sent.
  */
 
 const CHART_HEIGHT = 260;
@@ -83,8 +88,8 @@ function KeyFigure({
   label: string;
   figure: Figure;
   format: (value: number) => string;
-  /** Verbatim display text (e.g. a Decimal-safe close plus currency);
-   * wins over the numeric format when present. */
+  /** Verbatim display text (e.g. price-data as-of labelling — never a
+   * raw price); wins over the numeric format when present. */
   display?: string;
 }) {
   const { t } = useTranslation();
@@ -128,7 +133,14 @@ export function CompanyReportScreen({
 }) {
   const { t, i18n } = useTranslation();
   const [detail, setDetail] = useState<CompanyDetail | null>(null);
-  const [latestPrice, setLatestPrice] = useState<LatestPrice | null>(null);
+  // Price-data labelling state machine: loading, loaded (info or null
+  // for no stored bar) and error are three distinct states — an error
+  // is never silently shown as "no data", and loading never as either.
+  const [priceState, setPriceState] = useState<
+    { kind: "loading" } | { kind: "loaded"; info: LatestPriceInfo | null } | { kind: "error" }
+  >({ kind: "loading" });
+  const [explanation, setExplanation] = useState<CompanyExplanation | null>(null);
+  const [explainState, setExplainState] = useState<"idle" | "loading" | "error">("idle");
   const [peers, setPeers] = useState<PeerMetric[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<{ message: string; requestId: string } | null>(null);
@@ -152,7 +164,9 @@ export function CompanyReportScreen({
     // subscription, so the effect-setState rule is disabled for these lines.
     /* eslint-disable react-hooks/set-state-in-effect */
     setDetail(null);
-    setLatestPrice(null);
+    setPriceState({ kind: "loading" });
+    setExplanation(null);
+    setExplainState("idle");
     setPeers([]);
     setLoadError(null);
     setLoading(true);
@@ -189,26 +203,46 @@ export function CompanyReportScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticker, reloadNonce]);
 
-  // Latest stored end-of-day close, fetched once the company id is
-  // known. Null (no stored bar, or any failure) keeps the Not
-  // available price note — fail closed, never a guessed price, and a
-  // price failure never breaks the rest of the report.
+  // Price-data labelling, fetched once the company id is known. The
+  // raw close is never fetched into the UI or displayed; only as-of
+  // date, provider, currency and staleness label the calculated
+  // figures. No stored bar (null) shows the Not available price note,
+  // a failure shows the distinct price-error note — fail closed,
+  // never a guessed price, and a price failure never breaks the rest
+  // of the report.
   const companyId = detail?.companyId;
   useEffect(() => {
     if (!companyId) return;
     let active = true;
     void (async () => {
       try {
-        const price = await getLatestPrice(companyId);
-        if (active) setLatestPrice(price);
+        const info = await getLatestPriceInfo(companyId);
+        if (active) setPriceState({ kind: "loaded", info });
       } catch {
-        if (active) setLatestPrice(null);
+        if (active) setPriceState({ kind: "error" });
       }
     })();
     return () => {
       active = false;
     };
   }, [companyId, reloadNonce]);
+
+  // Plain-words explanation: explicit user action only, never on
+  // mount (D79). The deterministic summary lines above stay as they
+  // are; this adds the model-written (or fallback) explanation below.
+  const handleExplain = () => {
+    if (!detail?.companyId || explainState === "loading") return;
+    setExplainState("loading");
+    void (async () => {
+      try {
+        const loaded = await explainCompany(detail.companyId!);
+        setExplanation(loaded);
+        setExplainState("idle");
+      } catch {
+        setExplainState("error");
+      }
+    })();
+  };
 
   const handleRetry = () => {
     setLoading(true);
@@ -251,6 +285,7 @@ export function CompanyReportScreen({
           requestId={loadError?.requestId}
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
+          retryFocusKey="company"
         />
       </div>
     );
@@ -263,17 +298,31 @@ export function CompanyReportScreen({
     display?: string;
   }[] = [
     {
+      // No raw price is ever shown: the key figure carries the
+      // price-data as-of labelling; calculated price figures (P/E and
+      // friends) live in the computed-metrics list with evidence.
       label: t("company.priceLabel"),
       figure:
-        latestPrice === null
-          ? detail.price
-          : {
-              value: Number(latestPrice.close),
-              source: `${latestPrice.provider} · ${latestPrice.tradeDate}`,
+        priceState.kind === "loaded" && priceState.info !== null
+          ? {
+              value: null,
+              source: priceState.info.provider || detail.price.source,
               filedDate: null,
-            },
+            }
+          : detail.price,
       format: formatPrice,
-      display: latestPrice === null ? undefined : `${latestPrice.close} ${latestPrice.currency}`,
+      display:
+        priceState.kind === "loading"
+          ? t("company.priceLoading")
+          : priceState.kind === "error"
+            ? t("company.priceError")
+            : priceState.info !== null && priceState.info.asOfDate !== ""
+              ? t("company.priceDataAsOf", {
+                  date: formatIsoDate(priceState.info.asOfDate, i18n.language),
+                })
+              : priceState.info !== null
+                ? t("company.priceDelayedNote")
+                : undefined,
     },
     {
       label: t("company.marketCapLabel"),
@@ -422,14 +471,6 @@ export function CompanyReportScreen({
           <p role="status" className="muted">
             {t("notAvailable.fairValue")}
           </p>
-          <button
-            type="button"
-            className="pill"
-            aria-label={`${t("common.retry")}: ${t("company.fairValueHeading")}`}
-            onClick={handleRetry}
-          >
-            {t("common.retry")}
-          </button>
         </>
       ) : (
         // Future UI pending D69: renders when the backend provides a
@@ -480,6 +521,7 @@ export function CompanyReportScreen({
           message={`${t("analysis.explanationHeading")}: ${t("analysis.notAvailable")}`}
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
+          retryFocusKey="company"
         />
       ) : (
         <>
@@ -492,6 +534,44 @@ export function CompanyReportScreen({
                 : t("company.verifierFailed")}
             </span>
           </p>
+          <p className="muted small">{t("company.summaryDeterministicNote")}</p>
+          <div className="stack">
+            <button
+              type="button"
+              className="pill"
+              onClick={handleExplain}
+              disabled={explainState === "loading" || !detail.companyId}
+            >
+              {explainState === "loading"
+                ? t("company.explainLoading")
+                : t("company.explainButton")}
+            </button>
+            <p className="muted small">{t("company.explainDisclosure")}</p>
+            {explainState === "error" ? (
+              <p role="alert" className="muted">
+                {t("company.explainError")}
+              </p>
+            ) : null}
+            {explanation !== null ? (
+              <div className="stack">
+                <h3>{t("company.explainHeading")}</h3>
+                <p>{explanation.text}</p>
+                <p className="muted small">
+                  {explanation.mode === "llm_verified"
+                    ? t("company.explainModeLlm")
+                    : t("company.explainModeFallback")}
+                </p>
+                <p role="status">
+                  <span className="verifier-badge">
+                    <Icon name="check" size={14} />
+                    {explanation.verifierPassed
+                      ? t("company.verifierPassed")
+                      : t("company.verifierFailed")}
+                  </span>
+                </p>
+              </div>
+            ) : null}
+          </div>
           {!detail.summaryVerifierPassed && verifiedFigures.length > 0 ? (
             <div className="stack">
               {verifiedFigures.map((metric) => (
@@ -519,11 +599,24 @@ export function CompanyReportScreen({
                   <span className="badge badge-mint">{t("analysis.dataQualityHeading")}</span>
                 ) : null}
               </div>
-              <h2 className="screen-heading">
+              <h2 className="screen-heading" tabIndex={-1} data-retry-focus="company">
                 <span className="ticker number">{detail.ticker}</span>
               </h2>
               <p>{detail.name}</p>
-              {latestPrice === null ? (
+              {priceState.kind === "loading" ? (
+                <p role="status" className="muted">
+                  {t("company.priceLoading")}
+                </p>
+              ) : priceState.kind === "error" ? (
+                <p role="alert" className="muted">
+                  {t("company.priceError")}{" "}
+                  <EvidenceChip
+                    source={detail.price.source}
+                    filedDate={detail.price.filedDate}
+                    figureName={t("company.priceLabel")}
+                  />
+                </p>
+              ) : priceState.info === null ? (
                 <p role="status" className="muted">
                   {t("company.priceNote")}{" "}
                   <EvidenceChip
@@ -534,15 +627,24 @@ export function CompanyReportScreen({
                 </p>
               ) : (
                 <p role="status" className="muted">
-                  <span className="number mono">
-                    {t("company.priceAsOf", {
-                      close: latestPrice.close,
-                      currency: latestPrice.currency,
-                      date: latestPrice.tradeDate,
-                    })}
-                  </span>{" "}
+                  {priceState.info.asOfDate !== "" && priceState.info.provider !== "" ? (
+                    <bdi>
+                      {t("company.priceAsOf", {
+                        date: formatIsoDate(priceState.info.asOfDate, i18n.language),
+                        provider: priceState.info.provider,
+                        currency: priceState.info.currency,
+                      })}
+                    </bdi>
+                  ) : (
+                    t("company.priceDelayedNote")
+                  )}{" "}
+                  {priceState.info.stale ? <span>{t("company.priceStale")} </span> : null}
                   <EvidenceChip
-                    source={`${latestPrice.provider} · ${latestPrice.tradeDate}`}
+                    source={
+                      priceState.info.provider
+                        ? `${priceState.info.provider} · ${priceState.info.asOfDate}`
+                        : detail.price.source
+                    }
                     filedDate={null}
                     figureName={t("company.priceLabel")}
                   />
@@ -624,6 +726,7 @@ export function CompanyReportScreen({
                       message={t("notAvailable.chart")}
                       retryLabel={t("common.retry")}
                       onRetry={handleRetry}
+                      retryFocusKey="company"
                     />
                   ) : (
                     <>
@@ -772,7 +875,12 @@ export function CompanyReportScreen({
                     {t("analysis.noMetrics")}
                   </p>
                 ) : (
-                  <div className="table-scroll">
+                  <div
+                    className="table-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label={t("company.financialsHeading")}
+                  >
                     <table className="data-table">
                       <thead>
                         <tr>
@@ -865,7 +973,6 @@ export function CompanyReportScreen({
                 <NotAvailableCard
                   heading={t("company.analystHeading")}
                   note={t("notAvailable.analysts")}
-                  onRetry={handleRetry}
                 />
               </>
             ) : null}
@@ -875,12 +982,10 @@ export function CompanyReportScreen({
                 <NotAvailableCard
                   heading={t("company.ownershipHeading")}
                   note={t("notAvailable.ownership")}
-                  onRetry={handleRetry}
                 />
                 <NotAvailableCard
                   heading={t("company.insidersHeading")}
                   note={t("notAvailable.insiders")}
-                  onRetry={handleRetry}
                 />
               </>
             ) : null}
@@ -895,7 +1000,12 @@ export function CompanyReportScreen({
                       {t("company.filingsEmpty")}
                     </p>
                     <div>
-                      <button type="button" className="pill" onClick={handleRetry}>
+                      <button
+                        type="button"
+                        className="pill"
+                        aria-label={`${t("common.retry")}: ${t("company.filingsHeading")}`}
+                        onClick={handleRetry}
+                      >
                         {t("common.retry")}
                       </button>
                     </div>

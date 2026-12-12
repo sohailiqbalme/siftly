@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import "../i18n";
 import { EvidenceChip } from "./EvidenceChip";
@@ -74,5 +75,36 @@ describe("screen states", () => {
     expect(screen.getByText("You are offline.")).toBeDefined();
     render(<RateLimitedState message="Too many tries." />);
     expect(screen.getByRole("alert").textContent).toBe("Too many tries.");
+  });
+
+  test("retry does not drop keyboard focus: it lands on the reloaded region", async () => {
+    function Harness() {
+      const [state, setState] = useState<"error" | "loaded">("error");
+      return (
+        <section>
+          <h3 tabIndex={-1} data-retry-focus="harness">
+            Region heading
+          </h3>
+          {state === "error" ? (
+            <ErrorState
+              message="Synthetic failure."
+              retryLabel="Retry"
+              onRetry={() => setState("loaded")}
+              retryFocusKey="harness"
+            />
+          ) : (
+            <p>Loaded content.</p>
+          )}
+        </section>
+      );
+    }
+    render(<Harness />);
+    const retry = screen.getByRole("button", { name: "Retry" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(await screen.findByText("Loaded content.")).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("Region heading");
+    });
   });
 });

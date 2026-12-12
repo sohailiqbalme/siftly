@@ -4,7 +4,8 @@ import { NotAvailableCard } from "../../components/NotAvailableCard";
 
 /**
  * Company sections with no real source yet, matching the web company
- * page list: price/ranges and chart (licensed price provider, B2),
+ * page list: price labelling/ranges and chart (free end-of-day
+ * price data, raw close never displayed),
  * Value/Quality/Growth scores and fair value (decision D69), analyst
  * ratings, 13F ownership and Form 4 insiders (no source connected).
  * Each card names its missing source; nothing is estimated.

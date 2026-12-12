@@ -76,7 +76,7 @@ describe("TickerTape", () => {
     expect(await screen.findAllByText("TEST")).not.toHaveLength(0);
     expect(screen.getAllByText(/Revenue growth/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("SEC EDGAR").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Prices not available/)).toBeDefined();
+    expect(screen.getByText(/Prices not shown here/)).toBeDefined();
     expect(screen.getByText(/PKT/)).toBeDefined();
     expect(document.body.textContent).not.toMatch(/[▲▼]/);
   });

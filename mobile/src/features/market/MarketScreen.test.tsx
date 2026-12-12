@@ -1,12 +1,40 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MarketScreen } from "./MarketScreen";
 import "../../i18n";
 
-describe("MarketScreen", () => {
-  afterEach(cleanup);
+/** Clearly synthetic macro fixture: never a real macro figure. */
+const SYNTHETIC_MACRO = {
+  indicators: [
+    {
+      id: "treasury_10y",
+      source: "US Treasury",
+      value: "4.321",
+      unit: "percent",
+      period: "2026-12-11",
+      observed_on: "2026-12-11",
+      retrieved_at: "2026-12-12T00:00:00Z",
+      derived: false,
+    },
+  ],
+  unavailable: [{ id: "real_gdp_growth", source: "BEA", reason_code: "not_configured" }],
+  retrieved_at: "2026-12-12T00:00:00Z",
+};
 
-  test("names the eight v6 sections, each Not available naming its source", () => {
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => SYNTHETIC_MACRO })),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("MarketScreen", () => {
+  test("names the eight v6 sections and wires real macro numbers", async () => {
     render(<MarketScreen />);
     expect(screen.getByText("Is risk building up?")).toBeDefined();
     for (const heading of [
@@ -21,11 +49,33 @@ describe("MarketScreen", () => {
     ]) {
       expect(screen.getByRole("heading", { name: heading })).toBeDefined();
     }
+    // Macro actually loads on mobile: value, translated unit, dates,
+    // translated reason code and attribution — never "could not be
+    // loaded" for a section that does load.
+    expect(await screen.findByText(/Treasury 10-year yield: 4\.321 %/)).toBeDefined();
+    expect(screen.getByText(/Observed 11 Dec 2026 · Retrieved 12 Dec 2026/)).toBeDefined();
     expect(
       screen.getByText(
-        "Not available — macro numbers from BLS, BEA and the Treasury could not be loaded.",
+        "Real GDP growth (BEA): not available — the source key is not configured yet",
       ),
     ).toBeDefined();
+    expect(screen.getByText(/do not endorse this product/)).toBeDefined();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
     expect(screen.queryByText(/FRED/)).toBeNull();
+  });
+
+  test("a macro failure shows the error with Retry, other sections intact", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 500,
+        json: async () => ({ error: "server_error", message: "Synthetic macro failure." }),
+      })),
+    );
+    render(<MarketScreen />);
+    expect(await screen.findByText("Synthetic macro failure.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Index cards" })).toBeDefined();
   });
 });

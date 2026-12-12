@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getMacro } from "../../api/client";
 import type { MacroData } from "../../api/client";
+import { formatIsoDate } from "../../components/formatDate";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
@@ -11,14 +12,33 @@ import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
  * calendar, desk wire and watchlist-vs-index.
  *
  * Macro is real: getMacro() reads GET /api/v1/acquisition/macro and the
- * section renders each indicator with its value, unit, source and
- * observed date (derived values labelled), plus every indicator the
- * backend could not supply, named with its source and reason. A
- * whole-request failure shows the error with a Retry. Every other
- * section still has no connected source (licensed index/sector feed,
- * decision B2) and fails closed as an honest Not-available card naming
- * its missing source — no figure is invented here.
+ * section renders each indicator with its value, translated unit,
+ * source, period, observed date and retrieved date (calculated values
+ * labelled), plus every indicator the backend could not supply, named
+ * with its source and a translated reason code — never a backend
+ * English sentence. BLS/BEA/Treasury attribution is always shown. A
+ * whole-request failure shows the error with a Retry that reloads
+ * macro only. Every other section still has no connected source (the
+ * free end-of-day price providers supply no index/sector feed) and
+ * fails closed as an honest Not-available card naming its missing
+ * source, with no Retry that could not change it — no figure is
+ * invented here.
  */
+
+const KNOWN_INDICATOR_IDS = new Set([
+  "treasury_2y",
+  "treasury_10y",
+  "treasury_10y_2y_spread",
+  "cpi_yoy",
+  "core_cpi_yoy",
+  "unemployment_rate",
+  "real_gdp_growth",
+  "pce_yoy",
+  "core_pce_yoy",
+]);
+
+const KNOWN_UNIT_IDS = new Set(["percent", "percentage_points", "percent_annual_rate"]);
+
 export function MarketScreen() {
   const { t, i18n } = useTranslation();
   const [macro, setMacro] = useState<MacroData | null>(null);
@@ -57,9 +77,29 @@ export function MarketScreen() {
     setAttempt((count) => count + 1);
   };
 
-  // Indicator labels live in i18n (market.macro.<id>); an id the bundle
-  // does not know yet shows as itself rather than a blank or a guess.
-  const indicatorLabel = (id: string) => t(`market.macro.${id}`, { defaultValue: id });
+  // Indicator labels live in i18n (market.macro.<id>). An id the bundle
+  // does not know is never rendered as raw snake_case: it gets the
+  // generic translated label instead.
+  const indicatorLabel = (id: string) =>
+    KNOWN_INDICATOR_IDS.has(id) ? t(`market.macro.${id}`) : t("market.macroUnknownIndicator");
+
+  // Units arrive as backend codes (percent / percentage_points /
+  // percent_annual_rate) and are translated; a legacy symbol unit
+  // (% / pp) maps to the same words, anything else is named honestly
+  // as not recognised rather than echoed.
+  const unitLabel = (unit: string) => {
+    const normalized =
+      unit === "%" ? "percent" : unit === "pp" ? "percentage_points" : unit.trim().toLowerCase();
+    return KNOWN_UNIT_IDS.has(normalized)
+      ? t(`market.macroUnits.${normalized}`)
+      : t("market.macroUnits.unknown");
+  };
+
+  // Reason codes are translated; an unknown code gets the generic
+  // message, so an English backend sentence or env-var name can never
+  // appear in the Urdu UI.
+  const reasonLabel = (code: string) =>
+    t(`market.macroReasons.${code}`, { defaultValue: t("market.macroReasons.unknown") });
 
   const unavailableSections = [
     { heading: t("market.indexHeading"), note: t("notAvailable.indexCards") },
@@ -72,43 +112,59 @@ export function MarketScreen() {
   ];
 
   const renderMacro = () => {
-    const heading = t("market.fredHeading");
+    const heading = t("market.macroHeading");
+    const headingElement = (
+      <h3 tabIndex={-1} data-retry-focus="macro">
+        {heading}
+      </h3>
+    );
     if (loading) {
       return (
-        <section className="panel stack" aria-label={heading}>
-          <h3>{heading}</h3>
+        <section className="panel stack macro-section" aria-label={heading}>
+          {headingElement}
           <LoadingSkeleton lines={4} label={t("common.loading")} />
         </section>
       );
     }
     if (macroError !== null || macro === null) {
       return (
-        <section className="panel stack" aria-label={heading}>
-          <h3>{heading}</h3>
+        <section className="panel stack macro-section" aria-label={heading}>
+          {headingElement}
           <ErrorState
             message={
               macroError?.displayMessage((key: string) => t(key), i18n.language) ??
-              t("notAvailable.fred")
+              t("notAvailable.macro")
             }
             requestId={macroError?.requestId}
             retryLabel={t("common.retry")}
             onRetry={retry}
+            retryFocusKey="macro"
           />
+          <p className="muted small">{t("market.macroAttribution")}</p>
         </section>
       );
     }
+    const retrievedAt =
+      macro.retrievedAt ||
+      macro.indicators.find((indicator) => indicator.retrievedAt)?.retrievedAt ||
+      "";
     return (
-      <section className="panel stack" aria-label={heading}>
-        <h3>{heading}</h3>
+      <section className="panel stack macro-section" aria-label={heading}>
+        {headingElement}
         {macro.indicators.length === 0 && macro.unavailable.length === 0 ? (
           <p role="status" className="muted">
             {t("market.macroEmpty")}
           </p>
         ) : null}
         {macro.indicators.length > 0 ? (
-          <div className="table-scroll">
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label={t("market.macroCaption")}
+          >
             <table className="data-table">
-              <caption className="muted small">{heading}</caption>
+              <caption className="muted small">{t("market.macroCaption")}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t("market.macroIndicatorColumn")}</th>
@@ -124,17 +180,43 @@ export function MarketScreen() {
                     <th scope="row">
                       {indicatorLabel(indicator.id)}{" "}
                       {indicator.derived ? (
-                        <span className="badge badge-amber">{t("market.macroDerived")}</span>
+                        <span className="badge">{t("market.macroDerived")}</span>
                       ) : null}
                     </th>
-                    <td className="number mono">
-                      {indicator.value}
-                      {indicator.unit ? ` ${indicator.unit}` : ""}
+                    <td className="number">
+                      <bdi className="mono">{indicator.value}</bdi>{" "}
+                      <span>{unitLabel(indicator.unit)}</span>
                     </td>
                     <td className="muted small">
-                      {indicator.source}
-                      {indicator.period ? ` · ${indicator.period}` : ""}
-                      {indicator.observedOn ? ` · ${indicator.observedOn}` : ""}
+                      {indicator.source ? <bdi>{indicator.source}</bdi> : null}
+                      {indicator.period ? (
+                        <>
+                          {" · "}
+                          <bdi>{indicator.period}</bdi>
+                        </>
+                      ) : null}
+                      {indicator.observedOn ? (
+                        <>
+                          {" · "}
+                          {t("market.macroObserved", {
+                            date: formatIsoDate(indicator.observedOn, i18n.language),
+                          })}
+                        </>
+                      ) : null}
+                      {indicator.retrievedAt ? (
+                        <>
+                          {" · "}
+                          {t("market.macroRetrieved", {
+                            date: formatIsoDate(indicator.retrievedAt, i18n.language),
+                          })}
+                        </>
+                      ) : null}
+                      {indicator.attribution ? (
+                        <>
+                          {" · "}
+                          <bdi>{indicator.attribution}</bdi>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -151,21 +233,35 @@ export function MarketScreen() {
             <ul className="stack">
               {macro.unavailable.map((item) => (
                 <li key={item.id} className="muted">
-                  {item.reason
-                    ? t("market.macroUnavailable", {
-                        label: indicatorLabel(item.id),
-                        source: item.source,
-                        reason: item.reason,
-                      })
-                    : t("market.macroUnavailableNoReason", {
-                        label: indicatorLabel(item.id),
-                        source: item.source,
-                      })}
+                  {t("market.macroUnavailable", {
+                    label: indicatorLabel(item.id),
+                    source: item.source,
+                    reason: reasonLabel(item.reasonCode),
+                  })}
+                  {item.retrievedAt
+                    ? ` · ${t("market.macroRetrieved", {
+                        date: formatIsoDate(item.retrievedAt, i18n.language),
+                      })}`
+                    : ""}
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
+        <p className="muted small">
+          {t("market.macroAttribution")}
+          {retrievedAt
+            ? ` ${t("market.macroRetrieved", {
+                date: formatIsoDate(retrievedAt, i18n.language),
+              })}.`
+            : ""}
+          {macro.attribution ? (
+            <>
+              {" "}
+              <bdi>{macro.attribution}</bdi>
+            </>
+          ) : null}
+        </p>
       </section>
     );
   };
@@ -178,21 +274,13 @@ export function MarketScreen() {
       </div>
       <div className="card-grid-wide">
         {unavailableSections.slice(0, 4).map((section) => (
-          <NotAvailableCard
-            key={section.heading}
-            heading={section.heading}
-            note={section.note}
-            onRetry={retry}
-          />
+          <NotAvailableCard key={section.heading} heading={section.heading} note={section.note} />
         ))}
-        {renderMacro()}
+      </div>
+      {renderMacro()}
+      <div className="card-grid-wide">
         {unavailableSections.slice(4).map((section) => (
-          <NotAvailableCard
-            key={section.heading}
-            heading={section.heading}
-            note={section.note}
-            onRetry={retry}
-          />
+          <NotAvailableCard key={section.heading} heading={section.heading} note={section.note} />
         ))}
       </div>
     </section>
