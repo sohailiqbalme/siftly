@@ -1,0 +1,25 @@
+Night run T1 — NFR-1 accuracy re-run and metric coverage
+Date: 2026-12-13 (Asia/Karachi)
+Branch: night-run-1
+Base HEAD before T1: 9d83119 (tag before-night-run)
+
+Command:
+  cd backend && ~/.local/bin/uv run pytest -q tests/evaluation/test_nfr1_accuracy.py tests/golden/test_m3_golden.py -s
+
+
+EVAL-RESULT nfr1 companies=10 cases=11/11 pass_rate=1.0
+............
+12 passed in 0.18s
+
+Golden metric/company/period cells (10 companies x 3 periods x 26 metrics = 780):
+  computed=544 insufficient_data=218 not_applicable=18
+Coverage before T1: computed=544 insufficient_data=218 not_applicable=18
+Coverage after T1:  computed=544 insufficient_data=218 not_applicable=18
+Cells changed insufficient_data -> computed in golden fixtures: 0
+Reason: every golden insufficient cell is a line the filing does not
+report, a derivation D9(b) forbids, or the fixture window (no prior
+period). No golden cell was fixable by an alternate same-line tag, so
+none was changed. T1 coverage gain is in live EDGAR ingestion only
+(dividends_paid, CostOfGoodsSold, ifrs-full same-line tags), proven by
+synthetic tests labelled unverified against a filing:
+  backend/tests/unit/m1_acquisition/test_edgar_alternate_tags.py

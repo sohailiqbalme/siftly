@@ -1,0 +1,241 @@
+# Night Report — autonomous night run (branch `night-run-1`)
+
+Base: tag `before-night-run` at `9d83119`. Nothing is pushed. Every number
+below comes from a command run during the task; logs are saved under
+`docs/05-quality/`. Synthetic test data is labelled synthetic and
+unverified against a filing.
+
+## T1 — Metric coverage within D9(b): DONE (partial by design)
+
+Status: **done** for alternate same-line tags; **partial** overall because
+every golden insufficient cell needs a derivation or a line the filing does
+not report, which D9(b) forbids — those are listed for the team below, not
+implemented. Price metrics were left alone (key-blocked).
+
+### What was found
+
+Golden fixtures (10 companies x 3 periods x 26 metrics = 780 cells), counted
+from `backend/tests/fixtures/m3_golden/*.json` by script:
+
+- computed 544, `insufficient_data` 218, `not_applicable` 18.
+- Insufficient by cause: prior-period / three-period fixture window 80,
+  missing `operating_income` 51, `gross_profit` 22, `current_assets` 14,
+  `capital_expenditure` 12, `depreciation_and_amortisation` 9,
+  `trade_receivables` 8, `inventory` 7, `cost_of_goods_sold` 6,
+  `interest_expense` 3, `retained_earnings` 3, `dividends_per_share` 3.
+  (The inventory/receivables cells are first-period average inputs: the
+  companies report the line, the fixture window has no prior period.)
+- Classification: **zero** golden cells are class (a) alternate-tag fixes.
+  The fixture notes state the line is not reported (gross profit for
+  AMZN/CAT/GE/GOOGL/BAC/JPM, operating income for JNJ/GE/BAC/JPM, bank
+  current assets/COGS/capex for BAC/JPM, clean D&A for MSFT/GOOGL/AMZN,
+  separate interest expense for AAPL, separate retained earnings for JNJ,
+  any dividend for AMZN) or the cell needs a prior period the fixture does
+  not carry. Filling any of them would derive a line, breaking D9(b).
+- Live-ingestion gaps that ARE class (a): `dividends_paid` had no XBRL
+  mapping at all (MET-023 fallback could never fire from EDGAR data);
+  `CostOfGoodsSold` was unmapped; the parser read the `ifrs-full` taxonomy
+  but only under US-GAAP tag names, so IFRS same-line tags never matched;
+  any of USD/shares/USD-per-share/pure units could fill any item; and the
+  first fact for a period end won regardless of duration (a quarter flow
+  could fill an annual statement).
+
+### Every insufficient golden cell (company, period, metrics)
+
+```
+AAPL 2022-09-24 insufficient 10 MET-001(missing prior-period statement); MET-002(missing prior-period statement); MET-006(missing prior-period statement); MET-007(missing prior-period statement); MET-013(missing input 'interest_expense'); MET-017(missing prior-period statement); MET-018(missing input 'inventory'); MET-019(missing input 'trade_receivables'); MET-024(Piotroski F-Score needs three periods); MET-026(missing prior-period statement) | NA []
+AAPL 2023-09-30 insufficient 2 MET-013(missing input 'interest_expense'); MET-024(Piotroski F-Score needs three periods) | NA []
+AAPL 2024-09-28 insufficient 1 MET-013(missing input 'interest_expense') | NA []
+AMZN 2022-12-31 insufficient 12 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'inventory' for MET-018); MET-019(missing input 'trade_receivables' for MET-019); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-023(missing input 'dividends_per_share' (or dividends_paid / shares_outstanding) for MET-023); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA []
+AMZN 2023-12-31 insufficient 4 MET-003(missing input 'gross_profit' for MET-003); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-023(missing input 'dividends_per_share' (or dividends_paid / shares_outstanding) for MET-023); MET-024(Piotroski F-Score needs three periods for MET-024) | NA []
+AMZN 2024-12-31 insufficient 4 MET-003(missing input 'gross_profit' for MET-003); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-023(missing input 'dividends_per_share' (or dividends_paid / shares_outstanding) for MET-023); MET-024(missing input 'gross_profit' for MET-024) | NA []
+BAC 2022-12-31 insufficient 17 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA ['MET-019', 'MET-025']
+BAC 2023-12-31 insufficient 11 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(Piotroski F-Score needs three periods for MET-024) | NA ['MET-019', 'MET-025']
+BAC 2024-12-31 insufficient 11 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(missing input 'current_assets' for MET-024) | NA ['MET-019', 'MET-025']
+CAT 2022-12-31 insufficient 10 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'inventory' for MET-018); MET-019(missing input 'trade_receivables' for MET-019); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA []
+CAT 2023-12-31 insufficient 2 MET-003(missing input 'gross_profit' for MET-003); MET-024(Piotroski F-Score needs three periods for MET-024) | NA []
+CAT 2024-12-31 insufficient 2 MET-003(missing input 'gross_profit' for MET-003); MET-024(missing input 'gross_profit' for MET-024) | NA []
+GE 2022-12-31 insufficient 15 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'inventory' for MET-018); MET-019(missing input 'trade_receivables' for MET-019); MET-022(missing input 'operating_income' for MET-022); MET-024(missing prior-period statement for MET-024); MET-025(missing input 'operating_income' for MET-025); MET-026(missing prior-period statement for MET-026) | NA []
+GE 2023-12-31 insufficient 7 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-022(missing input 'operating_income' for MET-022); MET-024(Piotroski F-Score needs three periods for MET-024); MET-025(missing input 'operating_income' for MET-025) | NA []
+GE 2024-12-31 insufficient 7 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-022(missing input 'operating_income' for MET-022); MET-024(missing input 'gross_profit' for MET-024); MET-025(missing input 'operating_income' for MET-025) | NA []
+GOOGL 2022-12-31 insufficient 10 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-017(missing prior-period statement for MET-017); MET-019(missing input 'trade_receivables' for MET-019); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA ['MET-010', 'MET-018']
+GOOGL 2023-12-31 insufficient 3 MET-003(missing input 'gross_profit' for MET-003); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-024(Piotroski F-Score needs three periods for MET-024) | NA ['MET-010', 'MET-018']
+GOOGL 2024-12-31 insufficient 3 MET-003(missing input 'gross_profit' for MET-003); MET-022(missing input 'depreciation_and_amortisation' for MET-022); MET-024(missing input 'gross_profit' for MET-024) | NA ['MET-010', 'MET-018']
+JNJ 2023-01-01 insufficient 14 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-004(missing input 'operating_income' for MET-004); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'inventory' for MET-018); MET-019(missing input 'trade_receivables' for MET-019); MET-022(missing input 'operating_income' for MET-022); MET-024(missing prior-period statement for MET-024); MET-025(missing input 'retained_earnings' for MET-025); MET-026(missing prior-period statement for MET-026) | NA []
+JNJ 2023-12-31 insufficient 6 MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-022(missing input 'operating_income' for MET-022); MET-024(Piotroski F-Score needs three periods for MET-024); MET-025(missing input 'retained_earnings' for MET-025) | NA []
+JNJ 2024-12-29 insufficient 5 MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-013(missing input 'operating_income' for MET-013); MET-022(missing input 'operating_income' for MET-022); MET-025(missing input 'retained_earnings' for MET-025) | NA []
+JPM 2022-12-31 insufficient 17 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA ['MET-019', 'MET-025']
+JPM 2023-12-31 insufficient 11 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(Piotroski F-Score needs three periods for MET-024) | NA ['MET-019', 'MET-025']
+JPM 2024-12-31 insufficient 11 MET-003(missing input 'gross_profit' for MET-003); MET-004(missing input 'operating_income' for MET-004); MET-008(missing input 'operating_income' for MET-008); MET-009(missing input 'current_assets' for MET-009); MET-010(missing input 'current_assets' for MET-010); MET-013(missing input 'operating_income' for MET-013); MET-015(missing input 'capital_expenditure' for MET-015); MET-016(missing input 'capital_expenditure' for MET-016); MET-018(missing input 'cost_of_goods_sold' for MET-018); MET-022(missing input 'operating_income' for MET-022); MET-024(missing input 'current_assets' for MET-024) | NA ['MET-019', 'MET-025']
+MSFT 2022-06-30 insufficient 10 MET-001(missing prior-period statement); MET-002(missing prior-period statement); MET-006(missing prior-period statement); MET-007(missing prior-period statement); MET-017(missing prior-period statement); MET-018(missing input 'inventory'); MET-019(missing input 'trade_receivables'); MET-022(missing input 'depreciation_and_amortisation'); MET-024(Piotroski F-Score needs three periods); MET-026(missing prior-period statement) | NA []
+MSFT 2023-06-30 insufficient 2 MET-022(missing input 'depreciation_and_amortisation'); MET-024(Piotroski F-Score needs three periods) | NA []
+MSFT 2024-06-30 insufficient 1 MET-022(missing input 'depreciation_and_amortisation') | NA []
+NVDA 2022-01-30 insufficient 9 MET-001(missing prior-period statement for MET-001); MET-002(missing prior-period statement for MET-002); MET-006(missing prior-period statement for MET-006); MET-007(missing prior-period statement for MET-007); MET-017(missing prior-period statement for MET-017); MET-018(missing input 'inventory' for MET-018); MET-019(missing input 'trade_receivables' for MET-019); MET-024(missing prior-period statement for MET-024); MET-026(missing prior-period statement for MET-026) | NA []
+NVDA 2023-01-29 insufficient 1 MET-024(Piotroski F-Score needs three periods for MET-024) | NA []
+NVDA 2024-01-28 insufficient 0  | NA []
+```
+
+### What was implemented (class (a) only)
+
+- `dividends_paid`: `PaymentsOfDividendsCommonStock` preferred, then
+  `PaymentsOfDividends` total, then the ifrs-full parent-dividends tag.
+- `cost_of_goods_sold`: added `CostOfGoodsSold` and ifrs-full `CostOfSales`
+  after the aggregate names, so a reported total still wins over a part.
+- ifrs-full same-line names: `Revenue`, `RevenueFromContractsWithCustomers`,
+  `ProfitLossFromOperatingActivities`, `ProfitLossBeforeTax`,
+  `CurrentAssets`, `CurrentLiabilities`, `Inventories`,
+  `CurrentTradeReceivables`, `Equity`, `RetainedEarnings`,
+  `CashFlowsFromUsedInOperatingActivities`,
+  `PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities`,
+  `DepreciationAndAmortisationExpense`, `CashAndCashEquivalents`,
+  `NumberOfSharesOutstanding`, `LongtermBorrowings`, `ShorttermBorrowings`.
+- Same unit only: money items take the statement currency unit,
+  `shares_outstanding` takes `shares`, `dividends_per_share` takes
+  currency-per-share. No conversion, `pure` never fills a money line.
+- Same period only: annual flow on a 10-K (270-400 day duration), quarter
+  flow on a 10-Q income line (60-120 days), year-to-date cash flow on a
+  10-Q (longest duration), instant facts for balance-sheet lines. A fact
+  with no start date stays eligible (legacy/synthetic) but ranks behind a
+  period-proven fact. Two different values tied at the top rank fail closed
+  (`CONFLICTING_XBRL_FACT`, item omitted). Negative capex/dividends-paid
+  facts fail closed (`NEGATIVE_CASH_OUTFLOW_FACT`) instead of inflating FCF
+  or inverting dividend yield.
+- Disclosure: the exact tag per line is stored as
+  `FinancialStatement.item_sources` (contract + `financial_statements`
+  column via migration `0007_statement_item_sources`, pre-migration
+  databases tolerated in both repositories) and shown in metric Evidence
+  inputs as `current.<item>_source` / `prior.<item>_source`. The rule is
+  documented in `docs/04-specs/formulas.md`, `config/metrics.yaml` notes,
+  and `docs/03-design/database.md`. OpenAPI + shared types regenerated
+  (`item_sources` is on the statement schema).
+- Removed two mislabelling fallbacks (conflict with D9(b) and the golden
+  notes, safe option taken): `Depreciation` alone no longer fills
+  `depreciation_and_amortisation` (GOOGL/MSFT notes say depreciation-only /
+  "and other" lines stay insufficient), and
+  `LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities` no
+  longer fills `long_term_debt` (it includes the current portion). One
+  existing unit test fixture was moved to the aggregate D&A tag; a new test
+  pins the rejection. Live MET-022 for depreciation-only filers now honestly
+  returns insufficient_data instead of a mislabelled value.
+
+No formula, threshold, or validation rule was altered (VAL-012 tolerance,
+1000x mis-scaling, duplicate checks untouched). No sample data was added to
+the app; new tests are synthetic and labelled unverified against a filing.
+
+### Coverage before / after and NFR-1
+
+- Golden cells before: computed 544 / insufficient 218 / not-applicable 18.
+- Golden cells after: computed 544 / insufficient 218 / not-applicable 18.
+- Cells changed insufficient -> value in golden fixtures: **0**, honestly —
+  none was fixable without deriving a line.
+- Live ingestion coverage gain (not countable from repo fixtures): MET-023
+  fallback numerator, MET-018 numerator, and IFRS-filer lines above can now
+  be filled from reported tags; wrong-unit/wrong-period facts can no longer
+  fill a line.
+- NFR-1 re-run: `EVAL-RESULT nfr1 companies=10 cases=11/11 pass_rate=1.0`,
+  12 passed. Log: `docs/05-quality/night-t1-nfr1-2026-12-13.txt`
+  (base HEAD `9d83119`).
+
+### Commands and gate counts
+
+- Baseline and re-run: `cd backend && ~/.local/bin/uv run pytest -q
+  tests/evaluation/test_nfr1_accuracy.py tests/golden/test_m3_golden.py -s`
+  -> 12 passed, pass_rate 1.0 (log above).
+- Targeted: `pytest -q tests/unit/m1_acquisition
+  tests/unit/m2_validation tests/unit/m3_analysis tests/golden
+  tests/evaluation/test_nfr1_accuracy.py` -> 235 passed.
+- `make check` before commit: backend 1142 passed, frontend 336 passed,
+  mobile 97 passed. The OpenAPI drift step compares generated files against
+  HEAD, so it reported exactly the intended `item_sources` schema change
+  until the regenerated `backend/openapi.json` +
+  `packages/api-types/src/generated.ts` were committed; `make check` was
+  then re-run on the committed tree (see commit history on `night-run-1`;
+  tag `night-T1-done`).
+- `backend/uv.lock` was not modified or committed. Nothing pushed.
+
+### Files changed
+
+- `backend/app/modules/m1_acquisition/domain/edgar_parser.py` (tag map,
+  unit/period selection, conflict + negative-outflow fail-closed,
+  item_sources)
+- `backend/app/contracts/canonical.py` (`FinancialStatement.item_sources`)
+- `backend/app/modules/m2_validation/models/financial_statement.py`,
+  `backend/alembic/versions/0007_statement_item_sources.py` (new)
+- `backend/app/modules/m1_acquisition/repository.py`,
+  `backend/app/modules/m2_validation/repository.py` (persist/read
+  item_sources, pre-migration tolerant)
+- `backend/app/modules/m3_analysis/domain/engine.py`,
+  `backend/app/modules/m3_analysis/domain/outcome.py` (Evidence source tags)
+- `backend/openapi.json`, `packages/api-types/src/generated.ts` (regenerated)
+- Tests: `backend/tests/unit/m1_acquisition/test_edgar_alternate_tags.py`
+  (new, synthetic), `backend/tests/unit/m3_analysis/test_evidence_item_sources.py`
+  (new, synthetic), one fixture tag updated in
+  `backend/tests/unit/m1_acquisition/test_m1_unit.py`
+- Docs/config: `docs/04-specs/formulas.md`, `config/metrics.yaml`,
+  `docs/03-design/database.md`, `STATUS.md`, `CHANGELOG.md`,
+  `docs/05-quality/night-t1-nfr1-2026-12-13.txt`, this report
+
+### Conflicts recorded (AGENTS.md / constitution win, safe option taken)
+
+- Existing `Depreciation` -> D&A fallback contradicted D9(b) and the
+  GOOGL/MSFT golden notes. Removed; team to confirm (below).
+- AGENTS.md says spec before code; the T1 task text is the spec for this
+  run, so no separate spec file was written. Recorded here.
+- `docs/04-specs/formulas.md` now documents alternate-tag disclosure; the
+  SRS Word file (source of truth) does not yet. Word file wins on conflict;
+  syncing it is a team/supervisor doc task, not done here.
+
+### Assumptions
+
+- Annual duration window 270-400 days and quarter window 60-120 days fit
+  52/53-week fiscal years; stub periods after a fiscal-year change would
+  fail closed (listed below).
+- `PaymentsOfDividends` total as MET-023 fallback numerator matches the
+  golden fixtures' own `dividends_paid` definition (BAC/JPM store the
+  total); the common-stock line is preferred when both are reported and the
+  tag used is disclosed.
+- IFRS `Equity` (including noncontrolling interests) matches the existing
+  `shareholders_equity` fallback semantics; parent-only equity was not
+  mapped.
+
+### Needs team decision (derivation or relabelling — NOT implemented)
+
+1. Gross profit as revenue minus cost for AMZN/CAT/GE/GOOGL/BAC/JPM
+   (MET-003, MET-024) — the D9(b) decision itself.
+2. Operating income derived from reported lines for JNJ/GE/BAC/JPM
+   (MET-004/008/013/022/024/025).
+3. Bank presentation: current assets/liabilities, COGS, and capex lines
+   for BAC/JPM (MET-009/010/015/016/018/024) — classifying a bank balance
+   sheet into current/non-current is judgement, not a reported line.
+4. D&A relabelling: depreciation-only (GOOGL), "depreciation, amortisation
+   and other" (MSFT/AMZN) for MET-022; confirm the T1 removal of the
+   `Depreciation` fallback.
+5. Interest expense proxies: AAPL "other income/(expense), net" or cash
+   paid for interest; GE "interest and other financial charges" (MET-013).
+6. JNJ retained earnings split out of the combined retained-earnings +
+   APIC line (MET-025).
+7. AMZN dividend: no dividend line — is a true zero stored, or does
+   MET-023 stay insufficient? Also `CommonStockDividendsPerShareCashPaid`
+   (paid) as an alternate for declared dividend per share.
+8. Component sums the golden fixtures use but live ingestion does not:
+   short-term debt (commercial paper + current portion), GE COGS and D&A
+   sums, CAT interest and capex sums, JPM cash sum, shares issued minus
+   treasury. Decide a disclosed sum rule or keep single reported lines
+   (live values can differ from golden for the same company until then).
+9. Continuing-operations operating cash flow (GE) vs total; reported
+   `Liabilities` tag vs Altman total liabilities = assets - equity;
+   consistency of the existing in-formula resolvers (interest-bearing debt
+   sum, tax-rate division, dividends-paid division) with D9(b).
+10. Canonical definitions: shareholders' equity parent-only vs including
+    NCI; `InterestAndDividendIncomeOperating` component fallback for
+    revenue; long-term debt including finance leases.
+11. Stub/short fiscal periods and 8-K period fit for the new duration
+    windows; negative capex/dividend presentation (fail closed now vs
+    sign-flip with disclosure).
+
+### Needs supervisor
+
+- Nothing new from T1. Existing items unchanged: price provider / free-tier
+  licence (B2, price metrics stay key-blocked), SRS Word sync for the
+  alternate-tag disclosure wording, and migration `0007` must be applied
+  wherever the database is deployed (code tolerates its absence).
