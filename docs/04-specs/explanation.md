@@ -4,7 +4,7 @@ title: Explanation and Verification Specification (M7)
 version: 0.1
 status: draft
 owner: TODO(supervisor)
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # Explanation and Verification Specification (FR-11, FR-13, FR-14, O7)
@@ -13,8 +13,11 @@ last_updated: 2026-12-12
 > Rule source: FR-11, FR-13 and FR-14 in `docs/01-requirements/srs.md` — the only rule
 > source. No explanation feature is implemented unless the SRS asks for it. Free
 > LLM adapters are built and key-blocked (Gemini free primary + Groq free backup,
-> D93/D96; ADR-0006 annotated superseded in part) and BYOK is deferred (ADR-0009).
-> Without keys the deterministic fallback answers; the fake adapter is tests-only.
+> D93/D96; ADR-0006 annotated superseded in part), plus an optional local
+> adapter (OpenAI-compatible server the user runs; `config/llm.yaml`,
+> loopback-only by default, off by default — night run T3), and BYOK is
+> deferred (ADR-0009). Without an available provider the deterministic
+> fallback answers; the fake adapter is tests-only.
 
 ## 1. Explanation shape (D1, FR-11)
 
@@ -41,9 +44,18 @@ backup) behind `adapters/failover_llm_adapter.py` (failover + circuit
 breaker inside the config total budget), selected by
 `adapters/adapter_factory.py` from `config/providers.yaml` (models,
 timeouts, shadow prices) + `GEMINI_API_KEY` / `GROQ_API_KEY` in `.env`
-only. One key = that provider alone; no keys, malformed config, or both
-providers down = the deterministic fallback (§4), never a fake draft
-pretending to be an LLM. Disclosure: Gemini's free tier uses submitted
+only. The optional `adapters/local_llm_adapter.py` (any
+OpenAI-compatible local server) may be named primary/backup in
+`config/providers.yaml`; its URL, model, timeouts, and token limit live
+in `config/llm.yaml` (`local` section), loopback-only unless
+`allow_non_local: true` is set explicitly (then HTTPS is required),
+needs no key (optional `LOCAL_SERVER_API_KEY` in `.env`), and its total
+budget widens the shared failover budget when named. Naming `local`
+while it is disabled in `config/llm.yaml` is a config error. One
+provider available = that provider alone; none available, malformed
+config, or all providers down = the deterministic fallback (§4), never
+a fake draft pretending to be an LLM. The verifier, scope guard, and
+fallback are identical for every provider. Disclosure: Gemini's free tier uses submitted
 content to improve Google products with possible human review, so only
 verified public figures and the question are sent — never personal data.
 `adapters/fake_llm_adapter.py` is tests-only (explicit injection; a test
