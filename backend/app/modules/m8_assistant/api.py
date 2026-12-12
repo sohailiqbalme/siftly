@@ -461,20 +461,36 @@ def _answer_comparison(
 
 
 def _answer_summary(
-    db: Session, company_id: str, language: AssistantLanguage
+    db: Session,
+    company_id: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
 ) -> VerifiedExplanation:
     """Answer a summary question with the plain company summary.
 
-    Latest period first (annual when statement types are known),
-    grouped plain sentences with formatted figures and risk findings
-    in plain words — built deterministically in M7 and verified here
-    like every other draft, never a dump of every metric and period.
+    Latest period per metric (annual when statement types are known,
+    honouring a year named in the question) plus findings, grouped
+    plain sentences with formatted figures and risk findings in plain
+    words — built deterministically in M7 and verified here like
+    every other draft, never a dump of every metric and period.
     """
     try:
         report = build_report(db, company_id)
     except ReportDomainError as exc:
         raise AssistantDomainError(exc.code, exc.status_code) from exc
-    metric_results = list(report.metrics.results) if report.metrics.status == "available" else []
+    all_metrics = list(report.metrics.results) if report.metrics.status == "available" else []
+    metric_ids = tuple(dict.fromkeys(result.metric_id for result in all_metrics))
+    period_types = (
+        result_period_types(db, company_id, all_metrics)
+        if all_metrics
+        and _has_shared_latest_period(all_metrics, metric_ids, classification.period_year)
+        else None
+    )
+    metric_results, _ = (
+        _select_results(all_metrics, metric_ids, classification.period_year, period_types)
+        if all_metrics
+        else ([], [])
+    )
     findings = list(report.findings.findings) if report.findings.status == "available" else []
     summary = build_company_summary(
         metric_results,
@@ -514,7 +530,7 @@ def _answer_question(
     if classification.intent == "definition":
         return _answer_definitions(db, company_id, classification, language)
     if classification.intent == "summary":
-        return _answer_summary(db, company_id, language)
+        return _answer_summary(db, company_id, classification, language)
     return VerifiedExplanation(
         answer_text=templates.unmatched_text(language),
         mode="deterministic_fallback",

@@ -67,10 +67,13 @@ _SUMMARY_WORDS: tuple[str, ...] = (
     "summarize",
     "summary",
     "overview",
+    "latest filing",
+    "latest filings",
     "explain the analysis",
     "explain this company",
     "خلاصہ",
     "جائزہ",
+    "تازہ ترین فائلنگ",
 )
 
 _FINDING_WORDS: tuple[str, ...] = ("risk", "finding", "findings", "خطرہ")

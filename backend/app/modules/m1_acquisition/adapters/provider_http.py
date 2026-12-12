@@ -187,9 +187,15 @@ class ProviderHttpClient:
                         self._provider, "provider response exceeded the size cap"
                     )
                 chunks.append(chunk)
+            # iter_bytes() yields decoded bytes, so drop content-encoding and
+            # content-length before constructing Response; otherwise httpx
+            # attempts to decompress already-decoded content and fails.
+            headers = httpx.Headers(streamed.headers)
+            headers.pop("content-encoding", None)
+            headers.pop("content-length", None)
             return httpx.Response(
                 status_code=streamed.status_code,
-                headers=streamed.headers,
+                headers=headers,
                 content=b"".join(chunks),
                 request=streamed.request,
             )

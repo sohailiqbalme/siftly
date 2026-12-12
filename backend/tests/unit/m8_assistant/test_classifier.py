@@ -107,3 +107,9 @@ def test_urdu_intent_words_classify() -> None:
     assert classify_question("موازنہ کریں۔").intent == "comparison"
     assert classify_question("خطرہ بتائیں۔").intent == "finding"
     assert classify_question("خلاصہ بتائیں۔").intent == "summary"
+    assert classify_question("تازہ ترین فائلنگ میں کیا تھا؟").intent == "summary"
+
+
+def test_latest_filing_starter_classifies_as_summary() -> None:
+    """The UI starter question about the latest filing routes to summary."""
+    assert classify_question("What did the latest filing show?").intent == "summary"

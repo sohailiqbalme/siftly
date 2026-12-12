@@ -3,6 +3,7 @@
 Fixture payloads via httpx MockTransport; no network, no real sleeping.
 """
 
+import gzip
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -341,3 +342,55 @@ def test_macro_service_one_source_down_others_still_served_and_cached() -> None:
     clock["now"] = 3601.0
     service.get_snapshot()
     assert down.calls == 2
+
+
+def test_treasury_handles_gzip_encoded_response() -> None:
+    compressed = gzip.compress(TREASURY_XML)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={
+                "Content-Encoding": "gzip",
+                "Content-Length": str(len(compressed)),
+            },
+            content=compressed,
+        )
+
+    source = TreasuryMacroSource(
+        yield_curve_url="https://example.test/yield?month={month}",
+        http_client=_client(handler),
+        sleep_fn=lambda _s: None,
+    )
+    snapshot = source.fetch_snapshot(RETRIEVED)
+    by_id = {indicator.id: indicator for indicator in snapshot.indicators}
+    assert by_id["treasury_2y"].value == "4.74"
+    assert by_id["treasury_10y"].value == "4.88"
+
+
+def test_bea_parses_live_t20804_pce_descriptions() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        table = request.url.params.get("TableName")
+        if table == "T10101":
+            return httpx.Response(
+                200, json=_bea_rows([("Gross domestic product", "2026Q3", "4.3")])
+            )
+        return httpx.Response(
+            200,
+            json=_bea_rows(
+                [
+                    ("Personal consumption expenditures (PCE)", "2025M10", "120.000"),
+                    ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
+                    ("PCE excluding food and energy", "2025M10", "125.000"),
+                    ("PCE excluding food and energy", "2026M10", "128.750"),
+                ]
+            ),
+        )
+
+    source = BeaMacroSource(api_key=SECRET, http_client=_client(handler), sleep_fn=lambda _s: None)
+    snapshot = source.fetch_snapshot(RETRIEVED)
+    by_id = {indicator.id: indicator for indicator in snapshot.indicators}
+    assert by_id["real_gdp_growth"].value == "4.3"
+    assert by_id["pce_yoy"].value == "3.0"
+    assert by_id["core_pce_yoy"].value == "3.0"
+    assert snapshot.unavailable == []

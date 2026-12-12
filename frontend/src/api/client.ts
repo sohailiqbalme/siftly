@@ -1143,7 +1143,7 @@ export async function getAnalystCounts(): Promise<AnalystCounts | null> {
 }
 
 export async function getHealth(): Promise<Record<string, unknown>> {
-  return requestJson<Record<string, unknown>>("/health", { method: "GET" });
+  return requestJson<Record<string, unknown>>("/api/v1/health", { method: "GET" });
 }
 
 /* ------------------------------------------------------------------ */

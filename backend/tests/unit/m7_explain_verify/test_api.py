@@ -1,6 +1,8 @@
 """Unit tests for the M7 API facade (FR-11, FR-13, FR-22, M7-06, M7-08)."""
 
 from contextlib import AbstractContextManager
+from datetime import date
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,9 +13,14 @@ from app.modules.m4_risk.api import RiskDomainError
 from app.modules.m6_evidence.api import ReportDomainError
 from app.modules.m7_explain_verify import api as m7_api
 from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
-from app.modules.m7_explain_verify.adapters.llm_adapter import LlmDraft
+from app.modules.m7_explain_verify.adapters.llm_adapter import LlmDraft, LlmPrompt
 from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
-from tests.unit.m6_evidence.example_inputs import make_evidence, make_finding, make_report
+from tests.unit.m6_evidence.example_inputs import (
+    make_evidence,
+    make_finding,
+    make_metric,
+    make_report,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -200,3 +207,27 @@ def test_verify_statements_pure_path() -> None:
     assert fallback.mode == "deterministic_fallback"
     assert "0.12" in fallback.answer_text
     assert "0.99" not in fallback.answer_text
+
+
+def test_explain_report_selects_latest_period_per_metric_for_prompt() -> None:
+    """Multi-year reports send only the latest period per metric to the LLM prompt."""
+    db = MagicMock()
+    older = make_metric("MET-005", Decimal("0.150000"), period_end=date(2023, 9, 30))
+    newer = make_metric("MET-005", Decimal("0.120000"), period_end=date(2024, 9, 30))
+    report = make_report(metrics=[older, newer])
+    seen: list[LlmPrompt] = []
+
+    class _CapturingAdapter(FakeLlmAdapter):
+        def explain(self, prompt: LlmPrompt, deadline_seconds: float | None = None) -> LlmDraft:
+            seen.append(prompt)
+            return super().explain(prompt, deadline_seconds)
+
+    patches = _patched_company(db)
+    patches.append(patch.object(m7_api, "build_report", return_value=report))
+    with patches[0], patches[1], patches[2]:
+        explanation = m7_api.explain_report(db, COMPANY_ID, adapter=_CapturingAdapter())
+    assert explanation.mode == "llm_verified"
+    assert len(seen) == 1
+    results_in_prompt = [e.result for e in seen[0].evidence]
+    assert "0.120000" in results_in_prompt
+    assert "0.150000" not in results_in_prompt

@@ -810,20 +810,25 @@ describe("client", () => {
   });
 
   test("getSources: macro reads partial when only the BEA key is missing", async () => {
+    const seen: string[] = [];
     vi.stubGlobal(
       "fetch",
-      mockFetch(() => ({
-        status: "ok",
-        sources: {
-          edgar: { configured: true },
-          price: { configured: true, provider: "massive" },
-          macro: { configured: false, treasury: true, bls: true, bea: false },
-          llm: { configured: false, gemini: false, groq: false },
-          voice: { configured: false },
-        },
-      })),
+      mockFetch((url) => {
+        seen.push(url);
+        return {
+          status: "ok",
+          sources: {
+            edgar: { configured: true },
+            price: { configured: true, provider: "massive" },
+            macro: { configured: false, treasury: true, bls: true, bea: false },
+            llm: { configured: false, gemini: false, groq: false },
+            voice: { configured: false },
+          },
+        };
+      }),
     );
     const sources = await getSources();
+    expect(seen).toEqual(["/api/v1/health"]);
     const byId = new Map(sources.map((source) => [source.id, source.status]));
     expect(byId.get("macro")).toBe("partial");
     expect(byId.get("price")).toBe("live");

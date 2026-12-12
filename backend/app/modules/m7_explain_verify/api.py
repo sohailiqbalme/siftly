@@ -377,6 +377,24 @@ def explain_finding(
     )
 
 
+def _latest_metrics_for_prompt(results: list[MetricResult]) -> list[MetricResult]:
+    """Select the latest computed period per metric_id so reports fit LLM context.
+
+    Falls back to all latest-period metrics only when none are computed,
+    so a report with only unavailable metrics still passes them to the prompt.
+    """
+    latest: dict[str, MetricResult] = {}
+    for result in results:
+        existing = latest.get(result.metric_id)
+        if existing is None or (result.period_end, result.status == "computed") > (
+            existing.period_end,
+            existing.status == "computed",
+        ):
+            latest[result.metric_id] = result
+    computed = [result for result in latest.values() if result.status == "computed"]
+    return computed or list(latest.values())
+
+
 def explain_report(
     db: Session,
     company_id: str,
@@ -396,22 +414,26 @@ def explain_report(
     evidence: list[Evidence] = []
     context: list[EvidenceContext] = []
     statement_context = _statement_context_by_period(db, company_id)
-    if report.metrics.status == "available":
-        for result in report.metrics.results:
-            evidence.append(result.evidence)
-            # Currency + as-of from the validated statement for this
-            # period; absent/ambiguous stays "" -> "not available".
-            currency, filed_date = statement_context.get(result.period_end.isoformat(), ("", ""))
-            context.append(
-                EvidenceContext(
-                    metric_id=result.metric_id,
-                    metric_name=result.name,
-                    period=result.period_end.isoformat(),
-                    unit=result.unit,
-                    currency=currency,
-                    as_of=filed_date or result.period_end.isoformat(),
-                )
+    latest_metrics: list[MetricResult] = (
+        _latest_metrics_for_prompt(report.metrics.results)
+        if report.metrics.status == "available"
+        else []
+    )
+    for result in latest_metrics:
+        evidence.append(result.evidence)
+        # Currency + as-of from the validated statement for this
+        # period; absent/ambiguous stays "" -> "not available".
+        currency, filed_date = statement_context.get(result.period_end.isoformat(), ("", ""))
+        context.append(
+            EvidenceContext(
+                metric_id=result.metric_id,
+                metric_name=result.name,
+                period=result.period_end.isoformat(),
+                unit=result.unit,
+                currency=currency,
+                as_of=filed_date or result.period_end.isoformat(),
             )
+        )
     findings: list[RiskFinding] = []
     if report.findings.status == "available":
         findings = list(report.findings.findings)
@@ -434,6 +456,8 @@ def explain_report(
             else {}
         )
         for comparison in report.peers.comparison.comparisons:
+            if comparison.status != "comparable":
+                continue
             evidence.append(comparison.evidence)
             target_period = comparison.evidence.inputs.get("target_period_end", "")
             peer_currency, _filed = statement_context.get(target_period, ("", ""))
