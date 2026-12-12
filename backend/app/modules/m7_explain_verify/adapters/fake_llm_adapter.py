@@ -48,11 +48,17 @@ class FakeLlmAdapter:
     def __init__(self, draft_override: LlmDraft | None = None) -> None:
         self._draft_override = draft_override
 
-    def explain(self, prompt: LlmPrompt) -> LlmDraft:
+    def explain(self, prompt: LlmPrompt, deadline_seconds: float | None = None) -> LlmDraft:
         """Return the override draft, or a draft built from the evidence."""
+        del deadline_seconds  # deterministic and instant; no budget to bound
         if self._draft_override is not None:
             return self._draft_override
-        statements = [ExplanationStatement(kind="plain", text=f"Explanation for {prompt.subject}.")]
+        # No subject in the text: a subject may carry a numeric company
+        # id, which the verifier's displayed-text guard would block as
+        # an unverified number in a plain statement.
+        statements = [
+            ExplanationStatement(kind="plain", text="Here is what the verified figures show.")
+        ]
         for finding in prompt.findings:
             statements.append(
                 ExplanationStatement(

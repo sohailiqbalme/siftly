@@ -32,10 +32,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "I can't answer that question from this company's analysis. "
             "I can explain its figures and findings, using only the verified evidence."
         ),
-        "metric": (
-            "{name} ({metric_id}) for {period_end}: {value}. "
-            "Formula: {formula}. Source: {source}, {filing_or_field}."
-        ),
+        # Value and citation are separate statements: a number statement
+        # may contain only its exact verified value (M7 text guard), so
+        # the formula/source citation travels as its own plain statement.
+        "metric_value": "{name} ({metric_id}) for {period_end}: {value}.",
+        "metric_citation": "Formula: {formula}. Source: {source}, {filing_or_field}.",
         "metric_unavailable": ("{name} ({metric_id}) for {period_end}: not available — {reason}."),
         "definition": "{name} ({metric_id}): {formula}.",
         "recorded_value": "The recorded value is {value}.",
@@ -45,11 +46,13 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "Finding {rule_id} ({name}): {reason} "
             "Evidence: {source}, {filing_or_field}. Result: {result}."
         ),
-        "comparison": (
-            "{name} ({metric_id}) for {period_end}: target {target_value}; "
-            "peer median {median} (range {minimum} to {maximum}). "
-            "Formula: {formula}. Source: {source}, {filing_or_field}."
-        ),
+        # One number statement per figure (target, median, range ends),
+        # then the citation as a plain statement — see metric_value.
+        "comparison_target": "{name} ({metric_id}) for {period_end}: target {target_value}.",
+        "comparison_median": "The peer median is {median}.",
+        "comparison_min": "The peer range minimum is {minimum}.",
+        "comparison_max": "The peer range maximum is {maximum}.",
+        "comparison_citation": "Formula: {formula}. Source: {source}, {filing_or_field}.",
         "comparison_unavailable": "{name} ({metric_id}): not comparable — {reason}.",
     },
     # TODO(supervisor): confirm the Urdu wording of every template below (D43).
@@ -67,10 +70,8 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "شواہد کی بنیاد پر۔ میں خرید، فروخت یا ہولڈ کا مشورہ، قیمت کی "
             "پیش گوئی، یا ذاتی مشورہ نہیں دیتا۔"
         ),
-        "metric": (
-            "{name} ({metric_id}) برائے {period_end}: {value}۔ "
-            "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔"
-        ),
+        "metric_value": "{name} ({metric_id}) برائے {period_end}: {value}۔",
+        "metric_citation": "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔",
         "metric_unavailable": ("{name} ({metric_id}) برائے {period_end}: دستیاب نہیں — {reason}۔"),
         "definition": "{name} ({metric_id}): {formula}۔",
         "recorded_value": "ریکارڈ شدہ قدر {value} ہے۔",
@@ -78,11 +79,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "Finding {rule_id} ({name}): {reason} "
             "شواہد: {source}، {filing_or_field}۔ نتیجہ: {result}۔"
         ),
-        "comparison": (
-            "{name} ({metric_id}) برائے {period_end}: ہدف {target_value}؛ "
-            "ہم عصر کمپنیوں کا وسط {median} (حد {minimum} سے {maximum} تک)۔ "
-            "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔"
-        ),
+        "comparison_target": "{name} ({metric_id}) برائے {period_end}: ہدف {target_value}۔",
+        "comparison_median": "ہم عصر کمپنیوں کا وسط {median} ہے۔",
+        "comparison_min": "ہم عصر کمپنیوں کی حد کی کم سے کم قدر {minimum} ہے۔",
+        "comparison_max": "ہم عصر کمپنیوں کی حد کی زیادہ سے زیادہ قدر {maximum} ہے۔",
+        "comparison_citation": "فارمولا: {formula}۔ ماخذ: {source}، {filing_or_field}۔",
         "comparison_unavailable": ("{name} ({metric_id}): موازنہ ممکن نہیں — {reason}۔"),
     },
 }
@@ -122,23 +123,33 @@ def decline_text(language: str) -> str:
     return _text(language, "decline")
 
 
-def metric_line(language: str, result: MetricResult) -> str:
-    """One cited line for a metric result, or its not-available line.
+def metric_value_line(language: str, result: MetricResult) -> str:
+    """The number-statement line for a computed metric result.
 
-    The displayed value is the Evidence result string verbatim, so the
-    text and the verified number statement always agree.
+    The displayed value is the Evidence result string verbatim and the
+    only numeric token in the line, so the text and the verified number
+    statement always agree (M7 displayed-text guard).
     """
+    return _text(language, "metric_value").format(
+        name=result.name,
+        metric_id=result.metric_id,
+        period_end=result.period_end.isoformat(),
+        value=result.evidence.result,
+    )
+
+
+def metric_citation_line(language: str, result: MetricResult) -> str:
+    """The plain-statement citation line: formula and source of a metric."""
     evidence = result.evidence
-    if result.status == "computed":
-        return _text(language, "metric").format(
-            name=result.name,
-            metric_id=result.metric_id,
-            period_end=result.period_end.isoformat(),
-            value=evidence.result,
-            formula=evidence.formula,
-            source=evidence.source,
-            filing_or_field=evidence.filing_or_field,
-        )
+    return _text(language, "metric_citation").format(
+        formula=evidence.formula,
+        source=evidence.source,
+        filing_or_field=evidence.filing_or_field,
+    )
+
+
+def metric_unavailable_line(language: str, result: MetricResult) -> str:
+    """The not-available line for a metric with no computed value."""
     return _text(language, "metric_unavailable").format(
         name=result.name,
         metric_id=result.metric_id,
@@ -177,27 +188,39 @@ def finding_line(language: str, finding: RiskFinding) -> str:
     )
 
 
-def comparison_line(
+def comparison_target_line(
     language: str,
     comparison: PeerMetricComparison,
     target_result: MetricResult,
 ) -> str:
-    """One cited line for a peer comparison, or its not-comparable line."""
-    if comparison.status != "comparable" or comparison.peer_median is None:
-        return _text(language, "comparison_unavailable").format(
-            name=comparison.name,
-            metric_id=comparison.metric_id,
-            reason=comparison.reason,
-        )
-    evidence = comparison.evidence
-    return _text(language, "comparison").format(
+    """The number-statement line for the target company's own value."""
+    return _text(language, "comparison_target").format(
         name=comparison.name,
         metric_id=comparison.metric_id,
         period_end=target_result.period_end.isoformat(),
         target_value=target_result.evidence.result,
-        median=str(comparison.peer_median),
-        minimum=str(comparison.peer_min),
-        maximum=str(comparison.peer_max),
+    )
+
+
+def comparison_median_line(language: str, comparison: PeerMetricComparison) -> str:
+    """The number-statement line for the peer median."""
+    return _text(language, "comparison_median").format(median=str(comparison.peer_median))
+
+
+def comparison_min_line(language: str, comparison: PeerMetricComparison) -> str:
+    """The number-statement line for the peer range minimum."""
+    return _text(language, "comparison_min").format(minimum=str(comparison.peer_min))
+
+
+def comparison_max_line(language: str, comparison: PeerMetricComparison) -> str:
+    """The number-statement line for the peer range maximum."""
+    return _text(language, "comparison_max").format(maximum=str(comparison.peer_max))
+
+
+def comparison_citation_line(language: str, comparison: PeerMetricComparison) -> str:
+    """The plain-statement citation line: formula and source of a comparison."""
+    evidence = comparison.evidence
+    return _text(language, "comparison_citation").format(
         formula=evidence.formula,
         source=evidence.source,
         filing_or_field=evidence.filing_or_field,

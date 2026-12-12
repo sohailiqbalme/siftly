@@ -12,7 +12,13 @@ The peer range (min to max) has no Evidence result string of its own —
 M5's comparison evidence result is the peer median — so the builder
 checks the range deterministically against the peer values before
 displaying it: a range that does not equal the min/max of the peer
-values makes that metric not comparable, never a shown number.
+values makes that metric not comparable, never a shown number. A range
+that checks out gets its own derived Evidence records (minimum and
+maximum of the peer values, provenance copied from the comparison
+evidence), so every displayed figure is a number statement whose text
+contains exactly its verified value and nothing else numeric — the
+M7 displayed-text guard requirement. Formula/source citations travel
+as separate plain statements.
 """
 
 from __future__ import annotations
@@ -78,24 +84,34 @@ def draft_for_note(text: str) -> CitedDraft:
 
 
 def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
-    """One cited line per metric: a number claim when computed, plain text when not."""
+    """Per metric: a number claim plus citation when computed, plain when not."""
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     for result in results:
         index = len(evidence)
         evidence.append(result.evidence)
-        text = templates.metric_line(language, result)
         if result.status == "computed":
             statements.append(
                 ExplanationStatement(
                     kind="number",
-                    text=text,
+                    text=templates.metric_value_line(language, result),
                     value=result.evidence.result,
                     evidence_index=index,
                 )
             )
+            statements.append(
+                ExplanationStatement(
+                    kind="plain",
+                    text=templates.metric_citation_line(language, result),
+                )
+            )
         else:
-            statements.append(ExplanationStatement(kind="plain", text=text))
+            statements.append(
+                ExplanationStatement(
+                    kind="plain",
+                    text=templates.metric_unavailable_line(language, result),
+                )
+            )
     return CitedDraft(statements=statements, evidence=evidence)
 
 
@@ -200,10 +216,14 @@ def draft_for_comparison(
         evidence.append(target.evidence)
         comparison_index = len(evidence)
         evidence.append(comparison.evidence)
+        min_index = len(evidence)
+        evidence.append(_range_evidence(comparison, "minimum", comparison.peer_min))
+        max_index = len(evidence)
+        evidence.append(_range_evidence(comparison, "maximum", comparison.peer_max))
         statements.append(
             ExplanationStatement(
                 kind="number",
-                text=templates.comparison_line(language, comparison, target),
+                text=templates.comparison_target_line(language, comparison, target),
                 value=target.evidence.result,
                 evidence_index=target_index,
             )
@@ -211,9 +231,55 @@ def draft_for_comparison(
         statements.append(
             ExplanationStatement(
                 kind="number",
-                text=templates.recorded_value_text(language, str(comparison.peer_median)),
+                text=templates.comparison_median_line(language, comparison),
                 value=str(comparison.peer_median),
                 evidence_index=comparison_index,
             )
         )
+        statements.append(
+            ExplanationStatement(
+                kind="number",
+                text=templates.comparison_min_line(language, comparison),
+                value=str(comparison.peer_min),
+                evidence_index=min_index,
+            )
+        )
+        statements.append(
+            ExplanationStatement(
+                kind="number",
+                text=templates.comparison_max_line(language, comparison),
+                value=str(comparison.peer_max),
+                evidence_index=max_index,
+            )
+        )
+        statements.append(
+            ExplanationStatement(
+                kind="plain",
+                text=templates.comparison_citation_line(language, comparison),
+            )
+        )
     return CitedDraft(statements=statements, evidence=evidence)
+
+
+def _range_evidence(comparison: PeerMetricComparison, end: str, value: Decimal | None) -> Evidence:
+    """Derived Evidence for one peer-range end, provenance copied across.
+
+    Only called after `_range_matches_peer_values` has checked the end
+    against the peer values, so the record supports exactly the figure
+    shown. The peer values travel as inputs.
+    """
+    source = comparison.evidence
+    return Evidence(
+        source=source.source,
+        filing_or_field=source.filing_or_field,
+        formula=f"{end} of peer values",
+        inputs={
+            f"peer.{peer.company_id}.value": str(peer.value)
+            for peer in comparison.peer_values
+            if peer.status == "comparable" and peer.value is not None
+        },
+        timestamp=source.timestamp,
+        version=source.version,
+        result=str(value),
+        output_label="system_calculated",
+    )

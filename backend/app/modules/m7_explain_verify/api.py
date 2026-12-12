@@ -32,6 +32,7 @@ from app.modules.m7_explain_verify.adapters.adapter_factory import (
     build_default_llm_adapter,
 )
 from app.modules.m7_explain_verify.adapters.llm_adapter import (
+    EvidenceContext,
     LlmAdapter,
     LlmCallDetail,
     LlmDraft,
@@ -46,6 +47,7 @@ from app.modules.m7_explain_verify.domain.fallback import (
     fallback_for_finding,
     fallback_for_report,
 )
+from app.modules.m7_explain_verify.domain.llm_quota import DailyLlmQuota
 from app.modules.m7_explain_verify.domain.scope_guard import (
     DECLINE_TEXT,
     classify_question,
@@ -53,6 +55,10 @@ from app.modules.m7_explain_verify.domain.scope_guard import (
 from app.modules.m7_explain_verify.domain.verifier import verify_statements as _verify
 
 logger = logging.getLogger(__name__)
+
+# Process-local daily quota for real LLM generations (FR-24). Past the
+# cap the deterministic fallback answers; see domain/llm_quota.py.
+_llm_quota = DailyLlmQuota()
 
 
 def _declined_explanation() -> VerifiedExplanation:
@@ -84,19 +90,16 @@ def _log_attempts(
     prompt: LlmPrompt,
     draft: LlmDraft | None,
     response_ms: float,
+    error_details: tuple[LlmCallDetail, ...] = (),
 ) -> None:
     """Write the NFR-9 log: one line per provider attempt when known.
 
-    Real adapters expose per-attempt detail (provider, tokens, shadow
-    cost, failure category). Adapters without it (the test fake) log
-    their single `describe_call` record, as before.
+    Attempt details travel immutably with the returned draft (or the
+    raised provider error) — never in shared adapter state. Adapters
+    without details (the test fake) log their single `describe_call`
+    record, as before.
     """
-    details = getattr(adapter, "last_call_details", None)
-    attempts = (
-        [detail for detail in details if isinstance(detail, LlmCallDetail)]
-        if isinstance(details, list)
-        else []
-    )
+    attempts = list(draft.details) if draft is not None else list(error_details)
     if attempts:
         for detail in attempts:
             log_llm_call(
@@ -122,6 +125,7 @@ def _generate_explanation(
     prompt: LlmPrompt,
     fallback_text: str,
     adapter: LlmAdapter | None,
+    fallback_cited: list[Evidence] | None = None,
 ) -> VerifiedExplanation:
     """Run one adapter call, verify the draft, assemble the answer.
 
@@ -132,23 +136,31 @@ def _generate_explanation(
     """
     chosen_adapter = adapter if adapter is not None else _default_adapter()
     if chosen_adapter is None:
-        return assemble_explanation([], [], prompt.evidence, fallback_text)
+        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
+    if adapter is None and not _llm_quota.try_acquire():
+        # Daily quota guard: the deterministic fallback answers past
+        # the cap. An explicitly injected adapter (tests) is exempt —
+        # it makes no real provider call.
+        logger.warning("llm daily quota reached; using fallback")
+        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     started = time.perf_counter()
     try:
         draft = chosen_adapter.explain(prompt)
-    except LlmProviderError:
+    except LlmProviderError as exc:
         response_ms = (time.perf_counter() - started) * 1000
-        _log_attempts(chosen_adapter, prompt, None, response_ms)
-        return assemble_explanation([], [], prompt.evidence, fallback_text)
+        _log_attempts(chosen_adapter, prompt, None, response_ms, exc.details)
+        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     except Exception:
         # Fault isolation: a broken adapter must not kill the answer
         # when a verified deterministic fallback exists (FR-24).
         logger.exception("llm adapter failed unexpectedly; using fallback")
-        return assemble_explanation([], [], prompt.evidence, fallback_text)
+        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     response_ms = (time.perf_counter() - started) * 1000
     _log_attempts(chosen_adapter, prompt, draft, response_ms)
     checks = _verify(draft.statements, prompt.evidence, prompt.findings)
-    return assemble_explanation(draft.statements, checks, prompt.evidence, fallback_text)
+    return assemble_explanation(
+        draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
+    )
 
 
 def check_question_scope(question: str | None) -> VerifiedExplanation | None:
@@ -191,7 +203,12 @@ def verify_statements(
     """
     checks = _verify(statements, evidence, findings)
     return assemble_explanation(
-        list(statements), checks, list(evidence), fallback_for_evidence(evidence)
+        list(statements),
+        checks,
+        list(evidence),
+        fallback_for_evidence(evidence),
+        # The fallback template lists every evidence record given.
+        fallback_cited=list(evidence),
     )
 
 
@@ -201,6 +218,7 @@ def explain_finding(
     rule_id: str,
     question: str | None = None,
     adapter: LlmAdapter | None = None,
+    language: str | None = None,
 ) -> VerifiedExplanation:
     """Explain one persisted risk finding, verified against its Evidence."""
     declined = check_question_scope(question)
@@ -219,8 +237,15 @@ def explain_finding(
         question=question,
         evidence=[finding.evidence],
         findings=[finding],
+        language=language,
+        evidence_context=[
+            EvidenceContext(
+                metric_name=finding.name,
+                period=finding.period_end.isoformat(),
+            )
+        ],
     )
-    return _generate_explanation(prompt, fallback_for_finding(finding), adapter)
+    return _generate_explanation(prompt, fallback_for_finding(finding), adapter, [finding.evidence])
 
 
 def explain_report(
@@ -228,6 +253,7 @@ def explain_report(
     company_id: str,
     question: str | None = None,
     adapter: LlmAdapter | None = None,
+    language: str | None = None,
 ) -> VerifiedExplanation:
     """Explain the latest report, verified against every figure's Evidence."""
     declined = check_question_scope(question)
@@ -239,25 +265,54 @@ def explain_report(
     except ReportDomainError as exc:
         raise ExplainDomainError(exc.code, exc.status_code) from exc
     evidence: list[Evidence] = []
+    context: list[EvidenceContext] = []
     if report.metrics.status == "available":
-        evidence.extend(result.evidence for result in report.metrics.results)
+        for result in report.metrics.results:
+            evidence.append(result.evidence)
+            context.append(
+                EvidenceContext(
+                    metric_name=result.name,
+                    period=result.period_end.isoformat(),
+                    unit=result.unit,
+                    currency="USD" if result.unit == "USD" else "",
+                )
+            )
     findings: list[RiskFinding] = []
     if report.findings.status == "available":
         findings = list(report.findings.findings)
-        evidence.extend(finding.evidence for finding in findings)
+        for finding in findings:
+            evidence.append(finding.evidence)
+            context.append(
+                EvidenceContext(
+                    metric_name=finding.name,
+                    period=finding.period_end.isoformat(),
+                )
+            )
     if report.peers.status == "available" and report.peers.comparison is not None:
-        evidence.extend(comparison.evidence for comparison in report.peers.comparison.comparisons)
+        for comparison in report.peers.comparison.comparisons:
+            evidence.append(comparison.evidence)
+            context.append(EvidenceContext(metric_name=comparison.name))
     if not evidence:
         # A report with no figures to explain falls back, never a guess:
         # the adapter's plain intro alone is not a verified explanation.
-        return assemble_explanation([], [], [], fallback_for_report(report))
+        return assemble_explanation([], [], [], fallback_for_report(report), [])
     prompt = LlmPrompt(
         subject=f"analysis report for company {company_id}",
         question=question,
         evidence=evidence,
         findings=findings,
+        language=language,
+        evidence_context=context,
     )
-    return _generate_explanation(prompt, fallback_for_report(report), adapter)
+    fallback_cited = [
+        *(
+            [result.evidence for result in report.metrics.results]
+            if report.metrics.status == "available"
+            else []
+        ),
+        *[finding.evidence for finding in findings],
+    ]
+    return _generate_explanation(prompt, fallback_for_report(report), adapter, fallback_cited)
 
 
 __all__ = [

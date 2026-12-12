@@ -1,6 +1,7 @@
 """M8 assistant public Python facade. Other modules import only this file."""
 
 import logging
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -18,7 +19,6 @@ from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
-from app.core.config import load_domain_config, settings
 from app.modules.m2_validation.api import ValidationDomainError, list_valid_statements
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
@@ -36,12 +36,18 @@ from app.modules.m7_explain_verify.api import (
     verify_statements,
 )
 from app.modules.m8_assistant import repository
-from app.modules.m8_assistant.adapters.groq_speech_adapter import GroqWhisperSpeechAdapter
 from app.modules.m8_assistant.adapters.speech_adapter import (
     SpeechAdapter,
     SpeechProviderError,
 )
+from app.modules.m8_assistant.adapters.speech_factory import (
+    build_default_speech_adapter,
+    voice_caps,
+)
 from app.modules.m8_assistant.domain import draft_builder, templates
+from app.modules.m8_assistant.domain.audio_container import (
+    detect_audio_extension,
+)
 from app.modules.m8_assistant.domain.classifier import (
     QuestionClassification,
     classify_question,
@@ -57,34 +63,76 @@ _MAX_HISTORY_LIMIT = 100
 # Peers compared when the request names none: the first suggested peers.
 # TODO(supervisor): confirm 3 (matches M5 MIN_PEERS, D22; D39).
 _SUGGESTED_PEER_COUNT = 3
-# Voice clip cap (D75, provisional): 120 seconds / 5 MB. The frontend
-# recorder enforces both; the backend enforces the byte cap here because
-# clip duration cannot be verified from bare audio bytes without decoding.
-_MAX_VOICE_AUDIO_BYTES = 5 * 1024 * 1024
 
 
-def _default_speech_adapter() -> SpeechAdapter:
-    """Build the configured speech adapter, or fail closed as unavailable.
+@dataclass(frozen=True)
+class Transcription:
+    """One transcribed voice clip: editable text plus its language."""
 
-    Free-providers spec §4: Groq Whisper when ``GROQ_API_KEY`` is set.
-    No key (or a non-Groq ``voice.stt_provider`` in config/providers.yaml,
-    which has no adapter yet) raises the standard bilingual
-    ``provider_unavailable`` error — voice is honestly unavailable and
-    typing remains the fallback; a fake transcript is never returned.
+    transcript: str
+    language: AssistantLanguage
+
+
+def _speech_adapter_or_unavailable(
+    speech_adapter: SpeechAdapter | None,
+) -> SpeechAdapter:
+    """The injected adapter, else the configured one, else fail closed.
+
+    Provider selection and config parsing live in
+    `adapters/speech_factory.py`; unconfigured or malformed voice
+    config raises the standard bilingual ``provider_unavailable``
+    error — voice is honestly unavailable and typing remains the
+    fallback; a fake transcript is never returned.
     """
+    if speech_adapter is not None:
+        return speech_adapter
     try:
-        providers = load_domain_config("providers.yaml")
-    except (OSError, ValueError):
-        providers = {}
-    voice = providers.get("voice")
-    stt_provider = voice.get("stt_provider") if isinstance(voice, dict) else None
-    if stt_provider != "groq" or not settings.groq_api_key.strip():
-        raise AssistantDomainError("provider_unavailable", 503)
-    try:
-        return GroqWhisperSpeechAdapter()
+        return build_default_speech_adapter()
     except SpeechProviderError as exc:
         logger.warning("Voice transcription unavailable: %s", exc)
         raise AssistantDomainError("provider_unavailable", 503) from exc
+
+
+def _validate_audio(audio: bytes) -> None:
+    """Reject empty, oversized, or unknown-container audio before any call.
+
+    The byte cap comes from config when present (default 5 MB, D75);
+    unknown containers are rejected by magic-byte check instead of
+    being forwarded to the provider under a guessed filename.
+    """
+    max_audio_bytes, _max_duration = voice_caps()
+    if not audio or len(audio) > max_audio_bytes:
+        raise AssistantDomainError("validation_error", 422)
+    if detect_audio_extension(audio) is None:
+        raise AssistantDomainError("validation_error", 422)
+
+
+def transcribe_audio(
+    user: User,
+    audio: bytes,
+    *,
+    language: str | None = None,
+    speech_adapter: SpeechAdapter | None = None,
+) -> Transcription:
+    """Transcribe one voice clip without asking anything (FR-16).
+
+    Supports the transcribe -> edit -> ask flow: the frontend shows
+    the transcript for correction, then sends it through the normal
+    typed ask path. Nothing is asked or saved here. Unconfigured
+    voice or a provider failure raises ``provider_unavailable`` (503);
+    invalid audio raises ``validation_error`` (422).
+    """
+    _validate_audio(audio)
+    adapter = _speech_adapter_or_unavailable(speech_adapter)
+    resolved_language = _resolve_language(language, user)
+    try:
+        transcript = adapter.transcribe(audio, resolved_language)
+    except SpeechProviderError as exc:
+        logger.warning("Voice transcription failed: %s", exc)
+        raise AssistantDomainError("provider_unavailable", 503) from exc
+    if not transcript.strip():
+        raise AssistantDomainError("provider_unavailable", 503)
+    return Transcription(transcript=transcript.strip(), language=resolved_language)
 
 
 def _resolve_language(requested_language: str | None, user: User) -> AssistantLanguage:
@@ -589,9 +637,8 @@ def ask_question_by_voice(
     ``provider_unavailable`` error (503) is raised and nothing is asked
     or saved. Explicit injection remains for tests.
     """
-    if not audio or len(audio) > _MAX_VOICE_AUDIO_BYTES:
-        raise AssistantDomainError("validation_error", 422)
-    adapter = speech_adapter if speech_adapter is not None else _default_speech_adapter()
+    _validate_audio(audio)
+    adapter = _speech_adapter_or_unavailable(speech_adapter)
     resolved_language = _resolve_language(language, user)
     try:
         transcript = adapter.transcribe(audio, resolved_language)
@@ -638,8 +685,10 @@ def get_history_entry(db: Session, user: User, entry_id: str) -> AssistantHistor
 
 __all__ = [
     "AssistantDomainError",
+    "Transcription",
     "ask_question",
     "ask_question_by_voice",
     "get_history_entry",
     "list_history",
+    "transcribe_audio",
 ]

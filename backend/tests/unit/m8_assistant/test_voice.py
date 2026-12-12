@@ -1,6 +1,5 @@
 """Unit tests for the M8 voice adapters and spoken ask flow (FR-16, M8-05)."""
 
-import base64
 from contextlib import ExitStack
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -30,7 +29,7 @@ USER = User(
     created_at=datetime(2024, 10, 15, tzinfo=UTC),
 )
 UTC_NOW = datetime(2024, 10, 15, 12, 0, 0, tzinfo=UTC)
-FAKE_AUDIO = base64.b64decode("VEVTVC1BVURJTw==")  # "TEST-AUDIO" fixture bytes
+FAKE_AUDIO = b"\x1a\x45\xdf\xa3synthetic-webm-audio"  # WebM magic bytes
 
 
 def _declined_guard() -> VerifiedExplanation:

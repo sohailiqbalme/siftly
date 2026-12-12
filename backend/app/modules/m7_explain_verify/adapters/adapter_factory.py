@@ -7,8 +7,15 @@ an LLM. Keys come from the environment via settings; models, timeouts,
 and shadow prices come from config/providers.yaml.
 
 The built adapter is cached per key/model combination so circuit
-breaker state survives across requests; changing a key rebuilds it.
+breaker state survives across requests; changing a key rebuilds it
+(and closes the evicted adapter's HTTP clients). The cache key holds
+only SHA-256 digests of the API keys, never the keys themselves. An
+unknown provider name in config is a configuration error and raises
+`ValueError` — malformed config fails closed to the fallback instead
+of silently using whichever provider happens to be known.
 """
+
+import hashlib
 
 import httpx
 
@@ -29,16 +36,17 @@ _ADAPTER_CLASSES: dict[str, type[GeminiLlmAdapter] | type[GroqLlmAdapter]] = {
     "groq": GroqLlmAdapter,
 }
 
-# (gemini key, groq key, primary, backup, models...) -> built adapter.
-# Keys are held in memory only as cache identity; never logged.
+# (key digests, primary, backup, models...) -> built adapter. Only
+# SHA-256 digests of the keys are held as cache identity, never the
+# keys themselves, and nothing here is ever logged.
 _cache: dict[tuple[str, ...], LlmAdapter | None] = {}
 
 
 def _key_for(provider: str) -> str:
     """The configured API key for a provider, stripped; "" when unset."""
     raw = {
-        "gemini": settings.gemini_api_key,
-        "groq": settings.groq_api_key,
+        "gemini": settings.gemini_api_key.get_secret_value(),
+        "groq": settings.groq_api_key.get_secret_value(),
     }.get(provider, "")
     return raw.strip()
 
@@ -50,11 +58,14 @@ def build_default_llm_adapter(
     """Return the configured adapter, or None when no key is configured."""
     resolved = llm_settings if llm_settings is not None else load_llm_settings()
     order = [resolved.primary, resolved.backup]
-    available = [name for name in order if name in _ADAPTER_CLASSES and _key_for(name)]
+    for name in order:
+        if name and name not in _ADAPTER_CLASSES:
+            raise ValueError(f"providers.yaml llm section names unknown provider {name!r}")
+    available = [name for name in order if name and _key_for(name)]
     if not available:
         return None
     cache_key = (
-        *(_key_for(name) for name in order),
+        *(hashlib.sha256(_key_for(name).encode("utf-8")).hexdigest() for name in order),
         resolved.primary,
         resolved.backup,
         *(resolved.provider(name).model for name in order if name in resolved.providers),
@@ -69,6 +80,10 @@ def build_default_llm_adapter(
         adapters[0] if len(adapters) == 1 else FailoverLlmAdapter(adapters, resolved)
     )
     if http_client is None:
+        for evicted in _cache.values():
+            close = getattr(evicted, "close", None)
+            if callable(close):
+                close()
         _cache.clear()
         _cache[cache_key] = built
     return built

@@ -9,8 +9,14 @@ before anything is shown. No adapter calculates or invents numbers.
 ## Providers (free tiers, no budget)
 
 Selection and models live in `config/providers.yaml` (`llm` section);
-keys live in `.env` only (`GEMINI_API_KEY`, `GROQ_API_KEY`), sent in
-headers, never in URLs or logs.
+keys live in `.env` only (`GEMINI_API_KEY`, `GROQ_API_KEY`, `SecretStr`
+in settings, read via `.get_secret_value()` in `adapter_factory.py`),
+sent in headers, never in URLs or logs. The daily quota and
+per-provider concurrency cap also live in config
+(`llm.daily_call_quota` / `llm.max_concurrent_calls`, provisional).
+Auth posture: explain endpoints are unauthenticated and per-IP rate
+limited (`config/rate_limits.yaml`); M8 assistant endpoints require
+login.
 
 - **Gemini (primary)** — `gemini_llm_adapter.py`, `generateContent`
   with JSON response mode + the shared statements schema.
@@ -49,10 +55,23 @@ language (English or Urdu), no advice, no prediction.
   `config/providers.yaml` showing what the same tokens would cost on
   paid tiers. Keys, prompt text, and personal data are never logged.
 
-## Adopting a paid provider later
+## Adopting a paid provider later (exact steps — not config-only)
 
-No redesign: write one new adapter class implementing `LlmAdapter`
-(reuse `HttpLlmAdapter`, `prompt_builder.py`, and `draft_parser.py`),
-add its model/timeout/shadow-or-real prices to `config/providers.yaml`,
-put its key in `.env`, and name it primary/backup in config. The
-verifier, contracts, fallback, and UI do not change.
+No redesign, but registration is a code step: (1) write one new
+adapter class implementing `LlmAdapter` (reuse `HttpLlmAdapter`,
+`prompt_builder.py`, and `draft_parser.py`; settings and key injected,
+key only in a header); (2) register the class in `_ADAPTER_CLASSES` in
+`adapter_factory.py` — an unregistered provider name in config fails
+closed by design; (3) add the key field to `Settings` as `SecretStr`
+plus `.env.example`, read via `.get_secret_value()` in the factory;
+(4) add its `llm.<provider>` block (model, HTTPS base URL, timeout)
+and shadow-or-real price entry to `config/providers.yaml`, and name it
+primary/backup in config; (5) fixture tests with `httpx.MockTransport`
+(no network): success draft, malformed/schema-invalid reply,
+token-count validation, timeout/429/5xx failover, no key/prompt/body
+in errors or logs. Cache/UI notes: the factory cache (key digests,
+never keys) and circuit breaker need no change; update the disclosure
+wording above and in privacy/legal i18n (en+ur) if the paid tier's
+data-use terms differ, and re-check daily quota / concurrency /
+budget against the paid plan. The verifier, contracts, fallback, and
+UI do not change.

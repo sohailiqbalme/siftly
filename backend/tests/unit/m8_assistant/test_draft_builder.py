@@ -4,8 +4,10 @@ from decimal import Decimal
 
 import pytest
 
+from app.modules.m5_peers.domain.comparison import compare_all_metrics
 from app.modules.m7_explain_verify import api as m7_api
 from app.modules.m8_assistant.domain import draft_builder
+from tests.unit.m5_peers.example_inputs import make_inputs as make_peer_inputs
 from tests.unit.m6_evidence.example_inputs import (
     make_finding,
     make_metric,
@@ -19,8 +21,10 @@ def test_metric_draft_verifies_through_m7() -> None:
     """A metric draft verifies: the number matches its Evidence (M8-02)."""
     result = make_metric("MET-005", Decimal("0.120000"))
     draft = draft_builder.draft_for_metrics("en", [result])
-    assert len(draft.statements) == 1
+    # Number statement (exact value only) plus its citation statement.
+    assert len(draft.statements) == 2
     assert draft.statements[0].kind == "number"
+    assert draft.statements[1].kind == "plain"
     assert draft.statements[0].value == "0.120000"
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
@@ -64,8 +68,10 @@ def test_comparison_draft_verifies_target_and_median() -> None:
     comparison = make_peer_metric("MET-005")
     target = make_metric("MET-005", Decimal("0.120000"))
     draft = draft_builder.draft_for_comparison("en", [comparison], {"MET-005": target})
-    assert len(draft.statements) == 2
-    assert all(statement.kind == "number" for statement in draft.statements)
+    # Target, median, range minimum, range maximum, then the citation.
+    assert len(draft.statements) == 5
+    assert all(statement.kind == "number" for statement in draft.statements[:4])
+    assert draft.statements[4].kind == "plain"
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
     assert "0.120000" in explanation.answer_text
@@ -116,3 +122,44 @@ def test_urdu_draft_verifies_the_same_way() -> None:
     assert explanation.mode == "llm_verified"
     assert "0.120000" in explanation.answer_text
     assert "برائے" in explanation.answer_text
+
+
+def test_insufficient_peers_comparison_answer_verifies() -> None:
+    """Two peers, minimum three: the quoted reason names both counts and
+    both are comparison Evidence inputs, so the answer verifies as
+    llm_verified instead of downgrading under the M7 text guard."""
+    inputs = make_peer_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
+    assert inputs.target_result is not None
+    (comparison,) = compare_all_metrics((inputs,))
+    assert comparison.status == "insufficient_peers"
+    draft = draft_builder.draft_for_comparison(
+        "en", [comparison], {"MET-005": inputs.target_result}
+    )
+    assert "Only 2 peer(s) supplied; at least 3" in draft.statements[0].text
+    explanation = m7_api.verify_statements(draft.statements, draft.evidence)
+    assert explanation.mode == "llm_verified"
+    assert "Only 2 peer(s) supplied; at least 3" in explanation.answer_text
+    assert explanation.cited_evidence == draft.evidence
+
+
+@pytest.mark.parametrize(
+    ("honest", "tampered"),
+    [("at least 3", "at least 7"), ("Only 2 peer(s)", "Only 5 peer(s)")],
+)
+def test_insufficient_peers_tampered_count_still_blocks(honest: str, tampered: str) -> None:
+    """Evidence-binding the threshold does not loosen the guard: a count
+    that is not the recorded peer_count / threshold:min_peers blocks."""
+    inputs = make_peer_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
+    assert inputs.target_result is not None
+    (comparison,) = compare_all_metrics((inputs,))
+    draft = draft_builder.draft_for_comparison(
+        "en", [comparison], {"MET-005": inputs.target_result}
+    )
+    statements = [
+        statement.model_copy(update={"text": statement.text.replace(honest, tampered)})
+        for statement in draft.statements
+    ]
+    assert tampered in statements[0].text
+    explanation = m7_api.verify_statements(statements, draft.evidence)
+    assert explanation.mode == "deterministic_fallback"
+    assert tampered not in explanation.answer_text

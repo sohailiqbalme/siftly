@@ -10,12 +10,17 @@ from unittest.mock import MagicMock
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.contracts.auth import User
 from app.core.config import settings
 from app.modules.m8_assistant import api as m8_api
 from app.modules.m8_assistant.adapters.groq_speech_adapter import GroqWhisperSpeechAdapter
 from app.modules.m8_assistant.adapters.speech_adapter import SpeechProviderError
+from app.modules.m8_assistant.adapters.speech_factory import (
+    build_default_speech_adapter,
+    parse_voice_settings,
+)
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 
 pytestmark = pytest.mark.unit
@@ -143,10 +148,33 @@ def test_transcribe_non_json_result_raises() -> None:
 
 
 def test_adapter_without_key_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No GROQ_API_KEY: construction raises, no fake transcript exists."""
-    monkeypatch.setattr(settings, "groq_api_key", "")
+    """No key: construction and config parse both fail closed.
+
+    Config is injected, never self-read: an empty injected key fails
+    at construction, and the factory's config parse fails the same way.
+    """
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     with pytest.raises(SpeechProviderError):
-        GroqWhisperSpeechAdapter()
+        GroqWhisperSpeechAdapter(
+            api_key="",
+            model=TEST_MODEL,
+            base_url=TEST_BASE_URL,
+            timeout_seconds=10,
+        )
+    with pytest.raises(SpeechProviderError):
+        parse_voice_settings(
+            {
+                "voice": {
+                    "stt_provider": "groq",
+                    "groq": {
+                        "model": TEST_MODEL,
+                        "base_url": TEST_BASE_URL,
+                        "timeout_seconds": 10,
+                    },
+                }
+            },
+            "",
+        )
 
 
 def test_speak_returns_verified_text_unchanged_with_no_audio() -> None:
@@ -162,7 +190,7 @@ def test_voice_ask_without_key_is_honestly_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """No key and no injected adapter: 503 provider_unavailable, nothing asked."""
-    monkeypatch.setattr(settings, "groq_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     with pytest.raises(AssistantDomainError) as excinfo:
         m8_api.ask_question_by_voice(MagicMock(), USER, "comp-test", WEBM_AUDIO)
     assert excinfo.value.code == "provider_unavailable"
@@ -171,10 +199,11 @@ def test_voice_ask_without_key_is_honestly_unavailable(
 
 def test_default_adapter_with_key_is_groq(monkeypatch: pytest.MonkeyPatch) -> None:
     """With a key set, the runtime default is the Groq adapter (config model)."""
-    monkeypatch.setattr(settings, "groq_api_key", "test-groq-key")
-    adapter = m8_api._default_speech_adapter()
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("test-groq-key"))
+    adapter = build_default_speech_adapter()
     assert isinstance(adapter, GroqWhisperSpeechAdapter)
-    adapter.close()
+    # Cached for reuse across requests; not closed here.
+    assert build_default_speech_adapter() is adapter
 
 
 def test_voice_ask_provider_failure_maps_to_standard_error() -> None:

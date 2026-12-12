@@ -28,10 +28,29 @@ text. Every implementation sits behind the `SpeechAdapter` port in
 
 ## Adopting another provider later (paid or local)
 
-No redesign: write a new class implementing `SpeechAdapter`, select it
-in `api.py`'s `_default_speech_adapter()` (or via
-`voice.stt_provider` in `config/providers.yaml`), and put its key in
-the environment. Engines, contracts, verifier and UI do not change.
+No redesign, but not config-only. Exact steps: (1) write a new class
+implementing `SpeechAdapter` (`transcribe` / `speak`, failures raise
+`SpeechProviderError`, language pinned en/ur, key only in a header);
+(2) register it in `speech_factory.py` — provider selection and config
+parsing live there and the adapter receives its config injected, never
+self-configuring; (3) name it in `voice.stt_provider` and add its
+`voice.<provider>` block (model, HTTPS base URL, timeout, retries) to
+`config/providers.yaml`; (4) add the key field to `Settings` as
+`SecretStr` plus `.env.example`, read via `.get_secret_value()` in the
+factory; (5) fixture tests with `httpx.MockTransport` (no network):
+pinned language, container rejection, transient retry, sanitized
+errors, no-key fail-closed. Cache/UI notes: the factory adapter cache
+(keyed by config + key digest) needs no change; update the audio
+disclosure wording (UI + privacy i18n en+ur) for the new provider's
+retention/training terms, and re-check the clip caps
+(`voice.max_audio_bytes` / `max_duration_seconds`) and the per-user
+voice rate limit against its quota. Engines, contracts, verifier and
+answer UI do not change.
+
+Urdu model trade-off: the configured `whisper-large-v3-turbo` favours
+latency; full `whisper-large-v3` is generally more accurate for Urdu.
+Pinned `language=ur` plus the editable transcript mitigate; switching
+models is a config-only change.
 
 Known future options (researched 2026-12-11, not implemented):
 

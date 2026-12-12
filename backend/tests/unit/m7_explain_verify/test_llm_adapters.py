@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.core.config import settings
 from app.modules.m7_explain_verify import api as m7_api
@@ -150,7 +151,7 @@ def test_gemini_success_shape_and_key_in_header_only() -> None:
     assert config["responseMimeType"] == "application/json"
     assert config["responseSchema"]["type"] == "OBJECT"
     assert config["maxOutputTokens"] == load_llm_settings().max_output_tokens
-    detail = adapter.last_call_details[0]
+    detail = draft.details[0]
     assert detail.provider == "gemini"
     assert (detail.input_tokens, detail.output_tokens) == (1000, 200)
     assert detail.error is None
@@ -169,7 +170,7 @@ def test_gemini_http_failure_raises_provider_error(status: int) -> None:
     assert exc_info.value.provider == "gemini"
     assert exc_info.value.status_code == status
     assert GEMINI_KEY not in str(exc_info.value)
-    assert adapter.last_call_details[0].error == f"http_{status}"
+    assert exc_info.value.details[0].error == f"http_{status}"
 
 
 def test_gemini_timeout_raises_provider_error() -> None:
@@ -227,7 +228,7 @@ def test_groq_success_shape_and_bearer_key() -> None:
     assert seen["url"].endswith("/chat/completions")
     assert seen["payload"]["response_format"] == {"type": "json_object"}
     assert seen["payload"]["model"] == load_llm_settings().provider("groq").model
-    detail = adapter.last_call_details[0]
+    detail = draft.details[0]
     assert detail.provider == "groq"
     assert (detail.input_tokens, detail.output_tokens) == (800, 100)
     record = adapter.describe_call(_prompt(), draft, 9.0)
@@ -281,8 +282,8 @@ def test_shadow_cost_maths_from_config_table() -> None:
 
 def test_detail_shadow_cost_matches_tokens() -> None:
     adapter = _gemini(lambda request: httpx.Response(200, json=_gemini_body(GOOD_STATEMENTS)))
-    adapter.explain(_prompt())
-    detail = adapter.last_call_details[0]
+    draft = adapter.explain(_prompt())
+    detail = draft.details[0]
     assert detail.shadow_cost_usd == Decimal("0.0008")
     assert detail.shadow_price_version == "2026-12-12-estimate"
 
@@ -311,8 +312,8 @@ def test_failover_uses_backup_after_primary_429() -> None:
     draft = adapter.explain(_prompt())
     assert calls == ["gemini", "groq"]
     assert draft.statements[1].value == "0.120000"
-    assert [d.provider for d in adapter.last_call_details] == ["gemini", "groq"]
-    assert adapter.last_call_details[0].error == "http_429"
+    assert [d.provider for d in draft.details] == ["gemini", "groq"]
+    assert draft.details[0].error == "http_429"
     record = adapter.describe_call(_prompt(), draft, 20.0)
     assert record.model_name == load_llm_settings().provider("groq").model
     assert record.tokens_used == 900
@@ -329,7 +330,7 @@ def test_failover_primary_success_never_calls_backup() -> None:
     )
     draft = adapter.explain(_prompt())
     assert draft.statements[1].value == "0.120000"
-    assert [d.provider for d in adapter.last_call_details] == ["gemini"]
+    assert [d.provider for d in draft.details] == ["gemini"]
 
 
 def test_failover_both_down_raises() -> None:
@@ -340,7 +341,7 @@ def test_failover_both_down_raises() -> None:
     with pytest.raises(LlmProviderError) as exc_info:
         adapter.explain(_prompt())
     assert exc_info.value.reason == "all_providers_failed"
-    assert [d.error for d in adapter.last_call_details] == ["http_500", "http_429"]
+    assert [d.error for d in exc_info.value.details] == ["http_500", "http_429"]
 
 
 def test_circuit_breaker_skips_failing_primary_then_recovers() -> None:
@@ -362,14 +363,14 @@ def test_circuit_breaker_skips_failing_primary_then_recovers() -> None:
     for _ in range(3):
         adapter.explain(_prompt())
     assert gemini_calls[0] == 3
-    adapter.explain(_prompt())
+    skipped = adapter.explain(_prompt())
     assert gemini_calls[0] == 3  # skipped while the breaker is open
-    assert adapter.last_call_details[0].error == "circuit_open"
+    assert skipped.details[0].error == "circuit_open"
     # After the cooldown a trial call is allowed and success closes it.
     now[0] += load_llm_settings().circuit_cooldown_seconds + 1
     draft = adapter.explain(_prompt())
     assert gemini_calls[0] == 4
-    assert [d.provider for d in adapter.last_call_details] == ["gemini"]
+    assert [d.provider for d in draft.details] == ["gemini"]
     assert draft.statements[1].value == "0.120000"
 
 
@@ -377,24 +378,24 @@ def test_circuit_breaker_skips_failing_primary_then_recovers() -> None:
 
 
 def test_factory_no_keys_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "gemini_api_key", "")
-    monkeypatch.setattr(settings, "groq_api_key", "  ")
+    monkeypatch.setattr(settings, "gemini_api_key", SecretStr(""))
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("  "))
     assert build_default_llm_adapter() is None
 
 
 def test_factory_one_key_and_both_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     client = _client(lambda request: httpx.Response(500, json={}))
-    monkeypatch.setattr(settings, "gemini_api_key", GEMINI_KEY)
-    monkeypatch.setattr(settings, "groq_api_key", "")
+    monkeypatch.setattr(settings, "gemini_api_key", SecretStr(GEMINI_KEY))
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     only_gemini = build_default_llm_adapter(http_client=client)
     assert isinstance(only_gemini, GeminiLlmAdapter)
 
-    monkeypatch.setattr(settings, "gemini_api_key", "")
-    monkeypatch.setattr(settings, "groq_api_key", GROQ_KEY)
+    monkeypatch.setattr(settings, "gemini_api_key", SecretStr(""))
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(GROQ_KEY))
     only_groq = build_default_llm_adapter(http_client=client)
     assert isinstance(only_groq, GroqLlmAdapter)
 
-    monkeypatch.setattr(settings, "gemini_api_key", GEMINI_KEY)
+    monkeypatch.setattr(settings, "gemini_api_key", SecretStr(GEMINI_KEY))
     both = build_default_llm_adapter(http_client=client)
     assert isinstance(both, FailoverLlmAdapter)
 
@@ -410,8 +411,8 @@ def _explain_finding(adapter: Any = None) -> Any:
 
 
 def test_api_no_key_path_is_honest_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "gemini_api_key", "")
-    monkeypatch.setattr(settings, "groq_api_key", "")
+    monkeypatch.setattr(settings, "gemini_api_key", SecretStr(""))
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     explanation = _explain_finding()
     assert explanation.mode == "deterministic_fallback"
     assert "RULE-001" in explanation.answer_text

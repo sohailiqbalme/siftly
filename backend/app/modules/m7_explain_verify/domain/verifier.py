@@ -2,9 +2,24 @@
 
 Plain code, never a model. Every statement in a generated draft is
 checked against the Evidence (and, for evaluative statements, the
-findings) it is given. An unsupported claim is blocked: the returned
-`ClaimCheckResult` carries `supported=False` and a reason, and the
-caller removes the statement from the displayed answer.
+findings) it is given — including the displayed text itself:
+
+- A `number` statement's text must contain the exact verified value
+  and no other numeric token. A schema-valid draft whose text was
+  tampered with (a different figure in the words than in the value
+  field, or an extra unverified figure alongside) is blocked.
+- `plain`, `evaluative` and `causal` statements no longer pass
+  unchecked: every numeric token in their text must be evidence-linked
+  (it appears in the given Evidence results, inputs or provenance, or
+  in the linked finding's reason), and causal connectives are blocked
+  outside a flagged hypothesis.
+- Every kind passes the advice/prediction/personal-advice output
+  guard on its text (English and Urdu patterns).
+
+An unsupported claim is blocked: the returned `ClaimCheckResult`
+carries `supported=False` and a reason, and the caller replaces the
+whole answer with the deterministic fallback — blocked text is never
+displayed.
 """
 
 from app.contracts.assistant import ClaimCheckResult, ExplanationStatement
@@ -13,33 +28,155 @@ from app.contracts.risk import RiskFinding
 from app.modules.m7_explain_verify.domain.number_match import (
     values_match_at_stored_precision,
 )
+from app.modules.m7_explain_verify.domain.text_guard import (
+    advice_or_prediction_in,
+    causal_claim_in,
+    normalize_digits,
+    numeric_tokens,
+)
+
+
+def _blocked(
+    statement: ExplanationStatement,
+    reason: str,
+    supporting_evidence_index: int | None = None,
+) -> ClaimCheckResult:
+    return ClaimCheckResult(
+        claim_text=statement.text,
+        supported=False,
+        supporting_evidence_index=supporting_evidence_index,
+        reason=reason,
+    )
+
+
+def _record_tokens(record: Evidence) -> set[str]:
+    """Numeric tokens one Evidence record can support in displayed text.
+
+    The result, the input values and the provenance strings (source,
+    filing, formula, version) — plus the input *names*, which carry
+    provenance identifiers of their own: a peer comparison records each
+    peer as ``peer.<company_id>.value``, so a not-comparable reason
+    naming that peer (``sec:0001652044``) quotes an identifier the
+    cited evidence itself contains, not an unverified quantity. An
+    identifier or figure absent from the record stays unlinked and
+    still blocks.
+    """
+    tokens: set[str] = set()
+    for field in (
+        record.result,
+        record.source,
+        record.filing_or_field,
+        record.formula,
+        record.version,
+        *record.inputs.keys(),
+        *record.inputs.values(),
+    ):
+        tokens.update(numeric_tokens(field))
+    return tokens
+
+
+def _evidence_linked_tokens(evidence: list[Evidence], findings: list[RiskFinding]) -> set[str]:
+    """Every numeric token the given evidence/findings can support in text.
+
+    Each Evidence record's tokens (see `_record_tokens`), plus each
+    finding's name, deterministic reason and its own Evidence record.
+    A token in displayed text that is not in this set (and does not
+    match one at stored precision) is an unverified number and blocks
+    the statement.
+    """
+    linked: set[str] = set()
+    for record in evidence:
+        linked.update(_record_tokens(record))
+    for finding in findings:
+        linked.update(numeric_tokens(finding.name))
+        linked.update(numeric_tokens(finding.reason))
+        linked.update(_record_tokens(finding.evidence))
+    return linked
+
+
+def _unlinked_token(text: str, linked: set[str]) -> str | None:
+    """The first numeric token in `text` with no evidence link, if any."""
+    for token in numeric_tokens(text):
+        if token in linked:
+            continue
+        if any(values_match_at_stored_precision(token, known) for known in linked):
+            continue
+        return token
+    return None
+
+
+def _supporting_index_for_text(text: str, evidence: list[Evidence]) -> int | None:
+    """Evidence index a plain/causal statement's numbers link to, if any.
+
+    A statement quoting evidence provenance (a formula, a filing
+    reference) or a linked figure cites that record, so
+    `cited_evidence` backs every number shown. The record with the
+    most shared numeric tokens wins; ties go to the first.
+    """
+    tokens = set(numeric_tokens(text))
+    if not tokens:
+        return None
+    best_index: int | None = None
+    best_shared = 0
+    for index, record in enumerate(evidence):
+        shared = len(tokens & _record_tokens(record))
+        if shared > best_shared:
+            best_shared = shared
+            best_index = index
+    return best_index
+
+
+def _text_guard_failure(statement: ExplanationStatement, linked: set[str]) -> str | None:
+    """Advice/prediction and unlinked-number failure reason for the text."""
+    if advice_or_prediction_in(statement.text):
+        return "statement text contains advice, a price prediction, or personal advice"
+    token = _unlinked_token(statement.text, linked)
+    if token is not None:
+        return f"statement text contains an unverified number ({token})"
+    return None
 
 
 def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> ClaimCheckResult:
-    """A number claim needs an in-range Evidence result that matches it."""
+    """A number claim needs a matching Evidence result and clean text.
+
+    The displayed text must contain the exact verified value (the
+    statement's value string, which the prompt requires to be copied
+    character-for-character from the Evidence result) and no other
+    numeric token — tampered text is blocked even when the structured
+    value field is honest.
+    """
     index = statement.evidence_index
     if index is None or statement.value is None:
         # No assert: the contract validator normally guarantees both, but
         # under `python -O` an assert would vanish and a bad draft would
         # crash the check instead of being blocked.
-        return ClaimCheckResult(
-            claim_text=statement.text,
-            supported=False,
-            reason="number statement has no value or evidence index",
-        )
+        return _blocked(statement, "number statement has no value or evidence index")
     if index < 0 or index >= len(evidence):
-        return ClaimCheckResult(
-            claim_text=statement.text,
-            supported=False,
-            reason=f"no evidence at index {index}",
-        )
+        return _blocked(statement, f"no evidence at index {index}")
     record = evidence[index]
     if not values_match_at_stored_precision(statement.value, record.result):
-        return ClaimCheckResult(
-            claim_text=statement.text,
-            supported=False,
-            supporting_evidence_index=index,
-            reason="value does not match the evidence result",
+        return _blocked(statement, "value does not match the evidence result", index)
+    if advice_or_prediction_in(statement.text):
+        return _blocked(
+            statement,
+            "statement text contains advice, a price prediction, or personal advice",
+            index,
+        )
+    if causal_claim_in(statement.text):
+        return _blocked(statement, "number statement text makes an unchecked causal claim", index)
+    exact_value = normalize_digits(statement.value).replace(",", "")
+    tokens = numeric_tokens(statement.text)
+    if exact_value not in tokens:
+        return _blocked(
+            statement,
+            "statement text does not contain the exact verified value",
+            index,
+        )
+    if any(token != exact_value for token in tokens):
+        return _blocked(
+            statement,
+            "statement text contains a number other than the verified value",
+            index,
         )
     return ClaimCheckResult(
         claim_text=statement.text,
@@ -49,43 +186,86 @@ def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> 
 
 
 def _check_evaluative(
-    statement: ExplanationStatement, findings: list[RiskFinding]
+    statement: ExplanationStatement,
+    evidence: list[Evidence],
+    findings: list[RiskFinding],
+    linked: set[str],
 ) -> ClaimCheckResult:
-    """An evaluative claim needs a finding with the claimed id and label."""
+    """An evaluative claim needs a finding with the claimed id and label.
+
+    The text is checked too: no advice/prediction, no causal claim,
+    and every number in the words must be evidence-linked. When the
+    finding's Evidence is in the evidence list, its index is recorded
+    as the supporting evidence for citation.
+    """
     if statement.finding_id is None or statement.label is None:
         # No assert: the contract validator normally guarantees both, but
         # under `python -O` an assert would vanish and a bad draft would
         # crash the check instead of being blocked.
-        return ClaimCheckResult(
-            claim_text=statement.text,
-            supported=False,
-            reason="evaluative statement has no finding id or label",
-        )
+        return _blocked(statement, "evaluative statement has no finding id or label")
     for finding in findings:
         if finding.finding_id == statement.finding_id:
-            if finding.label == statement.label:
-                return ClaimCheckResult(claim_text=statement.text, supported=True)
+            if finding.label != statement.label:
+                return _blocked(statement, "finding label does not match the claim")
+            failure = _text_guard_failure(statement, linked)
+            if failure is None and causal_claim_in(statement.text):
+                failure = "evaluative statement text makes an unchecked causal claim"
+            if failure is not None:
+                return _blocked(statement, failure)
+            supporting = next(
+                (i for i, record in enumerate(evidence) if record == finding.evidence),
+                None,
+            )
             return ClaimCheckResult(
                 claim_text=statement.text,
-                supported=False,
-                reason="finding label does not match the claim",
+                supported=True,
+                supporting_evidence_index=supporting,
             )
+    return _blocked(statement, f"no finding {statement.finding_id} in the evidence")
+
+
+def _check_causal(
+    statement: ExplanationStatement, evidence: list[Evidence], linked: set[str]
+) -> ClaimCheckResult:
+    """A causal claim is supported only when flagged as a hypothesis.
+
+    Even a flagged hypothesis carries no unverified number and no
+    advice/prediction in its text; it is displayed marked
+    "Hypothesis: " by the assembler.
+    """
+    if not statement.hypothesis:
+        return _blocked(
+            statement,
+            "causal claim beyond the evidence is not marked as a hypothesis",
+        )
+    failure = _text_guard_failure(statement, linked)
+    if failure is not None:
+        return _blocked(statement, failure)
     return ClaimCheckResult(
         claim_text=statement.text,
-        supported=False,
-        reason=f"no finding {statement.finding_id} in the evidence",
+        supported=True,
+        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence),
     )
 
 
-def _check_causal(statement: ExplanationStatement) -> ClaimCheckResult:
-    """A causal claim is supported only when flagged as a hypothesis."""
-    if not statement.hypothesis:
-        return ClaimCheckResult(
-            claim_text=statement.text,
-            supported=False,
-            reason="causal claim beyond the evidence is not marked as a hypothesis",
-        )
-    return ClaimCheckResult(claim_text=statement.text, supported=True)
+def _check_plain(
+    statement: ExplanationStatement, evidence: list[Evidence], linked: set[str]
+) -> ClaimCheckResult:
+    """A plain statement is checked, never auto-passed.
+
+    It may carry no advice/prediction, no causal claim, and no number
+    that is not evidence-linked.
+    """
+    failure = _text_guard_failure(statement, linked)
+    if failure is None and causal_claim_in(statement.text):
+        failure = "plain statement text makes an unchecked causal claim"
+    if failure is not None:
+        return _blocked(statement, failure)
+    return ClaimCheckResult(
+        claim_text=statement.text,
+        supported=True,
+        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence),
+    )
 
 
 def verify_statements(
@@ -95,14 +275,17 @@ def verify_statements(
 ) -> list[ClaimCheckResult]:
     """Verify every statement in a draft, in order, one result each."""
     chosen_findings = list(findings) if findings is not None else []
+    linked = _evidence_linked_tokens(evidence, chosen_findings)
     checks: list[ClaimCheckResult] = []
     for statement in statements:
         if statement.kind == "number":
             checks.append(_check_number(statement, evidence))
         elif statement.kind == "evaluative":
-            checks.append(_check_evaluative(statement, chosen_findings))
+            checks.append(_check_evaluative(statement, evidence, chosen_findings, linked))
         elif statement.kind == "causal":
-            checks.append(_check_causal(statement))
+            checks.append(_check_causal(statement, evidence, linked))
+        elif statement.kind == "plain":
+            checks.append(_check_plain(statement, evidence, linked))
         else:
-            checks.append(ClaimCheckResult(claim_text=statement.text, supported=True))
+            checks.append(_blocked(statement, f"unknown statement kind {statement.kind!r}"))
     return checks

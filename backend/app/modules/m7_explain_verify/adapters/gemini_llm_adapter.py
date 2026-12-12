@@ -12,7 +12,10 @@ from typing import Any
 
 import httpx
 
-from app.modules.m7_explain_verify.adapters.http_llm_adapter import HttpLlmAdapter
+from app.modules.m7_explain_verify.adapters.http_llm_adapter import (
+    HttpLlmAdapter,
+    validate_token_count,
+)
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmProviderError
 from app.modules.m7_explain_verify.adapters.prompt_builder import (
     STATEMENTS_JSON_SCHEMA,
@@ -60,7 +63,7 @@ class GeminiLlmAdapter(HttpLlmAdapter):
             http_client,
         )
 
-    def _call_provider(self, prompt_text: str) -> tuple[str, int, int, str]:
+    def _call_provider(self, prompt_text: str, timeout_seconds: float) -> tuple[str, int, int, str]:
         settings = self._provider_settings
         payload: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": prompt_text}]}],
@@ -77,14 +80,27 @@ class GeminiLlmAdapter(HttpLlmAdapter):
             url=f"{settings.base_url}/models/{settings.model}:generateContent",
             headers={"x-goog-api-key": self._api_key},
             payload=payload,
-            timeout_seconds=settings.timeout_seconds,
+            timeout_seconds=timeout_seconds,
         )
-        text = self._reply_text(body)
+        # Usage is validated first so a later reply-shape failure still
+        # records the tokens the provider reported consuming.
         usage = body.get("usageMetadata")
         input_tokens = output_tokens = 0
         if isinstance(usage, dict):
-            input_tokens = int(usage.get("promptTokenCount") or 0)
-            output_tokens = int(usage.get("candidatesTokenCount") or 0)
+            input_tokens = validate_token_count(usage.get("promptTokenCount"), self.provider)
+            output_tokens = validate_token_count(usage.get("candidatesTokenCount"), self.provider)
+        elif usage is not None:
+            raise LlmProviderError(self.provider, "invalid_token_usage")
+        try:
+            text = self._reply_text(body)
+        except LlmProviderError as exc:
+            raise LlmProviderError(
+                exc.provider,
+                exc.reason,
+                exc.status_code,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+            ) from exc
         returned_model = body.get("modelVersion")
         return (
             text,

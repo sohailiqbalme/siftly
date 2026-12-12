@@ -1,4 +1,11 @@
-"""M8 Fundamental Analyst Assistant FastAPI router (/api/v1/assistant)."""
+"""M8 Fundamental Analyst Assistant FastAPI router (/api/v1/assistant).
+
+Auth posture: every endpoint requires login (`require_current_user`).
+Ask is per-user rate limited; voice-ask and transcribe share a tighter
+per-user transcription limit. Audio bodies are length-capped by schema
+before base64 decoding, and unknown audio containers are rejected in
+the API layer before any provider call.
+"""
 
 import base64
 import binascii
@@ -13,7 +20,17 @@ from app.core.db import get_db
 from app.core.errors import ErrorResponse
 from app.modules.m8_assistant import api
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
-from app.modules.m8_assistant.schemas import AskRequest, VoiceAskRequest
+from app.modules.m8_assistant.domain.rate_limit import (
+    check_ask_rate_limit,
+    check_voice_rate_limit,
+)
+from app.modules.m8_assistant.schemas import (
+    MAX_AUDIO_BASE64_LENGTH,
+    AskRequest,
+    TranscribeRequest,
+    TranscribeResponse,
+    VoiceAskRequest,
+)
 from app.modules.m11_accounts.api import require_current_user
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
@@ -22,6 +39,7 @@ _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse},
     404: {"model": ErrorResponse},
     422: {"model": ErrorResponse},
+    429: {"model": ErrorResponse},
 }
 
 # Voice also fails closed with 503 provider_unavailable when speech
@@ -30,6 +48,16 @@ _VOICE_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     **_ERROR_RESPONSES,
     503: {"model": ErrorResponse},
 }
+
+
+def _decode_audio(audio_base64: str) -> bytes:
+    """Decode base64 audio, length-capped before decoding (FR-16)."""
+    if len(audio_base64) > MAX_AUDIO_BASE64_LENGTH:
+        raise AssistantDomainError("validation_error", 422)
+    try:
+        return base64.b64decode(audio_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise AssistantDomainError("validation_error", 422) from None
 
 
 @router.post(
@@ -44,6 +72,7 @@ def ask_company_question(
     db: Session = Depends(get_db),
 ) -> AssistantAnswer:
     """Ask one question about a company's analysis or a comparison (FR-12)."""
+    check_ask_rate_limit(user.id)
     return api.ask_question(
         db,
         user,
@@ -53,6 +82,23 @@ def ask_company_question(
         peer_company_ids=body.peer_company_ids,
         speak_answer=body.speak_answer,
     )
+
+
+@router.post(
+    "/transcribe",
+    response_model=TranscribeResponse,
+    responses=_VOICE_ERROR_RESPONSES,
+)
+def transcribe_voice_clip(
+    body: TranscribeRequest,
+    user: User = Depends(require_current_user),
+) -> TranscribeResponse:
+    """Transcribe one voice clip only; edit it, then ask via /ask (FR-16)."""
+    check_voice_rate_limit(user.id)
+    transcription = api.transcribe_audio(
+        user, _decode_audio(body.audio_base64), language=body.language
+    )
+    return TranscribeResponse(transcript=transcription.transcript, language=transcription.language)
 
 
 @router.post(
@@ -67,15 +113,12 @@ def ask_company_question_by_voice(
     db: Session = Depends(get_db),
 ) -> AssistantAnswer:
     """Ask one spoken question; the answer is the same verified text (FR-16)."""
-    try:
-        audio = base64.b64decode(body.audio_base64, validate=True)
-    except (binascii.Error, ValueError):
-        raise AssistantDomainError("validation_error", 422) from None
+    check_voice_rate_limit(user.id)
     return api.ask_question_by_voice(
         db,
         user,
         company_id,
-        audio,
+        _decode_audio(body.audio_base64),
         language=body.language,
         peer_company_ids=body.peer_company_ids,
     )

@@ -5,18 +5,34 @@ provider never changes what the model is told. The prompt carries only
 verified evidence, verified findings, and the user's question — no
 personal data, no database rows, no external facts. The model must
 answer with JSON statements only; the claim verifier then checks every
-statement before anything is shown.
+statement (including its displayed text) before anything is shown.
+
+Each evidence line in the fact pack carries the metric name, period,
+unit, currency, source and as-of date alongside the result, so the
+model never has to guess what a figure is. A field the caller did not
+supply is rendered "not available", never invented. Finding reasons
+are stripped of numbers that are not linked to the finding's evidence,
+so the model cannot repeat an unverified figure from a reason string.
 """
 
 import json
 import re
 from typing import Any
 
+from app.contracts.risk import RiskFinding
+from app.modules.m7_explain_verify.adapters.draft_parser import MAX_STATEMENTS
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmPrompt
+from app.modules.m7_explain_verify.domain.number_match import (
+    values_match_at_stored_precision,
+)
+from app.modules.m7_explain_verify.domain.text_guard import numeric_tokens
 
-# Urdu is written in the Arabic script block; a question using it gets an
-# Urdu answer, anything else gets English (the two supported languages).
+# Urdu is written in the Arabic script block. Script is only a fallback
+# signal: an explicit answer language on the prompt always wins, so a
+# Roman-Urdu question with Urdu selected still gets an Urdu answer.
 _URDU_SCRIPT = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
+
+_NOT_AVAILABLE = "not available"
 
 # JSON Schema for the draft, shared by providers that accept one
 # (Gemini responseSchema). Groq is asked for a JSON object and the same
@@ -26,6 +42,7 @@ STATEMENTS_JSON_SCHEMA: dict[str, Any] = {
     "properties": {
         "statements": {
             "type": "array",
+            "maxItems": MAX_STATEMENTS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -52,26 +69,64 @@ STATEMENTS_JSON_SCHEMA: dict[str, Any] = {
 }
 
 
-def question_language(question: str | None) -> str:
-    """Return "Urdu" when the question uses Urdu script, else "English"."""
+def question_language(question: str | None, requested: str | None = None) -> str:
+    """Return the answer language name: explicit choice first, script second.
+
+    `requested` is the caller's explicit selection ("en"/"ur"); only
+    when it is absent does the question's script decide (Urdu script
+    gets Urdu, anything else English).
+    """
+    if requested == "ur":
+        return "Urdu"
+    if requested == "en":
+        return "English"
     if question and _URDU_SCRIPT.search(question):
         return "Urdu"
     return "English"
 
 
+def _sanitized_reason(finding: RiskFinding) -> str:
+    """The finding reason with unlinked numbers removed.
+
+    A number linked to the finding's evidence (its result or an input
+    value) stays; any other numeric token is replaced so the model
+    cannot repeat a figure the evidence does not support. The finding
+    itself is unchanged — this only shapes what the model sees.
+    """
+    linked: set[str] = set()
+    linked.update(numeric_tokens(finding.evidence.result))
+    for value in finding.evidence.inputs.values():
+        linked.update(numeric_tokens(value))
+    reason = finding.reason
+    for token in sorted(set(numeric_tokens(reason)), key=len, reverse=True):
+        if token in linked:
+            continue
+        if any(values_match_at_stored_precision(token, known) for known in linked):
+            continue
+        reason = reason.replace(token, "[see evidence]")
+    return reason
+
+
 def build_prompt_text(prompt: LlmPrompt) -> str:
     """Build the provider-neutral instruction + verified fact pack."""
-    language = question_language(prompt.question)
-    evidence_lines = [
-        {
-            "evidence_index": index,
-            "source": record.source,
-            "filing_or_field": record.filing_or_field,
-            "formula": record.formula,
-            "result": record.result,
-        }
-        for index, record in enumerate(prompt.evidence)
-    ]
+    language = question_language(prompt.question, prompt.language)
+    evidence_lines = []
+    for index, record in enumerate(prompt.evidence):
+        context = prompt.evidence_context[index] if index < len(prompt.evidence_context) else None
+        evidence_lines.append(
+            {
+                "evidence_index": index,
+                "metric_name": (context.metric_name if context else "") or _NOT_AVAILABLE,
+                "period": (context.period if context else "") or _NOT_AVAILABLE,
+                "unit": (context.unit if context else "") or _NOT_AVAILABLE,
+                "currency": (context.currency if context else "") or _NOT_AVAILABLE,
+                "source": record.source,
+                "filing_or_field": record.filing_or_field,
+                "formula": record.formula,
+                "result": record.result,
+                "as_of": record.timestamp.date().isoformat(),
+            }
+        )
     finding_lines = [
         {
             "finding_id": finding.finding_id,
@@ -79,7 +134,10 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
             "name": finding.name,
             "label": finding.label,
             "period_end": finding.period_end.isoformat(),
-            "reason": finding.reason,
+            "reason": _sanitized_reason(finding),
+            "evidence_result": finding.evidence.result,
+            "evidence_source": finding.evidence.source,
+            "as_of": finding.evidence.timestamp.date().isoformat(),
         }
         for finding in prompt.findings
     ]
@@ -105,14 +163,17 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
         "- A number statement states one figure: copy the evidence result "
         "string EXACTLY, character for character, into both the text and "
         "the value field (value is a string), and set evidence_index to "
-        "that evidence item. Never round, reformat, convert, or compute a "
+        "that evidence item. The text must contain that exact value and "
+        "no other number. Never round, reformat, convert, or compute a "
         "new number.\n"
         "- An evaluative statement repeats one finding: set finding_id and "
-        "label exactly as given in the fact pack.\n"
+        "label exactly as given in the fact pack. Its text must contain "
+        "no number that is not in that finding's evidence.\n"
         "- A causal statement is allowed only as a clearly marked "
         'hypothesis: set "hypothesis": true. Prefer plain statements.\n'
         "- Plain statements carry no numbers and no claims beyond the fact "
-        "pack. Keep the whole answer short: at most 8 statements.\n"
+        f"pack. Keep the whole answer short: at most {MAX_STATEMENTS} "
+        "statements.\n"
         "- No buy, sell, or hold advice. No price prediction. No "
         "personalised advice. Do not ask for or mention personal data.\n"
         "- If the question cannot be answered from the fact pack, say so in "

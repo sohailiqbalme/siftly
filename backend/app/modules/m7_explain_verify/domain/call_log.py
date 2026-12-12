@@ -12,11 +12,26 @@ message as-is, so the fields travel as `key=value` pairs.
 """
 
 import logging
+import re
 from decimal import Decimal
 
 from app.contracts.assistant import LlmCallRecord
 
 logger = logging.getLogger(__name__)
+
+_SAFE_FIELD_CHARS = re.compile(r"[^A-Za-z0-9._/-]+")
+
+
+def _safe_field(value: str) -> str:
+    """Sanitize a provider-controlled string before it enters a log line.
+
+    Model/provider/version/error strings can originate from a provider
+    reply; anything outside a conservative charset (newlines and
+    spaces included) becomes "-", and the length is capped, so a log
+    line can never be forged or carry smuggled content.
+    """
+    cleaned = _SAFE_FIELD_CHARS.sub("-", value.strip())[:128].strip("-")
+    return cleaned or "unknown"
 
 
 def log_llm_call(
@@ -32,7 +47,7 @@ def log_llm_call(
     """Log one LLM call attempt with its NFR-9 fields."""
     extras = ""
     if provider is not None:
-        extras += f" provider={provider}"
+        extras += f" provider={_safe_field(provider)}"
     if input_tokens is not None:
         extras += f" input_tokens={input_tokens}"
     if output_tokens is not None:
@@ -40,16 +55,16 @@ def log_llm_call(
     if shadow_cost_usd is not None:
         extras += f" shadow_cost_usd={shadow_cost_usd}"
     if shadow_price_version:
-        extras += f" shadow_price_version={shadow_price_version}"
+        extras += f" shadow_price_version={_safe_field(shadow_price_version)}"
     if error is not None:
-        extras += f" error={error}"
+        extras += f" error={_safe_field(error)}"
     logger.info(
         "llm_call model=%s version=%s tokens=%d response_ms=%.1f estimated_cost=%s %s%s",
-        record.model_name,
-        record.model_version,
+        _safe_field(record.model_name),
+        _safe_field(record.model_version),
         record.tokens_used,
         record.response_ms,
         record.estimated_cost,
-        record.currency,
+        _safe_field(record.currency),
         extras,
     )

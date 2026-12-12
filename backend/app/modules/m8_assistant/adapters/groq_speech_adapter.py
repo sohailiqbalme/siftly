@@ -2,18 +2,30 @@
 
 Transcription only. Recorded audio is sent to Groq
 (``POST {base_url}/audio/transcriptions``, OpenAI-compatible multipart)
-with the model and timeout from ``config/providers.yaml`` (``voice.groq``)
-and the language pinned from the user's English/Urdu selection — never
-omitted, never auto-detected (auto-detect can misclassify Urdu as Hindi
-and return the wrong script).
+with the model, timeout and retry count injected by the composition
+root (`speech_factory.py`) — this adapter never reads config or
+settings itself — and the language pinned from the user's English/Urdu
+selection, never omitted, never auto-detected (auto-detect can
+misclassify Urdu as Hindi and return the wrong script).
+
+Model trade-off (recorded in the module README): the configured
+``whisper-large-v3-turbo`` is the faster distilled model; the full
+``whisper-large-v3`` is generally more accurate for Urdu at higher
+latency. The pinned language plus the editable transcript in the UI
+mitigate the accuracy gap; switching is a config-only change.
 
 Disclosure: the recorded audio leaves this system and is sent to Groq
 for transcription. Groq states it does not train on customer data;
 request logs are possible for up to 30 days unless zero-retention is
 enabled on the account. No personal data is sent — only the audio clip
-the user recorded for this question. The API key comes from the
-environment (``GROQ_API_KEY``) and is sent only in the Authorization
-header, never in a URL or a log line.
+the user recorded for this question. The API key is sent only in the
+Authorization header, never in a URL or a log line.
+
+Unknown audio containers are rejected by magic-byte check before any
+request; known bytes are named by their real container so the
+provider picks the right decoder. Transient failures (timeout,
+network, 429, 5xx) get a bounded retry with a pause; other failures
+fail closed immediately.
 
 Text-to-speech is the browser's ``speechSynthesis`` with honest voice
 detection (frontend assistant feature), so ``speak`` returns the
@@ -22,14 +34,17 @@ verified text unchanged with no audio bytes.
 
 import logging
 import time
+from collections.abc import Callable
 
 import httpx
 
-from app.core.config import load_domain_config, settings
 from app.core.http_client import build_http_client
 from app.modules.m8_assistant.adapters.speech_adapter import (
     SpeechOutput,
     SpeechProviderError,
+)
+from app.modules.m8_assistant.domain.audio_container import (
+    detect_audio_extension,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,6 +53,9 @@ logger = logging.getLogger(__name__)
 # Only English and Urdu are supported (FR-17); anything else fails closed
 # instead of silently falling back to auto-detection.
 _LANGUAGE_CODES = {"en": "en", "ur": "ur"}
+
+# Pause before the single bounded retry of a transient failure.
+_RETRY_PAUSE_SECONDS = 0.5
 
 
 def _pinned_language(language: str) -> str:
@@ -49,82 +67,42 @@ def _pinned_language(language: str) -> str:
     return pinned
 
 
-def _audio_filename(audio: bytes) -> str:
-    """Name the upload by its container magic bytes.
-
-    The voice endpoint receives bare audio bytes (no MIME type), and the
-    transcription API uses the filename extension to pick a decoder.
-    Browser MediaRecorder produces WebM (Chrome/Edge/Firefox) or MP4
-    (Safari); the other checks cover common recorder outputs. Unknown
-    bytes keep the WebM name, the MediaRecorder default.
-    """
-    if audio.startswith(b"\x1a\x45\xdf\xa3"):
-        return "audio.webm"
-    if audio.startswith(b"OggS"):
-        return "audio.ogg"
-    if audio.startswith(b"RIFF"):
-        return "audio.wav"
-    if audio.startswith(b"fLaC"):
-        return "audio.flac"
-    if audio.startswith(b"ID3") or audio[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
-        return "audio.mp3"
-    if audio[4:8] == b"ftyp":
-        return "audio.m4a"
-    return "audio.webm"
-
-
-def _voice_config() -> dict[str, object]:
-    """Return the ``voice.groq`` mapping from config/providers.yaml, or fail closed."""
-    try:
-        providers = load_domain_config("providers.yaml")
-    except (OSError, ValueError) as exc:
-        raise SpeechProviderError("voice provider config is unavailable") from exc
-    voice = providers.get("voice")
-    groq = voice.get("groq") if isinstance(voice, dict) else None
-    if not isinstance(groq, dict):
-        raise SpeechProviderError("voice provider config is unavailable")
-    return groq
-
-
 class GroqWhisperSpeechAdapter:
     """Groq Whisper transcription behind the SpeechAdapter port (FR-16).
 
-    Model, base URL and timeout come from ``config/providers.yaml``
-    unless overridden (tests inject a MockTransport client). A missing
-    key or missing config raises SpeechProviderError at construction:
-    voice fails closed as unavailable, never as a fake transcript.
+    All configuration is injected by the caller. A missing key or
+    malformed injected value raises SpeechProviderError at
+    construction: voice fails closed as unavailable, never as a fake
+    transcript.
     """
 
     def __init__(
         self,
         *,
-        api_key: str | None = None,
+        api_key: str,
+        model: str,
+        base_url: str,
+        timeout_seconds: float,
+        max_retries: int = 1,
         http_client: httpx.Client | None = None,
-        model: str | None = None,
-        base_url: str | None = None,
-        timeout_seconds: float | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        key = (api_key if api_key is not None else settings.groq_api_key).strip()
-        if not key:
+        if not api_key.strip():
             raise SpeechProviderError("voice transcription is not configured (no Groq key)")
-        self._api_key = key
-        config = (
-            _voice_config() if model is None or base_url is None or timeout_seconds is None else {}
-        )
-        resolved_model = model if model is not None else config.get("model")
-        if not isinstance(resolved_model, str) or not resolved_model.strip():
+        if not model.strip():
             raise SpeechProviderError("voice provider config has no transcription model")
-        self._model = resolved_model.strip()
-        resolved_base = base_url if base_url is not None else config.get("base_url")
-        if not isinstance(resolved_base, str) or not resolved_base.strip():
-            raise SpeechProviderError("voice provider config has no base URL")
-        self._base_url = resolved_base.strip().rstrip("/")
-        resolved_timeout = (
-            timeout_seconds if timeout_seconds is not None else config.get("timeout_seconds")
-        )
-        if not isinstance(resolved_timeout, int | float) or resolved_timeout <= 0:
+        if not base_url.strip().startswith("https://"):
+            raise SpeechProviderError("voice provider config has no valid base URL")
+        if timeout_seconds <= 0:
             raise SpeechProviderError("voice provider config has no valid timeout")
-        self._timeout_seconds = float(resolved_timeout)
+        if not 0 <= max_retries <= 3:
+            raise SpeechProviderError("voice provider config has no valid retry count")
+        self._api_key = api_key.strip()
+        self._model = model.strip()
+        self._base_url = base_url.strip().rstrip("/")
+        self._timeout_seconds = float(timeout_seconds)
+        self._max_retries = max_retries
+        self._sleep = sleep
         self._owns_client = http_client is None
         self._client = (
             http_client
@@ -140,20 +118,40 @@ class GroqWhisperSpeechAdapter:
     def transcribe(self, audio: bytes, language: str) -> str:
         """Transcribe one recorded clip with the language pinned (en|ur).
 
-        Every failure — unsupported language, network error, timeout,
-        non-200 status, malformed or empty transcript — raises
-        SpeechProviderError. The provider's response body and the API
-        key are never included in the error or the log.
+        Every failure — unsupported language, unknown audio container,
+        network error, timeout, non-200 status, malformed or empty
+        transcript — raises SpeechProviderError. Transient failures
+        are retried a bounded number of times. The provider's
+        response body and the API key are never included in the error
+        or the log.
         """
         pinned = _pinned_language(language)
         if not audio:
             raise SpeechProviderError("no audio was recorded")
+        extension = detect_audio_extension(audio)
+        if extension is None:
+            raise SpeechProviderError("unsupported audio container")
         started = time.monotonic()
+        last_error: SpeechProviderError | None = None
+        for attempt in range(self._max_retries + 1):
+            if attempt:
+                self._sleep(_RETRY_PAUSE_SECONDS)
+            try:
+                return self._transcribe_once(audio, extension, pinned, started)
+            except SpeechProviderError as exc:
+                last_error = exc
+                if not exc.transient:
+                    raise
+        assert last_error is not None  # the loop always runs at least once
+        raise last_error
+
+    def _transcribe_once(self, audio: bytes, extension: str, pinned: str, started: float) -> str:
+        """One transcription attempt; transient failures are marked as such."""
         try:
             response = self._client.post(
                 f"{self._base_url}/audio/transcriptions",
                 headers={"Authorization": f"Bearer {self._api_key}"},
-                files={"file": (_audio_filename(audio), audio, "application/octet-stream")},
+                files={"file": (f"audio.{extension}", audio, "application/octet-stream")},
                 data={
                     "model": self._model,
                     "language": pinned,
@@ -170,7 +168,7 @@ class GroqWhisperSpeechAdapter:
                 len(audio),
                 type(exc).__name__,
             )
-            raise SpeechProviderError("voice transcription request failed") from exc
+            raise SpeechProviderError("voice transcription request failed", transient=True) from exc
         latency_ms = round((time.monotonic() - started) * 1000)
         if response.status_code != 200:
             logger.warning(
@@ -183,7 +181,8 @@ class GroqWhisperSpeechAdapter:
                 latency_ms,
             )
             raise SpeechProviderError(
-                f"voice transcription failed (provider status {response.status_code})"
+                f"voice transcription failed (provider status {response.status_code})",
+                transient=response.status_code == 429 or response.status_code >= 500,
             )
         try:
             payload = response.json()

@@ -26,35 +26,83 @@ from app.contracts.risk import RiskFinding
 
 
 @dataclass(frozen=True)
+class EvidenceContext:
+    """Display context for one Evidence record in the fact pack.
+
+    The Evidence contract carries provenance but not the metric's name,
+    period, unit or currency, so the caller that assembled the evidence
+    supplies them alongside, aligned by index with `LlmPrompt.evidence`.
+    An empty field means "not available" and is rendered as such in the
+    fact pack — never guessed.
+    """
+
+    metric_name: str = ""
+    period: str = ""
+    unit: str = ""
+    currency: str = ""
+
+
+@dataclass(frozen=True)
 class LlmPrompt:
-    """What the LLM is allowed to see: verified evidence and a question."""
+    """What the LLM is allowed to see: verified evidence and a question.
+
+    `language` is the explicit answer language ("en" or "ur") chosen by
+    the caller/user; it is never inferred from the question's script
+    alone when set. `evidence_context` aligns by index with `evidence`.
+    """
 
     subject: str
     question: str | None = None
     evidence: list[Evidence] = field(default_factory=list)
     findings: list[RiskFinding] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class LlmDraft:
-    """A generated explanation as typed statements, ready for verification."""
-
-    statements: list[ExplanationStatement] = field(default_factory=list)
+    language: str | None = None
+    evidence_context: list[EvidenceContext] = field(default_factory=list)
 
 
 class LlmProviderError(Exception):
     """One provider attempt failed; fail over or fall back, never guess.
 
     Carries only the provider name and a short reason category (for
-    example ``http_429``, ``timeout``, ``invalid_schema``). It never
-    carries the API key, the prompt, or the provider response body.
+    example ``http_429``, ``timeout``, ``invalid_schema``), plus the
+    immutable per-attempt details for the NFR-9 log when known. It
+    never carries the API key, the prompt, or the provider response
+    body. Token counts are attached when the provider reported usage
+    before the failure (for example a schema-invalid reply), so usage
+    is still recorded.
     """
 
-    def __init__(self, provider: str, reason: str, status_code: int | None = None) -> None:
+    def __init__(
+        self,
+        provider: str,
+        reason: str,
+        status_code: int | None = None,
+        *,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+        details: tuple["LlmCallDetail", ...] = (),
+    ) -> None:
         super().__init__(f"{provider}: {reason}")
         self.provider = provider
         self.reason = reason
         self.status_code = status_code
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+        self.details = details
+
+
+@dataclass(frozen=True)
+class LlmDraft:
+    """A generated explanation as typed statements, ready for verification.
+
+    `details` is the immutable tuple of per-attempt NFR-9 records that
+    produced this draft (including failed attempts before a failover
+    success). Attempt state travels with the returned draft, never in
+    shared mutable adapter attributes, so a cached adapter is safe
+    under concurrent requests.
+    """
+
+    statements: list[ExplanationStatement] = field(default_factory=list)
+    details: tuple["LlmCallDetail", ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,11 +139,13 @@ class LlmAdapter(Protocol):
     model_name: str
     model_version: str
 
-    def explain(self, prompt: LlmPrompt) -> LlmDraft:
+    def explain(self, prompt: LlmPrompt, deadline_seconds: float | None = None) -> LlmDraft:
         """Generate a draft explanation for `prompt` (no side effects).
 
-        Raises `LlmProviderError` when the provider cannot answer; the
-        caller fails over or uses the deterministic fallback.
+        `deadline_seconds` is the remaining total time budget for this
+        attempt; the adapter bounds its own timeout by it. Raises
+        `LlmProviderError` when the provider cannot answer; the caller
+        fails over or uses the deterministic fallback.
         """
         ...
 

@@ -2,8 +2,17 @@
 
 Model names, timeouts, and shadow prices live in config, never in code.
 This module only parses that section into frozen dataclasses; a missing
-or malformed value is a configuration error and raises `ValueError`
-(the caller then uses the deterministic fallback, fail closed).
+or malformed value (empty model, non-HTTPS base URL, non-positive
+timeout or budget, out-of-range temperature, negative shadow price) is
+a configuration error and raises `ValueError` — malformed config fails
+closed and the caller uses the deterministic fallback.
+
+Shadow prices are dated estimates, not live prices: the config table
+carries a version string (for example ``2026-12-12-estimate``) naming
+when the paid-tier list prices were recorded. They exist only for
+honest NFR-9 reporting of what free-tier tokens would have cost; the
+free tiers actually cost 0. Recheck the providers' published paid
+pricing and bump the version before relying on a shadow figure.
 """
 
 from dataclasses import dataclass
@@ -38,6 +47,10 @@ class LlmSettings:
     circuit_cooldown_seconds: float
     shadow_price_version: str
     providers: dict[str, LlmProviderSettings]
+    # Provisional free-tier guards from config (llm.daily_call_quota /
+    # llm.max_concurrent_calls); defaults keep older config files valid.
+    daily_call_quota: int = 500
+    max_concurrent_calls: int = 4
 
     def provider(self, name: str) -> LlmProviderSettings:
         """Return one provider's settings or raise a config error."""
@@ -55,9 +68,37 @@ def _mapping(value: Any, where: str) -> dict[str, Any]:
 
 def _decimal(value: Any, where: str) -> Decimal:
     try:
-        return Decimal(str(value))
+        parsed = Decimal(str(value))
     except InvalidOperation as exc:
         raise ValueError(f"providers.yaml {where} must be a decimal number") from exc
+    if not parsed.is_finite() or parsed < 0:
+        raise ValueError(f"providers.yaml {where} must be a non-negative number")
+    return parsed
+
+
+def _positive_float(value: Any, where: str) -> float:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"providers.yaml {where} must be a number") from exc
+    if parsed != parsed or parsed in (float("inf"), float("-inf")) or parsed <= 0:
+        raise ValueError(f"providers.yaml {where} must be positive")
+    return parsed
+
+
+def _non_empty_str(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"providers.yaml {where} must be a non-empty string")
+    return value.strip()
+
+
+def _guard_int(value: Any, where: str, default: int, minimum: int) -> int:
+    """A provisional guard number from config; absent = default, bad = error."""
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"providers.yaml {where} must be an integer >= {minimum}")
+    return value
 
 
 def parse_llm_settings(raw_config: dict[str, Any]) -> LlmSettings:
@@ -73,25 +114,61 @@ def parse_llm_settings(raw_config: dict[str, Any]) -> LlmSettings:
             continue
         section = _mapping(llm.get(name), f"llm.{name}")
         prices = _mapping(shadow.get(name), f"llm.shadow_price.{name}")
+        base_url = _non_empty_str(section["base_url"], f"llm.{name}.base_url")
+        if not base_url.startswith("https://"):
+            # Keys travel in headers to this URL; plain HTTP would leak
+            # them, so a non-HTTPS endpoint is a config error.
+            raise ValueError(f"providers.yaml llm.{name}.base_url must use https")
         providers[name] = LlmProviderSettings(
             provider=name,
-            model=str(section["model"]),
-            base_url=str(section["base_url"]).rstrip("/"),
-            timeout_seconds=float(section["timeout_seconds"]),
+            model=_non_empty_str(section["model"], f"llm.{name}.model"),
+            base_url=base_url.rstrip("/"),
+            timeout_seconds=_positive_float(
+                section["timeout_seconds"], f"llm.{name}.timeout_seconds"
+            ),
             shadow_input_usd_per_1m=_decimal(prices["input"], f"shadow {name} input"),
             shadow_output_usd_per_1m=_decimal(prices["output"], f"shadow {name} output"),
         )
     if not providers:
         raise ValueError("providers.yaml llm section names no provider")
+    max_output_tokens = llm["max_output_tokens"]
+    if (
+        not isinstance(max_output_tokens, int)
+        or isinstance(max_output_tokens, bool)
+        or max_output_tokens <= 0
+    ):
+        raise ValueError("providers.yaml llm.max_output_tokens must be a positive integer")
+    try:
+        temperature = float(llm["temperature"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("providers.yaml llm.temperature must be a number") from exc
+    if temperature != temperature or temperature < 0 or temperature > 2:
+        raise ValueError("providers.yaml llm.temperature must be between 0 and 2")
+    failure_threshold = breaker["failure_threshold"]
+    if (
+        not isinstance(failure_threshold, int)
+        or isinstance(failure_threshold, bool)
+        or failure_threshold < 1
+    ):
+        raise ValueError("providers.yaml llm.circuit_breaker.failure_threshold must be >= 1")
+    cooldown = float(breaker["cooldown_seconds"])
+    if cooldown != cooldown or cooldown < 0:
+        raise ValueError("providers.yaml llm.circuit_breaker.cooldown_seconds must be >= 0")
     return LlmSettings(
         primary=primary,
         backup=backup,
-        total_budget_seconds=float(llm["total_budget_seconds"]),
-        max_output_tokens=int(llm["max_output_tokens"]),
-        temperature=float(llm["temperature"]),
-        circuit_failure_threshold=int(breaker["failure_threshold"]),
-        circuit_cooldown_seconds=float(breaker["cooldown_seconds"]),
+        total_budget_seconds=_positive_float(
+            llm["total_budget_seconds"], "llm.total_budget_seconds"
+        ),
+        max_output_tokens=max_output_tokens,
+        temperature=temperature,
+        circuit_failure_threshold=failure_threshold,
+        circuit_cooldown_seconds=cooldown,
         shadow_price_version=str(shadow.get("version", "")),
+        daily_call_quota=_guard_int(llm.get("daily_call_quota"), "llm.daily_call_quota", 500, 0),
+        max_concurrent_calls=_guard_int(
+            llm.get("max_concurrent_calls"), "llm.max_concurrent_calls", 4, 1
+        ),
         providers=providers,
     )
 

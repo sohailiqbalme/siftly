@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -285,12 +286,12 @@ def test_ask_spoken_question_end_to_end(
     The fake speech adapter is injected at the default-adapter seam:
     the runtime default is Groq Whisper, which tests never call.
     """
-    monkeypatch.setattr(m8_api, "_default_speech_adapter", lambda: FakeSpeechAdapter())
+    monkeypatch.setattr(m8_api, "build_default_speech_adapter", lambda: FakeSpeechAdapter())
     client, testing_session = m8_env
     with testing_session() as db:
         _seed_all(db)
     _register_and_login(client, email="user-a@example.com")
-    audio = base64.b64encode(b"TEST-AUDIO").decode("ascii")
+    audio = base64.b64encode(b"\x1a\x45\xdf\xa3synthetic-webm-audio").decode("ascii")
     response = client.post(
         f"/api/v1/assistant/companies/{TARGET_ID}/voice",
         json={"audio_base64": audio},
@@ -398,12 +399,12 @@ def test_voice_endpoint_without_groq_key_is_503_bilingual(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """No GROQ_API_KEY: voice fails closed, never a fake transcript (FR-16)."""
-    monkeypatch.setattr(settings, "groq_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     client, testing_session = m8_env
     with testing_session() as db:
         _seed_all(db)
     _register_and_login(client, email="user-voice@example.com")
-    audio = base64.b64encode(b"TEST-AUDIO").decode("ascii")
+    audio = base64.b64encode(b"\x1a\x45\xdf\xa3synthetic-webm-audio").decode("ascii")
     response = client.post(
         f"/api/v1/assistant/companies/{TARGET_ID}/voice",
         json={"audio_base64": audio},

@@ -25,7 +25,13 @@ class SpeechProviderError(Exception):
     M8 API maps it to the standard bilingual ``provider_unavailable``
     error (FR-24); the message here is for logs only and must never
     carry an API key, audio content, or a provider response body.
+    `transient` marks failures worth one bounded retry (timeout,
+    network, 429, 5xx) inside the adapter.
     """
+
+    def __init__(self, message: str, *, transient: bool = False) -> None:
+        super().__init__(message)
+        self.transient = transient
 
 
 @dataclass(frozen=True)
