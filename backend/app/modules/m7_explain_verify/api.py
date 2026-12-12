@@ -9,7 +9,7 @@ answers; a fake draft is never presented as an LLM explanation.
 
 import logging
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -19,7 +19,9 @@ from app.contracts.assistant import (
     LlmCallRecord,
     VerifiedExplanation,
 )
+from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
+from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
 from app.modules.m2_validation.api import (
     ValidationDomainError,
@@ -40,6 +42,12 @@ from app.modules.m7_explain_verify.adapters.llm_adapter import (
     LlmProviderError,
 )
 from app.modules.m7_explain_verify.domain.call_log import log_llm_call
+from app.modules.m7_explain_verify.domain.company_summary import (
+    SummaryDraft,
+)
+from app.modules.m7_explain_verify.domain.company_summary import (
+    build_company_summary as _build_company_summary,
+)
 from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
 from app.modules.m7_explain_verify.domain.explanation import assemble_explanation
 from app.modules.m7_explain_verify.domain.fallback import (
@@ -192,6 +200,75 @@ def _statement_context_by_period(db: Session, company_id: str) -> dict[str, tupl
     return context
 
 
+def build_company_summary(
+    results: list[MetricResult],
+    findings: list[RiskFinding],
+    language: str = "en",
+    period_types: dict[int, str | None] | None = None,
+) -> SummaryDraft:
+    """Build the deterministic plain company summary draft (FR-10/FR-17).
+
+    Latest period first (annual when `period_types` says so), grouped
+    plain sentences, formatted figures, risk findings in plain words.
+    The caller verifies the statements like any other draft.
+    """
+    if period_types is None:
+        return _build_company_summary(results, findings, language)
+    types = period_types
+    return _build_company_summary(results, findings, language, lambda result: types.get(id(result)))
+
+
+def _items_match(items: dict[str, Decimal], inputs: dict[str, str]) -> bool:
+    """Return True when the Evidence `current.*` inputs are exactly `items`."""
+    if set(items) != set(inputs):
+        return False
+    return all(str(value) == inputs[key] for key, value in items.items())
+
+
+def result_period_types(
+    db: Session, company_id: str, results: list[MetricResult]
+) -> dict[int, str | None]:
+    """Recover each result's statement period_type, or None when unknown.
+
+    MetricResult carries no period_type, so the source statement is
+    found by matching the result's Evidence `current.*` inputs against
+    the validated statements for the same period_end. A result whose
+    inputs match exactly one statement's items gets that statement's
+    type; anything else stays untyped. A statement load failure leaves
+    every result untyped rather than failing the caller.
+    """
+    try:
+        statements = list_valid_statements(db, company_id)
+        by_end: dict[date, list[FinancialStatement]] = {}
+        for statement in statements:
+            by_end.setdefault(statement.period_end, []).append(statement)
+    except Exception:
+        logger.exception("period-type lookup failed; results stay untyped")
+        return {}
+    period_types: dict[int, str | None] = {}
+    for result in results:
+        candidates = by_end.get(result.period_end, [])
+        if len(candidates) == 1:
+            period_types[id(result)] = candidates[0].period_type
+            continue
+        if not candidates:
+            period_types[id(result)] = None
+            continue
+        current_inputs = {
+            key.removeprefix("current."): value
+            for key, value in result.evidence.inputs.items()
+            if key.startswith("current.")
+        }
+        if not current_inputs:
+            period_types[id(result)] = None
+            continue
+        matched = [
+            statement for statement in candidates if _items_match(statement.items, current_inputs)
+        ]
+        period_types[id(result)] = matched[0].period_type if len(matched) == 1 else None
+    return period_types
+
+
 def check_question_scope(question: str | None) -> VerifiedExplanation | None:
     """Return the scope-declined explanation when `question` is out of scope, else None.
 
@@ -275,7 +352,9 @@ def explain_finding(
             )
         ],
     )
-    return _generate_explanation(prompt, fallback_for_finding(finding), adapter, [finding.evidence])
+    return _generate_explanation(
+        prompt, fallback_for_finding(finding, language or "en"), adapter, [finding.evidence]
+    )
 
 
 def explain_report(
@@ -338,7 +417,7 @@ def explain_report(
     if not evidence:
         # A report with no figures to explain falls back, never a guess:
         # the adapter's plain intro alone is not a verified explanation.
-        return assemble_explanation([], [], [], fallback_for_report(report), [])
+        return assemble_explanation([], [], [], fallback_for_report(report, language or "en"), [])
     prompt = LlmPrompt(
         subject=f"analysis report for company {company_id}",
         question=question,
@@ -347,22 +426,27 @@ def explain_report(
         language=language,
         evidence_context=context,
     )
-    fallback_cited = [
-        *(
-            [result.evidence for result in report.metrics.results]
-            if report.metrics.status == "available"
-            else []
-        ),
-        *[finding.evidence for finding in findings],
-    ]
-    return _generate_explanation(prompt, fallback_for_report(report), adapter, fallback_cited)
+    # The fallback is the plain company summary; its cited evidence is
+    # exactly the evidence the summary sentences were built from.
+    summary_results = list(report.metrics.results) if report.metrics.status == "available" else []
+    summary = build_company_summary(
+        summary_results,
+        findings,
+        language or "en",
+        result_period_types(db, company_id, summary_results),
+    )
+    fallback_text = summary.text or fallback_for_report(report, language or "en")
+    return _generate_explanation(prompt, fallback_text, adapter, list(summary.evidence))
 
 
 __all__ = [
     "ExplainDomainError",
+    "SummaryDraft",
+    "build_company_summary",
     "check_question_scope",
     "explain_finding",
     "explain_report",
+    "result_period_types",
     "validate_company_has_data",
     "verify_statements",
 ]

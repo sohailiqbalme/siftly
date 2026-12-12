@@ -67,7 +67,8 @@ def test_explain_finding_tampered_draft_falls_back() -> None:
         explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001", adapter=tampered)
     assert explanation.mode == "deterministic_fallback"
     assert "99" not in explanation.answer_text
-    assert "RULE-001" in explanation.answer_text
+    assert "liquidity finding was raised" in explanation.answer_text
+    assert "RULE-001" not in explanation.answer_text
     assert explanation.claims[0].supported is False
 
 
@@ -197,5 +198,5 @@ def test_verify_statements_pure_path() -> None:
     assert verified.answer_text == "Net margin is 0.12."
     fallback = m7_api.verify_statements(bad, evidence)
     assert fallback.mode == "deterministic_fallback"
-    assert "0.120000" in fallback.answer_text
+    assert "0.12" in fallback.answer_text
     assert "0.99" not in fallback.answer_text

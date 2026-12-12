@@ -21,9 +21,11 @@ so the model cannot repeat an unverified figure from a reason string.
 
 import json
 import re
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.contracts.risk import RiskFinding
+from app.core.plain_format import format_metric_value, format_plain_number
 from app.modules.m7_explain_verify.adapters.draft_parser import MAX_STATEMENTS
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmPrompt
 from app.modules.m7_explain_verify.domain.number_match import (
@@ -111,6 +113,28 @@ def _sanitized_reason(finding: RiskFinding) -> str:
     return reason
 
 
+def _display_value(result: str, unit: str, currency: str, language: str) -> str:
+    """The plain display form of an evidence result, computed here.
+
+    The model copies this string into its text; it never formats or
+    converts a number itself. A non-decimal result displays as itself.
+    """
+    try:
+        value = Decimal(result)
+    except InvalidOperation:
+        return result
+    lang = "ur" if language == "Urdu" else "en"
+    if unit == "ratio":
+        return format_metric_value("", "ratio", value, lang)
+    if unit == "x":
+        return format_metric_value("", "x", value, lang)
+    if unit == "points":
+        return format_plain_number(value)
+    if len(unit) == 3 and unit.isalpha():
+        return format_metric_value("", currency or unit, value, lang)
+    return format_plain_number(value)
+
+
 def build_prompt_text(prompt: LlmPrompt) -> str:
     """Build the provider-neutral instruction + verified fact pack."""
     language = question_language(prompt.question, prompt.language)
@@ -128,6 +152,12 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
                 "filing_or_field": record.filing_or_field,
                 "formula": record.formula,
                 "result": record.result,
+                "display_value": _display_value(
+                    record.result,
+                    context.unit if context else "",
+                    context.currency if context else "",
+                    language,
+                ),
                 # Filing/period date the figure is as of; the Evidence
                 # timestamp is when it was calculated, labelled as such.
                 "as_of": (context.as_of if context else "")
@@ -171,11 +201,12 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
         '"text": "...", "value": "...", "evidence_index": 0, '
         '"finding_id": "...", "label": "...", "hypothesis": false}]}\n'
         "- A number statement states one figure: copy the evidence result "
-        "string EXACTLY, character for character, into both the text and "
-        "the value field (value is a string), and set evidence_index to "
-        "that evidence item. The text must contain that exact value and "
-        "no other number. Never round, reformat, convert, or compute a "
-        "new number.\n"
+        "string EXACTLY, character for character, into the value field "
+        "(value is a string), copy that item's display_value EXACTLY "
+        "into the text, and set evidence_index to that evidence item. "
+        "The text must contain that display_value and no other number. "
+        "Never round, reformat, convert, or compute a new number "
+        "yourself.\n"
         "- An evaluative statement repeats one finding: set finding_id and "
         "label exactly as given in the fact pack. Its text must contain "
         "no number that is not in that finding's evidence.\n"

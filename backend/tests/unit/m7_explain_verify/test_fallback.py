@@ -23,31 +23,33 @@ pytestmark = pytest.mark.unit
 
 
 def test_fallback_for_evidence_lists_each_record() -> None:
-    """The verify-path fallback names each evidence record's result (M7-03)."""
+    """The verify-path fallback names each record's figure in plain form (M7-03)."""
     evidence = [make_evidence(result="0.120000"), make_evidence(result="0.100000")]
     text = fallback_for_evidence(evidence)
-    assert "0.120000" in text
-    assert "0.100000" in text
+    assert "0.12" in text
+    assert "0.10" in text
+    assert "0.120000" not in text  # plain form, never the raw stored value
     assert fallback_for_evidence([]) == ("No verified evidence is available for this explanation.")
 
 
 def test_fallback_for_finding_uses_only_evidence() -> None:
-    """The finding fallback names the rule, reason and evidence result (M7-03)."""
+    """The finding fallback is the plain-words sentence, no codes or raw reason."""
     finding = make_finding("RULE-001", triggered=True)
     text = fallback_for_finding(finding)
-    assert "RULE-001" in text
-    assert finding.reason in text
-    assert finding.evidence.result in text
-    assert finding.evidence.source in text
+    assert "liquidity finding was raised" in text
+    assert "RULE-001" not in text
+    assert finding.reason not in text
 
 
 def test_fallback_for_report_lists_metrics_and_findings() -> None:
-    """The report fallback lists computed metrics and findings (M7-03)."""
+    """The report fallback is the plain summary: latest period, formatted (M7-03)."""
     report = make_report()
     text = fallback_for_report(report)
-    assert "MET-005" in text
-    assert "0.120000" in text
-    assert "RULE-001" in text
+    assert "period ended 30 September 2024" in text
+    assert "Net margin was 12.0%." in text
+    assert "10.0%" not in text  # the older period is not dumped into the summary
+    assert "MET-005" not in text
+    assert "RULE-001" not in text
     assert "0.99" not in text
 
 
@@ -156,4 +158,4 @@ def test_fallback_uses_metric_values_not_trends() -> None:
         }
     )
     text = fallback_for_report(report)
-    assert "0.120000" in text
+    assert "Net margin was 12.0%." in text

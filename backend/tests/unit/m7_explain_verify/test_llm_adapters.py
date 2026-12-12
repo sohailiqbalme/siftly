@@ -415,8 +415,8 @@ def test_api_no_key_path_is_honest_fallback(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(settings, "groq_api_key", SecretStr(""))
     explanation = _explain_finding()
     assert explanation.mode == "deterministic_fallback"
-    assert "RULE-001" in explanation.answer_text
-    assert "0.500000" in explanation.answer_text
+    assert "liquidity finding was raised" in explanation.answer_text
+    assert "0.500000" not in explanation.answer_text  # no raw stored values
     assert explanation.claims == []
 
 
@@ -427,7 +427,7 @@ def test_api_both_providers_down_falls_back() -> None:
     )
     explanation = _explain_finding(adapter=adapter)
     assert explanation.mode == "deterministic_fallback"
-    assert "RULE-001" in explanation.answer_text
+    assert "liquidity finding was raised" in explanation.answer_text
     assert explanation.claims == []
 
 
