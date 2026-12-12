@@ -52,7 +52,7 @@ jobs:
         # @siftly/api-types fmt:check covers src/index.ts only;
         # src/generated.ts is generated output, never edited by hand.
         run: |
-          npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
+          npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared
           npm run lint --workspace=frontend --workspace=mobile
           npm run typecheck --workspace=frontend --workspace=mobile
           npm test --workspace=frontend --workspace=mobile

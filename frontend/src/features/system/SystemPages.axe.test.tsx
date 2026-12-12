@@ -1,9 +1,11 @@
 import axe from "axe-core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { AboutScreen } from "../about/AboutScreen";
 import { NotFoundPage } from "./SystemPages";
+
+initI18n();
 
 afterEach(() => {
   cleanup();

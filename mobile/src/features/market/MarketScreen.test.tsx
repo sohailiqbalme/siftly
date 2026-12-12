@@ -1,7 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MarketScreen } from "./MarketScreen";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
+
+initI18n();
 
 /** Clearly synthetic macro fixture: never a real macro figure. */
 const SYNTHETIC_MACRO = {

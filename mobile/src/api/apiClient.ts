@@ -1,10 +1,9 @@
 import type { components } from "@siftly/api-types";
 import { normalizeLanguage } from "@siftly/i18n";
 import { API_BASE_URL } from "./config";
-import { parseMacroPayload } from "./macroPayload";
-import type { MacroData } from "./macroPayload";
+import { parseMacroPayload, type MacroData } from "@siftly/shared";
 
-export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
+export type { MacroData, MacroIndicator, MacroUnavailable } from "@siftly/shared";
 
 export { API_BASE_URL } from "./config";
 

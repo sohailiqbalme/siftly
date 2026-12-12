@@ -1,9 +1,10 @@
 import axe from "axe-core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { CompanyReportScreen } from "./CompanyReportScreen";
+
+const i18n = initI18n();
 
 // All fixtures below are synthetic test data only (fictional company
 // "SYN", invented figures). They never stand in for real backend values.

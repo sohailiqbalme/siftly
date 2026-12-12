@@ -2,8 +2,9 @@ import axe from "axe-core";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import App from "../../App";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
+
+const i18n = initI18n();
 
 describe("AuthWorkspace axe smoke test", () => {
   afterEach(async () => {

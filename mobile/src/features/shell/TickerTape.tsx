@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { fetchCandidateTickers, fetchMetrics, searchCompanies } from "../../api/apiClient";
 import { ThemedText as Text } from "../../theme/ThemedText";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { formatMetricValue } from "../../components/formatFigure";
 import { useTheme } from "../../theme/ThemeContext";
 

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, deleteSavedAnalysis, listSavedAnalyses } from "../../api/client";
 import type { SavedAnalysis } from "../../api/types";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 
 /**
  * Saved analyses (brief section 5, screen 7). The list comes from the

@@ -11,7 +11,7 @@ import {
 } from "../../api/client";
 import type { HistoryEntry, PeerMetric } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { formatMetricValue, metricSlug } from "../../components/metricGuide";
 import { MetricGuide } from "../../components/FigureGuide";
 import { plainDisplayText } from "../../components/plainText";

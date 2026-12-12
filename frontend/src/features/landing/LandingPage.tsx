@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPeers, listCompanies } from "../../api/client";
 import type { PeerMetric } from "../../api/types";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { formatMetricValue, metricSlug } from "../../components/metricGuide";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";

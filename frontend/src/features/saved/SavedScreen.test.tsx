@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { SavedScreen } from "./SavedScreen";
+
+initI18n();
 
 const NOT_AVAILABLE_MESSAGE =
   "Not available yet — saved analyses are not stored by the backend (decision D67).";

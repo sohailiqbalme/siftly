@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../i18n";
-import i18n from "../i18n";
+import { initI18n } from "@siftly/shared";
 import {
   ApiError,
   askAssistant,
@@ -24,6 +23,8 @@ import {
   setUnauthorizedHandler,
   transcribeVoice,
 } from "./client";
+
+const i18n = initI18n();
 
 type RouteHandler = (url: string, init: RequestInit | undefined) => unknown;
 

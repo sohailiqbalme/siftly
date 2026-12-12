@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import "../i18n";
+import { initI18n } from "@siftly/shared";
 import { NumberLine } from "./NumberLine";
 import type { PeerPoint } from "../api/types";
+
+initI18n();
 
 const PEERS: PeerPoint[] = [
   { ticker: "AAPL", value: 12.0 },

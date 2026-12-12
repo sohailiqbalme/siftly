@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
 import App from "./App";
-import "./i18n";
-import i18n from "./i18n";
+import { initI18n } from "@siftly/shared";
+
+const i18n = initI18n();
 
 const sampleUser = {
   id: "u-1",

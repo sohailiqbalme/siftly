@@ -6,7 +6,7 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
 import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import {
   formatMetricValue,
   plainBackendText,

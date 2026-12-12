@@ -2,6 +2,7 @@
   "dependencies": {
     "@siftly/api-types": "*",
     "@siftly/i18n": "*",
+    "@siftly/shared": "*",
     "i18next": "27.2.12",
     "lucide-react": "^1.89.0",
     "react": "19.3.1",

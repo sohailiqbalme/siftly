@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { AssistantChatScreen } from "./AssistantChatScreen";
+
+const i18n = initI18n();
 
 /**
  * Fixtures are synthetic test values only (absurd magnitudes such as 42.4

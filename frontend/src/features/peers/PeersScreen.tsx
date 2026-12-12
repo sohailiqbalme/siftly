@@ -5,7 +5,7 @@ import type { CompanyListItem, PeerMetric } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { formatMetricValue } from "../../components/metricGuide";
 import { MetricGuide } from "../../components/FigureGuide";
 

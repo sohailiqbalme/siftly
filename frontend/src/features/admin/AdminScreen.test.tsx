@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { AdminScreen } from "./AdminScreen";
+
+initI18n();
 
 const ADMIN = {
   id: "a-1",

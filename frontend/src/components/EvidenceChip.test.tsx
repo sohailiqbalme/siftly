@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import "../i18n";
+import { initI18n } from "@siftly/shared";
 import { EvidenceChip } from "./EvidenceChip";
+
+initI18n();
 
 describe("EvidenceChip", () => {
   test("renders a plain span, not a button, when no opener is supplied", () => {

@@ -16,7 +16,7 @@ COPY package.json package-lock.json ./
 COPY packages/ ./packages/
 COPY frontend/package.json ./frontend/package.json
 COPY mobile/package.json ./mobile/package.json
-RUN npm ci --workspace=frontend --workspace=@siftly/i18n --workspace=@siftly/api-types --no-audit --no-fund
+RUN npm ci --workspace=frontend --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared --no-audit --no-fund
 
 COPY frontend/ ./frontend/
 

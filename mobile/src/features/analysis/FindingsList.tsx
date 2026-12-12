@@ -5,7 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, RiskFinding } from "../../api/apiClient";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {

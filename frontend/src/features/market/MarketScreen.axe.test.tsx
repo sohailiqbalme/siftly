@@ -1,11 +1,12 @@
 import axe from "axe-core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { getMacro } from "../../api/client";
 import type { MacroData } from "../../api/client";
 import { MarketScreen } from "./MarketScreen";
+
+const i18n = initI18n();
 
 // The mock wraps the real client; this test overrides getMacro for one
 // call with the synthetic macro fixture below.

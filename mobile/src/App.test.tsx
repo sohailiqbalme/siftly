@@ -4,8 +4,10 @@ import { I18nManager } from "react-native";
 import { en, ur } from "@siftly/i18n";
 import type { paths } from "@siftly/api-types";
 import App from "../App";
-import i18n from "../src/i18n";
+import { initI18n } from "@siftly/shared";
 import { API_BASE_URL } from "../src/api/apiClient";
+
+const i18n = initI18n();
 
 const sampleUser = {
   id: "u-1",

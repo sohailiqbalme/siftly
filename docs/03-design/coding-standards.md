@@ -90,6 +90,7 @@ backend/app/modules/m3_analysis/
 - Shared packages live in `packages/` (npm workspaces):
   - `packages/api-types/` — generated from `backend/openapi.json` via `make types` (never edit by hand)
   - `packages/i18n/` — single source of `en.json`, `ur.json`, and RTL helpers
+  - `packages/shared/` (`@siftly/shared`) — platform-independent logic used by both web and mobile, one file one job grouped by feature (`api/` payload parsing and source status, `formatting/` date formatting, `i18n/` i18next initialisation); rendering and platform-only code stays in `frontend/` or `mobile/`
 - Frontend (`frontend/src/`) and mobile (`mobile/src/`) share the same feature layout as screens grow:
 ```
 frontend/src/
@@ -104,7 +105,7 @@ frontend/src/
     assistant/
   components/          # only components used by more than one feature
 ```
-- The same layout applies to `mobile/src/`. Web and mobile share the same feature names and import `@siftly/i18n` and `@siftly/api-types`.
+- The same layout applies to `mobile/src/`. Web and mobile share the same feature names and import `@siftly/i18n`, `@siftly/api-types`, and `@siftly/shared`.
 - A component used by only one feature lives in that feature's folder, not in `components/`.
 
 ## 8. Tests mirror the source

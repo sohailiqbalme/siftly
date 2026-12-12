@@ -4,7 +4,7 @@ import type { PeerPoint } from "../api/types";
 import { hasEnoughPeers, position } from "./numberLineMath";
 import { EvidenceChip } from "./EvidenceChip";
 import { FigureGuide } from "./FigureGuide";
-import { formatIsoDate } from "./formatDate";
+import { formatIsoDate } from "@siftly/shared";
 
 /**
  * One metric as a horizontal number line (brief section 3). Each peer is a

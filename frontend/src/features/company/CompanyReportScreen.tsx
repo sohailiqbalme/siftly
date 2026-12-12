@@ -10,7 +10,7 @@ import {
   saveAnalysis,
 } from "../../api/client";
 import type { CompanyExplanation, LatestPriceInfo } from "../../api/client";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import type {
   CompanyDetail,
   ComputedMetric,

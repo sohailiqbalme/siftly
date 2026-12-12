@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { PeersScreen } from "./PeersScreen";
+
+initI18n();
 
 /**
  * Fixtures are synthetic test numbers only — invented here for the test,

@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ErrorPage, MaintenancePage, NotFoundPage } from "./SystemPages";
 import { parseHash } from "../shell/views";
+
+const i18n = initI18n();
 
 describe("system pages", () => {
   afterEach(async () => {

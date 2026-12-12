@@ -16,7 +16,7 @@ import {
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({

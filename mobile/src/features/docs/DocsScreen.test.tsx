@@ -1,7 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { DocsScreen } from "./DocsScreen";
+
+initI18n();
 
 describe("DocsScreen", () => {
   afterEach(() => {

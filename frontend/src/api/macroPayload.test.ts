@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizeMacroReasonCode, parseMacroPayload } from "./macroPayload";
+import { normalizeMacroReasonCode, parseMacroPayload } from "@siftly/shared";
 
 describe("normalizeMacroReasonCode", () => {
   test("keeps known codes from reason_code, code or a code-like reason", () => {

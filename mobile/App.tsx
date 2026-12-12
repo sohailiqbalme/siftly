@@ -32,7 +32,9 @@ import { TickerTape } from "./src/features/shell/TickerTape";
 import { SourcesScreen } from "./src/features/sources/SourcesScreen";
 import { ThemedText as Text } from "./src/theme/ThemedText";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
-import "./src/i18n";
+import { initI18n } from "@siftly/shared";
+
+initI18n();
 
 type AppView =
   | "cover"

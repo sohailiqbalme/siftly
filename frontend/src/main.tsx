@@ -1,9 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import "./i18n";
+import { initI18n } from "@siftly/shared";
 import "./index.css";
 import { applyTheme } from "./theme/applyTheme";
+
+initI18n();
 
 applyTheme();
 

@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { en, ur } from "@siftly/i18n";
 import { LegalScreen, type LegalPage } from "./LegalScreen";
+
+const i18n = initI18n();
 
 type LegalShape = {
   privacy: { sections: { heading: string; body: string }[] };

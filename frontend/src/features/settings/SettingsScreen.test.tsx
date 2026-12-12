@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import type { UserProfile } from "../../api/client";
 import { SettingsScreen } from "./SettingsScreen";
+
+initI18n();
 
 const USER = {
   id: "u-1",

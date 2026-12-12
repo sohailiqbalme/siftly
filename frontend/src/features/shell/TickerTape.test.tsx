@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { TickerTape } from "./TickerTape";
+
+initI18n();
 
 const CANDIDATES = {
   prototype_test_set: ["TEST"],

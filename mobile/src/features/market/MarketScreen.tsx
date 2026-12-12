@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ApiError, fetchMacro } from "../../api/apiClient";
 import type { MacroData } from "../../api/apiClient";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
 import { formatMacroValue } from "../../components/formatFigure";
 import { ScreenTitle } from "../../components/ScreenTitle";

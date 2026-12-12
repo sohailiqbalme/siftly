@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { SearchScreen } from "./SearchScreen";
+
+initI18n();
 
 // Fixtures live only in this file. The tickers, names and ids are
 // obviously synthetic and carry no real figures (figureLine is null).

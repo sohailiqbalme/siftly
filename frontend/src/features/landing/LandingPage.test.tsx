@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { LandingPage } from "./LandingPage";
+
+initI18n();
 
 // Synthetic fixtures only (never brief section-5 numbers): the same
 // shapes as frontend/src/api/client.test.ts, with one valued metric.

@@ -23,11 +23,11 @@ dev:
 
 fmt:
 	cd backend && uv run ruff format app tests
-	npm run fmt --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
+	npm run fmt --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared
 
 fmt-check:
 	cd backend && uv run ruff format --check app tests
-	npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types
+	npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared
 
 lint:
 	cd backend && uv run ruff check app tests

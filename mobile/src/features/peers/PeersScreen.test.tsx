@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { PeersScreen } from "./PeersScreen";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
+
+initI18n();
 
 describe("PeersScreen", () => {
   afterEach(cleanup);

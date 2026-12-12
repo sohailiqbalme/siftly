@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { AuthWorkspace } from "./AuthWorkspace";
+
+const i18n = initI18n();
 
 const sampleUser = {
   id: "u-1",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import "../i18n";
+import { initI18n } from "@siftly/shared";
 import { EvidenceChip } from "./EvidenceChip";
 import {
   EmptyState,
@@ -10,6 +10,8 @@ import {
   OfflineBanner,
   RateLimitedState,
 } from "./ScreenStates";
+
+initI18n();
 
 describe("EvidenceChip", () => {
   test("without an opener the chip is a plain span, never a dead button", () => {

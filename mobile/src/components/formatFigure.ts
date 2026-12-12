@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { normalizeLanguage } from "@siftly/i18n";
-import { formatIsoDate } from "./formatDate";
+import { formatIsoDate } from "@siftly/shared";
 
 /**
  * Non-expert figure formatting for mobile (mirrors the web standard).

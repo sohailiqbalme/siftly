@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { en, ur } from "@siftly/i18n";
 import { LearnScreen } from "./LearnScreen";
 import { LESSON_STRUCTURE } from "./lessonCatalogue";
+
+const i18n = initI18n();
 
 type LessonShape = {
   id: string;

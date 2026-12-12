@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { formatIsoDate } from "./formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { plainDisplayText } from "./plainText";
 
 /**

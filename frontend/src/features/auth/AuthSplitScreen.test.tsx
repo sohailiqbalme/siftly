@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { AuthSplitScreen } from "./AuthSplitScreen";
+
+initI18n();
 
 const USER = {
   id: "u-1",

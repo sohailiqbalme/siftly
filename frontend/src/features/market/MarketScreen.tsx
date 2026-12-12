@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getMacro } from "../../api/client";
 import type { MacroData } from "../../api/client";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import { formatMacroValue } from "../../components/formatNumber";
 import { FigureGuide } from "../../components/FigureGuide";
 import { NotAvailableCard } from "../../components/NotAvailableCard";

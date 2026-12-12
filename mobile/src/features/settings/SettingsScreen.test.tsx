@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { SettingsScreen } from "./SettingsScreen";
 import { ThemeProvider } from "../../theme/ThemeContext";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
+
+initI18n();
 
 describe("SettingsScreen", () => {
   afterEach(cleanup);

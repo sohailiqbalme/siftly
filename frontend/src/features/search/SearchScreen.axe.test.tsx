@@ -1,9 +1,10 @@
 import axe from "axe-core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { SearchScreen } from "./SearchScreen";
+
+const i18n = initI18n();
 
 const testCompany = {
   company_id: "test-company-1",

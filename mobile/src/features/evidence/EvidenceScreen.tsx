@@ -7,7 +7,7 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { ApiError, fetchFigureEvidence, type Company, type Evidence } from "../../api/apiClient";
 import { Icon } from "../../components/Icon";
-import { formatIsoDate } from "../../components/formatDate";
+import { formatIsoDate } from "@siftly/shared";
 import {
   formatExactNumber,
   plainBackendText,

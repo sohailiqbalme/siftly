@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { sourceConfigFromHealth, sourceStatusFor } from "./sourceStatus";
+import { sourceConfigFromHealth, sourceStatusFor } from "@siftly/shared";
 
 describe("sourceStatusFor", () => {
   test("unknown configuration: only keyless EDGAR is live", () => {

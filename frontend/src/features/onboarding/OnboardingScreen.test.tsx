@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { OnboardingScreen } from "./OnboardingScreen";
+
+const i18n = initI18n();
 
 function Harness({ onFinish }: { onFinish: () => void }) {
   const [watchlist, setWatchlist] = useState<string[]>([]);

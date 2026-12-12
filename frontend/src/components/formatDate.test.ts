@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatIsoDate } from "./formatDate";
+import { formatIsoDate } from "@siftly/shared";
 
 describe("formatIsoDate", () => {
   test("formats an ISO date for English", () => {

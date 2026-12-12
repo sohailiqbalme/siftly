@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Company } from "../../api/apiClient";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { SearchScreen } from "./SearchScreen";
+
+initI18n();
 
 const testCompany: Company = {
   company_id: "test-company-1",

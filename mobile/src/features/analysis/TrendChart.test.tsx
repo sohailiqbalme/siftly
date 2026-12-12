@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ChartSeries } from "../../api/apiClient";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { TrendChart } from "./TrendChart";
+
+initI18n();
 
 const seriesWithGap: ChartSeries = {
   metric_id: "gross_margin",

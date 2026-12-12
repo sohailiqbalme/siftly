@@ -1,6 +1,14 @@
 import type { components } from "@siftly/api-types";
 import { normalizeLanguage } from "@siftly/i18n";
-import i18n from "../i18n";
+import {
+  initI18n,
+  parseMacroPayload,
+  type MacroData,
+  sourceConfigFromHealth,
+  sourceStatusFor,
+  formatIsoDate,
+  type SourceConfigValue,
+} from "@siftly/shared";
 import type {
   AnalystCounts,
   AssistantAnswer,
@@ -21,17 +29,14 @@ import type {
   SourceInfo,
 } from "./types";
 
-import { parseMacroPayload } from "./macroPayload";
-import type { MacroData } from "./macroPayload";
 import { parseLatestPricePayload } from "./pricePayload";
 import type { LatestPriceInfo } from "./pricePayload";
-import { sourceConfigFromHealth, sourceStatusFor } from "./sourceStatus";
-import { formatIsoDate } from "../components/formatDate";
 import { formatMetricValue, metricSlug } from "../components/metricGuide";
 import { plainDisplayText } from "../components/plainText";
-import type { SourceConfigValue } from "./sourceStatus";
 
-export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
+const i18n = initI18n();
+
+export type { MacroData, MacroIndicator, MacroUnavailable } from "@siftly/shared";
 export type { LatestPriceInfo } from "./pricePayload";
 
 type BackendCompany = components["schemas"]["Company"];

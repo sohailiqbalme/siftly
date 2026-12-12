@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { deleteSavedAnalysis } from "../../api/client";
 import { SavedScreen } from "./SavedScreen";
+
+initI18n();
 
 // The list endpoint has no backend yet, so the items branch is reached
 // through the mocked client, with synthetic saved items only.

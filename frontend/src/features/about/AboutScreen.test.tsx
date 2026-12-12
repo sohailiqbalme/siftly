@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
-import i18n from "../../i18n";
+import { initI18n } from "@siftly/shared";
 import { en, ur } from "@siftly/i18n";
 import { AboutScreen } from "./AboutScreen";
+
+const i18n = initI18n();
 
 describe("AboutScreen", () => {
   afterEach(async () => {

@@ -17,7 +17,7 @@ COPY --chown=node:node mobile/package.json ./mobile/package.json
 # themselves are node-owned too, in case npm needs to write into them.
 RUN chown node:node /app/frontend /app/mobile
 USER node
-RUN npm ci --workspace=frontend --workspace=@siftly/i18n --workspace=@siftly/api-types --no-audit --no-fund
+RUN npm ci --workspace=frontend --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared --no-audit --no-fund
 
 COPY --chown=node:node frontend/ ./frontend/
 

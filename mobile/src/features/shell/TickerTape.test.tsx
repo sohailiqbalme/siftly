@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TickerTape } from "./TickerTape";
 import { API_BASE_URL } from "../../api/apiClient";
-import "../../i18n";
+import { initI18n } from "@siftly/shared";
+
+initI18n();
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });

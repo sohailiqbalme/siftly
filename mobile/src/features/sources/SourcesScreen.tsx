@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { fetchHealth } from "../../api/apiClient";
-import { sourceConfigFromHealth, sourceStatusFor } from "../../api/sourceStatus";
-import type { SourceConfigValue, SourceStatus } from "../../api/sourceStatus";
+import {
+  sourceConfigFromHealth,
+  sourceStatusFor,
+  type SourceConfigValue,
+  type SourceStatus,
+} from "@siftly/shared";
 import { useTranslation } from "react-i18next";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
