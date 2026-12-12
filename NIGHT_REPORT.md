@@ -1041,3 +1041,91 @@ Sohail adds his own keys and runs the smoke checklist.
 - Pakistan signup availability for every keyed provider is
   unverified; if a signup is region-blocked, record it and stop — no
   VPN circumvention.
+
+## T9 — Thesis v2 (2026-12-13)
+
+Status: **done**. Thesis v2 written to
+`~/workspace/your_files/fyp-thesis/FYP_Thesis_v2.docx` (outside the repo,
+not committed — no thesis docx has ever been tracked here, checked with
+`git ls-files`). The original
+`FYP_Thesis_8-Chapter_Format-rewritten-2026-12-12.docx` was copied, never
+overwritten (md5 unchanged). Nothing pushed, nothing uploaded.
+Full paragraph-by-paragraph list with evidence per new number:
+`CHANGES_TO_THESIS.md` in the repo root.
+
+### What changed
+
+- Abstract rewritten 675 -> 299 words: problem, approach, built,
+  measured (gate at local HEAD `c287c48` not pushed, golden 11/11,
+  verifier 104/104 + 20/20 + 9/10 with the wrong-period miss, benchmark
+  50/62), main limitations. The long gap list moved to one table,
+  Table 7.2 in Chapter 7 (16 rows: item, status, reason, what needed),
+  replacing the 11-bullet list.
+- Chapter 5: new 5.5.1-5.5.6 for the verified-green night features only
+  (alternate same-line tags, evidence export, filing events OBS-001 with
+  `TODO(supervisor)`/D102, local adapter not-run, price-terms verdict,
+  benchmark/scorer + user-study kit); module table and summary updated.
+- Chapter 6: new 6.12.1-6.12.6, one section per evaluation actually run
+  (T2 re-measure incl. 9/10 planted + wrong-period gap, T1 coverage
+  544/218/18 with zero cells changed, T2 coverage 98/97/99%, T6
+  benchmark deterministic 50/62, T5/T7 feature tests) with
+  method/conditions/results/limits; user study, frontier/open model,
+  real local model and live LLM stated not run with
+  `[TO FILL AFTER RUN: path]` placeholders. Local deterministic timing
+  (0.023/0.020/0.031 s) now reported with its in-process conditions.
+- Chapters 7-8: results/discussion/conclusion/future work updated to the
+  same measured numbers and limits; no beats/outperforms/expert-level
+  claim added (grep 0 each).
+- Stale counts updated everywhere except Table 2.1: gate 1238/343/97,
+  HEAD `c287c48`, pre-guard 243/243 replaced by re-measured figures,
+  stale 988-key i18n count removed. CI/pushed wording corrected: this
+  branch is local, CI has not run on it; Playwright 11 is attributed to
+  the T5 commit `9823cb3`, not re-claimed at `c287c48` (T8/T4 were
+  docs/kit after the last browser run; verified from the logs, not
+  assumed).
+- **Table 2.1 left unchanged** as instructed (no official page
+  re-verified this session). Its "This project" row still carries
+  1128/330/97/11 at `b3a33a3`, CI green, verifier 243/243 pre-guard —
+  the only remaining occurrences of those stale strings in v2.
+  Decision for Sohail before submission, flagged in
+  `CHANGES_TO_THESIS.md`.
+- One citation added: [47], a project record for this report and the
+  dated `docs/05-quality/` night logs — listed in
+  `CHANGES_TO_THESIS.md` for Sohail to verify. No published reference
+  was fabricated. Citation check: cited [1]-[47] = listed [1]-[47].
+- TOC entries added for the new subsections and Table 7.2; all
+  TOC/LOF/LOT page numbers updated from the rendered PDF (227 matched,
+  5 wrapped figure captions checked by hand, already correct;
+  re-render showed 0 further changes). Abstract now one page, so the
+  Table of Contents starts at vi.
+
+### Verification
+
+- Rendered with LibreOffice: 153 -> 161 pages. Words 53,303 -> 57,346.
+  Abstract 675 -> 299 words. Markers: 43 `[PLACEHOLDER` -> 38
+  `[PLACEHOLDER` + 9 `[TO FILL AFTER RUN`. Docx opens, zip integrity
+  OK, 8 chapters in order, references resolve.
+- Grep stale in v2: `762` 0, `1a657d4` 0, `safe zone` 0,
+  `US equities only` 0, `243 of 243` 0; `1128`/`330 frontend`/
+  `b3a33a3` 1 each, all inside unchanged Table 2.1.
+- Gate: first `make check` run this task exited 2 with 2 frontend
+  failures under parallel load (one 5 s timeout, one element-not-found);
+  both files pass in isolation (38/38), so load flakiness, not a code
+  change (T9 touches docs only). Re-run alone before the docs commit: `make check` exit 0,
+  backend 1238 passed, frontend 343 passed, mobile 97 passed. Backend in that first run:
+  1238 passed; mobile 97 passed; frontend 341/343 with the 2 flakes.
+
+### Files changed
+
+- Repo: `CHANGES_TO_THESIS.md` (new), this report, `STATUS.md`,
+  `CHANGELOG.md`. Thesis docx outside the repo, not committed.
+- `backend/uv.lock` untouched. Nothing pushed.
+
+### Assumptions / decisions for Sohail
+
+- Table 2.1 row update is his call (above). Reference [47] wording is
+  his to verify. The thesis still needs supervisor confirmation of the
+  eight-chapter structure, B2, B3 and voice, as stated in the text.
+- Page numbers are from the LibreOffice render; Word pagination may
+  differ by a page in places, so TOC numbers should be spot-checked in
+  Word before submission.
