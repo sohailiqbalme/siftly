@@ -1,0 +1,726 @@
+Night run FINAL gate — 2026-12-13 PKT
+branch: night-run-1
+HEAD: 8700476dacabd0281c3ee37e8de798b060ddd286
+HEAD short: 8700476
+changed files at gate start: 1 (this log file itself, being written)
+
+=== make check ===
+cd backend && uv run ruff format --check app tests
+405 files already formatted
+npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared
+
+> fyp-frontend@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> fyp-mobile@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/i18n@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/api-types@0.1.0 fmt:check
+> prettier --check src/index.ts
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/shared@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+cd backend && uv run ruff check app tests
+All checks passed!
+npm run lint --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 lint
+> eslint .
+
+
+> fyp-mobile@0.1.0 lint
+> eslint .
+
+
+/home/hatch/workspace/fyp-ai-investment-analysis/mobile/src/features/shell/TickerTape.tsx
+  86:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+
+# mypy covers app + the typed test dirs. tests/golden and
+# tests/evaluation are included since Round 3 (M38: their 194 errors
+# were fixed by annotating the test helpers); tests/integration is
+# still excluded (untyped; owned by the test owner) — see
+# .github/workflows/ci.yml.
+cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures tests/golden tests/evaluation
+Success: no issues found in 370 source files
+npm run typecheck --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 typecheck
+> tsc -b --noEmit
+
+
+> fyp-mobile@0.1.0 typecheck
+> tsc --noEmit
+
+cd backend && uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 233 files, 624 dependencies.
+-------------------------------------
+
+feature-flow KEPT
+m4-m5-independence KEPT
+m11-never-imports-feature-modules KEPT
+
+Contracts: 3 kept, 0 broken.
+cd backend && (uv run pytest -q; rc=$?; if [ $rc -eq 5 ]; then echo "no backend tests yet (added in Phase 7)"; exit 0; fi; exit $rc)
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 23%]
+........................................................................ [ 28%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 92%]
+........................................................................ [ 98%]
+........................                                                 [100%]
+1248 passed in 105.29s (0:01:45)
+npm test --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/hatch/workspace/fyp-ai-investment-analysis/frontend[39m
+
+[90mstderr[2m | src/features/search/SearchScreen.test.tsx[2m > [22m[2mSearchScreen[2m > [22m[2moverlapping searches show only the latest results
+[22m[39mAn update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+[90mstderr[2m | src/features/search/SearchScreen.test.tsx[2m > [22m[2mSearchScreen[2m > [22m[2moverlapping searches show only the latest results
+[22m[39mAn update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+[90mstderr[2m | src/features/search/SearchScreen.test.tsx[2m > [22m[2mSearchScreen[2m > [22m[2mthe Search button is disabled on an empty query
+[22m[39mAn update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/company/CompanyReportScreen.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 7203[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the header, key figures and scores as Not available with evidence chips [33m 3227[2mms[22m[39m
+     [33m[2m✓[22m[39m renders number lines, the chart, and the grouped summary [33m 604[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the not-available sections for fair value, analysts, ownership and insiders [33m 503[2mms[22m[39m
+     [33m[2m✓[22m[39m fair-value section shows a plain note naming D69, with no Retry that cannot help [33m 522[2mms[22m[39m
+     [33m[2m✓[22m[39m degrades gracefully on a 404 peers response and shows SEC EDGAR fundamentals + evidence modal [33m 486[2mms[22m[39m
+ [32m✓[39m src/features/search/SearchScreen.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 8313[2mms[22m[39m
+     [33m[2m✓[22m[39m waits 300ms after typing before searching [33m 1100[2mms[22m[39m
+     [33m[2m✓[22m[39m sector pills filter the results [33m 1170[2mms[22m[39m
+     [33m[2m✓[22m[39m verified-only keeps only companies with a built report [33m 925[2mms[22m[39m
+     [33m[2m✓[22m[39m empty results show the empty state and Clear resets the search [33m 496[2mms[22m[39m
+     [33m[2m✓[22m[39m clicking a result selects its ticker [33m 492[2mms[22m[39m
+     [33m[2m✓[22m[39m overlapping searches show only the latest results [33m 1070[2mms[22m[39m
+     [33m[2m✓[22m[39m clearing the query clears the results [33m 819[2mms[22m[39m
+     [33m[2m✓[22m[39m candidates failing still allows search, with a note and no pills [33m 436[2mms[22m[39m
+     [33m[2m✓[22m[39m a 429 shows the rate-limited state with the backend message [33m 327[2mms[22m[39m
+     [33m[2m✓[22m[39m result rows say figures are not available for the result [33m 477[2mms[22m[39m
+     [33m[2m✓[22m[39m an API error shows Retry and retrying loads the results [33m 586[2mms[22m[39m
+     [33m[2m✓[22m[39m grouped results: formulas from the catalogue, lessons and filings not available [33m 346[2mms[22m[39m
+[90mstderr[2m | src/features/assistant/AssistantChatScreen.test.tsx[2m > [22m[2mAssistantChatScreen[2m > [22m[2mUrdu answers are not read aloud without an Urdu voice
+[22m[39mAn update to AssistantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantComposer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to EvidenceChip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantAnswerBlock inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/App.test.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 18875[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the landing page by default with the tape and footer [33m 1798[2mms[22m[39m
+     [33m[2m✓[22m[39m hydrates the signed-in user on startup and the cover offers search [33m 632[2mms[22m[39m
+     [33m[2m✓[22m[39m switches to Urdu with rtl direction and universal subtitle [33m 326[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the account view and checks the session when asked [33m 520[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the login gate when a signed-out visitor opens search [33m 667[2mms[22m[39m
+     [33m[2m✓[22m[39m a signed-in user opens search and a company without the gate [33m 2474[2mms[22m[39m
+     [33m[2m✓[22m[39m Market, Peers, Sources and Docs stay public without a login [33m 1742[2mms[22m[39m
+     [33m[2m✓[22m[39m the bottom bar renders the five destinations and navigates [33m 708[2mms[22m[39m
+     [33m[2m✓[22m[39m the Peers screen stays visible and only notes the company it shows [33m 1324[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the public documentation from the navigation [33m 331[2mms[22m[39m
+     [33m[2m✓[22m[39m a Peers question opens the assistant and sends it [33m 852[2mms[22m[39m
+     [33m[2m✓[22m[39m the Company screen Assistant button opens the assistant for the company [33m 1083[2mms[22m[39m
+     [33m[2m✓[22m[39m the Peers watchlist button toggles the viewed company [33m 1462[2mms[22m[39m
+     [33m[2m✓[22m[39m sign-out from the More menu returns to the landing signed out [33m 728[2mms[22m[39m
+     [33m[2m✓[22m[39m a signed-in user opening Companies sees the candidate list [33m 1173[2mms[22m[39m
+     [33m[2m✓[22m[39m the landing Create account button opens the register screen [33m 412[2mms[22m[39m
+     [33m[2m✓[22m[39m an expired session routes to the account view with the gate [33m 1311[2mms[22m[39m
+     [33m[2m✓[22m[39m switches between light and dark themes cleanly [33m 774[2mms[22m[39m
+[90mstderr[2m | src/features/assistant/AssistantChatScreen.test.tsx[2m > [22m[2mAssistantChatScreen[2m > [22m[2mbrowser speech recognition disclosure is shown before recording
+[22m[39mAn update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+[90mstderr[2m | src/features/assistant/AssistantChatScreen.test.tsx[2m > [22m[2mAssistantChatScreen[2m > [22m[2mspeech notice lives in a persistent live region
+[22m[39mAn update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/assistant/AssistantChatScreen.test.tsx [2m([22m[2m27 tests[22m[2m)[22m[33m 6816[2mms[22m[39m
+     [33m[2m✓[22m[39m without a company it asks the user to choose one [33m 779[2mms[22m[39m
+     [33m[2m✓[22m[39m history loads and clicking an item fills the question [33m 309[2mms[22m[39m
+     [33m[2m✓[22m[39m a failed ask shows Retry and the retry succeeds [33m 402[2mms[22m[39m
+     [33m[2m✓[22m[39m SpeechRecognition transcript is editable before sending [33m 372[2mms[22m[39m
+     [33m[2m✓[22m[39m without SpeechRecognition: disclosure first, transcribe, editable transcript, then ask [33m 531[2mms[22m[39m
+     [33m[2m✓[22m[39m a transcript can be discarded without asking [33m 395[2mms[22m[39m
+     [33m[2m✓[22m[39m speech recognition ending stops recording, and an error shows the voice error [33m 385[2mms[22m[39m
+     [33m[2m✓[22m[39m speaking shows a status and Stop ends it; onend clears it too [33m 302[2mms[22m[39m
+     [33m[2m✓[22m[39m turning voice output off cancels speech [33m 401[2mms[22m[39m
+ [32m✓[39m src/features/peers/PeersScreen.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 7408[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the five number lines in fixed order from the backend [33m 1929[2mms[22m[39m
+     [33m[2m✓[22m[39m a metric missing from the comparison still renders as Not available [33m 376[2mms[22m[39m
+     [33m[2m✓[22m[39m a sector pill changes the viewed company and loads its peers [33m 693[2mms[22m[39m
+     [33m[2m✓[22m[39m changing the company select loads that company's peers [33m 516[2mms[22m[39m
+     [33m[2m✓[22m[39m watchlist button toggles the viewed company [33m 589[2mms[22m[39m
+     [33m[2m✓[22m[39m watchlist button offers removal when the company is watched [33m 630[2mms[22m[39m
+     [33m[2m✓[22m[39m watchlist-only limits the company select to watched companies [33m 335[2mms[22m[39m
+     [33m[2m✓[22m[39m the question bar calls onAskQuestion with the typed question [33m 404[2mms[22m[39m
+     [33m[2m✓[22m[39m getPeers failing after candidates succeed shows ErrorState and Retry reloads [33m 407[2mms[22m[39m
+     [33m[2m✓[22m[39m company rows are alphabetical by default, user-sortable, starred, price not available, no rank column [33m 771[2mms[22m[39m
+ [32m✓[39m src/features/docs/DocsScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 4293[2mms[22m[39m
+     [33m[2m✓[22m[39m docs screen has no axe violations [33m 4289[2mms[22m[39m
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ [32m✓[39m src/features/landing/LandingPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 5085[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the serif headline, stat band, live fragment and sections, no project identity [33m 2523[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the signed-in state and offers search instead of sign-in [33m 1109[2mms[22m[39m
+     [33m[2m✓[22m[39m fails closed with Not available and Retry when no metric has a value [33m 368[2mms[22m[39m
+     [33m[2m✓[22m[39m Retry reloads the live number line once the backend has a value [33m 634[2mms[22m[39m
+     [33m[2m✓[22m[39m tries later candidates when the first has no valued metric [33m 393[2mms[22m[39m
+ [32m✓[39m src/features/peers/PeersScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 4605[2mms[22m[39m
+     [33m[2m✓[22m[39m peers screen with values has no axe violations [33m 4601[2mms[22m[39m
+ [32m✓[39m src/features/landing/LandingPage.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 2297[2mms[22m[39m
+     [33m[2m✓[22m[39m landing page with a live number line has no axe violations [33m 2293[2mms[22m[39m
+ [32m✓[39m src/features/learn/LearnScreen.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 3120[2mms[22m[39m
+     [33m[2m✓[22m[39m path shows all 14 lessons, honest device-only progress, and the glossary [33m 1610[2mms[22m[39m
+     [33m[2m✓[22m[39m a lesson renders catalogue content unchanged, checks the answer, and saves progress on this device [33m 1108[2mms[22m[39m
+ [32m✓[39m src/features/company/CompanyReportScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 4678[2mms[22m[39m
+     [33m[2m✓[22m[39m company report screen has no axe violations [33m 4674[2mms[22m[39m
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+[90mstderr[2m | src/features/auth/AuthWorkspace.a11y.test.tsx[2m > [22m[2mAuthWorkspace axe smoke test[2m > [22m[2mauth workspace has no axe violations
+[22m[39mAn update to TickerTape inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/auth/AuthWorkspace.a11y.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 2923[2mms[22m[39m
+     [33m[2m✓[22m[39m auth workspace has no axe violations [33m 2916[2mms[22m[39m
+ [32m✓[39m src/features/docs/DocsScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 2901[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the six-section left nav, all 26 formulas in 8 groups, all 8 risk rules, limits, references and glossary [33m 2896[2mms[22m[39m
+ [32m✓[39m src/features/learn/LearnScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 3081[2mms[22m[39m
+     [33m[2m✓[22m[39m learn path has no axe violations [33m 3020[2mms[22m[39m
+ [32m✓[39m src/features/auth/PasswordResetPanel.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2403[2mms[22m[39m
+     [33m[2m✓[22m[39m requesting a reset posts the email and shows the success message [33m 1298[2mms[22m[39m
+     [33m[2m✓[22m[39m confirming a reset posts the token and new password and shows the success message [33m 326[2mms[22m[39m
+     [33m[2m✓[22m[39m a failed reset request shows the API error message [33m 389[2mms[22m[39m
+     [33m[2m✓[22m[39m a failed reset confirmation shows the API error message [33m 384[2mms[22m[39m
+ [32m✓[39m src/features/auth/AuthWorkspace.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 2277[2mms[22m[39m
+     [33m[2m✓[22m[39m registers, verifies, logs in, updates profile, and logs out [33m 1815[2mms[22m[39m
+ [32m✓[39m src/features/auth/ProfilePanel.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1974[2mms[22m[39m
+     [33m[2m✓[22m[39m change password with a wrong current password shows the API error [33m 1072[2mms[22m[39m
+ [32m✓[39m src/features/market/MarketScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 2258[2mms[22m[39m
+     [33m[2m✓[22m[39m market screen with sections loaded has no axe violations [33m 2250[2mms[22m[39m
+ [32m✓[39m src/features/shell/shell.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2485[2mms[22m[39m
+     [33m[2m✓[22m[39m sidebar shows DESK/LEARN nav and honest watchlist prices [33m 1490[2mms[22m[39m
+     [33m[2m✓[22m[39m command palette jumps to a page and asks the assistant [33m 892[2mms[22m[39m
+ [32m✓[39m src/features/auth/AuthSplitScreen.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2328[2mms[22m[39m
+     [33m[2m✓[22m[39m register validates confirm + terms, then shows the honest check-email state [33m 1702[2mms[22m[39m
+ [32m✓[39m src/features/search/SearchScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 2011[2mms[22m[39m
+     [33m[2m✓[22m[39m search screen with results has no axe violations [33m 2007[2mms[22m[39m
+ [32m✓[39m src/features/market/MarketScreen.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1921[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a loading skeleton in the macro section first [33m 784[2mms[22m[39m
+     [33m[2m✓[22m[39m renders real macro indicators with value, unit, source, date and derived labels [33m 328[2mms[22m[39m
+ [32m✓[39m src/features/legal/LegalScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1202[2mms[22m[39m
+     [33m[2m✓[22m[39m privacy page has no axe violations [33m 1198[2mms[22m[39m
+ [32m✓[39m src/features/companies/CompaniesScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1010[2mms[22m[39m
+     [33m[2m✓[22m[39m search and sector filter narrow the real candidate list [33m 1006[2mms[22m[39m
+ [32m✓[39m src/features/sources/SourcesScreen.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1314[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a loading skeleton first [33m 617[2mms[22m[39m
+     [33m[2m✓[22m[39m renders one card per real source with honest status, never hard-coded live [33m 302[2mms[22m[39m
+ [32m✓[39m src/components/NumberLine.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1428[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the company value, the peer median and one dot per peer [33m 805[2mms[22m[39m
+ [32m✓[39m src/components/ScreenStates.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 893[2mms[22m[39m
+     [33m[2m✓[22m[39m with an opener the chip is a button that opens the passage [33m 419[2mms[22m[39m
+ [32m✓[39m src/features/settings/SettingsScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1168[2mms[22m[39m
+     [33m[2m✓[22m[39m theme, voice language and watchlist management are honest device state [33m 1163[2mms[22m[39m
+[90mstderr[2m | src/features/onboarding/OnboardingScreen.test.tsx[2m > [22m[2mOnboardingScreen[2m > [22m[2mskip finishes immediately
+[22m[39mAn update to OnboardingScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/onboarding/OnboardingScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1783[2mms[22m[39m
+     [33m[2m✓[22m[39m three skippable steps record honest device state [33m 1679[2mms[22m[39m
+ [32m✓[39m src/features/sources/SourcesScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1378[2mms[22m[39m
+     [33m[2m✓[22m[39m sources screen with cards has no axe violations [33m 1372[2mms[22m[39m
+ [32m✓[39m src/features/legal/LegalScreen.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1214[2mms[22m[39m
+     [33m[2m✓[22m[39m privacy page: left nav with active pill, last-updated date, truthful behaviour sections [33m 986[2mms[22m[39m
+ [32m✓[39m src/features/system/SystemPages.axe.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1403[2mms[22m[39m
+     [33m[2m✓[22m[39m about page has no axe violations [33m 1210[2mms[22m[39m
+ [32m✓[39m src/features/company/CompanyFilingEventsSection.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1078[2mms[22m[39m
+     [33m[2m✓[22m[39m events render with plain meaning, filing date and filing link [33m 864[2mms[22m[39m
+ [32m✓[39m src/components/EvidenceChip.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 721[2mms[22m[39m
+     [33m[2m✓[22m[39m renders a button naming the figure when an opener is supplied [33m 564[2mms[22m[39m
+ [32m✓[39m src/features/assistant/AssistantChatScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1230[2mms[22m[39m
+     [33m[2m✓[22m[39m assistant screen with empty history has no axe violations [33m 1226[2mms[22m[39m
+ [32m✓[39m src/features/system/SystemPages.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1043[2mms[22m[39m
+     [33m[2m✓[22m[39m 404: plain message with search and home links [33m 726[2mms[22m[39m
+ [32m✓[39m src/features/saved/SavedScreen.items.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1002[2mms[22m[39m
+     [33m[2m✓[22m[39m each item shows the immutable badge and named open, export and delete actions [33m 878[2mms[22m[39m
+ [32m✓[39m src/features/saved/SavedScreen.axe.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 906[2mms[22m[39m
+     [33m[2m✓[22m[39m saved screen with the not-available error has no axe violations [33m 902[2mms[22m[39m
+[90mstderr[2m | src/features/shell/TickerTape.test.tsx[2m > [22m[2mTickerTape[2m > [22m[2mfails closed with a Not-available strip and Retry when nothing loads
+[22m[39mAn update to TickerTape inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/shell/TickerTape.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 739[2mms[22m[39m
+     [33m[2m✓[22m[39m fails closed with a Not-available strip and Retry when nothing loads [33m 522[2mms[22m[39m
+ [32m✓[39m src/features/admin/AdminScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1026[2mms[22m[39m
+     [33m[2m✓[22m[39m lists users and disables one through the real endpoint [33m 999[2mms[22m[39m
+ [32m✓[39m src/features/about/AboutScreen.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1069[2mms[22m[39m
+     [33m[2m✓[22m[39m product, method, labelled targets and limits — no team or project identity [33m 967[2mms[22m[39m
+ [32m✓[39m src/features/shell/AppFooter.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 794[2mms[22m[39m
+     [33m[2m✓[22m[39m footer carries the educational notice, sign-off and legal links [33m 784[2mms[22m[39m
+ [32m✓[39m src/components/NotAvailableCard.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 696[2mms[22m[39m
+     [33m[2m✓[22m[39m names the missing source as a status and Retry re-runs the load [33m 682[2mms[22m[39m
+ [32m✓[39m src/features/saved/SavedScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 909[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the heading and the not-available error with Retry [33m 794[2mms[22m[39m
+ [32m✓[39m src/components/Icon.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 622[2mms[22m[39m
+     [33m[2m✓[22m[39m renders every allowed icon hidden from assistive technology [33m 401[2mms[22m[39m
+ [32m✓[39m src/i18nKeys.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 329[2mms[22m[39m
+     [33m[2m✓[22m[39m every key used in src exists in English and Urdu with a non-empty value [33m 314[2mms[22m[39m
+ [32m✓[39m src/features/company/CompanyReportScreen.fairValue.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 597[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the three scenarios and assumptions when the backend provides a fair value [33m 592[2mms[22m[39m
+ [32m✓[39m src/features/company/CompanyThresholdDistance.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 222[2mms[22m[39m
+ [32m✓[39m src/api/client.test.ts [2m([22m[2m52 tests[22m[2m)[22m[32m 184[2mms[22m[39m
+ [32m✓[39m src/features/company/companyMetrics.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m src/features/assistant/speechOutput.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/components/numberLineMath.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/macroPayload.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/components/formatDate.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m src/components/formatNumber.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/theme/tokens.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m src/api/auth.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 107[2mms[22m[39m
+ [32m✓[39m src/api/pricePayload.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/api/sourceStatus.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m59 passed[39m[22m[90m (59)[39m
+[2m      Tests [22m [1m[32m347 passed[39m[22m[90m (347)[39m
+[2m   Start at [22m 22:40:13
+[2m   Duration [22m 97.39s[2m (transform 6.24s, setup 1.06s, import 33.41s, tests 125.67s, environment 92.46s)[22m
+
+
+> fyp-mobile@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/hatch/workspace/fyp-ai-investment-analysis/mobile[39m
+
+ [32m✓[39m src/features/assistant/VoicePanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1213[2mms[22m[39m
+     [33m[2m✓[22m[39m says recording is not available and asks a typed question with a spoken answer [33m 813[2mms[22m[39m
+ [32m✓[39m src/features/analysis/AnalysisScreen.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1892[2mms[22m[39m
+     [33m[2m✓[22m[39m renders metrics, findings, peers, data quality and the trend chart [33m 883[2mms[22m[39m
+     [33m[2m✓[22m[39m explain report shows the verified text and the educational notice [33m 820[2mms[22m[39m
+ [32m✓[39m src/features/market/MarketScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1715[2mms[22m[39m
+     [33m[2m✓[22m[39m names the eight v6 sections and wires real macro numbers [33m 1412[2mms[22m[39m
+ [32m✓[39m src/features/search/SearchScreen.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1694[2mms[22m[39m
+     [33m[2m✓[22m[39m shows results and opens the selected company [33m 1195[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 5319[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the cover page by default with universal English subtitle [33m 1405[2mms[22m[39m
+     [33m[2m✓[22m[39m switches to Urdu RTL [33m 521[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the login gate when a signed-out visitor opens the Company tab [33m 364[2mms[22m[39m
+     [33m[2m✓[22m[39m a signed-in user opens company search without the gate [33m 446[2mms[22m[39m
+     [33m[2m✓[22m[39m a signed-in user can sign out and sees the confirmation [33m 696[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the public documentation from the More tab [33m 1278[2mms[22m[39m
+     [33m[2m✓[22m[39m a signed-in user opens the Market tab with its Not available sections [33m 395[2mms[22m[39m
+ [32m✓[39m src/features/assistant/AssistantScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1307[2mms[22m[39m
+     [33m[2m✓[22m[39m asks a question and shows the verified answer with citations and the notice [33m 1070[2mms[22m[39m
+ [32m✓[39m src/features/legal/LegalScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1479[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the full privacy text with its last-updated date [33m 1193[2mms[22m[39m
+ [32m✓[39m src/features/more/MoreScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1514[2mms[22m[39m
+     [33m[2m✓[22m[39m lists Saved, Learn, Docs, Sources, Settings and Legal entries [33m 1510[2mms[22m[39m
+ [32m✓[39m src/features/docs/DocsScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 822[2mms[22m[39m
+     [33m[2m✓[22m[39m shows all 26 formulas, all 8 risk rules, limits and references [33m 816[2mms[22m[39m
+[90mstderr[2m | src/features/sources/SourcesScreen.test.tsx[2m > [22m[2mSourcesScreen[2m > [22m[2mshows truthful source cards, adapter explainer and never list
+[22m[39mAn update to SourcesScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/features/sources/SourcesScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1217[2mms[22m[39m
+     [33m[2m✓[22m[39m shows truthful source cards, adapter explainer and never list [33m 1214[2mms[22m[39m
+ [32m✓[39m src/features/auth/LoginScreen.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1291[2mms[22m[39m
+     [33m[2m✓[22m[39m signs in and reports the user [33m 987[2mms[22m[39m
+ [32m✓[39m src/features/shell/TickerTape.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 717[2mms[22m[39m
+     [33m[2m✓[22m[39m fails closed with Not available and Retry when no report loads [33m 423[2mms[22m[39m
+ [32m✓[39m src/features/settings/SettingsScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 912[2mms[22m[39m
+     [33m[2m✓[22m[39m theme choices switch the app theme and sign out is offered when signed in [33m 907[2mms[22m[39m
+ [32m✓[39m src/features/evidence/ReportScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1280[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the four sections in fixed order, with the notice and evidence buttons [33m 1183[2mms[22m[39m
+ [32m✓[39m src/features/learn/LearnScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 887[2mms[22m[39m
+     [33m[2m✓[22m[39m lists all 14 lessons with number, title and aim [33m 831[2mms[22m[39m
+ [32m✓[39m src/features/peers/PeersScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 608[2mms[22m[39m
+     [33m[2m✓[22m[39m without a company it says so and offers company choice [33m 604[2mms[22m[39m
+ [32m✓[39m src/features/saved/SavedScreen.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 700[2mms[22m[39m
+     [33m[2m✓[22m[39m fails closed naming the missing saved-list backend [33m 695[2mms[22m[39m
+ [32m✓[39m src/features/cover/CoverPage.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 695[2mms[22m[39m
+     [33m[2m✓[22m[39m shows what it does, how it works, limits and the login call to action [33m 691[2mms[22m[39m
+ [32m✓[39m src/theme/ThemeContext.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 698[2mms[22m[39m
+     [33m[2m✓[22m[39m defaults to light cream and toggles to dark forest [33m 682[2mms[22m[39m
+ [32m✓[39m src/features/evidence/EvidenceScreen.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 610[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the full Evidence record for the figure [33m 513[2mms[22m[39m
+ [32m✓[39m src/components/Icon.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 384[2mms[22m[39m
+     [33m[2m✓[22m[39m renders every allowed icon and nothing else [33m 374[2mms[22m[39m
+ [32m✓[39m src/features/analysis/TrendChart.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 298[2mms[22m[39m
+ [32m✓[39m src/components/formatFigure.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 180[2mms[22m[39m
+ [32m✓[39m src/api/apiClient.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m src/features/auth/authClient.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/theme/tokens.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/api/sourceStatus.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m      Tests [22m [1m[32m97 passed[39m[22m[90m (97)[39m
+[2m   Start at [22m 22:41:51
+[2m   Duration [22m 34.67s[2m (transform 3.33s, setup 0ms, import 14.98s, tests 27.56s, environment 42.76s)[22m
+
+cd backend && uv run python scripts/write_openapi.py
+Wrote /home/hatch/workspace/fyp-ai-investment-analysis/backend/openapi.json
+npx openapi-typescript backend/openapi.json -o packages/api-types/src/generated.ts
+✨ openapi-typescript 7.13.0
+🚀 backend/openapi.json → packages/api-types/src/generated.ts [266.6ms]
+git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
+make check exit=0
+
+=== frontend production build (includes no-sample gate) ===
+
+> fyp-frontend@0.1.0 build
+> tsc -b && node scripts/check-no-sample.mjs && vite build
+
+check-no-sample: OK — no sample data in app source.
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 761 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/SystemPages.tsx is dynamically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts but also statically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/ErrorBoundary.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                0.98 kB │ gzip:   0.52 kB
+dist/assets/index-BNqEE3Gw.css                34.02 kB │ gzip:   6.90 kB
+dist/assets/EvidenceChip-Dh73p_wR.js           0.44 kB │ gzip:   0.31 kB
+dist/assets/NotAvailableCard-C1CjFscm.js       0.54 kB │ gzip:   0.36 kB
+dist/assets/FigureGuide-BdMjFMql.js            0.64 kB │ gzip:   0.35 kB
+dist/assets/GlossaryList-BaDubPgt.js           0.92 kB │ gzip:   0.46 kB
+dist/assets/LegalScreen-CYgqEYjM.js            1.46 kB │ gzip:   0.64 kB
+dist/assets/AboutScreen-Dv9WcL_q.js            2.12 kB │ gzip:   0.64 kB
+dist/assets/SourcesScreen-D2cT0TiD.js          2.28 kB │ gzip:   0.93 kB
+dist/assets/SavedScreen-C-0wvMUm.js            2.32 kB │ gzip:   0.99 kB
+dist/assets/CompaniesScreen-DqnumybZ.js        2.60 kB │ gzip:   1.10 kB
+dist/assets/SettingsScreen-CgNbet1b.js         2.73 kB │ gzip:   1.07 kB
+dist/assets/AdminScreen-7XAAjw_y.js            2.84 kB │ gzip:   1.07 kB
+dist/assets/AuthWorkspace-DfvDqMby.js          3.33 kB │ gzip:   1.40 kB
+dist/assets/OnboardingScreen-DEUNfIWz.js       3.79 kB │ gzip:   1.31 kB
+dist/assets/NumberLine-C2J3M7oC.js             3.84 kB │ gzip:   1.40 kB
+dist/assets/DocsScreen-7z81MGL_.js             4.04 kB │ gzip:   1.17 kB
+dist/assets/ProfilePanel-DOQmDwuH.js           4.40 kB │ gzip:   1.47 kB
+dist/assets/SearchScreen-BktKbAkq.js           4.78 kB │ gzip:   1.75 kB
+dist/assets/MarketScreen-Cb5bFqm4.js           5.50 kB │ gzip:   1.79 kB
+dist/assets/AuthSplitScreen-btnfBLlN.js        5.92 kB │ gzip:   1.63 kB
+dist/assets/PeersScreen-CX0nA2Co.js            7.72 kB │ gzip:   2.52 kB
+dist/assets/LearnScreen-CK2GW_Br.js            8.08 kB │ gzip:   2.39 kB
+dist/assets/VerifyEmailForm-Dn4uxQy1.js        9.36 kB │ gzip:   2.73 kB
+dist/assets/LandingPage-C6nIyF6p.js           10.23 kB │ gzip:   2.64 kB
+dist/assets/AssistantChatScreen-BCQ2e13O.js   13.55 kB │ gzip:   4.73 kB
+dist/assets/CompanyReportScreen-CYvtJHLz.js   32.25 kB │ gzip:   7.79 kB
+dist/assets/index-C5sXnDAt.js                588.54 kB │ gzip: 172.08 kB
+dist/assets/recharts-Czz9jrv2.js             698.03 kB │ gzip: 193.39 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.00s
+frontend build exit=0
+
+=== Playwright ===
+
+> fyp-frontend@0.1.0 test:e2e
+> playwright test
+
+[WebServer] [plugin vite:reporter] 
+[WebServer] (!) /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/SystemPages.tsx is dynamically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts but also statically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/ErrorBoundary.tsx, dynamic import will not move module into another chunk.
+[WebServer] 
+[WebServer] 
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/smoke.spec.ts:316:1 › landing loads with the v6 headline, footer notices and no invented figures (1.4s)
+  ✓   2 [chromium] › e2e/smoke.spec.ts:351:1 › login gate: signed out, a gated destination shows the sign-in gate (1.0s)
+  ✓   3 [chromium] › e2e/smoke.spec.ts:368:1 › peers: signed in, the Altman number line shows the peer median (1.3s)
+  ✓   4 [chromium] › e2e/smoke.spec.ts:380:1 › company report: signed in, the ticker and an evidence chip are shown (2.6s)
+  ✓   5 [chromium] › e2e/smoke.spec.ts:399:1 › company tabs: valuation is honestly Not available, evidence tab traces figures (2.6s)
+  ✓   6 [chromium] › e2e/smoke.spec.ts:422:1 › assistant: signed in with a company, the answer appears with the verifier badge (1.9s)
+  ✓   7 [chromium] › e2e/smoke.spec.ts:440:1 › login flow: signed out, the sign-in form signs the user in to onboarding (1.4s)
+  ✓   8 [chromium] › e2e/smoke.spec.ts:462:1 › register flow: creating an account lands on check-email with the honest delivery note (1.4s)
+  ✓   9 [chromium] › e2e/smoke.spec.ts:488:1 › legal pages: footer Privacy opens the privacy draft with a last-updated date (1.0s)
+  ✓  10 [chromium] › e2e/smoke.spec.ts:503:1 › bottom bar at 360px: the five destinations show and navigate, the sidebar hides (1.2s)
+  ✓  11 [chromium] › e2e/smoke.spec.ts:530:1 › API failure: a 500 on candidates shows an error state with Retry (1.3s)
+
+  11 passed (37.9s)
+playwright exit=0

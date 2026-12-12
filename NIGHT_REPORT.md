@@ -1129,3 +1129,205 @@ Full paragraph-by-paragraph list with evidence per new number:
 - Page numbers are from the LibreOffice render; Word pagination may
   differ by a page in places, so TOC numbers should be spot-checked in
   Word before submission.
+
+## T10 — "What would have to change?" + 10-K Item 1A diff: PARTIAL (A done, B not done)
+
+Status: **T10A done, T10B not done** — tag `night-T10-partial` on the
+feature commit `8700476`. Nothing pushed.
+
+### T10A — distance to the set limit (done)
+
+- Every risk finding now carries one `threshold_distances` entry per
+  threshold leg of its rule (`ThresholdDistance` contract, computed in
+  `m4_risk/domain/threshold_distance.py`, attached in `build_finding` so
+  all 8 rules are covered the same way): figure, configured limit,
+  absolute gap, gap as a percent of the limit where meaningful (never
+  for a zero limit or a count of periods), and above/below/at the limit.
+  The contract itself rejects inconsistent shapes (wrong difference,
+  wrong direction, a distance with no limit, figures on a no-limit
+  entry), so a misleading distance cannot be represented.
+- **Every shipped threshold is null** (`config/risk_rules.yaml`, all
+  `TODO(supervisor)`), so in the shipped system every threshold leg
+  honestly reports `limit_not_set` and the tile reads "the limit for
+  this check is not set yet, so no distance can be shown". No threshold
+  was invented; distances appear automatically, config-only, once the
+  supervisor sets numbers. Other fail-closed states:
+  `figure_not_available` (limit set, figure did not compute),
+  `not_enough_periods` (RULE-005 history too short for the set count),
+  `no_limit_for_this_check` (RULE-006–008 use no threshold). The
+  threshold-free legs of RULE-002/004 get no distance entry. A rule
+  that could not be judged carries no distances at all.
+- UI: "What would have to change?" lines on the web risk tiles and the
+  mobile findings list, plain English and Urdu in exact i18n parity
+  (`company.thresholdDistance.*`, 18 keys), with a "not advice" note.
+  Percent-metric gaps read as percentage points; multiples as ×;
+  RULE-005 as falls in a row. No advice/score/ranking/prediction
+  wording. Every distance number is backed by a `distance:*` Evidence
+  input on the finding.
+- Persistence: `risk_findings.threshold_distances` JSON, migration
+  `0009_threshold_distances` (new only). Pre-migration databases are
+  tolerated (finding still saves, reads return no distances); pre-T10A
+  rows store NULL and read back with no distances — the tile then says
+  the distance is not available. Never back-filled or guessed.
+  OpenAPI + shared types regenerated (the schema split into
+  `RiskFinding-Input`/`-Output` because Decimal distance fields travel
+  as strings; mobile type updated to `-Output`).
+- Tests: 10 new backend (null thresholds show no distance anywhere,
+  no-limit rules, above/below/at a TEST-only set limit, maximum leg,
+  percent margin + zero-limit percent, figure-not-available,
+  margin-pressure period distance + not-enough-periods, Evidence
+  backing, contract rejection of dishonest shapes), persistence
+  round-trip assertions in the M4 integration flow, 4 new frontend
+  (unset limit, set limit with gap + percent, no-limit, Urdu), mobile
+  synthetic limit-not-set line asserted in the analysis screen test.
+  Set-threshold cases use test-only `ThresholdSet` values; the real
+  config stays null.
+- Gate before the feature commit: backend 1248 passed, frontend 347
+  passed, mobile 97 passed; only the OpenAPI/types drift step failed,
+  against HEAD, until the regenerated files were committed (same
+  pattern as T5/T7). Fresh full gate on the committed tree is the
+  FINAL gate below. `backend/uv.lock` untouched, `.env` untouched.
+
+### T10B — 10-K Item 1A diff: not done
+
+**Not done: reliability not established.** No Item 1A (risk factors)
+parser was built and no 5-company reliability evidence was produced,
+so per the task rule the feature was skipped rather than shipped
+flaky. Item 1A boundaries vary by filer (incorporation by reference,
+cross-references to other parts, amended sections), and a wrong
+section split would present another section's text as risk-factor
+change — exactly the kind of confident wrong evidence this system
+must not show. It stays future work: first prove section extraction
+on at least 5 companies' real filings with checked boundaries, then
+diff deterministically. Recorded here and in `HUMAN_TODO.md`
+supervisor/team scope only as a future item, not as built work.
+
+### Files changed (T10A feature commit `8700476`)
+
+- Backend: `contracts/risk.py` (`ThresholdDistance` + field),
+  `m4_risk/domain/threshold_distance.py` (new), `outcome.py`,
+  `engine.py` (unjudged rule carries no distances), `repository.py`,
+  `m2_validation/models/risk_finding.py`, migration
+  `0009_threshold_distances`, OpenAPI + generated types, tests.
+- Web: `api/types.ts`, `api/client.ts` (fail-closed distance mapping),
+  `CompanyThresholdDistance.tsx` + test (new), `CompanyRiskSection.tsx`.
+- Mobile: `api/apiClient.ts`, `ThresholdDistanceLines.tsx` (new),
+  `FindingsList.tsx`, analysis screen test.
+- i18n EN+UR `company.thresholdDistance.*`; docs
+  `docs/04-specs/risk-rules.md`, `docs/03-design/database.md`.
+
+### Assumptions / decisions for Sohail
+
+- "Distance" is shown per threshold leg, not as one number per finding:
+  RULE-001/003/005 have two legs and a single blended number would hide
+  which figure is near which limit (and would look like a score).
+- Percent-of-limit is omitted for RULE-005 period counts and zero
+  limits, where a percent would mislead.
+- Threshold values themselves remain supervisor-owned and unset; T10A
+  is the mechanism, ready for the numbers (bundled question in
+  `HUMAN_TODO.md` §7).
+
+## FINAL — night run summary (2026-12-13)
+
+Branch `night-run-1`, base tag `before-night-run` at `9d83119`
+(= `origin/main` at run start; nothing was fetched, pushed or
+uploaded at any point). Every task below is local only.
+
+### Every task: status, commits, tags
+
+| Task | Status | Commits | Tag |
+|---|---|---|---|
+| T1 metric coverage within D9(b) | Done (partial by design: alternate same-line tags only; golden cells 544/218/18, 0 changed honestly) | `29f12a4`, `d74624d` | `night-T1-done` |
+| T2 evaluation re-measurement | Done (no NFR regressed; planted displayed-text 9/10, wrong-period missed) | `4e10aea`, `3eb5177` | `night-T2-done` |
+| T3 local LLM adapter | Done (44 fake-server tests; real model NOT RUN — none installed) | `964762d`, `1c41cd6` | `night-T3-done` |
+| T6 benchmark + scorer | Done (deterministic 50/62; local/frontier NOT RUN) | `9180a74`, `461172d` | `night-T6-done` |
+| T7 evidence bundle export | Done (JSON+CSV, recompute script, raw close withheld) | `1dc603a`, `5c5c60b` | `night-T7-done` |
+| T5 filing-event evidence OBS-001 | Done (supervisor approval pending, D102) | `9823cb3`, `6080b11` | `night-T5-done` |
+| T8 user-study kit | Done as kit only (no study has run; NFR-6 still BLOCKED, D61) | `72598a7`, `3ef56f4` | `night-T8-done` |
+| T4 price-provider terms | Done, research only (no adapter built; B2 stays open) | `c309c74`, `c287c48` | `night-T4-done` |
+| T9 thesis v2 | Done (outside repo, original untouched; Table 2.1 unchanged by instruction) | `37efaaa` | `night-T9-done` |
+| T10A distance to set limit | Done (all shipped thresholds null → "limit not set yet") | `8700476` + this final docs commit | `night-T10-partial` |
+| T10B 10-K Item 1A diff | **Not done: reliability not established** (skipped by design, no flaky feature shipped) | — | (partial tag above) |
+
+Total: 19 commits ahead of `origin/main` after this final docs commit
+(17 through T9, + T10A feature, + final docs; counted again at the end
+of the run and stated in the handover). Tags: `before-night-run`,
+`night-T1-done` … `night-T9-done`, `night-T10-partial`,
+`night-run-complete` (on this final docs commit).
+
+### Fresh final gate
+
+Run fresh on the committed T10A tree, HEAD
+`8700476dacabd0281c3ee37e8de798b060ddd286` (the final docs commit after
+it changes documentation only). Full output:
+`docs/05-quality/night-final-gate-2026-12-13.txt`, sha256
+`ca26a2bdae759b4aa435b33cdbc6bb6e789f38c4640d44931c962622c1e78b22`.
+
+- `make check` exit 0: backend **1248 passed**, frontend **347
+  passed**, mobile **97 passed**, lint/typecheck/import-linter and
+  OpenAPI/types drift green.
+- Frontend production build exit 0, including the no-sample gate
+  ("check-no-sample: OK — no sample data in app source").
+- Playwright exit 0: **11 passed**.
+- CI has not run on this local branch; these are local results only.
+- `backend/uv.lock` was never modified or committed; `.env` was never
+  read, printed or modified.
+
+### Assumptions made across the run (consolidated)
+
+- Task texts were the spec for each night task (no separate spec files);
+  AGENTS.md/constitution rules won on every conflict, safe option taken
+  and recorded per task above.
+- Synthetic test data is labelled synthetic/test-only everywhere and was
+  never presented as a real result; not-run evaluations (real local
+  model, frontier benchmark, user study, live keyed providers, live SEC
+  feed for OBS-001) are stated as not run, with no substitute numbers.
+- Thresholds, provider choice (B2), LLM/cost (B3), voice, licence and
+  OBS-001 scope stay supervisor/team-owned; the run built mechanisms
+  and evidence, not decisions. Free-tier price terms are treated as
+  internal/personal-use only until B2 confirms demo scope.
+- Thesis v2 numbers come only from the dated logs; Table 2.1 was left
+  unchanged by instruction even though its counts are stale.
+
+### Needs team decision
+
+- T1 derivation/relabel list (gross profit, operating income, bank
+  presentation, D&A, interest proxies, component sums, canonical
+  definitions — full list in the T1 section).
+- Wrong-period verifier gap: period provenance in Evidence (T2).
+- False-premise correction in assistant wording (T6 group C 2/10);
+  statement-figure intent gap (5 refusals on answerable questions).
+- Saved-analysis ownership scoping for the T7 export when per-user
+  saved lists are built (D67); licence choice for code + benchmark.
+- Mobile parity phase two (D90): OBS-001 tile, export download, and the
+  remaining English catalogue names inside backend prose. (T10A lines
+  were built on mobile as well as web.)
+- Item 1A diff (T10B) only after a 5-company extraction reliability
+  proof; SRS Word sync for T1/T5/T10A documented behaviour.
+
+### Needs supervisor
+
+- OBS-001 approval and scope (D102); risk threshold numbers (all null —
+  T10A tiles say "limit not set yet" until set); B2 price provider and
+  demo scope before `PRICE_PROVIDER` is enabled; B3 LLM/cost; voice;
+  thesis chapter structure (B15) and Table 2.1 row update; user-study
+  participants (D61); open-LLM baseline (D60); backup/staging (D63);
+  API-key endpoint/TLS/read-login items (D59/D62/D54). Bundled as one
+  checklist in `HUMAN_TODO.md` §7.
+
+### Risks and doubts, stated plainly
+
+- Nothing on this branch has run in CI, on Postgres, in Docker, or
+  against live providers/SEC with real keys; SQLite + fixture evidence
+  only, exactly as each task section states. First live runs may find
+  real-feed differences (OBS-001, price/macro/LLM keys, local model).
+- The branch is 19 commits of unreviewed-by-a-human work. It is
+  gate-green and each task is separately tagged for review or revert,
+  but Sohail's diff review (HUMAN_TODO §1) is the real acceptance step,
+  and `main` may have moved on the Mac meanwhile.
+- Thesis v2 quotes gate counts from before T10 (1238/343/97 at
+  `c287c48`); the final gate is 1248/347/97 + Playwright 11. Update
+  the thesis if those numbers are quoted at submission.
+- Urdu wording for new surfaces (OBS-001, T10A) is drafted, not
+  reviewed by a native-speaker supervisor; EN/UR key parity is exact
+  and test-pinned, wording quality is a human check.
