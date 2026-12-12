@@ -167,9 +167,9 @@ export function PeersScreen({
   return (
     <section className="screen" aria-label={t("peers.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">
+        <h1 className="screen-heading">
           <Icon name="chart" /> {t("peers.heading")}
-        </h2>
+        </h1>
         <p className="muted">{t("peers.subheading")}</p>
       </div>
       {companiesLoading ? (
@@ -205,7 +205,7 @@ export function PeersScreen({
                 </button>
               ))}
             </div>
-            <div className="row">
+            <div className="row row-align-end">
               <div className="field">
                 <label htmlFor="peers-company">{t("peers.chooseCompany")}</label>
                 <select
@@ -239,7 +239,7 @@ export function PeersScreen({
                 {t("peers.watchlistOnly")}
               </label>
             </div>
-            <form onSubmit={handleAsk} className="row">
+            <form onSubmit={handleAsk} className="row row-align-end">
               <div className="field">
                 <label htmlFor="peers-question">{t("peers.questionLabel")}</label>
                 <input
@@ -257,7 +257,7 @@ export function PeersScreen({
             </form>
           </div>
           <section className="panel stack" aria-label={t("peers.companiesHeading")}>
-            <h3>{t("peers.companiesHeading")}</h3>
+            <h2>{t("peers.companiesHeading")}</h2>
             <div className="table-scroll">
               <table className="data-table">
                 <thead>
@@ -296,7 +296,7 @@ export function PeersScreen({
                     const watched = watchlist.includes(company.ticker);
                     return (
                       <tr key={company.ticker}>
-                        <td className="number">
+                        <td>
                           <button
                             type="button"
                             aria-label={t("peers.openCompany", { ticker: company.ticker })}
@@ -305,7 +305,9 @@ export function PeersScreen({
                             {company.ticker}
                           </button>
                         </td>
-                        <td>{company.name}</td>
+                        <td>
+                          {company.name && company.name !== company.ticker ? company.name : "—"}
+                        </td>
                         <td>{company.sector}</td>
                         <td className="muted">{t("analysis.notAvailable")}</td>
                         <td>
@@ -363,15 +365,21 @@ export function PeersScreen({
                 );
               })}
               <section className="panel stack" aria-label={t("peers.summaryHeading")}>
-                <h3>{t("peers.summaryHeading")}</h3>
+                <h2>{t("peers.summaryHeading")}</h2>
                 <div className="table-scroll">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th scope="col">{t("peers.nameColumn")}</th>
-                        <th scope="col">{t("analysis.peerMedian")}</th>
-                        <th scope="col">{t("analysis.peerMin")}</th>
-                        <th scope="col">{t("analysis.peerMax")}</th>
+                        <th scope="col">{t("company.metricColumn")}</th>
+                        <th scope="col" className="number">
+                          {t("analysis.peerMedian")}
+                        </th>
+                        <th scope="col" className="number">
+                          {t("analysis.peerMin")}
+                        </th>
+                        <th scope="col" className="number">
+                          {t("analysis.peerMax")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>

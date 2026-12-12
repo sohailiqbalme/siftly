@@ -53,7 +53,7 @@ export function NumberLine({
   if (companyValue === null) {
     return (
       <div className="panel number-line">
-        <h3>{label}</h3>
+        <h2>{label}</h2>
         <p role="status">{t("numberLine.notAvailable")}</p>
       </div>
     );
@@ -96,7 +96,7 @@ export function NumberLine({
   if (min === null || max === null) {
     return (
       <div className="panel number-line">
-        <h3>{label}</h3>
+        <h2>{label}</h2>
         {valueLine}
         <div className="number-line-legend">
           <span>{t("numberLine.company", { name: companyName })}</span>
@@ -138,7 +138,7 @@ export function NumberLine({
 
   return (
     <div className="panel number-line">
-      <h3>{label}</h3>
+      <h2>{label}</h2>
       {valueLine}
 
       <div

@@ -56,9 +56,9 @@ export function SourcesScreen() {
   return (
     <section className="screen" aria-label={t("sources.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading" tabIndex={-1} data-retry-focus="sources">
+        <h1 className="screen-heading" tabIndex={-1} data-retry-focus="sources">
           {t("sources.heading")}
-        </h2>
+        </h1>
         <p className="muted">{t("sources.subheading")}</p>
       </div>
       {loading ? (
@@ -79,7 +79,7 @@ export function SourcesScreen() {
             {(sources ?? []).map((source) => (
               <article key={source.id} className="clay-card clay-card-interactive stack">
                 <div className="row-between">
-                  <h3>{source.name}</h3>
+                  <h2>{source.name}</h2>
                   <span
                     className={`badge ${source.status === "live" ? "badge-mint" : "badge-amber"}`}
                   >
@@ -104,12 +104,12 @@ export function SourcesScreen() {
             ))}
           </div>
           <article className="panel stack">
-            <h3>{t("sources.adapterHeading")}</h3>
+            <h2>{t("sources.adapterHeading")}</h2>
             <p>{t("sources.adapterBody")}</p>
             <p className="muted">{t("sources.adapterCurrency")}</p>
           </article>
           <article className="glass-panel stack">
-            <h3>{t("sources.neverHeading")}</h3>
+            <h2>{t("sources.neverHeading")}</h2>
             <ul className="stack">
               {neverList.map((item) => (
                 <li key={item}>{item}</li>

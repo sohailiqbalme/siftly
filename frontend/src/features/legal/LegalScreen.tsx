@@ -30,7 +30,9 @@ export function LegalScreen({
   return (
     <section className="screen legal-layout" aria-label={t(`legal.${page}.title`)}>
       <nav className="glass-panel docs-toc stack" aria-label={t("legal.navHeading")}>
-        <h3>{t("legal.navHeading")}</h3>
+        <p className="panel-heading" aria-hidden="true">
+          <strong>{t("legal.navHeading")}</strong>
+        </p>
         <ul className="stack legal-nav-list">
           {LEGAL_NAV.map((item) => (
             <li key={item.page}>
@@ -48,12 +50,12 @@ export function LegalScreen({
       </nav>
 
       <article className="panel legal-page">
-        <h2 className="screen-heading">{t(`legal.${page}.title`)}</h2>
+        <h1 className="screen-heading">{t(`legal.${page}.title`)}</h1>
         <p className="muted small">{t("legal.lastUpdated", { date: t("legal.updatedDate") })}</p>
         <p>{t(`legal.${page}.intro`)}</p>
         {sections.map((section) => (
           <section key={section.heading} aria-label={section.heading}>
-            <h3>{section.heading}</h3>
+            <h2>{section.heading}</h2>
             <p>{section.body}</p>
           </section>
         ))}

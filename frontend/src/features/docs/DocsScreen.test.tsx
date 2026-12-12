@@ -60,7 +60,7 @@ describe("DocsScreen", () => {
     expect(groups).toHaveLength(8);
     expect(
       Array.from(
-        document.querySelectorAll("#docs-formulas > div > h4"),
+        document.querySelectorAll("#docs-formulas > div > h3"),
         (heading) => heading.textContent,
       ),
     ).toEqual([

@@ -882,7 +882,9 @@
     "explainError": "The explanation could not be loaded. The verified figures above still stand.",
     "explainModeLlm": "Written by the model provider from the verified figures, then checked statement by statement.",
     "explainModeFallback": "Built directly from the verified figures — no model provider was used.",
-    "explainHeading": "Plain-words explanation"
+    "explainHeading": "Plain-words explanation",
+    "showAllPeriods": "Show all periods ({{count}})",
+    "showLatestPeriods": "Show latest period per metric ({{count}})"
   },
   "coverHighlights": {
     "pipelineTitle": "From SEC Filing to Verified Insight",

@@ -63,7 +63,7 @@ export function CompaniesScreen({
   return (
     <section className="screen stack" aria-label={t("companies.heading")}>
       <div>
-        <h2 className="screen-heading">{t("companies.heading")}</h2>
+        <h1 className="screen-heading">{t("companies.heading")}</h1>
         <p className="muted">{t("companies.subheading")}</p>
         <p className="muted small">{t("tape.priceNotAvailable")}</p>
       </div>
@@ -125,7 +125,7 @@ export function CompaniesScreen({
       ) : (
         bySector.map(([sector, items]) => (
           <div key={sector} className="panel stack">
-            <h3>{sector}</h3>
+            <h2>{sector}</h2>
             <div className="pill-row">
               {items.map((company) => (
                 <button

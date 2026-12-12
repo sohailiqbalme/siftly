@@ -12,9 +12,10 @@ interface TapeItem {
 type TapeState =
   { kind: "loading" } | { kind: "ready"; items: TapeItem[] } | { kind: "unavailable" };
 
-/** How many candidate companies the tape tries before failing closed. */
-const MAX_CANDIDATES = 6;
-const MAX_ITEMS = 6;
+/** Curated flagship tickers checked first so Landing avoids 404 noise on unbuilt tickers. */
+const PREFERRED_TICKERS = ["AAPL", "MSFT", "NVDA", "META"];
+const MAX_CANDIDATES = 4;
+const MAX_ITEMS = 4;
 
 function usePktClock(): string {
   const [now, setNow] = useState(() => new Date());
@@ -51,8 +52,14 @@ export function TickerTape() {
     void (async () => {
       try {
         const companies = await listCompanies();
+        const ordered = [
+          ...PREFERRED_TICKERS.map((tkr) => companies.find((c) => c.ticker === tkr)).filter(
+            (c): c is NonNullable<typeof c> => Boolean(c),
+          ),
+          ...companies.filter((c) => !PREFERRED_TICKERS.includes(c.ticker)),
+        ];
         const items: TapeItem[] = [];
-        for (const candidate of companies.slice(0, MAX_CANDIDATES)) {
+        for (const candidate of ordered.slice(0, MAX_CANDIDATES)) {
           if (items.length >= MAX_ITEMS) break;
           try {
             const metrics = await getPeers(candidate.ticker);
@@ -101,7 +108,7 @@ export function TickerTape() {
               >
                 <span className="tape-ticker">{item.ticker}</span>
                 <span>
-                  {item.metricLabel} {formatNumber(item.value)}
+                  {item.metricLabel} {formatNumber(item.value, 2)}
                 </span>
                 <span className="tape-source">SEC EDGAR</span>
               </span>

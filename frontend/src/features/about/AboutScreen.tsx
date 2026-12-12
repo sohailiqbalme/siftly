@@ -15,18 +15,18 @@ export function AboutScreen({ onNavigate }: { onNavigate: (view: View) => void }
   return (
     <section className="screen stack" aria-label={t("about.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">{t("about.heading")}</h2>
+        <h1 className="screen-heading">{t("about.heading")}</h1>
         <p className="muted">{t("about.intro")}</p>
       </div>
 
       <section aria-label={t("about.productHeading")} className="panel">
-        <h3>{t("about.productHeading")}</h3>
+        <h2>{t("about.productHeading")}</h2>
         <p>{t("about.productBody")}</p>
         <p role="note">{t("app.educationalNotice")}</p>
       </section>
 
       <section aria-label={t("about.methodHeading")} className="panel">
-        <h3>{t("about.methodHeading")}</h3>
+        <h2>{t("about.methodHeading")}</h2>
         <p>{t("about.methodIntro")}</p>
         <ol>
           {pipelineSteps.map((step) => (
@@ -36,7 +36,7 @@ export function AboutScreen({ onNavigate }: { onNavigate: (view: View) => void }
       </section>
 
       <section aria-label={t("about.evaluationHeading")} className="panel">
-        <h3>{t("about.evaluationHeading")}</h3>
+        <h2>{t("about.evaluationHeading")}</h2>
         <p>{t("about.evaluationIntro")}</p>
         <ul>
           {targets.map((target) => (
@@ -46,7 +46,7 @@ export function AboutScreen({ onNavigate }: { onNavigate: (view: View) => void }
       </section>
 
       <section aria-label={t("about.limitsHeading")} className="panel">
-        <h3>{t("about.limitsHeading")}</h3>
+        <h2>{t("about.limitsHeading")}</h2>
         <p>{t("docs.limitsText")}</p>
         <p>{t("about.limitsBody")}</p>
       </section>

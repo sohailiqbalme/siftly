@@ -269,7 +269,7 @@ export function MarketScreen() {
   return (
     <section className="screen" aria-label={t("market.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">{t("market.heading")}</h2>
+        <h1 className="screen-heading">{t("market.heading")}</h1>
         <p className="muted">{t("market.subheading")}</p>
       </div>
       <div className="card-grid-wide">

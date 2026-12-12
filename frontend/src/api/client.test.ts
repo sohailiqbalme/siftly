@@ -1213,4 +1213,61 @@ describe("client", () => {
       "The server could not be reached. Please try again.",
     );
   });
+
+  test("getCompany succeeds even when peers endpoint returns 404 (zero-peer company)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [APPLE] }) };
+        }
+        if (url.includes("/evidence/companies/")) {
+          return { ok: true, status: 200, json: async () => REPORT_WITH_FIGURES };
+        }
+        if (url.includes("/peers/companies/")) {
+          return errorResponse(404, { error: "not_found", message: "No peers yet." });
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    const detail = await getCompany("AAPL");
+    expect(detail.ticker).toBe("AAPL");
+    expect(detail.computedMetrics?.length).toBeGreaterThan(0);
+    const peers = await getPeers("AAPL");
+    expect(peers).toEqual([]);
+  });
+
+  test("getCompany ingests a listed candidate ticker if not yet in database", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        seen.push(`${method} ${url}`);
+        if (url.includes("/acquisition/companies/search")) {
+          return { ok: true, status: 200, json: async () => ({ companies: [] }) };
+        }
+        if (url.includes("/acquisition/companies/candidates")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ prototype_test_set: ["AAPL"], sectors: { Technology: ["AAPL"] } }),
+          };
+        }
+        if (url.includes("/acquisition/ingest")) {
+          return { ok: true, status: 200, json: async () => ({ company: APPLE }) };
+        }
+        if (url.includes("/evidence/companies/")) {
+          return { ok: true, status: 200, json: async () => REPORT_WITH_FIGURES };
+        }
+        if (url.includes("/peers/companies/")) {
+          return errorResponse(404, { error: "not_found", message: "No peers." });
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      }),
+    );
+    const detail = await getCompany("AAPL");
+    expect(detail.ticker).toBe("AAPL");
+    expect(seen.some((entry) => entry.includes("POST /api/v1/acquisition/ingest"))).toBe(true);
+  });
 });

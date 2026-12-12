@@ -109,9 +109,9 @@ export function LearnScreen() {
             {t("learn.lessonNumber", { number: openIndex + 1 })} · {t("learn.minutes")}
             {isDone ? ` · ${t("learn.done")}` : ""}
           </p>
-          <h2 className="screen-heading" ref={lessonHeadingRef} tabIndex={-1}>
+          <h1 className="screen-heading" ref={lessonHeadingRef} tabIndex={-1}>
             {openLesson.title}
-          </h2>
+          </h1>
           <p className="muted">{openLesson.aim}</p>
         </div>
         {openLesson.note ? (
@@ -122,7 +122,7 @@ export function LearnScreen() {
 
         {openStructure.body === "pipeline" ? (
           <section aria-label={t("learn.pipelineHeading")} className="panel">
-            <h3>{t("learn.pipelineHeading")}</h3>
+            <h2>{t("learn.pipelineHeading")}</h2>
             <ol>
               {pipelineSteps.map((step) => (
                 <li key={step}>{step}</li>
@@ -133,7 +133,7 @@ export function LearnScreen() {
 
         {openStructure.body === "limits" ? (
           <section aria-label={t("learn.limitsHeading")} className="panel">
-            <h3>{t("learn.limitsHeading")}</h3>
+            <h2>{t("learn.limitsHeading")}</h2>
             <p>{t("docs.limitsText")}</p>
             <p role="note">{t("app.educationalNotice")}</p>
           </section>
@@ -141,11 +141,11 @@ export function LearnScreen() {
 
         {lessonFormulas.length > 0 ? (
           <section aria-label={t("learn.formulasHeading")}>
-            <h3>{t("learn.formulasHeading")}</h3>
+            <h2>{t("learn.formulasHeading")}</h2>
             <div className="card-grid">
               {lessonFormulas.map((formula) => (
                 <article key={formula.id} className="panel">
-                  <h4>{formula.name}</h4>
+                  <h3>{formula.name}</h3>
                   <dl>
                     <dt>{t("docs.whatItMeasures")}</dt>
                     <dd>{formula.measures}</dd>
@@ -168,13 +168,13 @@ export function LearnScreen() {
 
         {lessonRules.length > 0 ? (
           <section aria-label={t("learn.riskRulesHeading")}>
-            <h3>{t("learn.riskRulesHeading")}</h3>
+            <h2>{t("learn.riskRulesHeading")}</h2>
             <div className="card-grid">
               {lessonRules.map((rule) => (
                 <article key={rule.id} className="panel">
-                  <h4>
+                  <h3>
                     {rule.name} ({rule.id})
-                  </h4>
+                  </h3>
                   <dl>
                     <dt>{t("docs.whatItChecks")}</dt>
                     <dd>{rule.checks}</dd>
@@ -196,7 +196,7 @@ export function LearnScreen() {
         ) : null}
 
         <section aria-label={t("learn.checkHeading")} className="panel stack">
-          <h3>{t("learn.checkHeading")}</h3>
+          <h2>{t("learn.checkHeading")}</h2>
           <p>{openLesson.question}</p>
           <div className="stack" role="group" aria-label={openLesson.question}>
             {openLesson.options.map((option, index) => (
@@ -245,7 +245,7 @@ export function LearnScreen() {
   return (
     <section className="screen stack" aria-label={t("learn.heading")}>
       <div className="page-head">
-        <h2 className="screen-heading">{t("learn.heading")}</h2>
+        <h1 className="screen-heading">{t("learn.heading")}</h1>
         <p className="muted">{t("learn.intro")}</p>
       </div>
 
@@ -280,7 +280,7 @@ export function LearnScreen() {
       </div>
 
       <section aria-label={t("learn.pathHeading")}>
-        <h3>{t("learn.pathHeading")}</h3>
+        <h2>{t("learn.pathHeading")}</h2>
         <ol className="learn-path">
           {LESSON_STRUCTURE.map((entry, index) => {
             const lesson = lessons.find((item) => item.id === entry.id);
@@ -294,7 +294,7 @@ export function LearnScreen() {
                   {isDone ? <Icon name="check" size={18} /> : index + 1}
                 </span>
                 <div className="learn-step-body">
-                  <h4>{lesson.title}</h4>
+                  <h3>{lesson.title}</h3>
                   <p className="muted">{lesson.aim}</p>
                   <p className="muted small">
                     {t("learn.lessonNumber", { number: index + 1 })} · {t("learn.minutes")}
@@ -315,7 +315,7 @@ export function LearnScreen() {
       </section>
 
       <section aria-label={t("docs.glossaryHeading")} className="panel stack">
-        <h3>{t("docs.glossaryHeading")}</h3>
+        <h2>{t("docs.glossaryHeading")}</h2>
         <p className="muted">{t("docs.glossaryIntro")}</p>
         <GlossaryList />
       </section>

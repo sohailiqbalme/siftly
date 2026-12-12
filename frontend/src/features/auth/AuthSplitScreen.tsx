@@ -36,6 +36,7 @@ export function AuthSplitScreen({
   onSignedIn: (user: UserProfile) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [prevView, setPrevView] = useState(view);
   const [local, setLocal] = useState<LocalState>(() =>
     view === "check-email"
       ? { kind: "check-email", email: sessionStorage.getItem("siftly-check-email") ?? "" }
@@ -44,6 +45,18 @@ export function AuthSplitScreen({
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+
+  if (view !== prevView) {
+    setPrevView(view);
+    setLocal(
+      view === "check-email"
+        ? { kind: "check-email", email: sessionStorage.getItem("siftly-check-email") ?? "" }
+        : { kind: "form" },
+    );
+    setErrorMessage("");
+    setRequestId("");
+    setStatusMessage("");
+  }
 
   const handleError = (err: unknown) => {
     setStatusMessage("");
