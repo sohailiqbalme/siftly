@@ -201,7 +201,8 @@ export function formatCompactCurrency(
       notation: "compact",
       maximumFractionDigits: 1,
     }).format(parsed);
-    return isolate(body, language);
+    // ≈ marks rounding for reading, same as web; exact value is in evidence.
+    return isolate(abs >= 10_000 ? `≈ ${body}` : body, language);
   }
 
   const step = COMPACT_STEPS.find((candidate) => abs >= candidate.limit);
@@ -218,7 +219,10 @@ export function formatCompactCurrency(
       maximumFractionDigits: 1,
     }).format(abs / step.limit),
   );
-  return isolate(`${sign}${symbol ?? ""}${scaled} ${step.word}`, language);
+  return isolate(
+    `${abs >= 10_000 ? "≈ " : ""}${sign}${symbol ?? ""}${scaled} ${step.word}`,
+    language,
+  );
 }
 
 function kindFor(metricId: string, unit: string): CatalogueEntry {

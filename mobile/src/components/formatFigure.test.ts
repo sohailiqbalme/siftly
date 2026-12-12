@@ -37,7 +37,7 @@ describe("formatMetricValue", () => {
 
   test("money reads compact, with the currency from the data", () => {
     expect(formatMetricValue({ metricId: "MET-014", value: "19335000000", unit: "USD" })).toBe(
-      "$19.3 billion",
+      "≈ $19.3 billion",
     );
     expect(formatMetricValue({ metricId: "MET-015", value: "-1200000", unit: "PKR" })).toContain(
       "1.2 million",
@@ -46,7 +46,7 @@ describe("formatMetricValue", () => {
 
   test("money with no currency in the data never silently becomes USD", () => {
     const text = formatMetricValue({ metricId: "MET-014", value: "19335000000", unit: "" });
-    expect(text).toBe("19.3 billion");
+    expect(text).toBe("≈ 19.3 billion");
     expect(text).not.toContain("$");
     expect(text).not.toContain("USD");
   });
@@ -105,10 +105,10 @@ describe("formatMetricValue", () => {
 describe("formatCompactCurrency", () => {
   test("scales thousand, million, billion and trillion", () => {
     expect(formatCompactCurrency("950", "USD")).toBe("$950");
-    expect(formatCompactCurrency("12500", "USD")).toBe("$12.5 thousand");
-    expect(formatCompactCurrency("3400000", "USD")).toBe("$3.4 million");
-    expect(formatCompactCurrency("2100000000000", "USD")).toBe("$2.1 trillion");
-    expect(formatCompactCurrency("-19335000000", "USD")).toBe("-$19.3 billion");
+    expect(formatCompactCurrency("12500", "USD")).toBe("≈ $12.5 thousand");
+    expect(formatCompactCurrency("3400000", "USD")).toBe("≈ $3.4 million");
+    expect(formatCompactCurrency("2100000000000", "USD")).toBe("≈ $2.1 trillion");
+    expect(formatCompactCurrency("-19335000000", "USD")).toBe("≈ -$19.3 billion");
   });
 });
 
