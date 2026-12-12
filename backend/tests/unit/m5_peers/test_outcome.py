@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.modules.m5_peers.domain.comparison import compare_one_metric
+from app.modules.m5_peers.domain.comparison import compare_all_metrics, compare_one_metric
 from app.modules.m5_peers.domain.outcome import build_metric_comparison
 from tests.unit.m5_peers.example_inputs import make_inputs
 
@@ -34,6 +34,7 @@ def test_evidence_inputs_record_target_value_difference_and_peer_values() -> Non
     assert evidence_inputs["target_value"] == "0.30"
     assert evidence_inputs["difference"] == "0.18"
     assert evidence_inputs["peer_count"] == "3"
+    assert evidence_inputs["threshold:min_peers"] == "3"
     assert evidence_inputs["target_period_end"] == "2024-09-30"
     assert evidence_inputs["target_fiscal_year_end_month"] == "9"
     assert evidence_inputs["peer.comp-peer-1.value"] == "0.10"
@@ -96,3 +97,42 @@ def test_outcome_status_and_position_are_the_contract_literals() -> None:
     comparison = build_metric_comparison(inputs, compare_one_metric(inputs))
     assert comparison.status == "insufficient_peers"
     assert comparison.target_position == "not_comparable"
+
+
+def test_insufficient_peers_evidence_records_the_minimum_it_names() -> None:
+    """The reason names both counts, so both are Evidence inputs: an
+    assistant answer quoting the reason must verify under the M7 text
+    guard, not downgrade as an unverified number."""
+    inputs = make_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
+    comparison = build_metric_comparison(inputs, compare_one_metric(inputs))
+    assert comparison.status == "insufficient_peers"
+    assert "Only 2 peer(s) supplied; at least 3" in comparison.reason
+    assert comparison.evidence.inputs["peer_count"] == "2"
+    assert comparison.evidence.inputs["threshold:min_peers"] == "3"
+
+
+def test_evidence_records_the_minimum_actually_used_not_a_hard_coded_one() -> None:
+    """A non-default minimum flows into the reason and the Evidence alike."""
+    inputs = make_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.12"), Decimal("0.20")])
+    (comparison,) = compare_all_metrics((inputs,), min_peers=5)
+    assert comparison.status == "insufficient_peers"
+    assert "at least 5" in comparison.reason
+    assert comparison.evidence.inputs["peer_count"] == "3"
+    assert comparison.evidence.inputs["threshold:min_peers"] == "5"
+
+
+def test_unavailable_target_and_peer_reasons_are_evidence_inputs() -> None:
+    """Status/reason text quoted in a not-comparable reason is recorded
+    as comparison inputs, so any figure inside it stays evidence-bound."""
+    inputs = make_inputs(
+        None,
+        [Decimal("0.10"), None, Decimal("0.20")],
+        target_status="insufficient_data",
+        target_reason="missing input 'revenue' for MET-005",
+        peer_statuses=["computed", "insufficient_data", "computed"],
+    )
+    comparison = build_metric_comparison(inputs, compare_one_metric(inputs))
+    assert comparison.status == "not_comparable"
+    assert comparison.evidence.inputs["target_status"] == "insufficient_data"
+    assert comparison.evidence.inputs["target_reason"] == "missing input 'revenue' for MET-005"
+    assert "insufficient_data" in comparison.evidence.inputs["peer.comp-peer-2.reason"]

@@ -10,6 +10,7 @@ from decimal import Decimal
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.contracts.canonical import MarketDataSource
 from app.core.config import settings
@@ -24,11 +25,11 @@ from app.modules.m1_acquisition.api import (
     get_market_data_source,
     override_market_data_source,
 )
-from app.modules.m1_acquisition.domain.errors import ProviderFetchError
-from app.modules.m1_acquisition.domain.provider_selection import (
+from app.modules.m1_acquisition.composition import (
     build_market_data_source,
     selected_price_provider,
 )
+from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 
 pytestmark = pytest.mark.unit
 
@@ -99,7 +100,9 @@ def test_twelve_data_parses_decimal_bars_sorted_with_placeholder_ids() -> None:
     assert source.health_check() is True
     assert "no redistribution" in source.licence_tier_note
 
-    bars = source.fetch_daily_prices("TEST", "US", START, END)
+    bars = source.fetch_daily_prices(
+        "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+    )
     assert [bar.trade_date for bar in bars] == [date(2026, 12, 10), date(2026, 12, 11)]
     assert bars[-1].close == Decimal("51.50000")
     assert isinstance(bars[-1].close, Decimal)
@@ -116,6 +119,10 @@ def test_twelve_data_parses_decimal_bars_sorted_with_placeholder_ids() -> None:
     assert params["start_date"] == "2026-12-07"
     assert params["end_date"] == "2026-12-11"
     assert params["apikey"] == SECRET
+    assert params["adjust"] == "none"  # explicit unadjusted, not provider default
+    assert bars[-1].adjustment == "unadjusted"
+    assert bars[-1].exchange_mic == "XNAS"
+    assert bars[-1].retrieved_at is not None
 
 
 def test_twelve_data_status_error_payload_fails_closed_without_key() -> None:
@@ -127,7 +134,9 @@ def test_twelve_data_status_error_payload_fails_closed_without_key() -> None:
 
     source = TwelveDataPriceSource(SECRET, http_client=_client(handler), sleep_fn=lambda _s: None)
     with pytest.raises(ProviderFetchError) as exc_info:
-        source.fetch_daily_prices("TEST", "US", START, END)
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
     assert "429" in str(exc_info.value)
     assert SECRET not in str(exc_info.value)
 
@@ -144,7 +153,9 @@ def test_twelve_data_transport_error_never_leaks_key_in_url() -> None:
         clock_fn=clock.clock,
     )
     with pytest.raises(ProviderFetchError) as exc_info:
-        source.fetch_daily_prices("TEST", "US", START, END)
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
     assert SECRET not in str(exc_info.value)
     assert exc_info.value.__cause__ is None
     assert exc_info.value.__context__ is None or SECRET not in str(exc_info.value.__context__)
@@ -153,8 +164,10 @@ def test_twelve_data_transport_error_never_leaks_key_in_url() -> None:
 def test_twelve_data_missing_key_unhealthy_and_fetch_raises() -> None:
     source = TwelveDataPriceSource("", http_client=_client(lambda r: httpx.Response(200)))
     assert source.health_check() is False
-    with pytest.raises(ProviderFetchError, match="TWELVE_DATA_API_KEY"):
-        source.fetch_daily_prices("TEST", "US", START, END)
+    with pytest.raises(ProviderFetchError, match="not configured"):
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
 
 
 def test_twelve_data_empty_values_returns_no_bars() -> None:
@@ -165,7 +178,12 @@ def test_twelve_data_empty_values_returns_no_bars() -> None:
         ),
         sleep_fn=lambda _s: None,
     )
-    assert source.fetch_daily_prices("TEST", "US", START, END) == []
+    assert (
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
+        == []
+    )
 
 
 def test_price_adapter_pacing_waits_min_interval_between_calls() -> None:
@@ -184,8 +202,12 @@ def test_price_adapter_pacing_waits_min_interval_between_calls() -> None:
         sleep_fn=clock.sleep,
         clock_fn=clock.clock,
     )
-    source.fetch_daily_prices("TEST", "US", START, END)
-    source.fetch_daily_prices("TEST", "US", START, END)
+    source.fetch_daily_prices(
+        "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+    )
+    source.fetch_daily_prices(
+        "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+    )
     assert calls == 2
     assert clock.sleeps == [8.0]
 
@@ -208,7 +230,9 @@ def test_price_adapter_retries_once_on_429_then_succeeds() -> None:
         sleep_fn=clock.sleep,
         clock_fn=clock.clock,
     )
-    bars = source.fetch_daily_prices("TEST", "US", START, END)
+    bars = source.fetch_daily_prices(
+        "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+    )
     assert len(bars) == 2
     assert calls == 2
     assert clock.sleeps  # retry pause happened on the fake clock
@@ -220,7 +244,7 @@ MASSIVE_PAYLOAD: dict[str, object] = {
     "resultsCount": 2,
     "results": [
         {
-            "t": 1765411200000,  # 2026-12-11T00:00:00Z-ish daily aggregate start
+            "t": 1796965200000,  # 2026-12-11 00:00 America/New_York daily aggregate start
             "o": 51.0,
             "h": 52.25,
             "l": 50.75,
@@ -228,7 +252,7 @@ MASSIVE_PAYLOAD: dict[str, object] = {
             "v": 2500.0,
         },
         {
-            "t": 1765324800000,
+            "t": 1796878800000,  # 2026-12-10 00:00 America/New_York
             "o": 50.0,
             "h": 51.25,
             "l": 49.75,
@@ -259,7 +283,14 @@ def test_massive_parses_bars_with_bearer_key_and_clamped_range() -> None:
     assert "no redistribution" in source.licence_tier_note
 
     # Ask for 5 years like ingest does; free tier clamps to ~2 years.
-    bars = source.fetch_daily_prices("TEST", "US", date(2021, 12, 11), END)
+    bars = source.fetch_daily_prices(
+        "TEST",
+        "US",
+        date(2021, 12, 11),
+        END,
+        expected_currency="USD",
+        expected_exchange_mic="XNAS",
+    )
     assert len(bars) == 2
     assert bars[-1].close == Decimal("51.5")
     assert bars[-1].volume == 2500
@@ -289,7 +320,9 @@ def test_massive_429_after_retry_fails_closed() -> None:
         clock_fn=clock.clock,
     )
     with pytest.raises(ProviderFetchError) as exc_info:
-        source.fetch_daily_prices("TEST", "US", START, END)
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
     assert SECRET not in str(exc_info.value)
 
 
@@ -303,7 +336,12 @@ def test_massive_no_results_returns_no_bars() -> None:
         ),
         sleep_fn=lambda _s: None,
     )
-    assert source.fetch_daily_prices("TEST", "US", START, END) == []
+    assert (
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
+        == []
+    )
 
 
 def test_unavailable_source_is_honest_and_empty() -> None:
@@ -311,7 +349,12 @@ def test_unavailable_source_is_honest_and_empty() -> None:
     assert isinstance(source, MarketDataSource)
     assert source.provider_name == "none-configured"
     assert source.health_check() is False
-    assert source.fetch_daily_prices("TEST", "US", START, END) == []
+    assert (
+        source.fetch_daily_prices(
+            "TEST", "US", START, END, expected_currency="USD", expected_exchange_mic="XNAS"
+        )
+        == []
+    )
     assert "Not available" in source.licence_tier_note
 
 
@@ -352,8 +395,21 @@ def test_selection_env_wins_over_yaml_and_yaml_used_otherwise() -> None:
             "provider": "massive",
             "timeout_seconds": 10,
             "max_retries": 1,
-            "twelve_data": {"base_url": "https://api.twelvedata.com", "min_interval_seconds": 8},
-            "massive": {"base_url": "https://api.massive.com", "min_interval_seconds": 13},
+            "max_response_bytes": 5242880,
+            "twelve_data": {
+                "base_url": "https://api.twelvedata.com",
+                "min_interval_seconds": 8,
+                "daily_call_quota": 800,
+                "max_output_size": 5000,
+            },
+            "massive": {
+                "base_url": "https://api.massive.com",
+                "min_interval_seconds": 13,
+                "daily_call_quota": 500,
+                "max_history_days": 729,
+                "page_limit": 50000,
+                "supported_exchange_mics": ["XNAS", "XNYS"],
+            },
         }
     }
     assert selected_price_provider("twelve_data", config) == "twelve_data"
@@ -379,8 +435,8 @@ def test_get_market_data_source_default_is_unavailable_and_override_works(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "price_provider", "none")
-    monkeypatch.setattr(settings, "twelve_data_api_key", "")
-    monkeypatch.setattr(settings, "massive_api_key", "")
+    monkeypatch.setattr(settings, "twelve_data_api_key", SecretStr(""))
+    monkeypatch.setattr(settings, "massive_api_key", SecretStr(""))
     try:
         first = get_market_data_source()
         second = get_market_data_source()

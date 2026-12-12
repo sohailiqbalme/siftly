@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -53,6 +54,13 @@ class PriceBarRow(Base):
     close: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     volume: Mapped[int] = mapped_column(BigInteger, nullable=False)
     provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Provenance (migration 0006): adjustment basis the provider was
+    # asked for and when the bar was last retrieved. NULL on rows stored
+    # before they were recorded — honestly unknown, never defaulted.
+    # `version` counts provider corrections applied in place by M1.
+    adjustment: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    retrieved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now
     )

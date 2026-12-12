@@ -1,6 +1,7 @@
 """M1 acquisition HTTP request and response Pydantic schemas."""
 
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,17 +23,23 @@ class CandidateListResponse(BaseModel):
 
 
 class IngestionRequest(BaseModel):
-    """Trigger idempotent filing + price ingestion for a company (FR-2, FR-3)."""
+    """Trigger idempotent filing + price ingestion for a company (FR-2, FR-3).
+
+    Listing identity fields are optional only for the US market (first
+    version defaults); a non-US market must state market_name, currency,
+    exchange_mic, and exchange_name explicitly or the request is a 422 —
+    USD/XNAS are never assumed for another market.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     ticker: str = Field(min_length=1, max_length=32)
     cik: str | None = Field(default=None, min_length=1, max_length=16)
-    market_code: str = Field(default="US", min_length=1, max_length=16)
-    market_name: str = Field(default="United States", min_length=1, max_length=120)
-    currency: str = Field(default="USD", min_length=3, max_length=3)
-    exchange_mic: str = Field(default="XNAS", min_length=1, max_length=16)
-    exchange_name: str = Field(default="NASDAQ", min_length=1, max_length=160)
+    market_code: str = Field(default="US", min_length=2, max_length=16, pattern=r"^[A-Za-z]{2,16}$")
+    market_name: str | None = Field(default=None, min_length=1, max_length=120)
+    currency: str | None = Field(default=None, pattern=r"^[A-Za-z]{3}$")
+    exchange_mic: str | None = Field(default=None, min_length=1, max_length=16)
+    exchange_name: str | None = Field(default=None, min_length=1, max_length=160)
 
 
 class IngestionResponse(BaseModel):
@@ -55,15 +62,24 @@ class CompanyStatementsResponse(BaseModel):
 
 
 class LatestPriceResponse(BaseModel):
-    """Latest stored close for a company, with source and as-of date.
+    """Latest validated price bar's as-of labelling for a company.
 
-    ``close`` is a Decimal-safe string. The endpoint 404s with the standard
-    error shape when no real bar is stored — never sample data.
+    The raw close is deliberately NOT returned: free-tier licences are
+    non-display, so the endpoint exposes only provenance (provider,
+    currency, exchange, adjustment basis, retrieval time) and staleness
+    for UI as-of labelling. The endpoint 404s with the standard error
+    shape when no validated bar is stored — never sample data.
     """
 
     company_id: str
     ticker: str | None
-    close: str
     trade_date: date
     provider: str
     currency: str
+    exchange_mic: str | None
+    market_code: str | None
+    adjustment: str | None
+    retrieved_at: datetime | None
+    staleness_days: int = Field(ge=0)
+    is_stale: bool
+    staleness_label: Literal["fresh", "stale"]

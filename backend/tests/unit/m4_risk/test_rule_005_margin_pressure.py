@@ -145,3 +145,25 @@ def test_margin_pressure_skips_uncomputed_periods() -> None:
     assert finding.triggered is False
     assert "MET-003 has 2 computed value(s)" in finding.reason
     assert date(2024, 9, 30) in finding.affected_periods
+
+
+def test_margin_pressure_evidence_carries_the_counts_its_reason_names() -> None:
+    """RULE-005: values held, values needed and falls in a row are all
+    named in the reason, so all of them are Evidence inputs."""
+    finding = evaluate_margin_pressure(
+        make_inputs(
+            metric_history={
+                **_history("MET-003", (Decimal("0.40"), Decimal("0.38"), Decimal("0.35"))),
+                **_history("MET-004", (Decimal("0.20"), Decimal("0.18"), Decimal("0.15"))),
+            },
+            thresholds=set_thresholds(consecutive_declining_periods=3),
+        )
+    )
+    assert "MET-003 has 3 computed value(s), needs 4 to judge 3 falls" in finding.reason
+    evidence_inputs = finding.evidence.inputs
+    assert evidence_inputs["MET-003 computed value count"] == "3"
+    assert evidence_inputs["MET-004 computed value count"] == "3"
+    assert evidence_inputs["computed values needed to judge"] == "4"
+    assert evidence_inputs["threshold:consecutive_declining_periods"] == "3"
+    assert evidence_inputs["MET-003 consecutive declines"] == "2"
+    assert evidence_inputs["MET-004 consecutive declines"] == "2"

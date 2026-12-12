@@ -2,7 +2,8 @@
 
 One job: make an outside GET/POST with a timeout (set on the httpx client),
 provider pacing (minimum interval between calls, from config/providers.yaml),
-and a bounded retry-with-pause on transport errors, HTTP 429, and 5xx.
+a daily call-quota guard, a response-size cap, and a bounded retry-with-pause
+on transport errors, HTTP 429, and 5xx.
 
 Errors are raised as ProviderFetchError with a safe message only. The
 original httpx exception is never chained: its text can contain the request
@@ -14,6 +15,8 @@ quality flags, or error responses.
 import threading
 import time
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -23,6 +26,8 @@ from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 # A Retry-After longer than this is not waited out inside a request; the
 # caller fails closed instead (the next scheduled refresh will succeed).
 MAX_RETRY_PAUSE_SECONDS = 30.0
+# Fallback response cap when config does not state one (config wins).
+DEFAULT_MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 _PACE_EPSILON_SECONDS = 1e-9
 
 
@@ -36,20 +41,31 @@ class ProviderHttpClient:
         timeout_seconds: float = 10.0,
         max_retries: int = 1,
         min_interval_seconds: float = 0.0,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        daily_call_quota: int | None = None,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
+        now_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._provider = provider
         self._max_retries = max(0, max_retries)
         self._min_interval = max(0.0, min_interval_seconds)
+        self._max_response_bytes = max(1, max_response_bytes)
+        self._daily_call_quota = (
+            daily_call_quota if daily_call_quota and daily_call_quota > 0 else None
+        )
         # Retry pause: at least a second, and never faster than the pacing
         # interval the provider's free tier allows.
         self._retry_pause = max(1.0, self._min_interval)
         self._sleep = sleep_fn
         self._clock = clock_fn
+        self._now = now_fn
         self._lock = threading.Lock()
         self._last_request_at: float | None = None
+        self._quota_day: object = None
+        self._quota_used = 0
+        self._closed = False
         self._owns_client = http_client is None
         self._client = (
             http_client
@@ -61,9 +77,34 @@ class ProviderHttpClient:
         )
 
     def close(self) -> None:
-        """Close the underlying httpx client if owned by this wrapper."""
+        """Close the underlying httpx client if owned. Safe to call twice."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
         if self._owns_client:
             self._client.close()
+
+    @property
+    def calls_used_today(self) -> int:
+        """Provider calls made in the current UTC day (quota accounting)."""
+        with self._lock:
+            return self._quota_used if self._quota_day == self._now().date() else 0
+
+    def _claim_quota(self) -> None:
+        """Count one provider call against the daily quota, or fail closed."""
+        if self._daily_call_quota is None:
+            return
+        today = self._now().date()
+        with self._lock:
+            if self._quota_day != today:
+                self._quota_day = today
+                self._quota_used = 0
+            if self._quota_used >= self._daily_call_quota:
+                raise ProviderFetchError(
+                    self._provider, "daily provider call quota reached; try again tomorrow"
+                )
+            self._quota_used += 1
 
     def _pace(self) -> None:
         """Wait until min_interval has passed since the previous call.
@@ -91,19 +132,67 @@ class ProviderHttpClient:
                 return
 
     def _retry_delay(self, response: httpx.Response | None) -> float | None:
-        """Pause before the next attempt, or None when waiting is not allowed."""
+        """Pause before the next attempt, or None when waiting is not allowed.
+
+        Retry-After may be delta-seconds or an HTTP-date; both are honoured,
+        and a wait longer than MAX_RETRY_PAUSE_SECONDS fails closed instead.
+        """
         if response is not None:
             raw = response.headers.get("Retry-After")
             if raw is not None:
+                delay: float | None = None
                 try:
                     delay = float(raw.strip())
                 except ValueError:
-                    delay = -1.0
-                if delay > MAX_RETRY_PAUSE_SECONDS:
-                    return None
-                if delay >= 0:
-                    return max(delay, self._retry_pause)
+                    delay = None
+                if delay is None:
+                    try:
+                        when = parsedate_to_datetime(raw.strip())
+                    except (TypeError, ValueError):
+                        when = None
+                    if when is not None:
+                        if when.tzinfo is None:
+                            when = when.replace(tzinfo=UTC)
+                        delay = (when - self._now()).total_seconds()
+                if delay is not None:
+                    if delay > MAX_RETRY_PAUSE_SECONDS:
+                        return None
+                    if delay >= 0:
+                        return max(delay, self._retry_pause)
         return self._retry_pause
+
+    def _send_once(
+        self,
+        method: str,
+        url: str,
+        *,
+        params: Mapping[str, str] | None,
+        headers: Mapping[str, str] | None,
+        json_body: Mapping[str, object] | None,
+    ) -> httpx.Response:
+        """One streamed request; body read is capped at max_response_bytes."""
+        with self._client.stream(
+            method,
+            url,
+            params=dict(params) if params is not None else None,
+            headers=dict(headers) if headers is not None else None,
+            json=dict(json_body) if json_body is not None else None,
+        ) as streamed:
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in streamed.iter_bytes():
+                total += len(chunk)
+                if total > self._max_response_bytes:
+                    raise ProviderFetchError(
+                        self._provider, "provider response exceeded the size cap"
+                    )
+                chunks.append(chunk)
+            return httpx.Response(
+                status_code=streamed.status_code,
+                headers=streamed.headers,
+                content=b"".join(chunks),
+                request=streamed.request,
+            )
 
     def request(
         self,
@@ -118,19 +207,19 @@ class ProviderHttpClient:
 
         Returns the final response (including 4xx/5xx after retries) so the
         adapter can inspect provider error payloads. Raises
-        ProviderFetchError only when no response could be obtained at all.
+        ProviderFetchError only when no response could be obtained at all,
+        the daily quota is exhausted, or the response exceeds the size cap.
         """
         attempt = 0
         while True:
+            self._claim_quota()
             self._pace()
             try:
-                response = self._client.request(
-                    method,
-                    url,
-                    params=dict(params) if params is not None else None,
-                    headers=dict(headers) if headers is not None else None,
-                    json=dict(json_body) if json_body is not None else None,
+                response = self._send_once(
+                    method, url, params=params, headers=headers, json_body=json_body
                 )
+            except ProviderFetchError:
+                raise
             except httpx.HTTPError:
                 # Do not raise here: the httpx error text can contain the
                 # request URL (with an API key parameter), and Python would

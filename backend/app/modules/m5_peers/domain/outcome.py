@@ -2,7 +2,13 @@
 """One builder for every metric, so every comparison is labelled and
 evidenced the same way. Evidence output label is always `system_calculated`
 and its version is `1.0.0`. The Step 1 contract carries no target-value or
-difference field, so both are recorded in the Evidence inputs (spec M5-05)."""
+difference field, so both are recorded in the Evidence inputs (spec M5-05).
+The minimum-peer threshold is recorded the same way (`threshold:min_peers`,
+the M4 threshold-input naming): the `insufficient_peers` reason names that
+count, and a number shown to a user needs its evidence backing — without
+it, an assistant answer quoting the reason fails the M7 text guard as an
+unverified number. An unavailable target's or peer's status/reason is
+likewise an input to the comparison, so it is recorded too."""
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -41,10 +47,15 @@ def build_metric_comparison(
             inputs.target_price_date.isoformat() if inputs.target_price_date else "none"
         ),
         "peer_count": str(len(inputs.peers)),
+        "threshold:min_peers": str(outcome.min_peers),
         "difference": (
             str(outcome.difference) if outcome.difference is not None else "not available"
         ),
     }
+    if target_result is not None and target_result.status != "computed":
+        evidence_inputs["target_status"] = target_result.status
+        if target_result.reason:
+            evidence_inputs["target_reason"] = target_result.reason
     for peer_value in outcome.peer_values:
         evidence_inputs[f"peer.{peer_value.company_id}.value"] = (
             str(peer_value.value) if peer_value.value is not None else peer_value.status
@@ -52,6 +63,8 @@ def build_metric_comparison(
         evidence_inputs[f"peer.{peer_value.company_id}.period_end"] = (
             peer_value.period_end.isoformat()
         )
+        if peer_value.reason:
+            evidence_inputs[f"peer.{peer_value.company_id}.reason"] = peer_value.reason
     evidence = Evidence(
         source=source,
         filing_or_field=filing_or_field,

@@ -23,3 +23,22 @@ token_expiry:
 
 public_api:
   requests_per_minute: null # TODO(supervisor)
+
+# Explain/verify/assistant limits (FR-22, FR-23.7). Provisional numbers,
+# TODO(supervisor): confirm before production. Explain/verify are per-IP
+# (M7 endpoints are unauthenticated); ask/voice are per logged-in user.
+explain:
+  max_requests: 30
+  window_seconds: 60
+
+verify:
+  max_requests: 60
+  window_seconds: 60
+
+assistant_ask:
+  max_requests: 30
+  window_seconds: 60
+
+assistant_voice:
+  max_requests: 10
+  window_seconds: 60

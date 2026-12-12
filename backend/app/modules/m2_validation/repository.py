@@ -6,16 +6,20 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Literal, cast
 from uuid import uuid4
+from weakref import WeakKeyDictionary
 
+import sqlalchemy as sa
 from pydantic import ValidationError
 from sqlalchemy import Table, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.orm import Session, defer
 
 from app.contracts.canonical import (
     Company,
     DataQualityReport,
     FinancialStatement,
     Instrument,
+    PriceAdjustment,
     PriceBar,
 )
 from app.core.db import dialect_insert, session_dialect_name
@@ -41,6 +45,28 @@ def _ensure_utc(value: datetime) -> datetime:
 def _to_decimal(value: object) -> Decimal:
     """Return a Decimal for a stored numeric value without a float round-trip."""
     return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
+# Provenance columns added by migration 0006. A pre-migration
+# `price_bars` table does not have them yet; like the M1 repository
+# (which reflects the table), the bundle load must tolerate that and
+# report the provenance as unknown (None) instead of crashing.
+_PROVENANCE_COLUMNS = ("adjustment", "retrieved_at", "version")
+_PRICE_BAR_COLUMN_CACHE: WeakKeyDictionary[Engine, frozenset[str]] = WeakKeyDictionary()
+
+
+def _price_bar_columns(db: Session) -> frozenset[str]:
+    """Column names actually present on `price_bars` (cached per engine)."""
+    bind = db.get_bind()
+    engine = bind.engine if isinstance(bind, Connection) else bind
+    cached = _PRICE_BAR_COLUMN_CACHE.get(engine)
+    if cached is not None:
+        return cached
+    columns = frozenset(
+        str(column["name"]) for column in sa.inspect(engine).get_columns("price_bars")
+    )
+    _PRICE_BAR_COLUMN_CACHE[engine] = columns
+    return columns
 
 
 @dataclass(frozen=True)
@@ -168,21 +194,52 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                 }
             )
 
-    bar_rows = list(
-        db.scalars(
-            select(PriceBarRow)
-            .where(PriceBarRow.company_id == company_id)
-            .order_by(
-                PriceBarRow.trade_date.asc(),
-                PriceBarRow.created_at.asc(),
-                PriceBarRow.id.asc(),
-            )
-        ).all()
+    # Tolerate a pre-migration (pre-0006) price_bars table: defer the
+    # provenance columns the table does not have yet so the SELECT does
+    # not name them, and report that provenance as None below.
+    present_columns = _price_bar_columns(db)
+    bar_query = (
+        select(PriceBarRow)
+        .where(PriceBarRow.company_id == company_id)
+        .order_by(
+            PriceBarRow.trade_date.asc(),
+            PriceBarRow.created_at.asc(),
+            PriceBarRow.id.asc(),
+        )
     )
+    missing_provenance = [name for name in _PROVENANCE_COLUMNS if name not in present_columns]
+    if missing_provenance:
+        bar_query = bar_query.options(
+            *(defer(getattr(PriceBarRow, name)) for name in missing_provenance)
+        )
+    bar_rows = list(db.scalars(bar_query).all())
+    instruments_by_id = {inst.id: inst for inst in inst_rows}
     bar_payloads: list[PriceBar | dict[str, object]] = []
     bar_record_ids: dict[int, str] = {}
     for idx, bar in enumerate(bar_rows):
         bar_record_ids[idx] = bar.id
+        # Provenance travels with the bar to M3: adjustment/retrieved_at
+        # from the row (None when the column or value is absent), and the
+        # listing identity from the persisted instrument/exchange rows
+        # the adapter verified at ingest — never relabelled here.
+        adjustment = (
+            cast(PriceAdjustment | None, bar.adjustment)
+            if "adjustment" in present_columns
+            else None
+        )
+        retrieved_at = (
+            _ensure_utc(bar.retrieved_at)
+            if "retrieved_at" in present_columns and bar.retrieved_at is not None
+            else None
+        )
+        instrument_row = instruments_by_id.get(bar.instrument_id)
+        symbol = instrument_row.ticker if instrument_row is not None else None
+        exchange_mic = instrument_row.exchange_mic if instrument_row is not None else None
+        market_code = (
+            exchange_to_market.get(exchange_mic, company_row.market_code)
+            if exchange_mic is not None
+            else company_row.market_code
+        )
         try:
             bar_payloads.append(
                 PriceBar(
@@ -196,6 +253,11 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     close=_to_decimal(bar.close),
                     volume=int(bar.volume),
                     provider=bar.provider,
+                    adjustment=adjustment,
+                    retrieved_at=retrieved_at,
+                    symbol=symbol,
+                    exchange_mic=exchange_mic,
+                    market_code=market_code,
                 )
             )
         except (ValidationError, ValueError, TypeError, InvalidOperation):
@@ -211,6 +273,11 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     "close": _to_decimal(bar.close),
                     "volume": int(bar.volume),
                     "provider": bar.provider,
+                    "adjustment": adjustment,
+                    "retrieved_at": retrieved_at,
+                    "symbol": symbol,
+                    "exchange_mic": exchange_mic,
+                    "market_code": market_code,
                 }
             )
 

@@ -55,10 +55,10 @@ class RecordingAdapter:
         self.prompts: list[LlmPrompt] = []
         self._inner = FakeLlmAdapter()
 
-    def explain(self, prompt: LlmPrompt) -> LlmDraft:
+    def explain(self, prompt: LlmPrompt, deadline_seconds: float | None = None) -> LlmDraft:
         """Record the prompt, then answer exactly like the fake adapter."""
         self.prompts.append(prompt)
-        return self._inner.explain(prompt)
+        return self._inner.explain(prompt, deadline_seconds)
 
     def describe_call(
         self, prompt: LlmPrompt, draft: LlmDraft, response_ms: float
@@ -99,10 +99,17 @@ def test_nfr5_keys_server_side_only() -> None:
         for path in _source_files("backend/app", suffixes=(".py",))
         if "llm_api_key" in path.read_text(encoding="utf-8")
     ]
-    assert backend_hits == [str(REPO_DIR / "backend/app/core/config.py")], backend_hits
+    # Legacy LLM_* settings were removed (2026-12-12 audit fix): the
+    # provider keys are gemini_api_key / groq_api_key (SecretStr in
+    # core/config.py), so the old llm_api_key name must appear nowhere
+    # in the backend — a hit would mean a resurrected legacy field.
+    assert backend_hits == [], backend_hits
     openapi_text = (REPO_DIR / "backend/openapi.json").read_text(encoding="utf-8")
     assert "api_key" not in openapi_text
-    print("\nEVAL-RESULT nfr5 keys_server_side_only: pass (config.py only; no web/mobile/API use)")
+    print(
+        "\nEVAL-RESULT nfr5 keys_server_side_only: pass "
+        "(provider keys server-side only; no legacy llm_api_key; no web/mobile/API use)"
+    )
 
 
 def test_nfr5_outside_traffic_uses_https() -> None:
@@ -149,13 +156,17 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
     Proved from the call path, not by assertion: a recording adapter
     captures the exact prompt `explain_report` sends, and the prompt has
     no field that could hold user identity (its fields are subject,
-    question, evidence, findings only).
+    question, evidence, findings, language, evidence_context only).
     """
+    # language = explicit en/ur selection; evidence_context aligns by
+    # index with evidence. Neither can hold user identity.
     assert {item.name for item in fields(LlmPrompt)} == {
         "subject",
         "question",
         "evidence",
         "findings",
+        "language",
+        "evidence_context",
     }
     adapter = RecordingAdapter()
     with eval_env.session_factory() as db:
@@ -167,7 +178,7 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
     assert eval_env.user.id not in prompt_json
     print(
         "\nEVAL-RESULT nfr5 no_personal_data_to_llm: pass (prompt fields are"
-        " subject/question/evidence/findings only)"
+        " subject/question/evidence/findings/language/evidence_context only)"
     )
 
 
@@ -244,9 +255,23 @@ def test_nfr5_threat_model_and_dependency_scanning_are_in_place() -> None:
     )
     assert "Token storage is decided" in doc
     env_example = (REPO_DIR / ".env.example").read_text(encoding="utf-8")
-    for key in ("DATABASE_URL", "POSTGRES_PASSWORD", "LLM_API_KEY", "SEC_USER_AGENT"):
+    for key in ("DATABASE_URL", "POSTGRES_PASSWORD", "SEC_USER_AGENT"):
         line = next(item for item in env_example.splitlines() if item.startswith(key + "="))
         assert "fake" in line.lower(), line
+    # Provider keys ship empty in .env.example (missing key = fail
+    # closed); a non-empty example value would be a committed secret
+    # shape. The legacy LLM_API_KEY field must not come back.
+    assert "LLM_API_KEY" not in env_example
+    for key in (
+        "TWELVE_DATA_API_KEY",
+        "MASSIVE_API_KEY",
+        "BLS_API_KEY",
+        "BEA_API_KEY",
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+    ):
+        line = next(item for item in env_example.splitlines() if item.startswith(key + "="))
+        assert line == key + "=", line
     print(
         "\nEVAL-RESULT nfr5 threat_model_and_scans: pass "
         "(5 threat actors in security-privacy.md; pip-audit + npm audit + gitleaks in CI; "

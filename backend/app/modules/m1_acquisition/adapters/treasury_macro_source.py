@@ -23,7 +23,10 @@ from app.modules.m1_acquisition.adapters.payload_parsing import (
     parse_decimal,
     require_ok_status,
 )
-from app.modules.m1_acquisition.adapters.provider_http import ProviderHttpClient
+from app.modules.m1_acquisition.adapters.provider_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+    ProviderHttpClient,
+)
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 from app.modules.m1_acquisition.domain.macro_port import TREASURY_INDICATOR_IDS
 
@@ -87,13 +90,16 @@ def _parse_xml_entries(content: bytes) -> list[tuple[date, Decimal, Decimal]]:
             observed = date.fromisoformat(fields["NEW_DATE"][:10])
         except ValueError:
             continue
-        entries.append(
-            (
-                observed,
-                parse_decimal(_PROVIDER, fields["BC_2YEAR"], "BC_2YEAR"),
-                parse_decimal(_PROVIDER, fields["BC_10YEAR"], "BC_10YEAR"),
+        try:
+            entries.append(
+                (
+                    observed,
+                    parse_decimal(_PROVIDER, fields["BC_2YEAR"], "BC_2YEAR"),
+                    parse_decimal(_PROVIDER, fields["BC_10YEAR"], "BC_10YEAR"),
+                )
             )
-        )
+        except ProviderFetchError:
+            continue  # one malformed entry never kills the feed
     return entries
 
 
@@ -121,13 +127,16 @@ def _parse_html_entries(content: bytes) -> list[tuple[date, Decimal, Decimal]]:
         ten_year = row[header.index("10 yr")].strip()
         if not two_year or not ten_year or two_year.upper() == "N/A" or ten_year.upper() == "N/A":
             continue
-        entries.append(
-            (
-                observed,
-                parse_decimal(_PROVIDER, two_year, "2 Yr"),
-                parse_decimal(_PROVIDER, ten_year, "10 Yr"),
+        try:
+            entries.append(
+                (
+                    observed,
+                    parse_decimal(_PROVIDER, two_year, "2 Yr"),
+                    parse_decimal(_PROVIDER, ten_year, "10 Yr"),
+                )
             )
-        )
+        except ProviderFetchError:
+            continue  # one malformed row never kills the feed
     return entries
 
 
@@ -140,6 +149,8 @@ class TreasuryMacroSource:
         yield_curve_url: str,
         timeout_seconds: float = 10.0,
         max_retries: int = 1,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        daily_call_quota: int | None = None,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
@@ -149,6 +160,8 @@ class TreasuryMacroSource:
             _PROVIDER,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
+            max_response_bytes=max_response_bytes,
+            daily_call_quota=daily_call_quota,
             http_client=http_client,
             sleep_fn=sleep_fn,
             clock_fn=clock_fn,
@@ -163,6 +176,11 @@ class TreasuryMacroSource:
     def indicator_ids(self) -> tuple[str, ...]:
         """Canonical ids owned by this source."""
         return TREASURY_INDICATOR_IDS
+
+    @property
+    def market_code(self) -> str:
+        """Treasury yields describe the United States market."""
+        return "US"
 
     def close(self) -> None:
         """Close the underlying HTTP client if owned."""
@@ -188,9 +206,24 @@ class TreasuryMacroSource:
             if mon == 0:
                 year, mon = year - 1, 12
             entries = self._fetch_entries(f"{year:04d}{mon:02d}")
-        if not entries:
+        # Future-dated entries are never shown; conflicting duplicates for
+        # one date drop that date instead of silently keeping the last row.
+        by_date: dict[date, tuple[Decimal, Decimal]] = {}
+        conflicted: set[date] = set()
+        for entry_date, two, ten in entries:
+            if entry_date > retrieved_at.date():
+                continue
+            existing = by_date.get(entry_date)
+            if existing is not None and existing != (two, ten):
+                conflicted.add(entry_date)
+                continue
+            by_date[entry_date] = (two, ten)
+        for entry_date in conflicted:
+            by_date.pop(entry_date, None)
+        if not by_date:
             raise ProviderFetchError(_PROVIDER, "no yield curve entries returned")
-        observed, two_year, ten_year = max(entries, key=lambda entry: entry[0])
+        observed = max(by_date)
+        two_year, ten_year = by_date[observed]
         spread = ten_year - two_year
 
         def indicator(
@@ -214,4 +247,5 @@ class TreasuryMacroSource:
                 indicator("treasury_10y_2y_spread", spread, "percentage_points", True),
             ],
             unavailable=[],
+            retrieved_at=retrieved_at,
         )

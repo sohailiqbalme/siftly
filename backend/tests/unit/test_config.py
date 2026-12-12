@@ -57,10 +57,6 @@ def test_production_accepts_real_values() -> None:
         app_env="production",
         database_url="sqlite:///./prod.db",
         sec_user_agent="Real Person contact@example.com",
-        llm_api_key="sk-real-key",
-        llm_provider="real-provider",
-        llm_model="real-model",
-        llm_cost_budget_tbd="1000",
         password_reset_from_email="no-reply@example.com",
         auth_cookie_secure=True,
     )
@@ -76,10 +72,6 @@ def test_production_refuses_insecure_cookies() -> None:
             app_env="production",
             database_url="sqlite:///./prod.db",
             sec_user_agent="Real Person contact@example.com",
-            llm_api_key="sk-real-key",
-            llm_provider="real-provider",
-            llm_model="real-model",
-            llm_cost_budget_tbd="1000",
             password_reset_from_email="no-reply@example.com",
             auth_cookie_secure=False,
         )
@@ -93,20 +85,17 @@ def test_production_placeholder_check_covers_all_placeholder_settings() -> None:
         "app_env": "production",
         "database_url": "sqlite:///./prod.db",
         "sec_user_agent": "Real Person contact@example.com",
-        "llm_api_key": "sk-real-key",
-        "llm_provider": "real-provider",
-        "llm_model": "real-model",
-        "llm_cost_budget_tbd": "1000",
         "password_reset_from_email": "no-reply@example.com",
         "auth_cookie_secure": True,
     }
-    for field in (
-        "database_url",
-        "sec_user_agent",
-        "password_reset_from_email",
-    ):
+    fake_values = {
+        "database_url": "postgresql://user:fake_password@localhost:5432/db",
+        "sec_user_agent": "fake-agent contact@example.com",
+        "password_reset_from_email": "fake@example.com",
+    }
+    for field, fake_value in fake_values.items():
         kwargs = dict(real_kwargs)
-        kwargs[field] = "fake-value"
+        kwargs[field] = fake_value
         with pytest.raises(ValidationError, match="placeholder"):
             Settings(**kwargs)  # type: ignore[arg-type]
 
@@ -129,3 +118,34 @@ def test_load_domain_config_returns_a_deep_copy(tmp_path: Path) -> None:
     first["outer"]["inner"] = "mutated"
     second = load_domain_config("nested.yaml", config_dir=tmp_path)
     assert second == {"outer": {"inner": "original"}}
+
+
+def test_provider_keys_are_secret_str_and_masked() -> None:
+    """Provider keys are SecretStr: empty by default, masked in repr/dump."""
+    from pydantic import SecretStr
+
+    loaded = Settings(gemini_api_key=SecretStr("x"), groq_api_key=SecretStr("y"))
+    for field in (
+        "twelve_data_api_key",
+        "massive_api_key",
+        "bls_api_key",
+        "bea_api_key",
+        "gemini_api_key",
+        "groq_api_key",
+    ):
+        assert isinstance(getattr(loaded, field), SecretStr), field
+    assert loaded.gemini_api_key.get_secret_value() == "x"
+    assert loaded.twelve_data_api_key.get_secret_value() == ""
+    assert "test-gemini-key" not in repr(loaded)
+    assert "test-groq-key" not in str(loaded.model_dump())
+
+
+def test_rate_limit_from_config_reads_yaml_and_falls_back_safely() -> None:
+    """Config limits win; a missing section never disables limiting."""
+    from app.core.config import rate_limit_from_config
+
+    assert rate_limit_from_config("explain", default_max_requests=99) == (30, 60.0)
+    assert rate_limit_from_config("verify", default_max_requests=99) == (60, 60.0)
+    assert rate_limit_from_config("assistant_ask", default_max_requests=99) == (30, 60.0)
+    assert rate_limit_from_config("assistant_voice", default_max_requests=99) == (10, 60.0)
+    assert rate_limit_from_config("no_such_section", default_max_requests=99) == (99, 60.0)

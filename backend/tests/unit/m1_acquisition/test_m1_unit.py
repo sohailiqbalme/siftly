@@ -269,9 +269,16 @@ def test_fake_market_data_source_implements_port_and_filters_dates() -> None:
     adapter = FakeMarketDataSource({"TEST": [bar]})
     assert isinstance(adapter, MarketDataSource)
     assert adapter.provider_name == "FAKE_TEST_PROVIDER"
-    assert "Yahoo" in adapter.licence_tier_note
-    assert adapter.fetch_daily_prices("TEST", "US", date(2026, 12, 1), date(2026, 12, 5)) == [bar]
-    assert adapter.fetch_daily_prices("TEST", "US", date(2026, 12, 2), date(2026, 12, 5)) == []
+    assert "never wired" in adapter.licence_tier_note
+    assert adapter.fetch_daily_prices(
+        "TEST", "US", date(2026, 12, 1), date(2026, 12, 5), expected_currency="USD"
+    ) == [bar]
+    assert (
+        adapter.fetch_daily_prices(
+            "TEST", "US", date(2026, 12, 2), date(2026, 12, 5), expected_currency="USD"
+        )
+        == []
+    )
 
 
 def test_edgar_parser_and_quality_flag_missing_stale_and_fye_mismatch() -> None:

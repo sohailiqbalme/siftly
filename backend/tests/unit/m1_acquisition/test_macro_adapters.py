@@ -202,7 +202,7 @@ def test_bea_missing_key_unavailable_per_indicator() -> None:
         "pce_yoy",
         "core_pce_yoy",
     ]
-    assert all("BEA_API_KEY" in u.reason for u in snapshot.unavailable)
+    assert all(u.reason_code == "not_configured" for u in snapshot.unavailable)
 
 
 def test_bea_parses_gdp_growth_and_derived_pce_yoy() -> None:
@@ -264,7 +264,7 @@ def test_bea_error_payload_unavailable_without_key_leak() -> None:
     snapshot = source.fetch_snapshot(RETRIEVED)
     assert snapshot.indicators == []
     assert len(snapshot.unavailable) == 3
-    assert all(SECRET not in u.reason for u in snapshot.unavailable)
+    assert all(SECRET not in u.reason_code for u in snapshot.unavailable)
 
 
 class _StubSource:
@@ -288,6 +288,10 @@ class _StubSource:
     @property
     def indicator_ids(self) -> tuple[str, ...]:
         return self._ids
+
+    @property
+    def market_code(self) -> str:
+        return "US"
 
     def fetch_snapshot(self, retrieved_at: datetime) -> MacroSnapshot:
         del retrieved_at

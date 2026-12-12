@@ -1,33 +1,101 @@
 # Free-provider configuration (Sohail 2026-12-12: free only, universal adapters).
 # Provider/model names live here, not in code (AGENTS rule 10).
 # Keys live in .env only. Swapping in a paid provider later = new adapter
-# class behind the same port + a value change here + its key in .env.
+# class behind the same port + registration in the module composition
+# root/factory + a config block here + its key in .env (exact steps in
+# each module's adapters README; it is not config-only).
 
 price:
-  # none | twelve_data | massive  (env PRICE_PROVIDER overrides)
+  # Precedence (fixed): a non-empty env PRICE_PROVIDER wins over this YAML
+  # value; PRICE_PROVIDER=none explicitly disables prices even when YAML
+  # names a provider; an unset/blank PRICE_PROVIDER uses this YAML value;
+  # an unknown value fails closed (never falls back). none | twelve_data | massive
   provider: none
   timeout_seconds: 10
   max_retries: 1
+  max_response_bytes: 5242880 # 5 MiB cap on any provider response body
+  history_years: 5 # first ingest lookback; later ingests fetch incrementally
+  correction_overlap_days: 7 # re-fetch this many days before the latest stored bar
+  latest_stale_after_days: 7 # latest-price label: older than this = stale
+  metric_max_close_age_days: 45 # price metrics: close must be this close to period end
+  # Deterministic winner when several providers stored the same trade date.
+  # Providers not listed here never beat a listed one; conflicting closes
+  # from unlisted providers fail closed in price metrics.
+  provider_precedence: [twelve_data, massive]
+  # Per-IP rate limit on POST /acquisition/ingest (provisional, TODO supervisor).
+  ingest_rate_limit: { max_requests: 10, window_seconds: 60 }
+  # Completed-session calendar per market: only bars from sessions that have
+  # closed (plus the provider's EOD delay) are ingested. Weekdays are
+  # Mon=0..Sun=6; exchange holidays need no entry (no bar exists that day).
+  # A market with no entry here fails closed to bars before the current UTC date.
+  markets:
+    US:
+      timezone: "America/New_York"
+      session_close: "16:00"
+      provider_delay_minutes: 60
+      trading_weekdays: [0, 1, 2, 3, 4]
   twelve_data:
     base_url: "https://api.twelvedata.com"
     min_interval_seconds: 8 # free Basic: 8 credits/min, 800/day
+    daily_call_quota: 800 # free Basic daily credit cap; guard stops before it
+    max_output_size: 5000 # documented /time_series outputsize ceiling
   massive:
     base_url: "https://api.massive.com"
     min_interval_seconds: 13 # free Stocks Basic: 5 calls/min, EOD, 2y history
+    daily_call_quota: 500 # self-imposed guard (no documented daily cap)
+    max_history_days: 729 # stay a day inside the free 2-year history window
+    page_limit: 50000 # /v2/aggs limit parameter
+    # Massive Stocks Basic covers US listings only and its aggregates carry
+    # no exchange field, so the expected MIC must be a known US MIC.
+    supported_exchange_mics: [XNAS, XNYS, ARCX, XASE, XCBO, IEXG, XNMS, XNGS, XNCM]
 
 macro:
+  # Current macro sources are United States sources; the endpoint labels
+  # them market_code=US and any other market fails closed unsupported_market.
+  market_code: US
   cache_ttl_seconds: 21600 # 6h; macro series move daily at most
+  negative_cache_ttl_seconds: 300 # partial/failed snapshots retry after 5 min, not 6h
   timeout_seconds: 10
+  max_retries: 1
+  max_response_bytes: 5242880 # 5 MiB cap on any provider response body
+  # Per-IP rate limit on GET /acquisition/macro (provisional, TODO supervisor).
+  rate_limit: { max_requests: 60, window_seconds: 60 }
+  # Freshness: an observation older than this (vs retrieval date) is
+  # reported stale_observation instead of being shown as current.
+  freshness_days:
+    treasury_2y: 14
+    treasury_10y: 14
+    treasury_10y_2y_spread: 14
+    cpi_yoy: 120
+    core_cpi_yoy: 120
+    unemployment_rate: 120
+    real_gdp_growth: 240
+    pce_yoy: 120
+    core_pce_yoy: 120
+  # Plausibility bounds [min, max] per indicator; outside = implausible_value.
+  plausible_ranges:
+    treasury_2y: ["-5", "30"]
+    treasury_10y: ["-5", "30"]
+    treasury_10y_2y_spread: ["-10", "10"]
+    cpi_yoy: ["-10", "30"]
+    core_cpi_yoy: ["-10", "30"]
+    unemployment_rate: ["0", "30"]
+    real_gdp_growth: ["-40", "40"]
+    pce_yoy: ["-10", "30"]
+    core_pce_yoy: ["-10", "30"]
   treasury:
     yield_curve_url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month={month}"
+    daily_call_quota: 200 # self-imposed guard (no key, be a good citizen)
   bls:
     base_url: "https://api.bls.gov/publicAPI"
+    daily_call_quota: 25 # unregistered v1 route cap; raise only with a key
     series:
       cpi: "CUUR0000SA0"
       core_cpi: "CUUR0000SA0L1E"
       unemployment_rate: "LNS14000000"
   bea:
     base_url: "https://apps.bea.gov/api/data"
+    daily_call_quota: 200 # self-imposed guard
 
 llm:
   # Gemini free primary, Groq free backup. No keys = deterministic fallback.
@@ -36,6 +104,9 @@ llm:
   # user question are sent; never personal data.
   primary: gemini
   backup: groq
+  # Provisional free-tier guards (TODO(supervisor): confirm numbers).
+  daily_call_quota: 500 # real generations per UTC day; past it, fallback
+  max_concurrent_calls: 4 # simultaneous calls per provider
   total_budget_seconds: 12
   max_output_tokens: 400
   temperature: 0.2
@@ -51,7 +122,11 @@ llm:
     failure_threshold: 3
     cooldown_seconds: 300
   # Shadow cost: what the same tokens would cost on paid tiers, for
-  # honest NFR-9 reporting. USD per 1M tokens, versioned estimates.
+  # honest NFR-9 reporting. USD per 1M tokens. Source/date: dated
+  # estimates recorded 2026-12-12 from the providers' published
+  # paid-tier list prices (see provider_config.py provenance note);
+  # not live prices — recheck the published pricing and bump the
+  # version below before relying on a shadow figure.
   shadow_price_usd_per_1m_tokens:
     version: "2026-12-12-estimate"
     gemini: { input: "0.30", output: "2.50" }
@@ -59,9 +134,14 @@ llm:
 
 voice:
   stt_provider: groq # missing GROQ_API_KEY = honest unavailable, typing fallback
+  # Clip caps (D75, provisional, TODO(supervisor)): backend enforces the
+  # byte cap; the recorder enforces duration (not verifiable from bytes).
+  max_audio_bytes: 5242880 # 5 MiB
+  max_duration_seconds: 120
   groq:
     model: "whisper-large-v3-turbo"
-    timeout_seconds: 10
+    timeout_seconds: 60 # a 120s clip needs more than a chat timeout
+    max_retries: 1 # one bounded retry on transient provider failure
     base_url: "https://api.groq.com/openai/v1"
   # TTS is browser speechSynthesis with honest voice detection (no key).
   # Audio disclosure: recorded audio is sent to Groq for transcription;

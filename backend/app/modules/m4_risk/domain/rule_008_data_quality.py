@@ -24,6 +24,14 @@ def evaluate_data_quality(inputs: RuleInputs) -> RiskFinding:
             if report is not None
             else ""
         ),
+        # The finding reason quotes each flag's own reason, which can
+        # carry figures (values, tolerances); record it as an input so
+        # those numbers are evidence-backed when the reason is shown.
+        "flag reasons": (
+            "; ".join(f"{flag.code} for {flag.field}: {flag.reason}" for flag in report.flags)
+            if report is not None
+            else ""
+        ),
     }
     if report is None:
         return build_finding(

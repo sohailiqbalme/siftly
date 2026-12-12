@@ -1,7 +1,10 @@
 """M1 idempotent persistence into Step 1 canonical tables via SQLAlchemy Core reflection.
 
 Reflecting the canonical tables avoids duplicating Step 1 ORM models and respects
-import-linter direction (m1 never imports m2_validation).
+import-linter direction (m1 never imports m2_validation). The M2
+``record_validation_statuses`` table is reflected the same way so the
+latest-price read can require a passing validation outcome without
+importing M2 code.
 """
 
 from dataclasses import dataclass
@@ -26,6 +29,9 @@ _CANONICAL_TABLE_NAMES = (
     "financial_statements",
     "price_bars",
 )
+_OPTIONAL_TABLE_NAMES = ("record_validation_statuses",)
+# Test-only bars must never be served as a company's latest price.
+EXCLUDED_LATEST_PROVIDERS = ("FAKE_TEST_PROVIDER",)
 # Stored-company search cap, matching the 20-result EDGAR directory cap.
 SEARCH_STORED_COMPANIES_LIMIT = 20
 
@@ -58,6 +64,10 @@ def _get_tables(db: Session) -> dict[str, sa.Table]:
     tables = {
         name: sa.Table(name, metadata, autoload_with=engine) for name in _CANONICAL_TABLE_NAMES
     }
+    existing = set(sa.inspect(engine).get_table_names())
+    for name in _OPTIONAL_TABLE_NAMES:
+        if name in existing:
+            tables[name] = sa.Table(name, metadata, autoload_with=engine)
     _TABLE_CACHE[engine] = tables
     return tables
 
@@ -176,9 +186,16 @@ def _statement_values(stmt: FinancialStatement) -> dict[str, object]:
     }
 
 
-def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
-    """Serialize one PriceBar into its canonical row values."""
-    return {
+def _price_bar_values(
+    bar: PriceBar, instrument_id: str, columns: set[str] | None = None
+) -> dict[str, object]:
+    """Serialize one PriceBar into its canonical row values.
+
+    Provenance columns (adjustment / retrieved_at / version, migration
+    0006) are written only when the reflected table has them, so a
+    pre-migration database still ingests instead of crashing.
+    """
+    values: dict[str, object] = {
         "id": f"{instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}",
         "instrument_id": instrument_id,
         "company_id": bar.company_id,
@@ -192,6 +209,15 @@ def _price_bar_values(bar: PriceBar, instrument_id: str) -> dict[str, object]:
         "provider": bar.provider,
         "created_at": _utc_now(),
     }
+    if columns is None or "adjustment" in columns:
+        values["adjustment"] = bar.adjustment
+    if columns is None or "retrieved_at" in columns:
+        values["retrieved_at"] = (
+            _ensure_utc(bar.retrieved_at) if bar.retrieved_at is not None else _utc_now()
+        )
+    if columns is None or "version" in columns:
+        values["version"] = 1
+    return values
 
 
 def prune_empty_8k_statements(db: Session, company_id: str) -> int:
@@ -296,24 +322,144 @@ def insert_statements_if_absent(
     return upserted, len(statements_to_insert) - upserted
 
 
+def _bar_row_changed(row: object, values: dict[str, object]) -> bool:
+    """True when a stored bar differs from the freshly fetched values."""
+    for key in ("currency", "open", "high", "low", "close", "volume", "adjustment"):
+        if key not in values:
+            continue
+        stored = getattr(row, key, None)
+        fresh = values[key]
+        if isinstance(fresh, Decimal):
+            if stored is None or Decimal(str(stored)) != fresh:
+                return True
+        elif stored != fresh:
+            return True
+    return False
+
+
+def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> tuple[int, int]:
+    """Insert new bars and apply provider corrections to stored ones.
+
+    Returns (inserted_or_corrected, unchanged). A correction updates OHLCV /
+    currency / adjustment in place, bumps ``version``, stamps
+    ``retrieved_at`` with the fetch time, and drops any prior M2 validation
+    status for that bar so it is not served as validated until revalidated.
+    Identical re-fetches are skipped (no version churn).
+    """
+    if not bars:
+        return 0, 0
+    tables = _get_tables(db)
+    price_bars = tables["price_bars"]
+    columns = set(price_bars.c.keys())
+    values_list = [_price_bar_values(bar, instrument_id, columns) for bar in bars]
+    # Dedupe within the batch by row id (last wins; adapters already reject
+    # conflicting duplicates, this guards direct callers).
+    by_id: dict[str, dict[str, object]] = {str(v["id"]): v for v in values_list}
+    values_list = list(by_id.values())
+
+    existing_rows = db.execute(sa.select(price_bars).where(price_bars.c.id.in_(list(by_id)))).all()
+    existing_by_id = {str(row.id): row for row in existing_rows}
+
+    new_values: list[dict[str, object]] = []
+    corrections: list[dict[str, object]] = []
+    unchanged = 0
+    for values in values_list:
+        row = existing_by_id.get(str(values["id"]))
+        if row is None:
+            new_values.append(values)
+        elif _bar_row_changed(row, values):
+            correction = dict(values)
+            correction.pop("created_at", None)  # first-stored time is kept
+            if "version" in columns:
+                correction["version"] = int(getattr(row, "version", 1) or 1) + 1
+            corrections.append(correction)
+        else:
+            unchanged += 1
+
+    inserted = 0
+    if new_values:
+        inserted = len(
+            db.execute(
+                dialect_insert(price_bars, session_dialect_name(db))
+                .values(new_values)
+                .on_conflict_do_nothing()
+                .returning(price_bars.c.id)
+            )
+            .scalars()
+            .all()
+        )
+    if corrections:
+        update_values: dict[str, object] = {
+            "currency": sa.bindparam("upd_currency"),
+            "open": sa.bindparam("upd_open"),
+            "high": sa.bindparam("upd_high"),
+            "low": sa.bindparam("upd_low"),
+            "close": sa.bindparam("upd_close"),
+            "volume": sa.bindparam("upd_volume"),
+        }
+        if "adjustment" in columns:
+            update_values["adjustment"] = sa.bindparam("upd_adjustment")
+        if "retrieved_at" in columns:
+            update_values["retrieved_at"] = sa.bindparam("upd_retrieved_at")
+        if "version" in columns:
+            update_values["version"] = sa.bindparam("upd_version")
+        db.execute(
+            price_bars.update()
+            .where(price_bars.c.id == sa.bindparam("row_id"))
+            .values(**update_values),
+            [
+                {
+                    "row_id": v["id"],
+                    "upd_currency": v["currency"],
+                    "upd_open": v["open"],
+                    "upd_high": v["high"],
+                    "upd_low": v["low"],
+                    "upd_close": v["close"],
+                    "upd_volume": v["volume"],
+                    "upd_adjustment": v.get("adjustment"),
+                    "upd_retrieved_at": v.get("retrieved_at"),
+                    "upd_version": v.get("version", 1),
+                }
+                for v in corrections
+            ],
+        )
+        statuses = tables.get("record_validation_statuses")
+        if statuses is not None:
+            db.execute(
+                statuses.delete().where(
+                    statuses.c.record_type == "price_bar",
+                    statuses.c.record_id.in_([str(v["id"]) for v in corrections]),
+                )
+            )
+    return inserted + len(corrections), unchanged
+
+
 def insert_price_bars_if_absent(
     db: Session, bars: list[PriceBar], instrument_id: str
 ) -> tuple[int, int]:
-    """Bulk-insert price bars, skipping duplicates. Returns (inserted, skipped)."""
-    if not bars:
-        return 0, 0
-    price_bars = _get_tables(db)["price_bars"]
-    inserted = (
-        db.execute(
-            dialect_insert(price_bars, session_dialect_name(db))
-            .values([_price_bar_values(bar, instrument_id) for bar in bars])
-            .on_conflict_do_nothing()
-            .returning(price_bars.c.id)
+    """Backwards-compatible name; semantics are now upsert-with-corrections."""
+    return upsert_price_bars(db, bars, instrument_id)
+
+
+def get_latest_stored_trade_date(
+    db: Session, *, ticker: str, exchange_mic: str, provider: str
+) -> date | None:
+    """Latest stored trade date for one instrument+provider (incremental fetch)."""
+    tables = _get_tables(db)
+    price_bars = tables["price_bars"]
+    instruments = tables["instruments"]
+    value = db.execute(
+        sa.select(sa.func.max(price_bars.c.trade_date))
+        .join(instruments, instruments.c.id == price_bars.c.instrument_id)
+        .where(
+            instruments.c.ticker == ticker.strip().upper(),
+            instruments.c.exchange_mic == exchange_mic.strip().upper(),
+            price_bars.c.provider == provider,
         )
-        .scalars()
-        .all()
-    )
-    return len(inserted), len(bars) - len(inserted)
+    ).scalar()
+    if value is None:
+        return None
+    return value if isinstance(value, date) else date.fromisoformat(str(value))
 
 
 def search_stored_companies(db: Session, query: str) -> list[Company]:
@@ -418,35 +564,112 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
 
 @dataclass(frozen=True)
 class LatestPriceBar:
-    """Latest stored price bar for a company, with its instrument ticker."""
+    """Latest validated price bar for a company, with listing identity."""
 
     bar: PriceBar
     ticker: str | None
+    exchange_mic: str | None = None
+    market_code: str | None = None
+    retrieved_at: datetime | None = None
 
 
-def get_latest_price_bar(db: Session, company_id: str) -> LatestPriceBar | None:
-    """Return the most recent stored PriceBar for `company_id`, or None.
+def get_latest_price_bar(
+    db: Session,
+    company_id: str,
+    *,
+    reference_date: date | None = None,
+    provider_precedence: tuple[str, ...] = ("twelve_data", "massive"),
+    ticker: str | None = None,
+    instrument_id: str | None = None,
+) -> LatestPriceBar | None:
+    """Return the latest validated PriceBar for `company_id`, or None.
 
-    Ordered by trade_date (then insertion time) descending so the latest
-    completed close wins even when several providers stored the same date.
+    Only bars with a passing M2 validation outcome
+    (``record_validation_statuses`` is_valid) are served; unvalidated,
+    invalid, fake-provider, future, zero-priced, OHLC-inconsistent, and
+    currency-mismatched bars are excluded. Ordering is deterministic:
+    trade_date desc, then configured provider precedence, then latest
+    retrieval, then row id. ``reference_date`` caps trade_date (completed
+    sessions only); ``ticker``/``instrument_id`` scope to one instrument.
     """
     tables = _get_tables(db)
     price_bars = tables["price_bars"]
     instruments = tables["instruments"]
-    row = (
-        db.execute(
-            sa.select(price_bars, instruments.c.ticker.label("instrument_ticker"))
-            .outerjoin(instruments, instruments.c.id == price_bars.c.instrument_id)
-            .where(price_bars.c.company_id == company_id)
-            .order_by(price_bars.c.trade_date.desc(), price_bars.c.created_at.desc())
-            .limit(1)
-        )
-        .mappings()
-        .first()
+    exchanges = tables["exchanges"]
+    statuses = tables.get("record_validation_statuses")
+    if statuses is None:
+        return None  # no validation outcomes exist: fail closed
+    cap = reference_date if reference_date is not None else _utc_now().date()
+    precedence_case = sa.case(
+        *(
+            (price_bars.c.provider == provider, rank)
+            for rank, provider in enumerate(provider_precedence)
+        ),
+        else_=len(provider_precedence),
     )
+    retrieved_col = (
+        price_bars.c["retrieved_at"] if "retrieved_at" in price_bars.c else price_bars.c.created_at
+    )
+    stmt = (
+        sa.select(
+            price_bars,
+            instruments.c.ticker.label("instrument_ticker"),
+            instruments.c.exchange_mic.label("instrument_exchange_mic"),
+            exchanges.c.market_code.label("exchange_market_code"),
+        )
+        .join(instruments, instruments.c.id == price_bars.c.instrument_id)
+        .outerjoin(exchanges, exchanges.c.mic == instruments.c.exchange_mic)
+        .join(
+            statuses,
+            sa.and_(
+                statuses.c.record_type == "price_bar",
+                statuses.c.record_id == price_bars.c.id,
+                statuses.c.is_valid.is_(True),
+            ),
+        )
+        .where(
+            price_bars.c.company_id == company_id,
+            instruments.c.company_id == company_id,
+            price_bars.c.trade_date <= cap,
+            price_bars.c.provider.not_in(EXCLUDED_LATEST_PROVIDERS),
+            price_bars.c.currency == instruments.c.currency,
+            price_bars.c.open > 0,
+            price_bars.c.high > 0,
+            price_bars.c.low > 0,
+            price_bars.c.close > 0,
+            price_bars.c.high >= price_bars.c.open,
+            price_bars.c.high >= price_bars.c.close,
+            price_bars.c.low <= price_bars.c.open,
+            price_bars.c.low <= price_bars.c.close,
+            price_bars.c.volume >= 0,
+        )
+        .order_by(
+            price_bars.c.trade_date.desc(),
+            precedence_case.asc(),
+            retrieved_col.desc(),
+            price_bars.c.created_at.desc(),
+            price_bars.c.id.asc(),
+        )
+        .limit(1)
+    )
+    if ticker is not None:
+        stmt = stmt.where(instruments.c.ticker == ticker.strip().upper())
+    if instrument_id is not None:
+        stmt = stmt.where(price_bars.c.instrument_id == instrument_id)
+    row = db.execute(stmt).mappings().first()
     if row is None:
         return None
     trade_date_val = row["trade_date"]
+    retrieved_val = row["retrieved_at"] if "retrieved_at" in row else None
+    if retrieved_val is None:
+        retrieved_val = row["created_at"]
+    retrieved_at = (
+        _ensure_utc(retrieved_val)
+        if isinstance(retrieved_val, datetime)
+        else _ensure_utc(datetime.fromisoformat(str(retrieved_val)))
+        if retrieved_val is not None
+        else None
+    )
     bar = PriceBar(
         instrument_id=str(row["instrument_id"]),
         company_id=str(row["company_id"]),
@@ -462,6 +685,19 @@ def get_latest_price_bar(db: Session, company_id: str) -> LatestPriceBar | None:
         close=Decimal(str(row["close"])),
         volume=int(row["volume"]),
         provider=str(row["provider"]),
+        adjustment=row["adjustment"] if "adjustment" in row else None,
+        retrieved_at=retrieved_at,
+        symbol=str(row["instrument_ticker"]) if row["instrument_ticker"] else None,
+        exchange_mic=(
+            str(row["instrument_exchange_mic"]) if row["instrument_exchange_mic"] else None
+        ),
+        market_code=str(row["exchange_market_code"]) if row["exchange_market_code"] else None,
     )
-    ticker = row["instrument_ticker"]
-    return LatestPriceBar(bar=bar, ticker=str(ticker) if ticker is not None else None)
+    ticker_value = row["instrument_ticker"]
+    return LatestPriceBar(
+        bar=bar,
+        ticker=str(ticker_value) if ticker_value is not None else None,
+        exchange_mic=bar.exchange_mic,
+        market_code=bar.market_code,
+        retrieved_at=retrieved_at,
+    )

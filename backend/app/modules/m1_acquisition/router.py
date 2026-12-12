@@ -1,8 +1,9 @@
 """M1 acquisition FastAPI router (/api/v1/acquisition/*)."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import MarketDataSource
@@ -10,6 +11,8 @@ from app.contracts.macro import MacroSnapshot
 from app.core.db import get_db
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.api import (
+    enforce_ingest_rate_limit,
+    enforce_macro_rate_limit,
     get_edgar_client,
     get_latest_company_price,
     get_macro_snapshot,
@@ -19,6 +22,7 @@ from app.modules.m1_acquisition.api import (
     list_statements_for_company,
     search_companies,
 )
+from app.modules.m1_acquisition.domain.price_policy import load_price_policy
 from app.modules.m1_acquisition.schemas import (
     CandidateListResponse,
     CompanySearchResponse,
@@ -29,6 +33,11 @@ from app.modules.m1_acquisition.schemas import (
 )
 
 router = APIRouter(prefix="/acquisition", tags=["acquisition"])
+
+
+def _client_ip(request: Request) -> str:
+    """Direct peer IP for rate limiting (forwarded headers are not trusted)."""
+    return request.client.host if request.client is not None else "unknown"
 
 
 @router.get("/companies/search", response_model=CompanySearchResponse)
@@ -55,11 +64,18 @@ def list_candidate_companies_endpoint() -> CandidateListResponse:
 @router.post("/ingest", response_model=IngestionResponse)
 def ingest_company_endpoint(
     payload: IngestionRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
     edgar_client: Annotated[SecEdgarClient, Depends(get_edgar_client)],
     price_source: Annotated[MarketDataSource, Depends(get_market_data_source)],
 ) -> IngestionResponse:
-    """Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3)."""
+    """Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).
+
+    Per-IP rate limited (config/providers.yaml). Unauthenticated today
+    because the web UI triggers ingest without a login; adding auth is a
+    recorded decision still to make before public deployment.
+    """
+    enforce_ingest_rate_limit(_client_ip(request))
     outcome = ingest_company(
         db,
         ticker=payload.ticker,
@@ -97,24 +113,41 @@ def list_company_statements_endpoint(
 
 @router.get("/macro", response_model=MacroSnapshot)
 def get_macro_endpoint(
-    snapshot: Annotated[MacroSnapshot, Depends(get_macro_snapshot)],
+    request: Request,
+    market: Annotated[str, Query(min_length=2, max_length=8, pattern=r"^[A-Za-z]{2,8}$")] = "US",
 ) -> MacroSnapshot:
-    """Macro indicators from Treasury/BLS/BEA, per-indicator fail-closed."""
-    return snapshot
+    """Macro indicators for a market (current sources: US), fail-closed.
+
+    Per-IP rate limited. A non-US market returns per-indicator
+    ``unsupported_market`` reason codes; US series are never relabelled.
+    """
+    enforce_macro_rate_limit(_client_ip(request))
+    return get_macro_snapshot(market.strip().upper())
 
 
 @router.get("/companies/{company_id}/price", response_model=LatestPriceResponse)
 def get_company_price_endpoint(
     company_id: str,
     db: Annotated[Session, Depends(get_db)],
+    ticker: Annotated[str | None, Query(min_length=1, max_length=32)] = None,
+    instrument_id: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
 ) -> LatestPriceResponse:
-    """Latest stored close with source + as-of date, or standard 404."""
-    latest = get_latest_company_price(db, company_id)
+    """Latest validated bar as-of labelling (no raw close), or standard 404."""
+    latest = get_latest_company_price(db, company_id, ticker=ticker, instrument_id=instrument_id)
+    policy = load_price_policy()
+    staleness_days = max(0, (datetime.now(UTC).date() - latest.bar.trade_date).days)
+    is_stale = staleness_days > policy.latest_stale_after_days
     return LatestPriceResponse(
         company_id=latest.bar.company_id,
         ticker=latest.ticker,
-        close=str(latest.bar.close),
         trade_date=latest.bar.trade_date,
         provider=latest.bar.provider,
         currency=latest.bar.currency,
+        exchange_mic=latest.exchange_mic,
+        market_code=latest.market_code,
+        adjustment=latest.bar.adjustment,
+        retrieved_at=latest.retrieved_at,
+        staleness_days=staleness_days,
+        is_stale=is_stale,
+        staleness_label="stale" if is_stale else "fresh",
     )

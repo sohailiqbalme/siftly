@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal, UtcDatetime
 
@@ -78,8 +78,23 @@ class FinancialStatement(BaseModel):
     contract_version: str = Field(default="1.0.0", min_length=1)
 
 
+PriceAdjustment = Literal[
+    "unadjusted",
+    "split_adjusted",
+    "dividend_adjusted",
+    "split_and_dividend_adjusted",
+]
+
+
 class PriceBar(BaseModel):
-    """Normalized daily market price observation (OHLC as Decimal, non-negative volume)."""
+    """Normalized daily market price observation (OHLC as Decimal, non-negative volume).
+
+    Provenance travels with the bar: provider, adjustment basis, retrieval
+    time, and the listing identity (symbol / exchange MIC / market) the
+    adapter verified against the request. Optional provenance fields are
+    ``None`` only for legacy rows stored before they were recorded — never
+    silently defaulted to a guessed value.
+    """
 
     model_config = STRICT_FROZEN_CONFIG
 
@@ -93,7 +108,28 @@ class PriceBar(BaseModel):
     close: StrictDecimal
     volume: int = Field(ge=0)
     provider: str = Field(min_length=1)
+    adjustment: PriceAdjustment | None = Field(
+        default=None,
+        description="Adjustment basis the provider was asked for, e.g. unadjusted.",
+    )
+    retrieved_at: UtcDatetime | None = Field(
+        default=None, description="When this bar was fetched from the provider (UTC)."
+    )
+    symbol: str | None = Field(default=None, description="Provider-verified listing symbol.")
+    exchange_mic: str | None = Field(
+        default=None, description="Provider-verified exchange MIC, e.g. XNAS."
+    )
+    market_code: str | None = Field(default=None, description="Market code, e.g. US, PK.")
     contract_version: str = Field(default="1.0.0", min_length=1)
+
+    @field_validator("currency")
+    @classmethod
+    def _currency_shape(cls, value: str) -> str:
+        """Currency is an uppercase ISO 4217 alphabetic code, never a default."""
+        clean = value.strip().upper()
+        if len(clean) != 3 or not clean.isalpha():
+            raise ValueError("PriceBar currency must be a 3-letter ISO 4217 code")
+        return clean
 
     @model_validator(mode="after")
     def validate_price_bounds(self) -> "PriceBar":
@@ -133,7 +169,10 @@ class DataQualityReport(BaseModel):
 class MarketDataSource(Protocol):
     """Replaceable market-price adapter interface (FR-2, ADR-0007).
 
-    Provider selection is TBD; implementations arrive in Step 3 (M1).
+    The caller states the identity it expects (market, currency, exchange);
+    an adapter must verify the provider's returned symbol/exchange/currency
+    against that identity and fail closed on any mismatch or missing field.
+    Bars are never relabelled to the requested identity.
     """
 
     @property
@@ -150,8 +189,15 @@ class MarketDataSource(Protocol):
         market_code: str,
         start_date: date,
         end_date: date,
+        *,
+        expected_currency: str,
+        expected_exchange_mic: str | None = None,
     ) -> list[PriceBar]:
-        """Retrieve normalized daily PriceBars for `symbol` in `market_code` over date range."""
+        """Retrieve normalized daily PriceBars for `symbol` in `market_code` over date range.
+
+        ``expected_currency`` / ``expected_exchange_mic`` are the listing
+        identity the caller persisted; returned bars must match them.
+        """
 
     def health_check(self) -> bool:
         """Return True if the provider endpoint is reachable and healthy."""

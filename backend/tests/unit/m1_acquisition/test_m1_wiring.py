@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 from alembic.config import Config
+from pydantic import SecretStr
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -179,8 +180,8 @@ def test_get_market_data_source_fails_closed_without_provider(
     )
 
     monkeypatch.setattr(settings, "price_provider", "none")
-    monkeypatch.setattr(settings, "twelve_data_api_key", "")
-    monkeypatch.setattr(settings, "massive_api_key", "")
+    monkeypatch.setattr(settings, "twelve_data_api_key", SecretStr(""))
+    monkeypatch.setattr(settings, "massive_api_key", SecretStr(""))
     first = get_market_data_source()
     second = get_market_data_source()
     assert first is second

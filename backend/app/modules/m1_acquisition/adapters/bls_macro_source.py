@@ -26,7 +26,10 @@ from app.modules.m1_acquisition.adapters.payload_parsing import (
     parse_json_object,
     require_ok_status,
 )
-from app.modules.m1_acquisition.adapters.provider_http import ProviderHttpClient
+from app.modules.m1_acquisition.adapters.provider_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+    ProviderHttpClient,
+)
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 from app.modules.m1_acquisition.domain.macro_port import BLS_INDICATOR_IDS
 
@@ -61,6 +64,8 @@ class BlsMacroSource:
         series: Mapping[str, str] | None = None,
         timeout_seconds: float = 10.0,
         max_retries: int = 1,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        daily_call_quota: int | None = None,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
@@ -75,6 +80,8 @@ class BlsMacroSource:
             _PROVIDER,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
+            max_response_bytes=max_response_bytes,
+            daily_call_quota=daily_call_quota,
             http_client=http_client,
             sleep_fn=sleep_fn,
             clock_fn=clock_fn,
@@ -89,6 +96,11 @@ class BlsMacroSource:
     def indicator_ids(self) -> tuple[str, ...]:
         """Canonical ids owned by this source."""
         return BLS_INDICATOR_IDS
+
+    @property
+    def market_code(self) -> str:
+        """BLS series describe the United States market."""
+        return "US"
 
     def close(self) -> None:
         """Close the underlying HTTP client if owned."""
@@ -113,39 +125,61 @@ class BlsMacroSource:
         if payload.get("status") != "REQUEST_SUCCEEDED":
             raise ProviderFetchError(_PROVIDER, "provider returned an error status")
 
-        observations = self._parse_observations(payload)
+        observations, duplicates = self._parse_observations(payload, retrieved_at)
         indicators: list[MacroIndicator] = []
         unavailable: list[MacroUnavailable] = []
         for indicator_id in BLS_INDICATOR_IDS:
             series_id = self._series[_SERIES_KEYS[indicator_id]]
             monthly = observations.get(series_id, {})
-            indicator = self._build_indicator(indicator_id, monthly, retrieved_at)
+            indicator: MacroIndicator | None = None
+            reason_code = "insufficient_data"
+            if series_id in duplicates:
+                reason_code = "duplicate_series"
+            else:
+                try:
+                    indicator = self._build_indicator(indicator_id, monthly, retrieved_at)
+                except Exception:  # one bad series never kills the source
+                    indicator = None
+                    reason_code = "invalid_observation"
             if indicator is None:
                 unavailable.append(
                     MacroUnavailable(
                         id=indicator_id,
                         source=SOURCE_NAME,
-                        reason=f"BLS series {series_id} did not return enough data.",
+                        reason_code=reason_code,
                     )
                 )
             else:
                 indicators.append(indicator)
-        return MacroSnapshot(indicators=indicators, unavailable=unavailable)
+        return MacroSnapshot(
+            indicators=indicators, unavailable=unavailable, retrieved_at=retrieved_at
+        )
 
     @staticmethod
     def _parse_observations(
-        payload: dict[str, object],
-    ) -> dict[str, dict[tuple[int, int], Decimal]]:
-        """Map series id -> {(year, month): value}; skips gaps like '-'."""
+        payload: dict[str, object], retrieved_at: datetime
+    ) -> tuple[dict[str, dict[tuple[int, int], Decimal]], set[str]]:
+        """Map series id -> {(year, month): value}; skips gaps like '-'.
+
+        Exact series-id matching only. A repeated series id or a repeated
+        month with a conflicting value marks the series duplicate (that
+        indicator fails closed); invalid months/years and future periods
+        are rejected row by row.
+        """
         results = as_dict(payload.get("Results")) or {}
         series_list = as_list(results.get("series")) or []
         observations: dict[str, dict[tuple[int, int], Decimal]] = {}
+        duplicates: set[str] = set()
         for raw_series in series_list:
             series = as_dict(raw_series)
             if series is None:
                 continue
             series_id = series.get("seriesID")
-            if not isinstance(series_id, str):
+            if not isinstance(series_id, str) or not series_id.strip():
+                continue
+            series_id = series_id.strip()
+            if series_id in observations:
+                duplicates.add(series_id)
                 continue
             monthly: dict[tuple[int, int], Decimal] = {}
             for raw_point in as_list(series.get("data")) or []:
@@ -166,14 +200,23 @@ class BlsMacroSource:
                     continue
                 if not 1 <= month <= 12:  # M13 is the annual average
                     continue
+                if not 1900 <= year <= retrieved_at.year:
+                    continue
+                if _month_end(year, month) > retrieved_at.date():
+                    continue  # future observation
                 if isinstance(value_raw, str) and value_raw.strip() in ("", "-"):
                     continue  # published gap (e.g. funding-lapse months)
                 try:
-                    monthly[(year, month)] = parse_decimal(_PROVIDER, value_raw, "value")
+                    value = parse_decimal(_PROVIDER, value_raw, "value")
                 except ProviderFetchError:
                     continue
+                existing = monthly.get((year, month))
+                if existing is not None and existing != value:
+                    duplicates.add(series_id)
+                    continue
+                monthly[(year, month)] = value
             observations[series_id] = monthly
-        return observations
+        return observations, duplicates
 
     @staticmethod
     def _build_indicator(
@@ -190,7 +233,7 @@ class BlsMacroSource:
             value, derived = latest, False
         else:
             prior = monthly.get((year - 1, month))
-            if prior is None or prior == 0:
+            if prior is None or prior <= 0 or latest <= 0:
                 return None
             value = ((latest / prior) - 1) * 100
             value = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

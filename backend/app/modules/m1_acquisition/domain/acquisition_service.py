@@ -4,7 +4,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from weakref import WeakKeyDictionary
 
 from sqlalchemy.orm import Session
@@ -19,7 +19,6 @@ from app.contracts.canonical import (
 )
 from app.core.config import load_domain_config
 from app.modules.m1_acquisition import repository
-from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
     DirectoryEntry,
@@ -29,7 +28,9 @@ from app.modules.m1_acquisition.domain.edgar_parser import (
     parse_submissions_and_facts,
     search_directory_index,
 )
+from app.modules.m1_acquisition.domain.edgar_port import EdgarClient
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
+from app.modules.m1_acquisition.domain.price_policy import PricePolicy, load_price_policy
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ _CIK_PATTERN = re.compile(r"^\d{1,10}$")
 # forever under a recycled id() key.
 _DIRECTORY_TTL_SECONDS = 24 * 60 * 60
 _directory_cache: WeakKeyDictionary[
-    SecEdgarClient, tuple[float, list[DirectoryEntry], DirectorySearchIndex]
+    object, tuple[float, list[DirectoryEntry], DirectorySearchIndex]
 ] = WeakKeyDictionary()
 
 # Proposed-candidate config, loaded once per process (P7).
@@ -105,7 +106,7 @@ def get_proposed_candidate_list() -> ProposedCandidateList:
 
 
 def _load_directory(
-    edgar_client: SecEdgarClient,
+    edgar_client: EdgarClient,
 ) -> tuple[list[DirectoryEntry], DirectorySearchIndex]:
     """Return parsed SEC directory entries plus their search index, cached 24h per client."""
     now = time.monotonic()
@@ -118,7 +119,7 @@ def _load_directory(
     return entries, index
 
 
-def _get_directory_index(edgar_client: SecEdgarClient) -> DirectorySearchIndex:
+def _get_directory_index(edgar_client: EdgarClient) -> DirectorySearchIndex:
     """Return the SEC directory search index, built once with the cached directory."""
     return _load_directory(edgar_client)[1]
 
@@ -127,7 +128,7 @@ def search_companies(
     query: str,
     *,
     db: Session | None = None,
-    edgar_client: SecEdgarClient | None = None,
+    edgar_client: EdgarClient | None = None,
 ) -> list[Company]:
     """Search companies by ticker or name across local DB and/or EDGAR directory (FR-1)."""
     clean = query.strip()
@@ -153,7 +154,7 @@ def search_companies(
     return results
 
 
-def _resolve_cik_from_directory(edgar_client: SecEdgarClient, ticker: str) -> str:
+def _resolve_cik_from_directory(edgar_client: EdgarClient, ticker: str) -> str:
     target = ticker.strip().upper()
     index = _get_directory_index(edgar_client)
     for position in index.ticker_substrings.get(target.lower(), ()):
@@ -163,24 +164,91 @@ def _resolve_cik_from_directory(edgar_client: SecEdgarClient, ticker: str) -> st
     raise AcquisitionDomainError("not_found", 404)
 
 
+# First-version US listing defaults, applied only when market_code is US.
+# A non-US ingest must state its market name/currency/exchange explicitly;
+# USD/XNAS are never silently assumed for another market.
+_US_IDENTITY_DEFAULTS = {
+    "market_name": "United States",
+    "currency": "USD",
+    "exchange_mic": "XNAS",
+    "exchange_name": "NASDAQ",
+}
+
+
+def _resolve_listing_identity(
+    *,
+    market_code: str,
+    market_name: str | None,
+    currency: str | None,
+    exchange_mic: str | None,
+    exchange_name: str | None,
+) -> tuple[str, str, str, str, str]:
+    """Resolve (market, market_name, currency, exchange_mic, exchange_name).
+
+    US defaults fill blanks for the US market only; any other market with
+    a missing identity field is a validation error, never a USD default.
+    """
+    market = market_code.strip().upper()
+    if not market:
+        raise AcquisitionDomainError("validation_error", 422)
+    values = {
+        "market_name": market_name,
+        "currency": currency.strip().upper() if currency else None,
+        "exchange_mic": exchange_mic.strip().upper() if exchange_mic else None,
+        "exchange_name": exchange_name,
+    }
+    for key, default in _US_IDENTITY_DEFAULTS.items():
+        if not values[key]:
+            if market != "US":
+                raise AcquisitionDomainError("validation_error", 422)
+            values[key] = default
+    clean_currency = str(values["currency"])
+    if len(clean_currency) != 3 or not clean_currency.isalpha():
+        raise AcquisitionDomainError("validation_error", 422)
+    return (
+        market,
+        str(values["market_name"]),
+        clean_currency,
+        str(values["exchange_mic"]),
+        str(values["exchange_name"]),
+    )
+
+
 def ingest_company(
     db: Session,
     *,
     ticker: str,
-    edgar_client: SecEdgarClient,
+    edgar_client: EdgarClient,
     price_source: MarketDataSource,
     cik: str | None = None,
     market_code: str = "US",
-    market_name: str = "United States",
-    currency: str = "USD",
-    exchange_mic: str = "XNAS",
-    exchange_name: str = "NASDAQ",
+    market_name: str | None = None,
+    currency: str | None = None,
+    exchange_mic: str | None = None,
+    exchange_name: str | None = None,
     reference_date: date | None = None,
+    now: datetime | None = None,
+    price_policy: PricePolicy | None = None,
 ) -> IngestionOutcome:
-    """Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3)."""
+    """Ingest filings + price bars idempotently and return a DataQualityReport (FR-2, FR-3).
+
+    Price bars are completed-session only (market calendar + provider
+    delay from config), fetched incrementally (latest stored bar minus a
+    correction overlap; full history only on first ingest), and identity-
+    verified against the persisted instrument before storage.
+    """
     clean_ticker = ticker.strip().upper()
     if not clean_ticker:
         raise AcquisitionDomainError("validation_error", 422)
+    market_code, market_name, currency, exchange_mic, exchange_name = _resolve_listing_identity(
+        market_code=market_code,
+        market_name=market_name,
+        currency=currency,
+        exchange_mic=exchange_mic,
+        exchange_name=exchange_name,
+    )
+    policy = price_policy if price_policy is not None else load_price_policy()
+    ingest_now = now if now is not None else datetime.now(UTC)
 
     if cik is not None and cik.strip():
         clean_cik = cik.strip()
@@ -203,12 +271,20 @@ def ingest_company(
         currency=currency,
     )
 
-    ref_date = reference_date if reference_date is not None else date.today()
+    ref_date = reference_date if reference_date is not None else ingest_now.date()
+    latest_completed = policy.latest_completed_session(market_code, ingest_now)
+    if reference_date is not None:
+        # A pinned reference date (tests/backfill) also caps the session.
+        latest_completed = min(latest_completed, reference_date)
     price_bars = _fetch_price_bars_fail_closed(
+        db,
         price_source,
         ticker=clean_ticker,
         market_code=market_code,
-        reference_date=ref_date,
+        currency=currency,
+        exchange_mic=exchange_mic,
+        latest_completed=latest_completed,
+        policy=policy,
         flags=parser_flags,
     )
 
@@ -224,14 +300,14 @@ def ingest_company(
     persisted_instrument_id = repository.upsert_instrument(db, instrument)
 
     # Adapters stamp placeholder ids (they do not know our canonical ids);
-    # rewrite instrument/company/currency from the persisted instrument so
-    # placeholders never reach price_bars.
+    # rewrite only instrument/company ids so placeholders never reach
+    # price_bars. Currency/exchange/market are the adapter-verified values
+    # and are never relabelled to the instrument's identity.
     price_bars = [
         bar.model_copy(
             update={
                 "instrument_id": persisted_instrument_id,
                 "company_id": company.company_id,
-                "currency": instrument.currency,
             }
         )
         for bar in price_bars
@@ -240,9 +316,7 @@ def ingest_company(
     repository.prune_empty_8k_statements(db, company.company_id)
     stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
 
-    bars_added, bars_skipped = repository.insert_price_bars_if_absent(
-        db, price_bars, persisted_instrument_id
-    )
+    bars_added, bars_skipped = repository.upsert_price_bars(db, price_bars, persisted_instrument_id)
 
     db.commit()
 
@@ -265,18 +339,25 @@ def ingest_company(
 
 
 def _fetch_price_bars_fail_closed(
+    db: Session,
     price_source: MarketDataSource,
     *,
     ticker: str,
     market_code: str,
-    reference_date: date,
+    currency: str,
+    exchange_mic: str,
+    latest_completed: date,
+    policy: PricePolicy,
     flags: list[QualityFlag],
 ) -> list[PriceBar]:
-    """Fetch price bars; a provider failure flags and yields [], never crashes.
+    """Fetch completed-session price bars; failure flags and yields [].
 
     Statements still ingest when the price provider is down, unconfigured,
-    rate-limited, or returns garbage (FR-24: one dead provider never kills
-    the whole system). Only the provider name and error class are logged /
+    rate-limited, returns garbage, or returns bars for a different listing
+    identity (FR-24). The fetch is incremental: from the latest stored bar
+    for this instrument+provider minus the correction-overlap window, or
+    the full configured history on first ingest — never a 5-year refetch
+    on every ingest. Only the provider name and error class are logged /
     flagged — provider error text can contain request URLs with API keys.
     """
     try:
@@ -298,12 +379,29 @@ def _fetch_price_bars_fail_closed(
             )
         )
         return []
+    history_start = latest_completed - timedelta(days=365 * policy.history_years)
     try:
-        return price_source.fetch_daily_prices(
+        latest_stored = repository.get_latest_stored_trade_date(
+            db, ticker=ticker, exchange_mic=exchange_mic, provider=price_source.provider_name
+        )
+    except Exception as exc:  # a lookup failure must not kill ingestion
+        logger.warning("latest stored price lookup failed (%s)", type(exc).__name__)
+        latest_stored = None
+    if latest_stored is not None:
+        start_date = max(
+            history_start,
+            latest_stored - timedelta(days=policy.correction_overlap_days),
+        )
+    else:
+        start_date = history_start
+    try:
+        bars = price_source.fetch_daily_prices(
             symbol=ticker,
             market_code=market_code,
-            start_date=reference_date - timedelta(days=365 * 5),
-            end_date=reference_date,
+            start_date=start_date,
+            end_date=latest_completed,
+            expected_currency=currency,
+            expected_exchange_mic=exchange_mic,
         )
     except Exception as exc:  # provider failure: statements still ingest
         logger.warning(
@@ -323,3 +421,38 @@ def _fetch_price_bars_fail_closed(
             )
         )
         return []
+    # Defence in depth: never store an incomplete/future session bar, a
+    # zero-priced bar, or a bar whose identity does not match the listing.
+    completed = [bar for bar in bars if bar.trade_date <= latest_completed]
+    if len(completed) != len(bars):
+        flags.append(
+            QualityFlag(
+                code="PRICE_INCOMPLETE_SESSION_EXCLUDED",
+                severity="warning",
+                field="price_bars",
+                reason="Incomplete current-session price bars were excluded.",
+            )
+        )
+    for bar in completed:
+        identity_ok = (
+            bar.currency == currency
+            and bar.provider == price_source.provider_name
+            and (bar.symbol is None or bar.symbol == ticker)
+            and (bar.exchange_mic is None or bar.exchange_mic == exchange_mic)
+            and (bar.market_code is None or bar.market_code == market_code)
+            and min(bar.open, bar.high, bar.low, bar.close) > 0
+        )
+        if not identity_ok:
+            flags.append(
+                QualityFlag(
+                    code="PRICE_IDENTITY_MISMATCH",
+                    severity="warning",
+                    field="price_bars",
+                    reason=(
+                        "Price adapter returned bars that do not match the "
+                        "requested listing identity; bars were not stored."
+                    ),
+                )
+            )
+            return []
+    return completed

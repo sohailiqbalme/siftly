@@ -1,19 +1,24 @@
 """BEA API macro adapter (real GDP growth, PCE and core PCE inflation).
 
-Needs a free 36-character BEA UserID (BEA_API_KEY); without it every BEA
-indicator is honestly unavailable. The UserID travels as the ``UserID``
-query parameter because that is BEA's documented design;
-ProviderHttpClient guarantees it never appears in errors or logs.
+Needs a free 36-character BEA UserID (env key); without it every BEA
+indicator is honestly unavailable with reason_code ``not_configured``. The
+UserID travels as the ``UserID`` query parameter because that is BEA's
+documented design; ProviderHttpClient guarantees it never appears in
+errors or logs.
 
 Tables (NIPA): T10101 "Percent Change From Preceding Period in Real Gross
 Domestic Product" (quarterly, annual rate) and T20804 "Price Indexes for
 Personal Consumption Expenditures by Major Type of Product" (monthly index
-levels; YoY derived here). Rows are matched by LineDescription text rather
-than hard-coded line numbers, and a description that is not found fails
-closed per-indicator. UNVERIFIED against a live key (none exists yet):
-table ids come from the research brief's secondary sources — verify with
-GetParameterValues once Sohail registers (see adapters/README.md).
-Attribution: display the BEA API notice; no implied endorsement.
+levels; YoY derived here). Rows are matched by exact normalized
+LineDescription (never substring) plus exact SeriesCode consistency when
+the payload carries one; duplicate rows for one period with conflicting
+values fail that indicator closed (``duplicate_series``). Periods are
+validated (month 1-12, quarter 1-4, sane year, never in the future) and
+one bad series never kills the other indicators. UNVERIFIED against a live
+key (none exists yet): table ids come from the research brief's secondary
+sources — verify with GetParameterValues once Sohail registers (see
+adapters/README.md). Attribution: display the BEA API notice; no implied
+endorsement.
 """
 
 import calendar
@@ -34,7 +39,10 @@ from app.modules.m1_acquisition.adapters.payload_parsing import (
     parse_json_object,
     require_ok_status,
 )
-from app.modules.m1_acquisition.adapters.provider_http import ProviderHttpClient
+from app.modules.m1_acquisition.adapters.provider_http import (
+    DEFAULT_MAX_RESPONSE_BYTES,
+    ProviderHttpClient,
+)
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 from app.modules.m1_acquisition.domain.macro_port import BEA_INDICATOR_IDS
 
@@ -44,6 +52,15 @@ _GDP_TABLE = "T10101"
 _PCE_TABLE = "T20804"
 _QUARTER_RE = re.compile(r"^(\d{4})Q([1-4])$")
 _MONTH_RE = re.compile(r"^(\d{4})M(\d{1,2})$")
+_MIN_YEAR = 1900
+
+# Exact normalized LineDescription per indicator (substring matches are how
+# a neighbouring series silently becomes the wrong figure).
+_EXACT_DESCRIPTIONS: dict[str, str] = {
+    "real_gdp_growth": "gross domestic product",
+    "pce_yoy": "personal consumption expenditures",
+    "core_pce_yoy": "personal consumption expenditures excluding food and energy",
+}
 
 
 def _normalize_description(value: object) -> str:
@@ -52,8 +69,12 @@ def _normalize_description(value: object) -> str:
     return " ".join(value.strip().lower().split())
 
 
+class _DuplicateSeriesError(Exception):
+    """Conflicting duplicate rows for one indicator period."""
+
+
 class BeaMacroSource:
-    """BEA GDP/PCE indicators behind the MacroDataSource port."""
+    """BEA GDP/PCE indicators behind the MacroDataSource port (US market)."""
 
     def __init__(
         self,
@@ -62,16 +83,20 @@ class BeaMacroSource:
         api_key: str = "",
         timeout_seconds: float = 10.0,
         max_retries: int = 1,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        daily_call_quota: int | None = None,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
         self._base_url = base_url.rstrip("/")
-        self._api_key = api_key.strip()
+        self._api_key = api_key
         self._http = ProviderHttpClient(
             _PROVIDER,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
+            max_response_bytes=max_response_bytes,
+            daily_call_quota=daily_call_quota,
             http_client=http_client,
             sleep_fn=sleep_fn,
             clock_fn=clock_fn,
@@ -87,6 +112,11 @@ class BeaMacroSource:
         """Canonical ids owned by this source."""
         return BEA_INDICATOR_IDS
 
+    @property
+    def market_code(self) -> str:
+        """BEA series describe the United States market."""
+        return "US"
+
     def close(self) -> None:
         """Close the underlying HTTP client if owned."""
         self._http.close()
@@ -100,10 +130,11 @@ class BeaMacroSource:
                     MacroUnavailable(
                         id=indicator_id,
                         source=SOURCE_NAME,
-                        reason="BEA_API_KEY is not configured (free BEA UserID required).",
+                        reason_code="not_configured",
                     )
                     for indicator_id in BEA_INDICATOR_IDS
                 ],
+                retrieved_at=retrieved_at,
             )
         # PCE and core PCE share one T20804 call; GDP is independent, so a
         # failure in one table never takes down the other table's indicators.
@@ -113,30 +144,39 @@ class BeaMacroSource:
                 "M",
                 [retrieved_at.year - 2, retrieved_at.year - 1, retrieved_at.year],
             )
-        except ProviderFetchError:
+        except Exception:
             pce_rows = None
         indicators: list[MacroIndicator] = []
         unavailable: list[MacroUnavailable] = []
-        for indicator_id, fetch in (
+        builders: tuple[tuple[str, Callable[[datetime], MacroIndicator | None]], ...] = (
             ("real_gdp_growth", self._fetch_gdp_growth),
             ("pce_yoy", lambda at: self._pce_yoy_indicator("pce_yoy", pce_rows, at)),
             ("core_pce_yoy", lambda at: self._pce_yoy_indicator("core_pce_yoy", pce_rows, at)),
-        ):
+        )
+        for indicator_id, fetch in builders:
+            indicator: MacroIndicator | None = None
+            reason_code = "source_unavailable"
             try:
                 indicator = fetch(retrieved_at)
-            except ProviderFetchError:
+                if indicator is None:
+                    reason_code = "insufficient_data"
+            except _DuplicateSeriesError:
+                reason_code = "duplicate_series"
+            except Exception:  # one bad series never kills the source
                 indicator = None
             if indicator is None:
                 unavailable.append(
                     MacroUnavailable(
                         id=indicator_id,
                         source=SOURCE_NAME,
-                        reason="BEA data could not be retrieved for this indicator.",
+                        reason_code=reason_code,
                     )
                 )
             else:
                 indicators.append(indicator)
-        return MacroSnapshot(indicators=indicators, unavailable=unavailable)
+        return MacroSnapshot(
+            indicators=indicators, unavailable=unavailable, retrieved_at=retrieved_at
+        )
 
     def _fetch_table_rows(
         self, table_name: str, frequency: str, years: list[int]
@@ -179,22 +219,65 @@ class BeaMacroSource:
         except ProviderFetchError:
             return None
 
-    def _fetch_gdp_growth(self, retrieved_at: datetime) -> MacroIndicator | None:
-        rows = self._fetch_table_rows(_GDP_TABLE, "Q", [retrieved_at.year - 1, retrieved_at.year])
-        best: tuple[tuple[int, int], Decimal] | None = None
+    @staticmethod
+    def _series_values(
+        rows: list[dict[str, object]],
+        indicator_id: str,
+        period_pattern: re.Pattern[str],
+        retrieved_at: datetime,
+        *,
+        monthly: bool,
+    ) -> dict[tuple[int, int], Decimal]:
+        """Exact-description series values by (year, sub-period), validated.
+
+        Rows with an invalid month (00, 13-99), an insane/future year, or a
+        future period are rejected; conflicting duplicates (including two
+        different SeriesCodes claiming the same exact description) raise
+        _DuplicateSeriesError so the indicator fails closed.
+        """
+        exact = _EXACT_DESCRIPTIONS[indicator_id]
+        values: dict[tuple[int, int], Decimal] = {}
+        series_codes: set[str] = set()
         for row in rows:
-            if _normalize_description(row.get("LineDescription")) != "gross domestic product":
+            if _normalize_description(row.get("LineDescription")) != exact:
                 continue
-            match = _QUARTER_RE.match(str(row.get("TimePeriod", "")).strip())
-            value = self._row_value(row)
+            match = period_pattern.match(str(row.get("TimePeriod", "")).strip())
+            value = BeaMacroSource._row_value(row)
             if match is None or value is None:
                 continue
-            key = (int(match.group(1)), int(match.group(2)))
-            if best is None or key > best[0]:
-                best = (key, value)
-        if best is None:
+            year, sub_period = int(match.group(1)), int(match.group(2))
+            if monthly and not 1 <= sub_period <= 12:
+                continue
+            if not monthly and not 1 <= sub_period <= 4:
+                continue
+            if not _MIN_YEAR <= year <= retrieved_at.year:
+                continue
+            period_end_month = sub_period if monthly else sub_period * 3
+            period_end = date(
+                year, period_end_month, calendar.monthrange(year, period_end_month)[1]
+            )
+            if period_end > retrieved_at.date():
+                continue
+            series_code = row.get("SeriesCode")
+            if isinstance(series_code, str) and series_code.strip():
+                series_codes.add(series_code.strip())
+            key = (year, sub_period)
+            existing = values.get(key)
+            if existing is not None and existing != value:
+                raise _DuplicateSeriesError(indicator_id)
+            values[key] = value
+        if len(series_codes) > 1:
+            raise _DuplicateSeriesError(indicator_id)
+        return values
+
+    def _fetch_gdp_growth(self, retrieved_at: datetime) -> MacroIndicator | None:
+        rows = self._fetch_table_rows(_GDP_TABLE, "Q", [retrieved_at.year - 1, retrieved_at.year])
+        quarterly = self._series_values(
+            rows, "real_gdp_growth", _QUARTER_RE, retrieved_at, monthly=False
+        )
+        if not quarterly:
             return None
-        (year, quarter), value = best
+        (year, quarter), value = max(quarterly.items())
         month = quarter * 3
         return MacroIndicator(
             id="real_gdp_growth",
@@ -214,28 +297,13 @@ class BeaMacroSource:
         retrieved_at: datetime,
     ) -> MacroIndicator | None:
         if rows is None:
-            return None
-        monthly: dict[tuple[int, int], Decimal] = {}
-        for row in rows:
-            description = _normalize_description(row.get("LineDescription"))
-            if indicator_id == "core_pce_yoy":
-                matches = "excluding food and energy" in description and (
-                    "personal consumption expenditures" in description
-                )
-            else:
-                matches = description == "personal consumption expenditures"
-            if not matches:
-                continue
-            match = _MONTH_RE.match(str(row.get("TimePeriod", "")).strip())
-            value = self._row_value(row)
-            if match is None or value is None:
-                continue
-            monthly[(int(match.group(1)), int(match.group(2)))] = value
+            raise ProviderFetchError(_PROVIDER, "provider returned an error")
+        monthly = self._series_values(rows, indicator_id, _MONTH_RE, retrieved_at, monthly=True)
         if not monthly:
             return None
         year, month = max(monthly)
         prior = monthly.get((year - 1, month))
-        if prior is None or prior == 0:
+        if prior is None or prior <= 0 or monthly[(year, month)] <= 0:
             return None
         value = (((monthly[(year, month)] / prior) - 1) * 100).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP

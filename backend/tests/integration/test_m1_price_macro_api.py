@@ -114,15 +114,48 @@ def _seed_company_with_bars(db: Session) -> None:
             provider="twelve_data",
         )
 
-    repository.insert_price_bars_if_absent(
+    repository.upsert_price_bars(
         db,
         [bar(date(2026, 12, 10), "50.2500"), bar(date(2026, 12, 11), "51.5000")],
         instrument_id,
     )
+    _mark_bars_validated(db, instrument_id, [date(2026, 12, 10), date(2026, 12, 11)])
     db.commit()
 
 
-def test_latest_price_endpoint_returns_latest_close_and_404s_without_bar(
+def _mark_bars_validated(db: Session, instrument_id: str, trade_dates: list[date]) -> None:
+    """Insert passing M2 validation outcomes for seeded bars (as M2 would)."""
+    import sqlalchemy as sa
+
+    tables = repository._get_tables(db)
+    runs = sa.Table("validation_runs", sa.MetaData(), autoload_with=db.get_bind())
+    statuses = tables["record_validation_statuses"]
+    db.execute(
+        runs.insert().values(
+            id="run-test-1",
+            company_id="sec:0000000001",
+            passed=True,
+            flags_count=0,
+            report_json={},
+            validated_at=RETRIEVED,
+        )
+    )
+    for trade_date in trade_dates:
+        db.execute(
+            statuses.insert().values(
+                id=f"status-{trade_date.isoformat()}",
+                run_id="run-test-1",
+                company_id="sec:0000000001",
+                record_type="price_bar",
+                record_id=f"{instrument_id}:{trade_date.isoformat()}:twelve_data",
+                is_valid=True,
+                flags_json=[],
+                validated_at=RETRIEVED,
+            )
+        )
+
+
+def test_latest_price_endpoint_returns_as_of_labelling_without_close_and_404s(
     m1_sessionmaker: sessionmaker[Session],
 ) -> None:
     with m1_sessionmaker() as db:
@@ -133,10 +166,14 @@ def test_latest_price_endpoint_returns_latest_close_and_404s_without_bar(
         body = response.json()
         assert body["company_id"] == "sec:0000000001"
         assert body["ticker"] == "TEST"
-        assert body["close"] == "51.5000"
+        assert "close" not in body  # raw close is never publicly displayed
         assert body["trade_date"] == "2026-12-11"
         assert body["provider"] == "twelve_data"
         assert body["currency"] == "USD"
+        assert body["exchange_mic"] == "XNAS"
+        assert body["market_code"] == "US"
+        assert body["staleness_label"] in ("fresh", "stale")
+        assert body["is_stale"] == (body["staleness_label"] == "stale")
 
         missing = client.get("/api/v1/acquisition/companies/sec:9999999999/price")
         assert missing.status_code == 404
@@ -156,6 +193,10 @@ class _StubMacroSource:
     def indicator_ids(self) -> tuple[str, ...]:
         return ("cpi_yoy",)
 
+    @property
+    def market_code(self) -> str:
+        return "US"
+
     def fetch_snapshot(self, retrieved_at: datetime) -> MacroSnapshot:
         return MacroSnapshot(
             indicators=[
@@ -170,7 +211,9 @@ class _StubMacroSource:
                     derived=True,
                 )
             ],
-            unavailable=[MacroUnavailable(id="cpi_yoy", source="BLS", reason="stale duplicate")],
+            unavailable=[
+                MacroUnavailable(id="cpi_yoy", source="BLS", reason_code="duplicate_series")
+            ],
         )
 
 
@@ -183,19 +226,23 @@ def test_macro_endpoint_serves_spec_shape_with_unavailable_filled(
             response = client.get("/api/v1/acquisition/macro")
             assert response.status_code == 200
             body = response.json()
-            assert body["indicators"] == [
-                {
-                    "id": "cpi_yoy",
-                    "source": "BLS",
-                    "value": "3.13",
-                    "unit": "percent",
-                    "period": "2026-10",
-                    "observed_on": "2026-10-31",
-                    "retrieved_at": body["indicators"][0]["retrieved_at"],
-                    "derived": True,
-                    "contract_version": "1.0.0",
-                }
-            ]
+            assert body["market_code"] == "US"
+            assert body["retrieved_on"] == body["retrieved_at"][:10]
+            assert body["attributions"], "agency attribution must be present"
+            indicator = body["indicators"][0]
+            assert indicator["id"] == "cpi_yoy"
+            assert indicator["source"] == "BLS"
+            assert indicator["value"] == "3.13"
+            assert indicator["unit"] == "percent"
+            assert indicator["period"] == "2026-10"
+            assert indicator["observed_on"] == "2026-10-31"
+            assert indicator["derived"] is True
+            assert indicator["market_code"] == "US"
+            assert indicator["retrieved_on"] == indicator["retrieved_at"][:10]
+            assert "Bureau of Labor Statistics" in indicator["attribution"]
+            assert indicator["disclaimer"]
+            assert all("reason" not in entry for entry in body["unavailable"])
+            assert all(entry["reason_code"] for entry in body["unavailable"])
             unavailable_ids = [entry["id"] for entry in body["unavailable"]]
             assert "cpi_yoy" not in unavailable_ids
             assert "treasury_2y" in unavailable_ids
@@ -250,9 +297,16 @@ class _RaisingPriceSource:
         return True
 
     def fetch_daily_prices(
-        self, symbol: str, market_code: str, start_date: date, end_date: date
+        self,
+        symbol: str,
+        market_code: str,
+        start_date: date,
+        end_date: date,
+        *,
+        expected_currency: str,
+        expected_exchange_mic: str | None = None,
     ) -> list[PriceBar]:
-        del symbol, market_code, start_date, end_date
+        del symbol, market_code, start_date, end_date, expected_currency, expected_exchange_mic
         raise ProviderFetchError("twelve_data", "request failed (HTTP 429)")
 
 
@@ -271,21 +325,32 @@ class _PlaceholderPriceSource:
         return True
 
     def fetch_daily_prices(
-        self, symbol: str, market_code: str, start_date: date, end_date: date
+        self,
+        symbol: str,
+        market_code: str,
+        start_date: date,
+        end_date: date,
+        *,
+        expected_currency: str,
+        expected_exchange_mic: str | None = None,
     ) -> list[PriceBar]:
-        del market_code, start_date, end_date
+        del start_date, end_date
         return [
             PriceBar(
                 instrument_id=f"unresolved:{symbol}",
                 company_id="unresolved",
                 trade_date=date(2026, 12, 11),
-                currency="USD",
+                currency=expected_currency,
                 open=Decimal("51.0000"),
                 high=Decimal("52.2500"),
                 low=Decimal("50.7500"),
                 close=Decimal("51.5000"),
                 volume=2500,
                 provider="massive",
+                adjustment="unadjusted",
+                symbol=symbol,
+                exchange_mic=expected_exchange_mic,
+                market_code=market_code,
             )
         ]
 
@@ -319,6 +384,18 @@ def test_ingest_rewrites_adapter_placeholder_ids_before_storage(
             reference_date=date(2026, 12, 12),
         )
         assert outcome.price_bars_ingested == 1
+        # Not yet validated by M2: the latest-price read fails closed.
+        assert repository.get_latest_price_bar(db, outcome.company.company_id) is None
+        _mark_bars_validated(db, outcome.instrument.instrument_id, [date(2026, 12, 11)])
+        # _mark_bars_validated stamps twelve_data ids; fix the provider part.
+
+        statuses = repository._get_tables(db)["record_validation_statuses"]
+        db.execute(
+            statuses.update()
+            .where(statuses.c.record_id.like("%:twelve_data"))
+            .values(record_id=f"{outcome.instrument.instrument_id}:2026-12-11:massive")
+        )
+        db.commit()
         latest = repository.get_latest_price_bar(db, outcome.company.company_id)
     assert latest is not None
     assert latest.bar.company_id == outcome.company.company_id
@@ -326,3 +403,4 @@ def test_ingest_rewrites_adapter_placeholder_ids_before_storage(
     assert latest.bar.provider == "massive"
     assert latest.ticker == "TEST"
     assert latest.bar.close == Decimal("51.5000")
+    assert latest.bar.adjustment == "unadjusted"

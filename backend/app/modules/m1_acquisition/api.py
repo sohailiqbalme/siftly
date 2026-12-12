@@ -3,14 +3,20 @@
 import atexit
 import hashlib
 import threading
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import MarketDataSource
 from app.contracts.macro import MacroSnapshot
 from app.core.config import load_domain_config, settings
+from app.core.security import SlidingWindowRateLimiter
 from app.modules.m1_acquisition.adapters.fake_market_data_source import FakeMarketDataSource
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
+from app.modules.m1_acquisition.composition import (
+    build_macro_service,
+    build_market_data_source,
+)
 from app.modules.m1_acquisition.domain.acquisition_service import (
     IngestionOutcome,
     ProposedCandidateList,
@@ -29,10 +35,7 @@ from app.modules.m1_acquisition.domain.errors import (
 )
 from app.modules.m1_acquisition.domain.macro_port import MacroDataSource
 from app.modules.m1_acquisition.domain.macro_service import MacroService
-from app.modules.m1_acquisition.domain.provider_selection import (
-    build_macro_service,
-    build_market_data_source,
-)
+from app.modules.m1_acquisition.domain.price_policy import RateLimitPolicy, load_price_policy
 from app.modules.m1_acquisition.repository import (
     LatestPriceBar,
     get_latest_price_bar,
@@ -87,12 +90,16 @@ _PRICE_SOURCE_CACHE_KEY: tuple[str, str, str] | None = None
 _PRICE_SOURCE_OVERRIDE: MarketDataSource | None = None
 
 
-def _providers_config() -> dict[str, object]:
-    """Load config/providers.yaml, or {} when it is absent/unreadable."""
+def _providers_config() -> dict[str, object] | None:
+    """Load config/providers.yaml, or None when absent/malformed.
+
+    None (not {}) is the fail-closed signal: composition turns it into
+    unavailable adapters instead of resurrecting hard-coded endpoints.
+    """
     try:
         return load_domain_config("providers.yaml")
     except (FileNotFoundError, ValueError):
-        return {}
+        return None
 
 
 def _key_fingerprint(*keys: str) -> str:
@@ -111,19 +118,46 @@ def get_market_data_source() -> MarketDataSource:
     global _PRICE_SOURCE, _PRICE_SOURCE_CACHE_KEY
     cache_key = (
         settings.price_provider,
-        _key_fingerprint(settings.twelve_data_api_key, settings.massive_api_key),
+        _key_fingerprint(
+            settings.twelve_data_api_key.get_secret_value(),
+            settings.massive_api_key.get_secret_value(),
+        ),
         str(settings.config_dir),
     )
     with _PRICE_SOURCE_LOCK:
         if _PRICE_SOURCE is None or _PRICE_SOURCE_CACHE_KEY != cache_key:
+            previous = _PRICE_SOURCE
             _PRICE_SOURCE = build_market_data_source(
                 settings_provider=settings.price_provider,
-                twelve_data_api_key=settings.twelve_data_api_key,
-                massive_api_key=settings.massive_api_key,
+                twelve_data_api_key=settings.twelve_data_api_key.get_secret_value(),
+                massive_api_key=settings.massive_api_key.get_secret_value(),
                 config=_providers_config(),
             )
             _PRICE_SOURCE_CACHE_KEY = cache_key
+            _close_quietly(previous)
         return _PRICE_SOURCE
+
+
+def _close_quietly(candidate: object) -> None:
+    """Close an adapter/service being replaced; never raise into a request."""
+    close = getattr(candidate, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:
+            pass
+
+
+def close_market_data_source() -> None:
+    """Close the cached price adapter, if one was created."""
+    global _PRICE_SOURCE, _PRICE_SOURCE_CACHE_KEY
+    with _PRICE_SOURCE_LOCK:
+        _close_quietly(_PRICE_SOURCE)
+        _PRICE_SOURCE = None
+        _PRICE_SOURCE_CACHE_KEY = None
+
+
+atexit.register(close_market_data_source)
 
 
 def override_market_data_source(source: MarketDataSource | None) -> None:
@@ -146,23 +180,44 @@ def get_macro_service() -> MacroService:
         return MacroService([_MACRO_SOURCE_OVERRIDE], cache_ttl_seconds=0)
     global _MACRO_SERVICE, _MACRO_SERVICE_CACHE_KEY
     cache_key = (
-        _key_fingerprint(settings.bls_api_key, settings.bea_api_key),
+        _key_fingerprint(
+            settings.bls_api_key.get_secret_value(),
+            settings.bea_api_key.get_secret_value(),
+        ),
         str(settings.config_dir),
     )
     with _MACRO_SERVICE_LOCK:
         if _MACRO_SERVICE is None or _MACRO_SERVICE_CACHE_KEY != cache_key:
+            previous = _MACRO_SERVICE
             _MACRO_SERVICE = build_macro_service(
-                bls_api_key=settings.bls_api_key,
-                bea_api_key=settings.bea_api_key,
+                bls_api_key=settings.bls_api_key.get_secret_value(),
+                bea_api_key=settings.bea_api_key.get_secret_value(),
                 config=_providers_config(),
             )
             _MACRO_SERVICE_CACHE_KEY = cache_key
+            _close_quietly(previous)
         return _MACRO_SERVICE
 
 
-def get_macro_snapshot() -> MacroSnapshot:
-    """Return the current macro snapshot (cached, per-indicator fail-closed)."""
-    return get_macro_service().get_snapshot()
+def close_macro_service() -> None:
+    """Close the cached macro service and its source clients."""
+    global _MACRO_SERVICE, _MACRO_SERVICE_CACHE_KEY
+    with _MACRO_SERVICE_LOCK:
+        _close_quietly(_MACRO_SERVICE)
+        _MACRO_SERVICE = None
+        _MACRO_SERVICE_CACHE_KEY = None
+
+
+atexit.register(close_macro_service)
+
+
+def get_macro_snapshot(market_code: str = "US") -> MacroSnapshot:
+    """Return the macro snapshot for a market (cached, fail-closed).
+
+    Current sources are US sources; another market returns per-indicator
+    ``unsupported_market`` entries instead of relabelled US data.
+    """
+    return get_macro_service().get_snapshot(market_code)
 
 
 def override_macro_source(source: MacroDataSource | None) -> None:
@@ -171,12 +226,74 @@ def override_macro_source(source: MacroDataSource | None) -> None:
     _MACRO_SOURCE_OVERRIDE = source
 
 
-def get_latest_company_price(db: Session, company_id: str) -> LatestPriceBar:
-    """Latest stored close for a company, or standard 404 when no bar exists."""
-    latest = get_latest_price_bar(db, company_id)
+def get_latest_company_price(
+    db: Session,
+    company_id: str,
+    *,
+    ticker: str | None = None,
+    instrument_id: str | None = None,
+    now: datetime | None = None,
+) -> LatestPriceBar:
+    """Latest validated bar for a company, or standard 404 when none exists.
+
+    Completed-session cap and provider precedence come from
+    config/providers.yaml (price policy).
+    """
+    policy = load_price_policy()
+    moment = now if now is not None else datetime.now(UTC)
+    # Market is unknown until the bar is read; cap by the most conservative
+    # completed session across configured markets, else yesterday (UTC).
+    caps = [policy.latest_completed_session(code, moment) for code in policy.markets]
+    reference = min(caps) if caps else policy.latest_completed_session("", moment)
+    latest = get_latest_price_bar(
+        db,
+        company_id,
+        reference_date=reference,
+        provider_precedence=policy.provider_precedence,
+        ticker=ticker,
+        instrument_id=instrument_id,
+    )
     if latest is None:
         raise AcquisitionDomainError("not_found", 404)
     return latest
+
+
+# Per-IP rate limits for the ingest + macro endpoints (config/providers.yaml).
+# Ingest is intentionally unauthenticated today because the web UI triggers
+# it without a login; rate limiting is the guard until an auth decision is
+# recorded (see specs/free-providers/spec.md). Reuses the M11 limiter
+# primitive from core.security.
+_RATE_LIMITERS: dict[tuple[str, int, float], SlidingWindowRateLimiter] = {}
+_RATE_LIMITERS_LOCK = threading.Lock()
+
+
+def _enforce_rate_limit(kind: str, client_ip: str, policy: RateLimitPolicy) -> None:
+    key = (kind, policy.max_requests, policy.window_seconds)
+    with _RATE_LIMITERS_LOCK:
+        limiter = _RATE_LIMITERS.get(key)
+        if limiter is None:
+            limiter = SlidingWindowRateLimiter(
+                max_requests=policy.max_requests, window_seconds=policy.window_seconds
+            )
+            _RATE_LIMITERS[key] = limiter
+    if not limiter.allow(f"{kind}:{client_ip}"):
+        raise AcquisitionDomainError("rate_limited", 429)
+
+
+def enforce_ingest_rate_limit(client_ip: str) -> None:
+    """429 (standard error shape) when this IP ingests too often."""
+    _enforce_rate_limit("ingest", client_ip, load_price_policy().ingest_rate_limit)
+
+
+def enforce_macro_rate_limit(client_ip: str) -> None:
+    """429 (standard error shape) when this IP polls macro too often."""
+    _enforce_rate_limit("macro", client_ip, load_price_policy().macro_rate_limit)
+
+
+def reset_rate_limiters() -> None:
+    """Drop cached rate limiters (tests / config reload)."""
+    with _RATE_LIMITERS_LOCK:
+        _RATE_LIMITERS.clear()
 
 
 __all__ = [
@@ -193,6 +310,11 @@ __all__ = [
     "ProviderFetchError",
     "SecEdgarClient",
     "close_edgar_client",
+    "close_macro_service",
+    "close_market_data_source",
+    "enforce_ingest_rate_limit",
+    "enforce_macro_rate_limit",
+    "reset_rate_limiters",
     "get_edgar_client",
     "get_latest_company_price",
     "get_macro_service",

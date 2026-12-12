@@ -39,6 +39,10 @@ class MetricComparisonOutcome:
     fiscal_year_mismatch_flagged: bool
     target_value: Decimal | None
     difference: Decimal | None
+    # The minimum-peer threshold this comparison was judged against, so
+    # the Evidence builder can record it: the insufficient_peers reason
+    # names it, and a shown number needs its evidence backing (FR-9).
+    min_peers: int
 
 
 def _peer_value(peer: PeerMetricInput) -> PeerValue:
@@ -106,6 +110,7 @@ def compare_one_metric(
             fiscal_year_mismatch_flagged=flag,
             target_value=None,
             difference=None,
+            min_peers=min_peers,
         )
     if len(inputs.peers) < min_peers:
         return MetricComparisonOutcome(
@@ -122,6 +127,7 @@ def compare_one_metric(
             fiscal_year_mismatch_flagged=flag,
             target_value=target_value,
             difference=None,
+            min_peers=min_peers,
         )
     unavailable = [peer for peer in inputs.peers if peer.result.status != "computed"]
     if unavailable:
@@ -139,6 +145,7 @@ def compare_one_metric(
             fiscal_year_mismatch_flagged=flag,
             target_value=target_value,
             difference=None,
+            min_peers=min_peers,
         )
     values = [value.value for value in peer_values if value.value is not None]
     median = peer_median(values)
@@ -159,6 +166,7 @@ def compare_one_metric(
             fiscal_year_mismatch_flagged=flag,
             target_value=None,
             difference=None,
+            min_peers=min_peers,
         )
     difference = target_value - median
     position: TargetPosition = (
@@ -175,6 +183,7 @@ def compare_one_metric(
         fiscal_year_mismatch_flagged=flag,
         target_value=target_value,
         difference=difference,
+        min_peers=min_peers,
     )
 
 

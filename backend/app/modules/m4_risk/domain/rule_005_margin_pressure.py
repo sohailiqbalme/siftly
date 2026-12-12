@@ -53,6 +53,10 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
     periods_needed = thresholds.consecutive_declining_periods
     gross = _computed_history(inputs, "MET-003")
     operating = _computed_history(inputs, "MET-004")
+    # The reason text names counts (computed values held, values needed,
+    # falls in a row), so the Evidence must carry those counts too — a
+    # shown number needs its cited backing, not only the threshold and
+    # the history it was counted from.
     evidence_inputs = {
         "MET-003 gross margin history": ", ".join(
             f"{period.isoformat()}={value}" for period, value in gross
@@ -62,8 +66,14 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
             f"{period.isoformat()}={value}" for period, value in operating
         )
         or "no computed values",
+        "MET-003 computed value count": str(len(gross)),
+        "MET-004 computed value count": str(len(operating)),
+        "MET-003 consecutive declines": str(_consecutive_declines(gross)[0]),
+        "MET-004 consecutive declines": str(_consecutive_declines(operating)[0]),
         "threshold:consecutive_declining_periods": threshold_input(periods_needed),
     }
+    if periods_needed is not None:
+        evidence_inputs["computed values needed to judge"] = str(periods_needed + 1)
     source, filing_or_field = metric_source(inputs, "MET-003", "MET-004")
     if periods_needed is None:
         return build_finding(

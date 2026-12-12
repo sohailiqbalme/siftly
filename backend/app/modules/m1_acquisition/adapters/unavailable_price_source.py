@@ -16,7 +16,7 @@ class UnavailablePriceSource:
 
     def __init__(self, provider_name: str = "none-configured", reason: str = "") -> None:
         self._provider_name = provider_name
-        self._reason = reason or "No price provider is configured (PRICE_PROVIDER=none)."
+        self._reason = reason or "No price provider is configured."
 
     @property
     def provider_name(self) -> str:
@@ -37,10 +37,16 @@ class UnavailablePriceSource:
         market_code: str,
         start_date: date,
         end_date: date,
+        *,
+        expected_currency: str,
+        expected_exchange_mic: str | None = None,
     ) -> list[PriceBar]:
         """Return no bars — fail closed, never invent prices."""
-        del symbol, market_code, start_date, end_date
+        del symbol, market_code, start_date, end_date, expected_currency, expected_exchange_mic
         return []
+
+    def close(self) -> None:
+        """No client to close; present for adapter lifecycle symmetry."""
 
     def health_check(self) -> bool:
         """Always unhealthy: no provider is usable."""

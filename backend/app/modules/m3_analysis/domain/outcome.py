@@ -7,6 +7,7 @@ from decimal import Decimal
 from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence, OutputLabel
 from app.contracts.metrics import MetricResult, MetricStatus
+from app.modules.m3_analysis.domain.inputs import PRICE_METRIC_IDS, PricedClose
 from app.modules.m3_analysis.domain.registry import MetricDefinition
 
 FORMULA_VERSION = "1.0.0"
@@ -17,13 +18,60 @@ def _evidence_inputs(
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
 ) -> dict[str, str]:
-    """Stringify every available input so the evidence record is complete."""
+    """Stringify every available input so the evidence record is complete.
+
+    A priced close also records its provenance (provider, trade date,
+    currency, adjustment basis, retrieval time) so a price metric's
+    evidence shows exactly which bar fed the formula.
+    """
     inputs: dict[str, str] = {f"current.{key}": str(value) for key, value in current.items()}
     if prior is not None:
         inputs.update({f"prior.{key}": str(value) for key, value in prior.items()})
     if share_price is not None:
         inputs["share_price"] = str(share_price)
+        provenance = share_price.provenance if isinstance(share_price, PricedClose) else None
+        if provenance is not None:
+            inputs["share_price_provider"] = provenance.provider
+            inputs["share_price_trade_date"] = provenance.trade_date.isoformat()
+            inputs["share_price_currency"] = provenance.currency
+            inputs["share_price_adjustment"] = provenance.adjustment or "unknown"
+            if provenance.retrieved_at is not None:
+                inputs["share_price_retrieved_at"] = provenance.retrieved_at.isoformat()
+            if provenance.exchange_mic is not None:
+                inputs["share_price_exchange_mic"] = provenance.exchange_mic
+            if provenance.market_code is not None:
+                inputs["share_price_market_code"] = provenance.market_code
     return inputs
+
+
+def _price_incompatibility(
+    definition: MetricDefinition,
+    statement: FinancialStatement,
+    share_price: Decimal | None,
+) -> str | None:
+    """Reason a priced close must not feed this metric, or None when usable.
+
+    Only price-consuming metrics are gated: the bar currency must match
+    the statement currency and the trade date must not be after the
+    statement period end. (Freshness window + provider precedence are
+    enforced when the close is resolved in inputs.py.)
+    """
+    if definition.metric_id not in PRICE_METRIC_IDS:
+        return None
+    if not isinstance(share_price, PricedClose):
+        return None
+    provenance = share_price.provenance
+    if provenance.currency != statement.currency.strip().upper():
+        return (
+            f"share price currency {provenance.currency} does not match statement "
+            f"currency {statement.currency} for {definition.metric_id}"
+        )
+    if provenance.trade_date > statement.period_end:
+        return (
+            f"share price trade date {provenance.trade_date.isoformat()} is after "
+            f"period end {statement.period_end.isoformat()} for {definition.metric_id}"
+        )
+    return None
 
 
 def _build_evidence(
@@ -55,7 +103,23 @@ def build_computed_result(
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
 ) -> MetricResult:
-    """Build a computed MetricResult with its Evidence record."""
+    """Build a computed MetricResult with its Evidence record.
+
+    A price metric whose close is currency-incompatible with the statement
+    fails closed to insufficient_data instead of showing a mixed-currency
+    figure.
+    """
+    incompatibility = _price_incompatibility(definition, statement, share_price)
+    if incompatibility is not None:
+        return build_unavailable_result(
+            definition,
+            statement,
+            "insufficient_data",
+            incompatibility,
+            current,
+            prior,
+            share_price,
+        )
     output_label: OutputLabel = (
         "provider_retrieved" if definition.metric_id == "MET-014" else "system_calculated"
     )

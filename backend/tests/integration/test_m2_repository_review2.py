@@ -147,3 +147,101 @@ def test_save_validation_outcome_bumps_validated_at_by_one_microsecond(
     # SQLite stores datetimes naive; re-attach UTC for the comparison.
     assert first.validated_at.replace(tzinfo=UTC) == FIXED_VALIDATED_AT
     assert second.validated_at.replace(tzinfo=UTC) == FIXED_VALIDATED_AT + timedelta(microseconds=1)
+
+
+def test_load_bundle_carries_price_bar_provenance_to_m3(
+    m2_repo_db: Session,
+) -> None:
+    """Audit fix: adjustment/retrieved_at/symbol/exchange/market reach M3.
+
+    Before this fix the M2 bundle dropped the migration-0006 provenance
+    columns, so bars reaching M3 had them all as None.
+    """
+    from app.contracts.canonical import PriceBar
+    from app.modules.m2_validation.models import ExchangeRow, MarketRow
+
+    m2_repo_db.add(MarketRow(code="US", name="United States", currency="USD"))
+    m2_repo_db.add(ExchangeRow(mic="XNAS", name="Nasdaq", market_code="US"))
+    _seed_company(m2_repo_db)
+    retrieved = datetime(2026, 12, 11, 22, 30, tzinfo=UTC)
+    m2_repo_db.add(
+        PriceBarRow(
+            id="us:XNAS:TEST:2026-11-20:twelve_data",
+            instrument_id="us:XNAS:TEST",
+            company_id=COMPANY_ID,
+            trade_date=date(2026, 11, 20),
+            currency="USD",
+            open=Decimal("100.0000"),
+            high=Decimal("105.0000"),
+            low=Decimal("98.0000"),
+            close=Decimal("102.0000"),
+            volume=5000,
+            provider="twelve_data",
+            adjustment="unadjusted",
+            retrieved_at=retrieved,
+            version=2,
+        )
+    )
+    m2_repo_db.commit()
+    bundle = repository.load_company_bundle(m2_repo_db, COMPANY_ID)
+    assert bundle is not None
+    assert len(bundle.price_bar_payloads) == 1
+    bar = bundle.price_bar_payloads[0]
+    assert isinstance(bar, PriceBar)
+    assert bar.adjustment == "unadjusted"
+    # SQLite stores datetimes naive; the repository re-attaches UTC.
+    assert bar.retrieved_at == retrieved
+    assert bar.symbol == "TEST"
+    assert bar.exchange_mic == "XNAS"
+    assert bar.market_code == "US"
+
+
+def test_load_bundle_tolerates_pre_migration_price_bars_table(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pre-0006 price_bars table loads with provenance honestly None."""
+    from sqlalchemy import text
+
+    from app.contracts.canonical import PriceBar
+
+    db_file = tmp_path / "m2_pre_migration.db"
+    db_url = f"sqlite:///{db_file}"
+    monkeypatch.setattr(settings, "database_url", db_url)
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "0005_m8_assistant_history")
+
+    engine = create_engine(db_url, connect_args={"check_same_thread": False})
+    testing_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    try:
+        with testing_session() as db:
+            _seed_company(db)
+            db.execute(
+                text(
+                    "INSERT INTO price_bars (id, instrument_id, company_id,"
+                    " trade_date, currency, open, high, low, close, volume,"
+                    " provider, created_at) VALUES (:id, :instrument_id,"
+                    " :company_id, :trade_date, 'USD', 100, 105, 98, 102,"
+                    " 5000, 'twelve_data', :created_at)"
+                ),
+                {
+                    "id": "us:XNAS:TEST:2026-11-20:twelve_data",
+                    "instrument_id": "us:XNAS:TEST",
+                    "company_id": COMPANY_ID,
+                    "trade_date": "2026-11-20",
+                    "created_at": "2026-11-20 22:00:00",
+                },
+            )
+            db.commit()
+            bundle = repository.load_company_bundle(db, COMPANY_ID)
+    finally:
+        engine.dispose()
+    assert bundle is not None
+    assert len(bundle.price_bar_payloads) == 1
+    bar = bundle.price_bar_payloads[0]
+    assert isinstance(bar, PriceBar)
+    assert bar.adjustment is None
+    assert bar.retrieved_at is None
+    # Listing identity still comes from the persisted instrument row.
+    assert bar.symbol == "TEST"
+    assert bar.exchange_mic == "XNAS"
+    assert bar.market_code == "US"

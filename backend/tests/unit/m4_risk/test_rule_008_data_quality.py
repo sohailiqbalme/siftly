@@ -96,3 +96,28 @@ def test_data_quality_without_a_report_cannot_judge() -> None:
     assert finding.triggered is False
     assert "No FR-3 validation result exists" in finding.reason
     assert "cannot be judged" in finding.reason
+
+
+def test_data_quality_evidence_carries_flag_reasons_it_quotes() -> None:
+    """RULE-008: a flag reason quoted in the finding (figures included)
+    is recorded in the Evidence inputs, not left unbacked."""
+    finding = evaluate_data_quality(
+        make_inputs(
+            validation_report=_report(
+                passed=False,
+                flags=[
+                    QualityFlag(
+                        code="VAL-001",
+                        severity="error",
+                        field="revenue",
+                        reason="revenue -5 differs from the filing by 42",
+                    )
+                ],
+            )
+        )
+    )
+    assert "revenue -5 differs from the filing by 42" in finding.reason
+    assert (
+        "VAL-001 for revenue: revenue -5 differs from the filing by 42"
+        in finding.evidence.inputs["flag reasons"]
+    )
