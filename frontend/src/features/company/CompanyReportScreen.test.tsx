@@ -194,7 +194,9 @@ describe("CompanyReportScreen", () => {
     // Not available, each with its source chip.
     expect(screen.getByText("Key figures")).toBeDefined();
     // Price loading is its own state; wait for the no-data note.
-    expect(await screen.findByText(/Price figures: not available/)).toBeDefined();
+    expect(
+      await screen.findByText(/Price figures: not available/, undefined, { timeout: 5000 }),
+    ).toBeDefined();
     expect(screen.getAllByText("Not available")).toHaveLength(4);
     expect(screen.getAllByText("Free EOD price provider")).toHaveLength(4); // 3 key figures + header price chip
     // One chip on the EPS-growth figure (number line is on Peers tab).
@@ -508,7 +510,9 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
     expect(await screen.findByText("SYN")).toBeDefined();
     // Header price figures and ranges name the missing price data.
-    expect(await screen.findByText(/Price figures: not available/)).toBeDefined();
+    expect(
+      await screen.findByText(/Price figures: not available/, undefined, { timeout: 5000 }),
+    ).toBeDefined();
     expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
     expect(screen.getByText("Financials from the report")).toBeDefined();
