@@ -1,10 +1,10 @@
 ---
 id: DOC-DATA-SOURCES
 title: Data Sources
-version: 0.3
+version: 0.4
 status: draft
 owner: team
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # Data Sources
@@ -35,3 +35,32 @@ last_updated: 2026-12-12
 
 ## No other price/macro source
 No other price or macro source is allowed in the named design without a recorded decision. In particular, no source whose terms ban database storage or LLM-connected use may be added.
+
+## Free price-provider terms re-check (night run T4, checked 2026-12-13 PKT)
+
+Official provider pages were fetched in this session on 2026-12-13 PKT
+(2026-12-12 UTC). "Our use" below means: store daily bars in the database,
+compute derived price metrics, show those calculated figures (never the raw
+close, D99) to users other than the key holder in an educational demo, and
+let the assistant explain the verified calculated figures. A provider whose
+terms forbid or do not clearly allow that use is **not built** (the
+FRED/Tiingo standard). B2 (licensed provider) stays open; nothing below is
+default-enabled (`price.provider: none` in `config/providers.yaml`).
+
+| Provider | Free limits (official page) | Storage allowed? | Derived-metric / LLM use allowed? | Signup | Terms URL fetched | Verdict |
+|---|---|---|---|---|---|---|
+| Alpha Vantage | 25 API requests/day; unlimited only for verified open-source/educational projects | Not stated — unclear | Not stated; licence is personal, non-commercial, and letting other people access the information directly or indirectly is "commercial use" needing written agreement | Free key by email claim form; legitimate email recommended | https://www.alphavantage.co/terms_of_service/ and https://www.alphavantage.co/support/#support | **Do not build.** 25/day cannot refresh 30 companies in a day, and storage/derived/LLM rights for a multi-user demo are not clearly granted. The verified-educational route would need Alpha Vantage's written confirmation first. |
+| Finnhub | Stock candles (OHLCV) are Premium; 30 calls/second cap on top of plan limits | No — all data must be deleted when the subscription to that data ends | No — redistributing or sharing access to data **or derived results** with anyone needs written approval; plans are strictly personal use | Account + API key (dashboard) | https://finnhub.io/terms-of-service and https://www.finnhub.io/docs/api | **Do not build.** No free historical candle series, derived sharing banned, deletion-on-end conflicts with immutable snapshots. |
+| Stooq | No published quota or documented API in the terms fetched | Not stated — unclear | Not stated; redistribution of website data is not allowed without Stooq's consent | Account optional for personalised/paid services; download access requirements unclear from terms | https://stooq.com/terms.html | **Do not build.** Redistribution banned without consent, storage/derived rights unclear, and programmatic CSV access is not a documented API (no scraping). |
+| Alpaca Basic | Free; 200 historical API calls/min; history since 2016; real-time equities IEX-only, full-market historical data limited for the latest 15 minutes | Not clearly stated on the pages fetched — unclear | Not clearly granted; official support answer: "you cannot redistribute Alpaca API data" | Paper or live trading account + key/secret pair in dashboard | https://docs.alpaca.markets/us/v1.1/docs/about-market-data-api and https://alpaca.markets/support/redistribute-alpaca-api | **Do not build.** Generous limits, but storage + derived display to other users + LLM explanation are not clearly allowed on the fetched pages, and signup is a brokerage account. Revisit only with written clarification. |
+| Twelve Data Basic (**already implemented**, comparison) | 8 API credits/min, 800/day | Yes, solely for Internal Use; store/cache beyond documented timeframes banned | Derived data allowed only if it cannot be reverse-engineered to the original data, with attribution when displayed publicly; support page: individual plans cover educational projects, Basic is not licensed for commercial use (businesses: evaluation only), and public/customer-facing AI products are a separate licence class | Account + API key | https://twelvedata.com/terms (last updated 2026-11-28), https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage , https://support.twelvedata.com/en/articles/5194820-api-credits-limits | **Keep existing adapter, keep it off by default.** Warning: some price metrics can reverse-engineer the close (for example P/E x EPS, market cap / shares), so showing them to other users, or explaining them via a public assistant, is not clearly inside the free licence. Supervisor/B2 must confirm the demo scope, or written permission must be obtained, before enabling beyond Sohail's own internal use. |
+| Massive Stocks Basic (**already implemented**, comparison) | $0, end-of-day, 2 years history, 5 API calls/min; free tier, no credit card | Yes — licence expressly includes download and store, solely for own personal, non-business, non-commercial use; delete within 30 days when the licence ends | Own analyses may be kept only if they do not contain the data and cannot reasonably recreate it; sharing data, or an app other people use (including testers/demo, derived figures included), needs a Business plan; AI/ML training banned unless expressly permitted | Account + API key in dashboard; non-professional registration questions | https://massive.com/legal/market-data-terms-of-service (last updated 2026-11-03), https://massive.com/knowledge-base/article/which-plan-do-i-need-to-show-massive-data-in-my-app , https://massive.com/landing/free-historical-stock-data-api | **Keep existing adapter, keep it off by default.** Same warning: a panel/demo where other people see derived price figures is, on Massive's own guidance, Business-plan territory, not free Basic. Confirm scope with supervisor/B2 or get written permission before enabling for anyone but Sohail himself. |
+
+Conclusion (T4): **no new price adapter was built**, because no additional
+free provider clearly allows storage plus our derived/LLM use. The two
+implemented adapters remain extra fallbacks behind the port, never
+default-enabled. Live smoke is **not done** for any keyed provider until
+Sohail adds his own key (see `docs/07-delivery/provider-setup.md`); all
+price adapters remain fixture-tested only (D98). Pakistan signup
+availability was not stated on the pages fetched and remains unverified —
+test signup, never use VPN circumvention if a provider blocks the region.
