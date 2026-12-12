@@ -450,7 +450,7 @@
         "source": "[5] Piotroski (2000)."
       },
       {
-        "example": "X1 = 250 / 1,500 = 0.167; X2 = 300 / 1,500 = 0.200; X3 = 200 / 1,500 = 0.133; X4 = 1,200 / 900 = 1.333; X5 = 1,000 / 1,500 = 0.667. Z = 1.2(0.167) + 1.4(0.200) + 3.3(0.133) + 0.6(1.333) + 1.0(0.667) = 2.39. That is in the grey zone (1.81 to 2.99).",
+        "example": "X1 = 250 / 1,500 = 0.17; X2 = 300 / 1,500 = 0.20; X3 = 200 / 1,500 = 0.13; X4 = 1,200 / 900 = 1.33; X5 = 1,000 / 1,500 = 0.67. Z = 1.2(0.17) + 1.4(0.20) + 3.3(0.13) + 0.6(1.33) + 1.0(0.67) = 2.39. That is in the grey zone (1.81 to 2.99).",
         "formula": "Z = 1.2 x X1 + 1.4 x X2 + 3.3 x X3 + 0.6 x X4 + 1.0 x X5, where X1 = Working capital / Total assets, X2 = Retained earnings / Total assets, X3 = EBIT / Total assets, X4 = Market value of equity / Total liabilities, X5 = Revenue / Total assets.",
         "id": "altman_z_score",
         "inputs": "Working capital, retained earnings, EBIT, revenue and total assets from the filing; market value of equity from the share price and shares outstanding.",
@@ -481,7 +481,7 @@
     "riskRules": [
       {
         "checks": "Checks whether the company can pay its short-term bills.",
-        "id": "RULE-001",
+        "id": "liquidity-risk",
         "name": "Liquidity risk",
         "source": "FR-5; [25].",
         "test": "Current ratio is below its config value, or quick ratio is below its config value.",
@@ -489,7 +489,7 @@
       },
       {
         "checks": "Checks whether the company is losing money or its profit is very thin.",
-        "id": "RULE-002",
+        "id": "profitability-risk",
         "name": "Profitability risk",
         "source": "FR-5; [25].",
         "test": "Net margin is below its config value, or net income is negative.",
@@ -497,7 +497,7 @@
       },
       {
         "checks": "Checks whether the company owes too much compared with what the owners put in.",
-        "id": "RULE-003",
+        "id": "leverage-risk",
         "name": "Leverage risk",
         "source": "FR-5; [25].",
         "test": "Debt-to-equity is above its config value, or interest coverage is below its config value.",
@@ -505,7 +505,7 @@
       },
       {
         "checks": "Checks whether the company is left with no free cash after paying for what it needs.",
-        "id": "RULE-004",
+        "id": "free-cash-flow-risk",
         "name": "Free cash flow risk",
         "source": "FR-5; [25].",
         "test": "Free cash flow is negative, or free cash flow margin is below its config value.",
@@ -513,7 +513,7 @@
       },
       {
         "checks": "Checks whether margins are falling over recent periods.",
-        "id": "RULE-005",
+        "id": "margin-pressure",
         "name": "Margin pressure",
         "source": "FR-5; [25].",
         "test": "Gross margin or operating margin falls for a set number of periods in a row (number of periods is a config value).",
@@ -521,7 +521,7 @@
       },
       {
         "checks": "Checks the opposite signal: net income rises while operating cash flow falls in the same period.",
-        "id": "RULE-006",
+        "id": "profit-up-cash-down",
         "name": "Divergence — profit up, cash down",
         "source": "FR-5; [4] Sloan (1996).",
         "test": "Net income rises from last period and operating cash flow falls from last period.",
@@ -529,7 +529,7 @@
       },
       {
         "checks": "Checks the opposite signal: revenue rises while operating cash flow falls, or receivables grow faster than revenue.",
-        "id": "RULE-007",
+        "id": "sales-up-cash-down",
         "name": "Divergence — sales up, cash down",
         "source": "FR-5; [4] Sloan (1996).",
         "test": "Revenue rises from last period and operating cash flow falls, or receivables growth is higher than revenue growth.",
@@ -537,7 +537,7 @@
       },
       {
         "checks": "Checks whether the data behind a metric or a rule is missing, stale or inconsistent.",
-        "id": "RULE-008",
+        "id": "data-quality",
         "name": "Data quality",
         "source": "FR-5; FR-3.",
         "test": "A needed input is missing, a filing is stale, or a check in FR-3 fails for that input.",
@@ -652,7 +652,7 @@
     "ingestLabel": "Company ticker",
     "ingestLoading": "Ingesting…",
     "ingestPlaceholder": "e.g. AAPL",
-    "ingestSuccess": "Ingested {{name}}: {{statements}} statements, {{prices}} price bars.",
+    "ingestSuccess": "Ingested {{name}}: {{statements}} statements, {{prices}} price records.",
     "label": "Company name or ticker",
     "loading": "Searching…",
     "noResults": "No companies found.",
@@ -835,8 +835,8 @@
     "fairValueCautious": "Cautious",
     "fairValueBase": "Base",
     "fairValueOptimistic": "Optimistic",
-    "summaryMetricLine": "Metric {{name}} ({{metricId}}): {{value}}.",
-    "summaryFindingLine": "Finding {{ruleId}}: {{reason}}",
+    "summaryMetricLine": "{{name}} was {{value}} for the period ended {{date}}.",
+    "summaryFindingLine": "{{name}}: {{reason}}",
     "fundamentalsHeading": "SEC EDGAR Computed Fundamentals",
     "riskRulesHeading": "Deterministic Risk Audit Rules",
     "dataQualityHeading": "Filing Data Quality",
@@ -1549,5 +1549,210 @@
     "retry": "Try again",
     "maintenanceTitle": "Down for maintenance",
     "maintenanceBody": "Siftly is paused for planned maintenance. While it is paused, no figures are shown at all, rather than showing stale or guessed numbers. Please come back later."
+  },
+  "figures": {
+    "scoreOf": "{{value}} of {{max}}",
+    "periodEnded": "Period ended {{date}}",
+    "approxNote": "Rounded for reading; the exact value is in the evidence receipt.",
+    "howToRead": "How to read",
+    "medianRange": "Peer median {{median}}; peer range {{min}} to {{max}}.",
+    "reference": "Reference",
+    "metrics": {
+      "revenueGrowth": {
+        "name": "Revenue growth",
+        "meaning": "How much sales changed compared with the previous period.",
+        "read": "Plus means sales grew; minus means sales fell. The size is the change as a share of last period's sales."
+      },
+      "netIncomeGrowth": {
+        "name": "Net income growth",
+        "meaning": "How much profit after tax changed compared with the previous period.",
+        "read": "Plus means profit grew; minus means profit fell. Read it next to revenue growth to see whether profit moved with sales."
+      },
+      "grossMargin": {
+        "name": "Gross margin",
+        "meaning": "How much of each unit of sales is left after the direct cost of what was sold.",
+        "read": "Higher means more of each sale remains after direct costs; lower means direct costs take more of each sale."
+      },
+      "operatingMargin": {
+        "name": "Operating margin",
+        "meaning": "How much of each unit of sales is left after operating costs, before interest and tax.",
+        "read": "Higher means more of each sale remains from day-to-day operations; lower means operating costs take more."
+      },
+      "netMargin": {
+        "name": "Net margin",
+        "meaning": "How much of each unit of sales is left as profit after all costs, interest and tax.",
+        "read": "Higher means more of each sale ends as profit; lower means less remains after everything is paid."
+      },
+      "returnOnEquity": {
+        "name": "Return on equity (ROE)",
+        "meaning": "Profit made for each unit of money the owners have put into the company.",
+        "read": "Higher means more profit per unit of owners' money; it can also rise when owners' money is small, so read it with debt figures."
+      },
+      "returnOnAssets": {
+        "name": "Return on assets (ROA)",
+        "meaning": "Profit made for each unit of assets the company owns.",
+        "read": "Higher means the company's assets produced more profit in the period; lower means less profit from the same asset base."
+      },
+      "returnOnInvestedCapital": {
+        "name": "Return on invested capital (ROIC)",
+        "meaning": "Profit made on all money invested in the company, owners' and borrowed together.",
+        "read": "Higher means more profit per unit of all invested money; lower means less."
+      },
+      "currentRatio": {
+        "name": "Current ratio",
+        "meaning": "Short-term assets compared with short-term bills due within a year.",
+        "read": "Above 1× means short-term assets are larger than short-term bills; below 1× means they are smaller."
+      },
+      "quickRatio": {
+        "name": "Quick ratio",
+        "meaning": "Short-term assets without stock (inventory), compared with short-term bills.",
+        "read": "Above 1× means bills could be covered without selling stock first; below 1× means stock or other sources would be needed."
+      },
+      "debtToEquity": {
+        "name": "Debt to equity",
+        "meaning": "Borrowed money compared with the owners' money in the company.",
+        "read": "Higher means more borrowing for each unit of owners' money; lower means less borrowing relative to owners' money."
+      },
+      "debtToAssets": {
+        "name": "Debt to assets",
+        "meaning": "The share of the company's assets paid for with borrowed money.",
+        "read": "Higher means a larger share of assets is funded by borrowing; lower means a smaller share."
+      },
+      "interestCoverage": {
+        "name": "Interest coverage",
+        "meaning": "How many times operating profit covers the interest bill.",
+        "read": "Higher means operating profit is more times the interest bill; near 1× means profit only just covers interest."
+      },
+      "operatingCashFlow": {
+        "name": "Operating cash flow",
+        "meaning": "Cash the business itself brought in from its normal work in the period.",
+        "read": "A larger amount means more cash came in from operations; a negative amount means operations used cash. Amounts are rounded; exact value in evidence."
+      },
+      "freeCashFlow": {
+        "name": "Free cash flow",
+        "meaning": "Cash left after paying for the equipment and property needed to keep running.",
+        "read": "A larger amount means more cash remained after that spending; a negative amount means spending was more than operating cash brought in."
+      },
+      "freeCashFlowMargin": {
+        "name": "Free cash flow margin",
+        "meaning": "How much of each unit of sales is left as free cash.",
+        "read": "Higher means more of each sale remained as free cash; lower or negative means less or none remained."
+      },
+      "assetTurnover": {
+        "name": "Asset turnover",
+        "meaning": "Sales made for each unit of assets the company owns.",
+        "read": "Higher means more sales per unit of assets; lower means fewer sales from the same asset base."
+      },
+      "inventoryTurnover": {
+        "name": "Inventory turnover",
+        "meaning": "How many times the company sold and replaced its stock in the period.",
+        "read": "Higher means stock moved through faster; lower means stock stayed longer. What is normal differs by industry."
+      },
+      "receivablesTurnover": {
+        "name": "Receivables turnover",
+        "meaning": "How many times the company collected what customers owe it in the period.",
+        "read": "Higher means customers' bills were collected more times in the period; lower means collection was slower."
+      },
+      "priceToEarnings": {
+        "name": "Price to earnings (P/E)",
+        "meaning": "Share price compared with profit per share over a year.",
+        "read": "Higher means the price is more times yearly profit per share; lower means fewer times. It compares price with past profit only."
+      },
+      "priceToBook": {
+        "name": "Price to book (P/B)",
+        "meaning": "Share price compared with book value per share (owners' money per share).",
+        "read": "Higher means the price is more times book value per share; lower means fewer times."
+      },
+      "evToEbitda": {
+        "name": "EV/EBITDA",
+        "meaning": "Value of the whole company (shares plus debt minus cash) compared with yearly operating cash earnings.",
+        "read": "Higher means the whole-company value is more times those earnings; lower means fewer times."
+      },
+      "dividendYield": {
+        "name": "Dividend yield",
+        "meaning": "Yearly cash dividend compared with the share price.",
+        "read": "Higher means the dividend is a larger share of the price; it describes past dividends, not future payments."
+      },
+      "piotroskiScore": {
+        "name": "Piotroski F-Score",
+        "meaning": "Nine yes/no signals from past statements, one point each.",
+        "read": "The score counts how many of the nine signals were present. It is a count of past signals, not a grade or a forecast."
+      },
+      "altmanScore": {
+        "name": "Altman Z-Score",
+        "meaning": "A combined score from five statement ratios, built to estimate financial distress in manufacturing companies.",
+        "read": "Higher sits further from the distress end of the model's scale; lower sits closer. It is an estimate from past statements and does not apply to banks."
+      },
+      "sloanAccrual": {
+        "name": "Sloan accrual ratio",
+        "meaning": "How much of profit is accounting accruals rather than cash, compared with assets.",
+        "read": "Plus means profit was above operating cash flow; minus means cash flow was above profit. Near zero means profit and cash were close."
+      }
+    },
+    "key": {
+      "price": {
+        "name": "Share price data",
+        "meaning": "When the latest stored end-of-day price data is from. The raw price itself is not shown.",
+        "read": "Use the date to judge how old the price-based figures are; end-of-day data is delayed, not live."
+      },
+      "marketCap": {
+        "name": "Market cap",
+        "meaning": "Total market value of all the company's shares.",
+        "read": "A larger amount means the market values all shares together at more; it changes with the share price and share count."
+      },
+      "epsGrowth": {
+        "name": "EPS growth (1 year)",
+        "meaning": "How much profit per share changed over one year.",
+        "read": "Plus means profit per share grew; minus means it fell."
+      },
+      "scores": {
+        "name": "Area scores",
+        "meaning": "Descriptive numbers for value, quality and growth areas.",
+        "read": "They describe the figures in each area; they are not grades and do not rank companies."
+      },
+      "fairValue": {
+        "name": "Fair value scenarios",
+        "meaning": "Three scenario values from stated assumptions.",
+        "read": "Read the assumptions with the numbers; scenarios are not a forecast of the price."
+      }
+    },
+    "macro": {
+      "treasury_2y": {
+        "meaning": "Interest rate the US government pays to borrow for 2 years.",
+        "read": "Higher means borrowing for 2 years costs more; it moves with expectations for policy rates."
+      },
+      "treasury_10y": {
+        "meaning": "Interest rate the US government pays to borrow for 10 years.",
+        "read": "Higher means long-term borrowing costs more; companies' borrowing costs often move in the same direction."
+      },
+      "treasury_10y_2y_spread": {
+        "meaning": "The 10-year Treasury rate minus the 2-year rate.",
+        "read": "Plus means the 10-year rate is above the 2-year rate; minus means it is below."
+      },
+      "cpi_yoy": {
+        "meaning": "How much consumer prices rose compared with a year earlier.",
+        "read": "Higher means prices rose faster over the year; lower means they rose more slowly."
+      },
+      "core_cpi_yoy": {
+        "meaning": "Consumer price rise over a year, excluding food and energy.",
+        "read": "Higher means underlying prices rose faster; food and energy are left out because they swing a lot."
+      },
+      "unemployment_rate": {
+        "meaning": "Share of people looking for work who do not have a job.",
+        "read": "Higher means a larger share of jobseekers are without work; lower means a smaller share."
+      },
+      "real_gdp_growth": {
+        "meaning": "How much the economy's output grew, after removing price rises.",
+        "read": "Plus means output grew; minus means output shrank in the period."
+      },
+      "pce_yoy": {
+        "meaning": "How much prices of what households buy rose compared with a year earlier.",
+        "read": "Higher means household prices rose faster over the year; lower means more slowly."
+      },
+      "core_pce_yoy": {
+        "meaning": "Household price rise over a year, excluding food and energy.",
+        "read": "Higher means underlying household prices rose faster; lower means more slowly."
+      }
+    }
   }
 }
