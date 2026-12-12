@@ -190,10 +190,11 @@ describe("AnalysisScreen", () => {
     expect(await screen.findByText("TEST Company — TEST sector")).toBeDefined();
     // Figures read as plain percents with meaning and a human date,
     // never as stored decimals or ISO dates.
-    expect(screen.getAllByText(/40\.0%/)).toHaveLength(4); // metric, trend, two worked examples
+    expect(screen.getAllByText(/40\.0%/)).toHaveLength(2); // metric list + trend label
     expect(screen.queryByText(/0\.400000/)).toBeNull();
-    expect(screen.getAllByText(/How much of each rupee\/dollar of sales is left/)).toHaveLength(2);
-    expect(screen.getAllByText(/Period: 31 Dec 2025/)).toHaveLength(3);
+    expect(screen.getAllByText(/How much of each unit of sales is left/)).toHaveLength(2);
+    expect(screen.getAllByText(/How to read:/)).toHaveLength(3);
+    expect(screen.getAllByText(/Period ended 31 Dec 2025/)).toHaveLength(3);
     expect(screen.getByText(/Insufficient data/)).toBeDefined();
     expect(screen.getByText(/TEST reason: no data for this period/)).toBeDefined();
     expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);

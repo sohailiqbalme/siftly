@@ -80,7 +80,7 @@ export function FindingsList({
           ) : null}
           <Text>{plainBackendText(finding.reason)}</Text>
           <Text style={styles.small}>
-            {t("analysis.period")}: {formatIsoDate(finding.period_end, i18n.language)}
+            {t("figures.periodEnded", { date: formatIsoDate(finding.period_end, i18n.language) })}
           </Text>
           <Text style={styles.small}>
             {finding.evidence.source} — {plainBackendText(finding.evidence.formula)}

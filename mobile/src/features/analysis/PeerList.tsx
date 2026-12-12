@@ -5,7 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { PeerComparison } from "../../api/apiClient";
-import { FigureMeaning } from "../../components/FigureMeaning";
+import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
 import { formatMetricValue, plainBackendText } from "../../components/formatFigure";
 
 const POSITION_KEYS: Record<string, string> = {
@@ -41,6 +41,7 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
+  const plainName = usePlainMetricName();
   if (!comparison.comparisons || comparison.comparisons.length === 0) {
     return <Text>{t("analysis.noPeers")}</Text>;
   }
@@ -48,18 +49,26 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
     <View>
       {comparison.comparisons.map((peer) => {
         const peerFigure = (value: string | null | undefined) =>
-          formatMetricValue({ metricId: peer.metric_id, value, language: i18n.language }) ?? "—";
+          formatMetricValue({
+            metricId: peer.metric_id,
+            value,
+            language: i18n.language,
+            scoreOf: (score, max) => t("figures.scoreOf", { value: score, max }),
+          }) ?? "—";
         return (
           <View key={peer.metric_id} style={styles.row}>
             <Text>
-              {peer.name} — {t(PEER_STATUS_KEYS[peer.status] ?? "")}
+              {plainName(peer.metric_id, peer.name)} — {t(PEER_STATUS_KEYS[peer.status] ?? "")}
               {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
               {peer.reason ? ` — ${plainBackendText(peer.reason)}` : ""}
             </Text>
             <FigureMeaning metricId={peer.metric_id} />
             <Text>
-              {t("analysis.peerMedian")}: {peerFigure(peer.peer_median)} — {t("analysis.peerMin")}:{" "}
-              {peerFigure(peer.peer_min)} — {t("analysis.peerMax")}: {peerFigure(peer.peer_max)}
+              {t("figures.medianRange", {
+                median: peerFigure(peer.peer_median),
+                min: peerFigure(peer.peer_min),
+                max: peerFigure(peer.peer_max),
+              })}
             </Text>
           </View>
         );

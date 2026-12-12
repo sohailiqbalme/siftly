@@ -52,7 +52,15 @@ describe("formatMetricValue", () => {
   });
 
   test("the Piotroski score reads as a score out of nine", () => {
-    expect(formatMetricValue({ metricId: "MET-024", value: "8", unit: "points" })).toBe("8 of 9");
+    expect(
+      formatMetricValue({
+        metricId: "MET-024",
+        value: "8",
+        unit: "points",
+        scoreOf: (value, max) => `${value} of ${max}`,
+      }),
+    ).toBe("8 of 9");
+    expect(formatMetricValue({ metricId: "MET-024", value: "8", unit: "points" })).toBe("8 / 9");
     expect(formatMetricValue({ metricId: "MET-025", value: "2.391234", unit: "points" })).toBe(
       "2.39",
     );

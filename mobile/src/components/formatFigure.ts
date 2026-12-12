@@ -240,6 +240,8 @@ export interface FigureInput {
   /** Unit/currency exactly as the payload carries it (may be ""). */
   unit?: string | null;
   language?: string;
+  /** Localised "8 of 9" wording (figures.scoreOf); falls back to "8 / 9". */
+  scoreOf?: (value: number, max: number) => string;
 }
 
 /**
@@ -247,7 +249,13 @@ export interface FigureInput {
  * there is no usable value, so callers show "Not available" instead
  * of a guessed or raw figure.
  */
-export function formatMetricValue({ metricId, value, unit, language }: FigureInput): string | null {
+export function formatMetricValue({
+  metricId,
+  value,
+  unit,
+  language,
+  scoreOf,
+}: FigureInput): string | null {
   const parsed = parseValue(value);
   if (parsed === null) return null;
   const entry = kindFor(metricId, unit ?? "");
@@ -264,10 +272,7 @@ export function formatMetricValue({ metricId, value, unit, language }: FigureInp
       return formatCompactCurrency(parsed, unit ?? "", language);
     case "score9": {
       const score = Math.round(parsed);
-      return isolate(
-        normalizeLanguage(language) === "ur" ? `${score} / 9` : `${score} of 9`,
-        language,
-      );
+      return isolate(scoreOf ? scoreOf(score, 9) : `${score} / 9`, language);
     }
     case "score":
       return isolate(
@@ -430,4 +435,41 @@ export function plainFigureId(figureId: string, language?: string): string {
     return RULE_NAMES[parts[1]] ?? plainFieldName(parts[1]);
   }
   return plainBackendText(figureId.replace(/:/g, " "));
+}
+
+const GUIDE_KEYS: Record<string, string> = {
+  revenue_growth: "revenueGrowth",
+  net_income_growth: "netIncomeGrowth",
+  gross_margin: "grossMargin",
+  operating_margin: "operatingMargin",
+  net_margin: "netMargin",
+  return_on_equity: "returnOnEquity",
+  return_on_assets: "returnOnAssets",
+  return_on_invested_capital: "returnOnInvestedCapital",
+  current_ratio: "currentRatio",
+  quick_ratio: "quickRatio",
+  debt_to_equity: "debtToEquity",
+  debt_to_assets: "debtToAssets",
+  interest_coverage: "interestCoverage",
+  operating_cash_flow: "operatingCashFlow",
+  free_cash_flow: "freeCashFlow",
+  free_cash_flow_margin: "freeCashFlowMargin",
+  asset_turnover: "assetTurnover",
+  inventory_turnover: "inventoryTurnover",
+  receivables_turnover: "receivablesTurnover",
+  price_to_earnings: "priceToEarnings",
+  price_to_book: "priceToBook",
+  ev_ebitda: "evToEbitda",
+  dividend_yield: "dividendYield",
+  piotroski_f_score: "piotroskiScore",
+  altman_z_score: "altmanScore",
+  sloan_accrual_ratio: "sloanAccrual",
+};
+
+/** i18n key under figures.metrics for a metric id, or null outside
+ * the catalogue. The guide carries plain name, meaning and
+ * how-to-read in English and Urdu. */
+export function metricGuideKey(metricId: string | null | undefined): string | null {
+  const slug = metricSlug(metricId);
+  return slug ? (GUIDE_KEYS[slug] ?? null) : null;
 }

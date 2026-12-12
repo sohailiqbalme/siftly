@@ -162,6 +162,12 @@ export function MarketScreen() {
                       ? `${formatted.text}${formatted.appendUnit ? ` ${unitLabel(indicator.unit)}` : ""}`
                       : t("analysis.notAvailable")}
                   </Text>
+                  {KNOWN_INDICATOR_IDS.has(indicator.id) ? (
+                    <Text style={styles.muted}>
+                      {t(`figures.macro.${indicator.id}.meaning`)} {t("figures.howToRead")}:{" "}
+                      {t(`figures.macro.${indicator.id}.read`)}
+                    </Text>
+                  ) : null}
                   <Text style={styles.muted}>
                     {[
                       indicator.source,

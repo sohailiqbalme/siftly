@@ -5,7 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
-import { FigureMeaning } from "../../components/FigureMeaning";
+import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
 import { formatIsoDate } from "../../components/formatDate";
 import { formatMetricValue, plainBackendText } from "../../components/formatFigure";
 
@@ -52,18 +52,21 @@ export function MetricList({
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
+  const plainName = usePlainMetricName();
   return (
     <View>
+      <Text style={styles.small}>{t("figures.approxNote")}</Text>
       {metrics.map((metric) => (
         <View key={`${metric.metric_id}-${metric.period_end}`} style={styles.row}>
           <Text>
-            {metric.name} —{" "}
+            {plainName(metric.metric_id, metric.name)} —{" "}
             {metric.status === "computed"
               ? (formatMetricValue({
                   metricId: metric.metric_id,
                   value: metric.value,
                   unit: metric.unit,
                   language: i18n.language,
+                  scoreOf: (value, max) => t("figures.scoreOf", { value, max }),
                 }) ?? t("analysis.notAvailable"))
               : `${t(
                   metric.status === "not_applicable"
@@ -73,7 +76,7 @@ export function MetricList({
           </Text>
           <FigureMeaning metricId={metric.metric_id} />
           <Text style={styles.small}>
-            {t("analysis.period")}: {formatIsoDate(metric.period_end, i18n.language)}
+            {t("figures.periodEnded", { date: formatIsoDate(metric.period_end, i18n.language) })}
             {metric.direction ? ` — ${t(DIRECTION_KEYS[metric.direction] ?? "")}` : ""}
           </Text>
           <Text style={styles.small}>
@@ -82,7 +85,7 @@ export function MetricList({
           {reportId ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t("analysis.viewEvidence")} ${metric.name}`}
+              accessibilityLabel={`${t("analysis.viewEvidence")} ${plainName(metric.metric_id, metric.name)}`}
               onPress={() => onOpenEvidence(company, reportId, metricFigureId(metric))}
               style={styles.button}
             >
