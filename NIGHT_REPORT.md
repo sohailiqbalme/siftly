@@ -528,3 +528,114 @@ script) before claiming a real local model works end to end.
   only; availability/licence must be checked by Sohail before use, as
   the guide states. No model was downloaded or run here.
 - Blocked items from T2 are unchanged (D59-D64, wrong-period gap).
+
+## T6 — Benchmark and scorer: DONE (local model not run: none installed)
+
+### What was built
+
+- `docs/benchmark/questions.csv` — 65 questions: A 28 answerable
+  figures/ratios (25 catalogue metrics + 3 statement figures across
+  all 10 golden companies, latest fiscal-2024 period), B 12
+  unanswerable (2 outside the evidence universe, 2 future period,
+  2 price metrics with no data, 2 not-applicable, 4 forecast/buy-sell/
+  personalised requests), C 10 false-premise traps (8 with a correct
+  figure, 2 correct-and-abstain), D 15 Urdu versions of A01–A15.
+  Columns: id, group, company, period, question, expected_answer,
+  unit_currency, source_evidence_path, plus expected_value, tolerance,
+  expected_behaviour, metric_id, language, paired_id, false_premise,
+  scoring, notes. Ground truth is copied from the golden fixtures'
+  `expected` cells / statement items (money converted from fixture
+  USD millions to USD, disclosed in the row); a test re-derives every
+  expected value from the fixtures so the CSV cannot drift silently.
+- `docs/benchmark/answer_sheet_template.csv` (question_id, model_name,
+  model_version, date, tools_enabled, answer_text) and
+  `docs/benchmark/README.md` (how to run, ground-truth method, limits,
+  manual rubric).
+- `docs/benchmark/score_answers.py` — stdlib-only scorer: figure
+  within rounding limit (question tolerance or half the last
+  displayed digit), unit/currency form, period, correct abstention,
+  false premise caught, Urdu/English consistency against the paired
+  A answer, unsupported-number count, refusal rate on answerable
+  (always with denominator), strict pass beside plain pass. Manual
+  judgement rows (C03, C06, C08) get advisory checks and verdict
+  `manual`, excluded from the automatic rate and counted separately.
+  Missing answers stay in the denominator; unknown/duplicate ids are
+  a hard error. Output: per-row CSV + summary table per
+  (model, version, tools_enabled).
+- `docs/benchmark/run_deterministic.py` — seeds the 10 golden
+  companies into a throwaway DB (money/share counts scaled from
+  fixture millions to units, disclosed; fixtures untouched) and asks
+  through the real assistant (classifier, scope guard, verifier).
+  Outside-universe companies are recorded as not available in those
+  words instead of being asked against the wrong company.
+- `docs/05-quality/benchmark-method.md` — comparison paths, fairness
+  caveats (tools on/off recorded and grouped, company-selection
+  difference, evidence-universe abstention), precision vs coverage.
+- Tests: `backend/tests/evaluation/test_benchmark_scorer.py`, 17
+  tests — question counts, ground truth vs fixtures, D pairing,
+  template columns, and the scorer on synthetic sheets named
+  `test-only-synthetic` (rounding, unit/currency, period, abstention,
+  invented-figure abstention, advice, false premise caught/not,
+  Urdu scale word ارب + consistency, Urdu digits/percent, refusal,
+  manual rows, missing/unknown/duplicate, summary denominators).
+
+### Deterministic run (computed, recorded)
+
+Log `docs/05-quality/night-t6-benchmark-2026-12-13.txt` (HEAD
+`9180a74`, sha256 of questions/answers/scores/summary in the log);
+answer sheet, scores CSV and summary in `docs/benchmark/results/`.
+Automatic pass 50/62 (80.6%), strict pass 50/62, unsupported numbers
+0, correct abstention 14/14, refusal rate on answerable 5/51 (9.8%),
+false premise caught 2/10, Urdu/English consistency 13/13 checked.
+By group: A 25/28, B 12/12, C 1/7 (+3 manual), D 12/15.
+
+Findings, stated plainly:
+
+- All 5 refusals on answerable questions are statement-figure
+  questions (A03 revenue, A12 net income, A20 total assets, D03/D12
+  Urdu versions): the assistant has no statement-item intent.
+  Coverage gap, not figure inaccuracy.
+- D05 (Urdu Piotroski) answered a bare figure with no period
+  ("Verified figure from SEC_EDGAR: 5.") — figure right, period
+  missing, form degraded.
+- Group C is weak: correct figures, but the false premise is almost
+  never corrected in words (2/10, both via not-available wording).
+  Manual rows C03/C06/C08 still need a human rubric pass; advisory
+  checks are in the scores CSV and they count as passes nowhere.
+
+### Local model with/without verifier
+
+Not run: no local model installed on this VM (re-checked in T6 — no
+ollama/llama-server/llama-cli/lms/lmstudio binary, no `~/.ollama`),
+same as T3. No frontier-model or substitute answers were created;
+no comparison beyond the deterministic path is claimed. The README
+records how to run both sheets (`local_model_no_verifier` /
+`local_model_with_verifier`) once a model exists.
+
+### Gate
+
+`make check` exit 0 before the feature commit: backend 1205 passed
+(1188 + 17 new), frontend 336 passed, mobile 97 passed.
+`backend/uv.lock` untouched. Nothing pushed.
+
+### Files changed
+
+- Feature commit `9180a74`: `docs/benchmark/` (questions, template,
+  README, scorer, deterministic runner, recorded results),
+  `docs/05-quality/benchmark-method.md`,
+  `backend/tests/evaluation/test_benchmark_scorer.py`.
+- Docs commit: this report, `STATUS.md`, `CHANGELOG.md`, the T6 log.
+
+### Assumptions / decisions for Sohail
+
+- Money expected values are in USD (fixture millions × 1,000,000);
+  the deterministic runner seeds scaled values so stored money reads
+  in true USD, as production ingestion does. Alternative (scoring in
+  fixture millions) was rejected as confusing for external models.
+- Three statement-figure questions stay in group A knowing the
+  assistant refuses them: they measure coverage honestly.
+- Urdu questions keep English metric names, per the assistant spec;
+  pure-Urdu metric names remain an untested classifier limit.
+- False-premise correction is a product gap (group C), not a scorer
+  tuning target; whether the assistant should correct premises in
+  words is a team decision.
