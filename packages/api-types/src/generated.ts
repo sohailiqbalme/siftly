@@ -171,6 +171,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acquisition/companies/{company_id}/filing-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Filing Events Endpoint
+         * @description Latest OBS-001 filing-event evidence for a company (observation only).
+         *
+         *     Dated NT 10-K/NT 10-Q and 8-K Item 4.01/4.02 evidence from the SEC
+         *     submissions feed, with filing links. ``none_found`` always carries
+         *     the checked date range; never checked / unreadable feed is
+         *     ``not_available``. No score, no advice. Unknown company: 404.
+         */
+        get: operations["get_company_filing_events_endpoint_api_v1_acquisition_companies__company_id__filing_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/validation/companies/{company_id}": {
         parameters: {
             query?: never;
@@ -1509,6 +1534,119 @@ export interface components {
             hypothesis: boolean;
         };
         /**
+         * FilingEvent
+         * @description One dated filing event with its filing link (feed fields only).
+         */
+        FilingEvent: {
+            /**
+             * Event Id
+             * @description Accession number + kind, stable per filing.
+             */
+            event_id: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "late_filing_notice" | "auditor_change" | "non_reliance_restatement";
+            /**
+             * Form
+             * @description Feed form value, e.g. NT 10-K or 8-K.
+             */
+            form: string;
+            /**
+             * Item
+             * @description 8-K item from the feed items field, e.g. 4.01; null for NT forms.
+             */
+            item?: string | null;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /**
+             * Report Date
+             * @description Feed reportDate when present and parseable; never guessed.
+             */
+            report_date?: string | null;
+            /** Accession Number */
+            accession_number: string;
+            /**
+             * Filing Url
+             * @description SEC Archives link to the filing document.
+             */
+            filing_url: string;
+            /**
+             * Source
+             * @description Source label, e.g. SEC_EDGAR.
+             */
+            source: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * FilingEventCheck
+         * @description Result of checking one company's filing feed for OBS-001 events.
+         *
+         *     ``none_found`` always carries the checked date range, so the honest
+         *     reading is "none found in the data checked" — never "no problems".
+         *     ``not_available`` means the feed was never checked or could not be
+         *     read; it carries no events and no range, so it can never be read as
+         *     a clean result.
+         */
+        FilingEventCheck: {
+            /**
+             * Check Id
+             * @description Stored check id; null when never checked.
+             */
+            check_id?: string | null;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Observation Id
+             * @description Observation catalogue id, e.g. OBS-001.
+             */
+            observation_id: string;
+            /**
+             * Observation Version
+             * @description Config version the check ran under.
+             */
+            observation_version: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "events_found" | "none_found" | "not_available";
+            /**
+             * Checked From
+             * @description Earliest filing date in the feed rows checked.
+             */
+            checked_from?: string | null;
+            /**
+             * Checked To
+             * @description Latest filing date in the feed rows checked.
+             */
+            checked_to?: string | null;
+            /**
+             * Checked At
+             * @description When the feed was read (UTC); null when never checked.
+             */
+            checked_at?: string | null;
+            /** Source */
+            source: string;
+            /** Events */
+            events?: components["schemas"]["FilingEvent"][];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
          * FinancialStatement
          * @description Normalized periodic financial statement line items (Decimal amounts, UTC filed_at).
          */
@@ -1642,6 +1780,7 @@ export interface components {
             /** Price Bars Skipped Duplicate */
             price_bars_skipped_duplicate: number;
             data_quality: components["schemas"]["DataQualityReport"];
+            filing_events?: components["schemas"]["FilingEventCheck"] | null;
         };
         /**
          * Instrument
@@ -2714,6 +2853,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LatestPriceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_filing_events_endpoint_api_v1_acquisition_companies__company_id__filing_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingEventCheck"];
                 };
             };
             /** @description Validation Error */

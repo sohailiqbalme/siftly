@@ -4,7 +4,7 @@ title: Risk Rules
 version: 0.2
 status: draft
 owner: TODO
-last_updated: 2026-12-06
+last_updated: 2026-12-13
 ---
 
 # Risk Rules
@@ -63,6 +63,45 @@ and must be confirmed with the supervisor. No threshold number is invented here.
 **Test:** A needed input is missing, a filing is stale, or a check in FR-3 fails for that input.
 **Threshold:** No threshold. The test is the FR-3 validation result.
 **Source:** FR-5; FR-3.
+## Observation (not a risk rule): OBS-001 — Filing-event evidence
+Added night run T5 (2026-12-13). This is a documented **observation tile**,
+not a ninth risk rule: the 8 SRS rules above are unchanged, OBS-001 never
+enters the M4 risk engine, produces no finding label, no score, no ranking
+and no advice. Supervisor approval for the observation (scope + wording)
+is still pending — `TODO(supervisor)`, decision D102. Until approved it is
+shown only as dated evidence with its filing link.
+
+### OBS-001 — Filing-event evidence
+**What it checks:** Whether the company's SEC submissions filing list
+contains a late-filing notice (NT 10-K / NT 10-Q, including amendments)
+or a current report carrying Item 4.01 (change in the outside auditor) or
+Item 4.02 (earlier financial statements should no longer be relied on).
+**Test:** Deterministic feed-field match only — `form` in the config
+late-notice forms, or `form` 8-K/8-K/A with `4.01`/`4.02` as a token of
+the feed `items` field. No filing body is read and no free text is
+interpreted. Each event stores form, item, filing date, report date,
+accession number and the SEC Archives filing link. The check stores the
+earliest-to-latest filing date of the feed rows actually read, so the
+empty result reads "none found in the data checked" with that date
+range — never "no problems". A missing, empty or malformed feed fails
+closed as `not_available` with no range.
+**Threshold:** None. There is no count, age or severity threshold and no
+score. `lookback_days` in config is null (every feed row returned is
+checked) — `TODO(supervisor)` if a window is wanted.
+**Source:** SEC EDGAR submissions feed via the existing M1 client
+(10 req/s cap, declared User-Agent; no extra request — the feed already
+fetched for ingestion is reused). Config: `filing_event_observation` in
+`config/risk_rules.yaml`. Endpoint:
+`GET /api/v1/acquisition/companies/{company_id}/filing-events`.
+Storage: `filing_event_checks` + `filing_events` (migration
+`0008_filing_event_evidence`), append-only per ingestion.
+**Limits:** The feed window is what the submissions response returns
+(recent rows, plus archived chunks only under the existing client's
+archive rule), so the checked range can be shorter than the company's
+full history — the range is always shown. An 8-K item token says the
+item was reported; what happened inside the filing is not read or
+summarised here.
+
 ## Thresholds
 All thresholds live in config files, not in code (FR-6, AGENTS.md hard rule 10).
 The threshold version used is recorded in every finding. No threshold number in

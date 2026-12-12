@@ -7,6 +7,7 @@ import { CompanyDataQualitySection } from "./CompanyDataQualitySection";
 import { CompanyEvidenceModal } from "./CompanyEvidenceModal";
 import { CompanyEvidenceTab } from "./CompanyEvidenceTab";
 import { CompanyFairValueSection } from "./CompanyFairValueSection";
+import { CompanyFilingEventsSection } from "./CompanyFilingEventsSection";
 import { CompanyFilingsTab } from "./CompanyFilingsTab";
 import { CompanyFinancialsTab } from "./CompanyFinancialsTab";
 import { CompanyFundamentalsSection } from "./CompanyFundamentalsSection";
@@ -58,6 +59,7 @@ export function CompanyReportScreen({
   const {
     detail,
     priceState,
+    filingEventsState,
     explanation,
     explainState,
     peers,
@@ -139,6 +141,7 @@ export function CompanyReportScreen({
                   riskFindings={riskFindings}
                   openFigureEvidence={openFigureEvidence}
                 />
+                <CompanyFilingEventsSection state={filingEventsState} />
                 <CompanyDataQualitySection detail={detail} />
               </>
             ) : null}

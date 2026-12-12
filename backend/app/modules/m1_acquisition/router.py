@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import MarketDataSource
+from app.contracts.filing_events import FilingEventCheck
 from app.contracts.macro import MacroSnapshot
 from app.core.db import get_db
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
@@ -14,6 +15,7 @@ from app.modules.m1_acquisition.api import (
     enforce_ingest_rate_limit,
     enforce_macro_rate_limit,
     get_edgar_client,
+    get_filing_event_check,
     get_latest_company_price,
     get_macro_snapshot,
     get_market_data_source,
@@ -96,6 +98,7 @@ def ingest_company_endpoint(
         price_bars_ingested=outcome.price_bars_ingested,
         price_bars_skipped_duplicate=outcome.price_bars_skipped_duplicate,
         data_quality=outcome.data_quality,
+        filing_events=outcome.filing_event_check,
     )
 
 
@@ -151,3 +154,18 @@ def get_company_price_endpoint(
         is_stale=is_stale,
         staleness_label="stale" if is_stale else "fresh",
     )
+
+
+@router.get("/companies/{company_id}/filing-events", response_model=FilingEventCheck)
+def get_company_filing_events_endpoint(
+    company_id: str,
+    db: Annotated[Session, Depends(get_db)],
+) -> FilingEventCheck:
+    """Latest OBS-001 filing-event evidence for a company (observation only).
+
+    Dated NT 10-K/NT 10-Q and 8-K Item 4.01/4.02 evidence from the SEC
+    submissions feed, with filing links. ``none_found`` always carries
+    the checked date range; never checked / unreadable feed is
+    ``not_available``. No score, no advice. Unknown company: 404.
+    """
+    return get_filing_event_check(db, company_id)

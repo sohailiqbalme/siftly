@@ -4,16 +4,20 @@ import {
   ApiError,
   explainCompany,
   getCompany,
+  getFilingEvents,
   getFigureEvidence,
   getLatestPriceInfo,
   getPeers,
   saveAnalysis,
 } from "../../api/client";
 import type { CompanyExplanation, LatestPriceInfo } from "../../api/client";
-import type { CompanyDetail, FigureEvidence, PeerMetric } from "../../api/types";
+import type { CompanyDetail, FigureEvidence, FilingEventCheck, PeerMetric } from "../../api/types";
 
-/** Price-data labelling state: loading, loaded (info or null for no
- * stored bar) and error are three distinct states. */
+/** OBS-001 filing-event tile state: loading, loaded check and error
+ * are three distinct states; an error never reads as "none found". */
+export type FilingEventsState =
+  { kind: "loading" } | { kind: "loaded"; check: FilingEventCheck } | { kind: "error" };
+
 export type PriceState =
   { kind: "loading" } | { kind: "loaded"; info: LatestPriceInfo | null } | { kind: "error" };
 
@@ -50,6 +54,9 @@ export function useCompanyReport(ticker: string) {
   const [explanation, setExplanation] = useState<CompanyExplanation | null>(null);
   const [explainState, setExplainState] = useState<"idle" | "loading" | "error">("idle");
   const [peers, setPeers] = useState<PeerMetric[]>([]);
+  const [filingEventsState, setFilingEventsState] = useState<FilingEventsState>({
+    kind: "loading",
+  });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<{ message: string; requestId: string } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -73,6 +80,7 @@ export function useCompanyReport(ticker: string) {
     /* eslint-disable react-hooks/set-state-in-effect */
     setDetail(null);
     setPriceState({ kind: "loading" });
+    setFilingEventsState({ kind: "loading" });
     setExplanation(null);
     setExplainState("idle");
     setPeers([]);
@@ -128,6 +136,25 @@ export function useCompanyReport(ticker: string) {
         if (active) setPriceState({ kind: "loaded", info });
       } catch {
         if (active) setPriceState({ kind: "error" });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [companyId, reloadNonce]);
+
+  // OBS-001 filing-event evidence, fetched once the company id is
+  // known. A failure shows the tile's distinct error state and never
+  // breaks the rest of the report or reads as "none found".
+  useEffect(() => {
+    if (!companyId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const check = await getFilingEvents(companyId);
+        if (active) setFilingEventsState({ kind: "loaded", check });
+      } catch {
+        if (active) setFilingEventsState({ kind: "error" });
       }
     })();
     return () => {
@@ -206,6 +233,7 @@ export function useCompanyReport(ticker: string) {
   return {
     detail,
     priceState,
+    filingEventsState,
     explanation,
     explainState,
     peers,

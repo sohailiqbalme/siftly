@@ -19,6 +19,7 @@ import type {
   DataQualitySummary,
   Figure,
   FigureEvidence,
+  FilingEventCheck,
   HistoryEntry,
   InsiderFiling,
   Ownership,
@@ -29,6 +30,7 @@ import type {
   SourceInfo,
 } from "./types";
 
+import { parseFilingEventsPayload } from "./filingEventsPayload";
 import { parseLatestPricePayload } from "./pricePayload";
 import type { LatestPriceInfo } from "./pricePayload";
 import { formatMetricValue, metricSlug } from "../components/metricGuide";
@@ -909,6 +911,25 @@ export async function getLatestPriceInfo(companyId: string): Promise<LatestPrice
       return null;
     }
     throw err;
+  }
+}
+
+/**
+ * OBS-001 filing-event evidence for a company:
+ * GET /api/v1/acquisition/companies/{id}/filing-events. Dated
+ * observation only (no score, no advice). The parser fails closed on
+ * any shape that could read as "none found" without a checked range;
+ * failures throw so the tile shows its distinct error state.
+ */
+export async function getFilingEvents(companyId: string): Promise<FilingEventCheck> {
+  const res = await requestJson<unknown>(
+    `/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/filing-events`,
+    { method: "GET" },
+  );
+  try {
+    return parseFilingEventsPayload(res);
+  } catch {
+    throw new ApiError(UNREADABLE_RESPONSE, 200);
   }
 }
 
