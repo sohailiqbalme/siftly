@@ -337,7 +337,7 @@ test("landing loads with the v6 headline, footer notices and no invented figures
   // The live number line loads from the mocked backend too, and the only
   // figures on the landing page are the fixture's own values.
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
-  await expect(page.getByText("Peer median: 2.2")).toBeVisible();
+  await expect(page.getByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./)).toBeVisible();
   // Macro sources are named BLS / BEA / Treasury, never FRED, and
   // no FYP identity appears on the public landing page.
   await expect(
@@ -374,7 +374,7 @@ test("peers: signed in, the Altman number line shows the peer median", async ({ 
   await expect(
     page.getByRole("heading", { name: "Where each company sits, not who's ahead." }),
   ).toBeVisible();
-  await expect(page.getByText("Peer median: 2.2")).toBeVisible();
+  await expect(page.getByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./)).toBeVisible();
 });
 
 test("company report: signed in, the ticker and an evidence chip are shown", async ({ page }) => {
