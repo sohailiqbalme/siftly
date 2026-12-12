@@ -6,17 +6,20 @@ as values at the stored precision, not as strings. "0.12" and "0.120000"
 are the same stored figure; anything further apart is a real mismatch.
 
 Displayed plain forms trace the same way, deterministically: a span
-such as ``67.8%``, ``$19.3 billion``, ``1.22×`` or ``8 of 9`` is
+such as ``67.8%``, ``≈ $19.3 billion``, ``1.22×`` or ``8 of 9`` is
 supported only when it is exactly a canonical display form of the
-evidence value (``app.core.plain_format.canonical_display_forms``) or
-the exact value itself. ``12%`` for 0.12, ``$19.4 billion`` for a
-19.3-billion figure, and any invented number do not trace and block —
-formatting is allowed, changing the figure is not.
+evidence value in its unit/currency/metric context
+(``app.core.plain_format.canonical_display_forms``) or the exact value
+itself. ``12%`` for 0.12, ``≈ $19.4 billion`` for a 19.3-billion
+figure, a percent or currency symbol invented for a bare value, the
+right amount in the wrong currency, and any invented number do not
+trace and block — formatting is allowed, changing the figure (or its
+unit) is not.
 """
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from app.core.plain_format import canonical_display_forms, normalize_display_form
+from app.core.plain_format import DisplayContext, canonical_display_forms, normalize_display_form
 
 STORED_PRECISION = Decimal("0.000001")
 
@@ -35,30 +38,41 @@ def values_match_at_stored_precision(claim_value: str, evidence_result: str) -> 
     return claimed == recorded
 
 
-def displayed_form_traces(span: str, evidence_result: str) -> bool:
+def displayed_form_traces(
+    span: str, evidence_result: str, context: DisplayContext | None = None
+) -> bool:
     """Return True when a displayed figure span traces to an evidence result.
 
     The span (from ``text_guard.displayed_number_spans``) must be the
     exact value at stored precision or exactly one canonical plain
-    form of it. A non-decimal evidence result traces nothing.
+    form of it in the given unit/currency/metric context. Without a
+    context only the exact/plain form traces. A non-decimal evidence
+    result traces nothing.
     """
     try:
         value = Decimal(evidence_result)
     except InvalidOperation:
         return False
     normalized = normalize_display_form(span)
-    if normalized in canonical_display_forms(value):
+    if normalized in canonical_display_forms(value, context):
         return True
     return values_match_at_stored_precision(normalized, evidence_result)
 
 
-def canonical_forms_for_results(results: list[str]) -> frozenset[str]:
-    """Union of canonical display forms for every decimal result given."""
+def canonical_forms_for_results(
+    results: list[str], contexts: list[DisplayContext | None] | None = None
+) -> frozenset[str]:
+    """Union of canonical display forms for every decimal result given.
+
+    `contexts` aligns by index with `results`; a missing or short list
+    means those results have no unit context and trace plainly only.
+    """
     forms: set[str] = set()
-    for result in results:
+    for index, result in enumerate(results):
         try:
             value = Decimal(result)
         except InvalidOperation:
             continue
-        forms.update(canonical_display_forms(value))
+        context = contexts[index] if contexts is not None and index < len(contexts) else None
+        forms.update(canonical_display_forms(value, context))
     return frozenset(forms)

@@ -107,8 +107,8 @@ def test_summary_example_output_english() -> None:
         "Net margin was 25.1%. "
         "Return on equity was 145.2%. "
         "Cash. "
-        "Operating cash flow was $19.3 billion. "
-        "Free cash flow was $15.0 billion. "
+        "Operating cash flow was ≈ $19.3 billion. "
+        "Free cash flow was ≈ $15.0 billion. "
         "Free cash flow margin was 21.0%. "
         "Debt and bills. "
         "Current assets were 1.22× current bills. "
@@ -153,7 +153,9 @@ def test_summary_statements_all_verify() -> None:
     """Every summary statement passes the claim verifier as built."""
     for language in ("en", "ur"):
         summary = build_company_summary(_results(), _findings(), language)
-        checks = verify_statements(summary.statements, summary.evidence, summary.findings)
+        checks = verify_statements(
+            summary.statements, summary.evidence, summary.findings, list(summary.contexts)
+        )
         assert all(check.supported for check in checks), [
             check.reason for check in checks if not check.supported
         ]
@@ -163,7 +165,7 @@ def test_summary_urdu() -> None:
     summary = build_company_summary(_results(), _findings(), "ur")
     assert "30 ستمبر 2025" in summary.text
     assert "+17.8%" in summary.text
-    assert "$19.3 ارب" in summary.text
+    assert "≈ $19.3 ارب" in summary.text
     assert "9 میں سے 8" in summary.text
     assert "حصص کی قیمت کے اعداد ابھی دستیاب نہیں ہیں" in summary.text
     assert "MET-" not in summary.text

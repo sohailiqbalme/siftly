@@ -12,7 +12,8 @@ plain code only, never a model:
    and identifier tokens that contain a letter (``MET-005``,
    ``RULE-001``, ``10-K``) are references, not quantity claims, and are
    masked before scanning. Displayed-number spans keep the plain
-   display affixes (``%``, ``×``, ``$``, scale words, ``8 of 9``) so
+   display affixes (``%``, ``×``, ``≈ $``, a currency code, scale
+   words, ``8 of 9``) so
    the verifier can require each span to be a canonical plain form of
    an evidence value (see ``app.core.plain_format``).
 2. Advice / prediction / personal-advice output guard: buy/sell/hold
@@ -160,14 +161,28 @@ def numeric_tokens(text: str) -> list[str]:
     return [token.replace(",", "") for token in _QUANTITY_PATTERN.findall(_masked(text))]
 
 
-# One displayed figure with its plain-form affixes: an optional sign and
-# currency symbol, the quantity, and an optional percent sign, ratio
-# mark, scale word ("billion", "ارب") or score tail ("of 9"). The Urdu
-# score form ("9 میں سے 8") is tried first so its leading 9 is not
-# scanned as a figure of its own.
+# One displayed figure with its plain-form affixes: an optional ≈ mark,
+# sign and currency symbol or code, the quantity, and an optional
+# percent sign, ratio mark, scale word ("billion", "ارب") or score
+# tail ("of 9"). The Urdu score form ("9 میں سے 8") is tried first so
+# its leading 9 is not scanned as a figure of its own. Currency codes
+# are listed so "PKR 19.3 billion" is one span (and must trace as that
+# currency), while an ordinary capitalised word before a number is not
+# swallowed into the figure.
+_CURRENCY_CODES = (
+    "USD|EUR|GBP|PKR|INR|AED|SAR|JPY|CNY|CHF|CAD|AUD|NZD|ZAR|BRL|MXN|KRW|"
+    "TRY|RUB|PLN|SEK|NOK|DKK|SGD|HKD|QAR|KWD|OMR|BHD|EGP|MAD|NGN|KES|"
+    "BDT|LKR|NPR|VND|THB|MYR|IDR|PHP|CLP|COP|PEN|ARS|UAH|CZK|HUF|RON|"
+    "ILS|ISK|HRK|BGN|RSD|KZT|UZS|AZN|GEL|AMD|BYN|MNT|MMK|KHR|LAK|BND|"
+    "TWD|FJD|PGK|MUR|TZS|UGX|GHS|ZMW|BWP|NAD|AOA|ETB|XOF|XAF|DZD|TND|"
+    "LYD|SDG|IQD|JOD|LBP|YER|SYP|AFN|IRR|MVR|BTN|BOB|PYG|UYU|GTQ|HNL|"
+    "NIO|CRC|PAB|DOP|JMD|TTD|BBD|BZD|GYD|SRD|AWG|XCD|BMD|KYD|BSD|HTG|"
+    "CUP|VES|GEL|MDL|ALL|MKD|BAM|RSD|EUR"
+)
 _SPAN_PATTERN = re.compile(
     r"\b9\s+میں\s+سے\s+[-+]?\d+(?:\.\d+)?(?![\w])"
-    r"|(?<![\w.])[-+]?[$€£]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\.\d+|\d+)"
+    r"|(?<![\w.])≈?\s*[-+]?(?:[$€£][-+]?|(?:" + _CURRENCY_CODES + r")\s+[-+]?)?"
+    r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\.\d+|\d+)"
     r"(?:[eE][-+]?\d+)?"
     r"(?:%|×|\s+(?:thousand|million|billion|trillion|ہزار|ملین|ارب|کھرب)\b|\s+of\s+9\b)?"
     r"(?![\w])"
@@ -177,8 +192,8 @@ _SPAN_PATTERN = re.compile(
 def displayed_number_spans(text: str) -> list[str]:
     """Return every displayed figure in `text`, affixes kept, normalized.
 
-    ``Revenue grew +17.8% to $19.3 billion, a current ratio of 1.22×
-    and a score of 8 of 9`` yields ``["+17.8%", "$19.3 billion",
+    ``Revenue grew +17.8% to ≈ $19.3 billion, a current ratio of 1.22×
+    and a score of 8 of 9`` yields ``["+17.8%", "≈ $19.3 billion",
     "1.22×", "8 of 9"]``. Dates and identifiers are masked first, as
     in `numeric_tokens`. Spans are normalized with
     ``normalize_display_form`` so they compare directly against

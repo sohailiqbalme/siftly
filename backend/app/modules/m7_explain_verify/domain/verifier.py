@@ -5,9 +5,13 @@ checked against the Evidence (and, for evaluative statements, the
 findings) it is given — including the displayed text itself:
 
 - A `number` statement's text must contain the verified value — exact,
-  or exactly a canonical plain display form of it (``67.8%``,
-  ``$19.3 billion``, ``1.22×``, ``8 of 9``; see
-  ``app.core.plain_format``) — and no other figure. A schema-valid
+  or exactly a canonical plain display form of it in its
+  unit/currency/metric context (``67.8%``, ``≈ $19.3 billion``,
+  ``1.22×``, ``8 of 9``; see ``app.core.plain_format``) — and no other
+  figure. A percent, multiple, score or currency symbol invented for
+  a value whose context does not allow it (a margin shown as money, a
+  score shown as a percent, cash flow in the wrong currency) blocks
+  exactly like a wrong figure. A schema-valid
   draft whose text was tampered with (a different figure in the words
   than in the value field, a wrong percent or compact amount, or an
   extra unverified figure alongside) is blocked.
@@ -29,6 +33,7 @@ displayed.
 from app.contracts.assistant import ClaimCheckResult, ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.contracts.risk import RiskFinding
+from app.core.plain_format import DisplayContext
 from app.modules.m7_explain_verify.domain.number_match import (
     canonical_forms_for_results,
     displayed_form_traces,
@@ -113,7 +118,7 @@ def _unlinked_span(text: str, linked: set[str], forms: frozenset[str]) -> str | 
     for span in displayed_number_spans(text):
         if span in forms:
             continue
-        if any(affix in span for affix in ("%", "×", "$", "€", "£", " ")):
+        if any(affix in span for affix in ("%", "×", "$", "€", "£", "≈", " ")):
             return span
         if span in linked:
             continue
@@ -123,7 +128,11 @@ def _unlinked_span(text: str, linked: set[str], forms: frozenset[str]) -> str | 
     return None
 
 
-def _supporting_index_for_text(text: str, evidence: list[Evidence]) -> int | None:
+def _supporting_index_for_text(
+    text: str,
+    evidence: list[Evidence],
+    contexts: list[DisplayContext | None] | None = None,
+) -> int | None:
     """Evidence index a plain/causal statement's numbers link to, if any.
 
     A statement quoting evidence provenance (a formula, a filing
@@ -137,7 +146,8 @@ def _supporting_index_for_text(text: str, evidence: list[Evidence]) -> int | Non
     best_shared = 0
     for index, record in enumerate(evidence):
         shared = len(tokens & _record_tokens(record))
-        shared += len(spans & canonical_forms_for_results([record.result]))
+        context = contexts[index] if contexts is not None and index < len(contexts) else None
+        shared += len(spans & canonical_forms_for_results([record.result], [context]))
         # A citation line quoting the record's formula or source cites
         # that record even when it carries no figure of its own.
         if record.formula and record.formula in text:
@@ -162,7 +172,11 @@ def _text_guard_failure(
     return None
 
 
-def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> ClaimCheckResult:
+def _check_number(
+    statement: ExplanationStatement,
+    evidence: list[Evidence],
+    contexts: list[DisplayContext | None] | None = None,
+) -> ClaimCheckResult:
     """A number claim needs a matching Evidence result and clean text.
 
     The statement's value field must match the Evidence result at
@@ -198,7 +212,8 @@ def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> 
             "statement text does not contain the verified value",
             index,
         )
-    if any(not displayed_form_traces(span, record.result) for span in spans):
+    context = contexts[index] if contexts is not None and index < len(contexts) else None
+    if any(not displayed_form_traces(span, record.result, context) for span in spans):
         return _blocked(
             statement,
             "statement text contains a number other than the verified value",
@@ -256,6 +271,7 @@ def _check_causal(
     evidence: list[Evidence],
     linked: set[str],
     forms: frozenset[str],
+    contexts: list[DisplayContext | None] | None = None,
 ) -> ClaimCheckResult:
     """A causal claim is supported only when flagged as a hypothesis.
 
@@ -274,7 +290,7 @@ def _check_causal(
     return ClaimCheckResult(
         claim_text=statement.text,
         supported=True,
-        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence),
+        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence, contexts),
     )
 
 
@@ -283,6 +299,7 @@ def _check_plain(
     evidence: list[Evidence],
     linked: set[str],
     forms: frozenset[str],
+    contexts: list[DisplayContext | None] | None = None,
 ) -> ClaimCheckResult:
     """A plain statement is checked, never auto-passed.
 
@@ -297,7 +314,7 @@ def _check_plain(
     return ClaimCheckResult(
         claim_text=statement.text,
         supported=True,
-        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence),
+        supporting_evidence_index=_supporting_index_for_text(statement.text, evidence, contexts),
     )
 
 
@@ -305,24 +322,32 @@ def verify_statements(
     statements: list[ExplanationStatement],
     evidence: list[Evidence],
     findings: list[RiskFinding] | None = None,
+    contexts: list[DisplayContext | None] | None = None,
 ) -> list[ClaimCheckResult]:
-    """Verify every statement in a draft, in order, one result each."""
+    """Verify every statement in a draft, in order, one result each.
+
+    `contexts` aligns by index with `evidence` and carries each
+    figure's metric/unit/currency, so a displayed form traces only in
+    its own family. Evidence without a context (including every
+    finding's evidence) traces only as the exact/plain form.
+    """
     chosen_findings = list(findings) if findings is not None else []
     linked = _evidence_linked_tokens(evidence, chosen_findings)
     forms = canonical_forms_for_results(
         [record.result for record in evidence]
-        + [finding.evidence.result for finding in chosen_findings]
+        + [finding.evidence.result for finding in chosen_findings],
+        list(contexts) + [None] * len(chosen_findings) if contexts is not None else None,
     )
     checks: list[ClaimCheckResult] = []
     for statement in statements:
         if statement.kind == "number":
-            checks.append(_check_number(statement, evidence))
+            checks.append(_check_number(statement, evidence, contexts))
         elif statement.kind == "evaluative":
             checks.append(_check_evaluative(statement, evidence, chosen_findings, linked, forms))
         elif statement.kind == "causal":
-            checks.append(_check_causal(statement, evidence, linked, forms))
+            checks.append(_check_causal(statement, evidence, linked, forms, contexts))
         elif statement.kind == "plain":
-            checks.append(_check_plain(statement, evidence, linked, forms))
+            checks.append(_check_plain(statement, evidence, linked, forms, contexts))
         else:
             checks.append(_blocked(statement, f"unknown statement kind {statement.kind!r}"))
     return checks

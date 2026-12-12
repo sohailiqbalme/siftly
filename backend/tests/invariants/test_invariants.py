@@ -225,18 +225,27 @@ def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
         draft_builder.draft_for_findings("en", [finding]),
         draft_builder.draft_for_comparison("en", [comparison], {"MET-005": metric}),
     )
-    explanation = m7_api.verify_statements(draft.statements, draft.evidence, draft.findings)
+    explanation = m7_api.verify_statements(
+        draft.statements, draft.evidence, draft.findings, list(draft.contexts)
+    )
     assert explanation.mode == "llm_verified"
     text = explanation.answer_text
     for span in displayed_number_spans(text):
         token = span.rstrip("%×").split(" ")[0].lstrip("$€£+-")
+        # A figure is backed when it traces to a cited record in that
+        # record's own unit/metric context (the draft's contexts), or
+        # its bare token is quoted from the record's formula/inputs.
         backed = any(
-            displayed_form_traces(span, record.result)
+            (
+                record in explanation.cited_evidence
+                and displayed_form_traces(span, record.result, context)
+            )
             or token in record.formula
             or any(
                 values_match_at_stored_precision(token, value) for value in record.inputs.values()
             )
-            for record in explanation.cited_evidence
+            for record, context in zip(draft.evidence, draft.contexts, strict=True)
+            if record in explanation.cited_evidence
         )
         assert backed, f"Figure {span} has no cited evidence: {text}"
     for record in explanation.cited_evidence:

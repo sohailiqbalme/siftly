@@ -23,6 +23,7 @@ from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
+from app.core.plain_format import DisplayContext
 from app.modules.m2_validation.api import (
     ValidationDomainError,
     get_company,
@@ -166,7 +167,16 @@ def _generate_explanation(
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     response_ms = (time.perf_counter() - started) * 1000
     _log_attempts(chosen_adapter, prompt, draft, response_ms)
-    checks = _verify(draft.statements, prompt.evidence, prompt.findings)
+    contexts: list[DisplayContext | None] = [
+        DisplayContext(metric_id=context.metric_id, unit=context.unit, currency=context.currency)
+        if context is not None
+        else None
+        for context in (
+            prompt.evidence_context[index] if index < len(prompt.evidence_context) else None
+            for index in range(len(prompt.evidence))
+        )
+    ]
+    checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts)
     return assemble_explanation(
         draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
     )
@@ -307,13 +317,17 @@ def verify_statements(
     statements: list[ExplanationStatement],
     evidence: list[Evidence],
     findings: list[RiskFinding] | None = None,
+    contexts: list[DisplayContext | None] | None = None,
 ) -> VerifiedExplanation:
     """Verify a caller-supplied draft against its evidence (no database).
 
     All-supported drafts are shown as `llm_verified`; any blocked claim
     switches the whole answer to the deterministic evidence template.
+    `contexts` aligns by index with `evidence` (metric/unit/currency
+    per figure); without it a displayed figure traces only as the
+    exact/plain form, never as an invented percent or currency amount.
     """
-    checks = _verify(statements, evidence, findings)
+    checks = _verify(statements, evidence, findings, contexts)
     return assemble_explanation(
         list(statements),
         checks,
@@ -390,6 +404,7 @@ def explain_report(
             currency, filed_date = statement_context.get(result.period_end.isoformat(), ("", ""))
             context.append(
                 EvidenceContext(
+                    metric_id=result.metric_id,
                     metric_name=result.name,
                     period=result.period_end.isoformat(),
                     unit=result.unit,
@@ -410,13 +425,25 @@ def explain_report(
                 )
             )
     if report.peers.status == "available" and report.peers.comparison is not None:
+        # A peer median reads in its metric's unit (from the target
+        # metric's own result) and the statement currency for its
+        # period — never a guessed family or currency.
+        unit_by_metric = (
+            {result.metric_id: result.unit for result in report.metrics.results}
+            if report.metrics.status == "available"
+            else {}
+        )
         for comparison in report.peers.comparison.comparisons:
             evidence.append(comparison.evidence)
             target_period = comparison.evidence.inputs.get("target_period_end", "")
+            peer_currency, _filed = statement_context.get(target_period, ("", ""))
             context.append(
                 EvidenceContext(
+                    metric_id=comparison.metric_id,
                     metric_name=comparison.name,
                     period=target_period if target_period != "none" else "",
+                    unit=unit_by_metric.get(comparison.metric_id, ""),
+                    currency=peer_currency,
                     as_of=target_period if target_period != "none" else "",
                 )
             )

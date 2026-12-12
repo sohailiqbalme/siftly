@@ -32,17 +32,22 @@ from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerMetricComparison
 from app.contracts.risk import RiskFinding
-from app.core.plain_format import format_plain_number
+from app.core.plain_format import DisplayContext, format_plain_number
 from app.modules.m8_assistant.domain import templates
 
 
 @dataclass(frozen=True)
 class CitedDraft:
-    """A draft plus the evidence and findings its claims check against."""
+    """A draft plus the evidence and findings its claims check against.
+
+    `contexts` aligns by index with `evidence` (metric/unit per figure)
+    so the M7 verifier traces each displayed form in its own family.
+    """
 
     statements: list[ExplanationStatement]
     evidence: list[Evidence]
     findings: list[RiskFinding] = field(default_factory=list)
+    contexts: list[DisplayContext] = field(default_factory=list)
 
 
 def _is_decimal(text: str) -> bool:
@@ -59,6 +64,7 @@ def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     findings: list[RiskFinding] = []
+    contexts: list[DisplayContext] = []
     for draft in drafts:
         offset = len(evidence)
         for statement in draft.statements:
@@ -72,7 +78,13 @@ def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
                 statements.append(statement)
         evidence.extend(draft.evidence)
         findings.extend(draft.findings)
-    return CitedDraft(statements=statements, evidence=evidence, findings=findings)
+        # A draft built before contexts existed pads with empty ones,
+        # which trace plainly only — never a guessed family.
+        contexts.extend(draft.contexts)
+        contexts.extend([DisplayContext()] * (len(evidence) - len(contexts)))
+    return CitedDraft(
+        statements=statements, evidence=evidence, findings=findings, contexts=contexts
+    )
 
 
 def draft_for_note(text: str) -> CitedDraft:
@@ -89,9 +101,11 @@ def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
     """Per metric: a number claim plus citation when computed, plain when not."""
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
     for result in results:
         index = len(evidence)
         evidence.append(result.evidence)
+        contexts.append(DisplayContext(metric_id=result.metric_id, unit=result.unit))
         if result.status == "computed":
             statements.append(
                 ExplanationStatement(
@@ -114,15 +128,17 @@ def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
                     text=templates.metric_unavailable_line(language, result),
                 )
             )
-    return CitedDraft(statements=statements, evidence=evidence)
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
 
 
 def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDraft:
     """One definition line per metric, from its Evidence formula (no number claim)."""
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
     for result in results:
         evidence.append(result.evidence)
+        contexts.append(DisplayContext(metric_id=result.metric_id, unit=result.unit))
         statements.append(
             ExplanationStatement(
                 kind="plain",
@@ -131,16 +147,18 @@ def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDr
                 ),
             )
         )
-    return CitedDraft(statements=statements, evidence=evidence)
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
 
 
 def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft:
     """One evaluative claim per finding, plus a number claim when its result is decimal."""
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
     for finding in findings:
         index = len(evidence)
         evidence.append(finding.evidence)
+        contexts.append(DisplayContext())
         statements.append(
             ExplanationStatement(
                 kind="evaluative",
@@ -160,7 +178,9 @@ def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft
                     evidence_index=index,
                 )
             )
-    return CitedDraft(statements=statements, evidence=evidence, findings=list(findings))
+    return CitedDraft(
+        statements=statements, evidence=evidence, findings=list(findings), contexts=contexts
+    )
 
 
 def _range_matches_peer_values(comparison: PeerMetricComparison) -> bool:
@@ -189,6 +209,7 @@ def draft_for_comparison(
     """
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
     for comparison in comparisons:
         target = target_results.get(comparison.metric_id)
         if (
@@ -223,15 +244,26 @@ def draft_for_comparison(
                 )
             )
             evidence.append(comparison.evidence)
+            contexts.append(
+                DisplayContext(
+                    metric_id=comparison.metric_id,
+                    unit=target.unit if target is not None else "",
+                )
+            )
             continue
+        peer_context = DisplayContext(metric_id=comparison.metric_id, unit=target.unit)
         target_index = len(evidence)
         evidence.append(target.evidence)
+        contexts.append(peer_context)
         comparison_index = len(evidence)
         evidence.append(comparison.evidence)
+        contexts.append(peer_context)
         min_index = len(evidence)
         evidence.append(_range_evidence(comparison, "minimum", comparison.peer_min))
+        contexts.append(peer_context)
         max_index = len(evidence)
         evidence.append(_range_evidence(comparison, "maximum", comparison.peer_max))
+        contexts.append(peer_context)
         statements.append(
             ExplanationStatement(
                 kind="number",
@@ -270,7 +302,7 @@ def draft_for_comparison(
                 text=templates.comparison_citation_line(language, comparison),
             )
         )
-    return CitedDraft(statements=statements, evidence=evidence)
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
 
 
 def _range_evidence(comparison: PeerMetricComparison, end: str, value: Decimal | None) -> Evidence:

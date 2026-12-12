@@ -193,7 +193,9 @@ def _scope_check(db: Session, company_id: str, question: str) -> VerifiedExplana
 
 def _verify(draft: CitedDraft, language: AssistantLanguage) -> VerifiedExplanation:
     """Verify a draft through M7 and set the answer language."""
-    verified = verify_statements(draft.statements, draft.evidence, draft.findings)
+    verified = verify_statements(
+        draft.statements, draft.evidence, draft.findings, list(draft.contexts)
+    )
     return _localize(verified, language)
 
 
@@ -486,6 +488,7 @@ def _answer_summary(
         statements=summary.statements,
         evidence=summary.evidence,
         findings=summary.findings,
+        contexts=list(summary.contexts),
     )
     return _verify(draft, language)
 

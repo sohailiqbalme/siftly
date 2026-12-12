@@ -429,6 +429,35 @@ def test_fact_pack_as_of_and_currency_pass_through_from_context() -> None:
     assert '"as_of": "2024-11-02"' in text
 
 
+def test_fact_pack_display_value_uses_metric_specific_forms() -> None:
+    """Growth is signed and the score reads out of nine, as in the summary."""
+    prompt = LlmPrompt(
+        subject="report",
+        evidence=[
+            make_evidence(result="0.178000"),
+            make_evidence(result="8"),
+            make_evidence(result="0.120000"),
+            make_evidence(result="19300000000"),
+        ],
+        evidence_context=[
+            EvidenceContext(metric_id="MET-001", metric_name="Revenue growth", unit="ratio"),
+            EvidenceContext(metric_id="MET-024", metric_name="Piotroski F-Score", unit="points"),
+            EvidenceContext(metric_id="MET-005", metric_name="Net margin", unit="ratio"),
+            EvidenceContext(
+                metric_id="MET-014", metric_name="Operating cash flow", unit="USD", currency="USD"
+            ),
+        ],
+    )
+    text = build_prompt_text(prompt)
+    assert '"display_value": "+17.8%"' in text
+    assert '"display_value": "8 of 9"' in text
+    assert '"display_value": "12.0%"' in text
+    assert '"display_value": "≈ $19.3 billion"' in text
+    # Metric codes drive the form but never reach the model as text.
+    assert "MET-001" not in text
+    assert "MET-024" not in text
+
+
 def test_fact_pack_strips_unlinked_numbers_from_finding_reason() -> None:
     finding = make_finding("RULE-001", triggered=True, result="0.500000")
     finding = finding.model_copy(

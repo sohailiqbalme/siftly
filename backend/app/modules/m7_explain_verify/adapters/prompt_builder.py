@@ -25,7 +25,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.contracts.risk import RiskFinding
-from app.core.plain_format import format_metric_value, format_plain_number
+from app.core.plain_format import format_metric_value
 from app.modules.m7_explain_verify.adapters.draft_parser import MAX_STATEMENTS
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmPrompt
 from app.modules.m7_explain_verify.domain.number_match import (
@@ -113,26 +113,24 @@ def _sanitized_reason(finding: RiskFinding) -> str:
     return reason
 
 
-def _display_value(result: str, unit: str, currency: str, language: str) -> str:
+def _display_value(result: str, metric_id: str, unit: str, currency: str, language: str) -> str:
     """The plain display form of an evidence result, computed here.
 
     The model copies this string into its text; it never formats or
-    converts a number itself. A non-decimal result displays as itself.
+    converts a number itself. The metric id decides the metric-specific
+    forms — growth keeps its sign (``+17.8%``) and the Piotroski score
+    reads against its scale top (``8 of 9``) — exactly as in the
+    deterministic company summary. A currency unit displays in the
+    statement currency when known. A non-decimal result displays as
+    itself.
     """
     try:
         value = Decimal(result)
     except InvalidOperation:
         return result
     lang = "ur" if language == "Urdu" else "en"
-    if unit == "ratio":
-        return format_metric_value("", "ratio", value, lang)
-    if unit == "x":
-        return format_metric_value("", "x", value, lang)
-    if unit == "points":
-        return format_plain_number(value)
-    if len(unit) == 3 and unit.isalpha():
-        return format_metric_value("", currency or unit, value, lang)
-    return format_plain_number(value)
+    effective_unit = currency or unit if len(unit) == 3 and unit.isalpha() else unit
+    return format_metric_value(metric_id, effective_unit, value, lang)
 
 
 def build_prompt_text(prompt: LlmPrompt) -> str:
@@ -154,6 +152,7 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
                 "result": record.result,
                 "display_value": _display_value(
                     record.result,
+                    context.metric_id if context else "",
                     context.unit if context else "",
                     context.currency if context else "",
                     language,

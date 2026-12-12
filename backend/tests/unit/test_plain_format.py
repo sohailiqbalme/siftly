@@ -11,6 +11,7 @@ from decimal import Decimal
 import pytest
 
 from app.core.plain_format import (
+    DisplayContext,
     canonical_display_forms,
     format_currency,
     format_metric_value,
@@ -74,14 +75,14 @@ def test_format_ratio(value: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        ("19300000000", "$19.3 billion"),
-        ("-1200000", "-$1.2 million"),
+        ("19300000000", "≈ $19.3 billion"),
+        ("-1200000", "≈ -$1.2 million"),
         ("850", "$850"),
         ("0", "$0"),
         ("850.25", "$850.25"),
-        ("19300", "$19.3 thousand"),
-        ("999999", "$1.0 million"),  # rounding promotes past 1000.0 thousand
-        ("2500000000000", "$2.5 trillion"),
+        ("19300", "≈ $19.3 thousand"),
+        ("999999", "≈ $1.0 million"),  # rounding promotes past 1000.0 thousand
+        ("2500000000000", "≈ $2.5 trillion"),
         ("-0.5", "-$0.50"),
     ],
 )
@@ -91,13 +92,13 @@ def test_format_currency_usd(value: str, expected: str) -> None:
 
 def test_format_currency_other_currencies_keep_their_code() -> None:
     """No guessed symbol: an unlisted currency shows its code."""
-    assert format_currency(Decimal("19300000000"), "PKR") == "PKR 19.3 billion"
+    assert format_currency(Decimal("19300000000"), "PKR") == "≈ PKR 19.3 billion"
     assert format_currency(Decimal("500"), "EUR") == "€500"
 
 
 def test_format_currency_urdu_scale_words() -> None:
-    assert format_currency(Decimal("19300000000"), "USD", "ur") == "$19.3 ارب"
-    assert format_currency(Decimal("-1200000"), "USD", "ur") == "-$1.2 ملین"
+    assert format_currency(Decimal("19300000000"), "USD", "ur") == "≈ $19.3 ارب"
+    assert format_currency(Decimal("-1200000"), "USD", "ur") == "≈ -$1.2 ملین"
 
 
 @pytest.mark.parametrize(
@@ -134,7 +135,7 @@ def test_format_plain_number(value: str, expected: str) -> None:
         ("MET-002", "ratio", "-0.05", "-5.0%"),
         ("MET-003", "ratio", "0.678", "67.8%"),  # margins are levels
         ("MET-009", "x", "1.22", "1.22×"),
-        ("MET-014", "USD", "19300000000", "$19.3 billion"),
+        ("MET-014", "USD", "19300000000", "≈ $19.3 billion"),
         ("MET-024", "points", "8", "8 of 9"),
         ("MET-025", "points", "2.8512", "2.85"),
         ("MET-999", "unknown", "1.5", "1.50"),  # unknown unit: plain, never guessed
@@ -145,24 +146,66 @@ def test_format_metric_value(metric_id: str, unit: str, value: str, expected: st
 
 
 def test_canonical_forms_trace_only_the_exact_value() -> None:
-    """12.0% traces to 0.12; 12% and 12.1% do not."""
-    forms = canonical_display_forms(Decimal("0.120000"))
+    """12.0% traces to a 0.12 margin; 12% and 12.1% do not."""
+    forms = canonical_display_forms(
+        Decimal("0.120000"), DisplayContext(metric_id="MET-005", unit="ratio")
+    )
     assert "12.0%" in forms
     assert "12%" not in forms
     assert "12.1%" not in forms
-    assert "0.12×" in forms
     assert "0.12" in forms
+    # The same value in another family never traces (judge probes).
+    assert "0.12×" not in forms
+    assert "$0.12" not in forms
+    assert "+12.0%" not in forms  # a margin is a level, no invented sign
 
 
 def test_canonical_forms_for_compact_currency_and_score() -> None:
-    assert "$19.3 billion" in canonical_display_forms(Decimal("19300000000"))
-    assert "$19.4 billion" not in canonical_display_forms(Decimal("19300000000"))
-    assert "8 of 9" in canonical_display_forms(Decimal("8"))
-    assert "9 of 9" not in canonical_display_forms(Decimal("8"))
-    assert "9 میں سے 8" in canonical_display_forms(Decimal("8"))
+    cash = canonical_display_forms(
+        Decimal("19300000000"), DisplayContext(metric_id="MET-014", unit="USD")
+    )
+    assert "≈ $19.3 billion" in cash
+    assert "≈ USD 19.3 billion" in cash
+    assert "≈ $19.4 billion" not in cash
+    # Wrong currency and bare amount never trace (judge probes).
+    assert "≈ €19.3 billion" not in cash
+    assert "≈ £19.3 billion" not in cash
+    assert "19.3 billion" not in cash
+    assert "$19.3 billion" not in cash  # compact money carries the ≈ mark
+    score = canonical_display_forms(
+        Decimal("8"), DisplayContext(metric_id="MET-024", unit="points")
+    )
+    assert "8 of 9" in score
+    assert "9 of 9" not in score
+    assert "9 میں سے 8" in score
+    assert "800.0%" not in score  # a score is not a percent (judge probe)
+
+
+def test_canonical_forms_without_context_are_plain_only() -> None:
+    """A bare value traces plainly only — no invented unit or currency."""
+    assert canonical_display_forms(Decimal("19300000000")) == frozenset({"19300000000"})
+    assert canonical_display_forms(Decimal("0.120000")) == frozenset({"0.12"})
+    assert canonical_display_forms(Decimal("8")) == frozenset({"8"})
+
+
+def test_canonical_forms_statement_currency_wins_over_unit_code() -> None:
+    forms = canonical_display_forms(
+        Decimal("19300000000"),
+        DisplayContext(metric_id="MET-014", unit="USD", currency="PKR"),
+    )
+    assert "≈ PKR 19.3 billion" in forms
+    assert "≈ $19.3 billion" not in forms
+
+
+def test_canonical_forms_growth_keeps_its_sign() -> None:
+    forms = canonical_display_forms(
+        Decimal("0.178000"), DisplayContext(metric_id="MET-001", unit="ratio")
+    )
+    assert "+17.8%" in forms
+    assert "17.8%" not in forms
 
 
 def test_normalize_display_form() -> None:
-    assert normalize_display_form("$19.3  billion") == "$19.3 billion"
+    assert normalize_display_form("≈  $19.3  billion") == "≈ $19.3 billion"
     assert normalize_display_form("1,234.50×") == "1234.50×"
     assert normalize_display_form("۱۲٫۰٪") == "12.0%"

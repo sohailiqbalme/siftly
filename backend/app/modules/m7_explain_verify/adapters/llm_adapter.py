@@ -35,9 +35,13 @@ class EvidenceContext:
     An empty field means "not available" and is rendered as such in the
     fact pack — never guessed. ``as_of`` is the filing/period date the
     figure is as of (never the calculation timestamp, which the fact
-    pack labels ``calculated_at`` separately).
+    pack labels ``calculated_at`` separately). ``metric_id`` is never
+    rendered into the fact pack (codes stay out of reader text); it
+    drives the plain display form (signed growth, score out of nine)
+    and the verifier's unit/currency/metric trace.
     """
 
+    metric_id: str = ""
     metric_name: str = ""
     period: str = ""
     unit: str = ""

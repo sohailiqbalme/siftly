@@ -1,7 +1,7 @@
 """Plain display formatting for verified figures (non-expert readability).
 
 One job: turn an exact, already-verified Decimal into the short form a
-student reads — ``67.8%``, ``+17.8%``, ``$19.3 billion``, ``1.22×``,
+student reads — ``67.8%``, ``+17.8%``, ``≈ $19.3 billion``, ``1.22×``,
 ``8 of 9``. Formatting is deterministic (Decimal, ROUND_HALF_UP, fixed
 decimal places per form) and display-only: Evidence records keep the
 exact full value unchanged, and the claim verifier accepts a displayed
@@ -16,6 +16,7 @@ tiny real figure never displays as ``0.0%``.
 """
 
 import re
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -45,6 +46,29 @@ _SCALES: tuple[tuple[Decimal, str, str], ...] = (
 # Growth metrics read as signed change; every other ratio is a level.
 _SIGNED_PERCENT_METRICS = frozenset({"MET-001", "MET-002"})
 _SCORE_OUT_OF = {"MET-024": 9}
+# Compact money at or above this magnitude is rounded for reading and
+# carries the ≈ mark, matching web/mobile; below it the amount is
+# shown grouped with cents only when the exact value has them.
+_APPROX_THRESHOLD = Decimal(10_000)
+
+
+@dataclass(frozen=True)
+class DisplayContext:
+    """What one evidence figure is: metric, unit and currency context.
+
+    The verifier traces a displayed figure only in the form family this
+    context allows (a ratio as a percent, an ``x`` unit as a multiple, a
+    currency unit as money in that currency, the Piotroski points as a
+    score). An empty context allows only the exact/plain form — a
+    percent, multiple, score or currency symbol is never invented for a
+    bare value. ``currency`` is the statement currency when known; for a
+    currency unit it wins over the unit code, matching the assistant
+    fact pack's display value.
+    """
+
+    metric_id: str = ""
+    unit: str = ""
+    currency: str = ""
 
 
 def normalize_digits(text: str) -> str:
@@ -103,13 +127,15 @@ def format_plain_number(value: Decimal) -> str:
 
 
 def format_currency(value: Decimal, currency: str = "USD", language: str = "en") -> str:
-    """Money in compact plain form: ``$19.3 billion``, ``-$1.2 million``, ``$850``.
+    """Money in compact plain form: ``≈ $19.3 billion``, ``≈ -$1.2 million``.
 
     Amounts of a thousand or more use a scale word with one decimal
     (promoting to the next scale when rounding reaches 1000.0 of the
-    smaller one); smaller amounts show grouped whole units, with cents
-    only when the exact value has them. A currency with no symbol here
-    keeps its code (``PKR 19.3 billion``) — never a guessed symbol.
+    smaller one); amounts of 10,000 or more carry the ≈ mark, as on
+    web/mobile, so rounding for reading is never silent. Smaller
+    amounts show grouped whole units, with cents only when the exact
+    value has them. A currency with no symbol here keeps its code
+    (``≈ PKR 19.3 billion``) — never a guessed symbol.
     """
     symbol = _CURRENCY_SYMBOLS.get(currency.upper())
     prefix = symbol if symbol is not None else f"{currency.upper()} "
@@ -123,7 +149,8 @@ def format_currency(value: Decimal, currency: str = "USD", language: str = "en")
                     divisor, english, urdu = _SCALES[index - 1]
                     scaled = _rounded(magnitude / divisor, 1)
                 word = urdu if language == "ur" else english
-                return f"{sign}{prefix}{_grouped(scaled)} {word}"
+                approx = "≈ " if magnitude >= _APPROX_THRESHOLD else ""
+                return f"{approx}{sign}{prefix}{_grouped(scaled)} {word}"
     if magnitude == magnitude.to_integral_value():
         return f"{sign}{prefix}{_grouped(magnitude.quantize(Decimal(1)))}"
     cents = _rounded(magnitude, 2)
@@ -166,41 +193,65 @@ def normalize_display_form(text: str) -> str:
     are removed, so ``$19.3 billion`` and ``$19.3  billion`` compare
     equal while ``$19.4 billion`` never does.
     """
-    normalized = normalize_digits(text).replace(",", "")
+    normalized = normalize_digits(text).replace(",", "").replace("≈", "≈ ")
     return " ".join(normalized.split())
 
 
-def canonical_display_forms(value: Decimal) -> frozenset[str]:
-    """Every plain display form this exact value may appear as, normalized.
+def _currency_forms(value: Decimal, currency: str) -> set[str]:
+    """Money forms for exactly this currency, English and Urdu scales.
+
+    The symbol form (``≈ $19.3 billion``) and the code form
+    (``≈ USD 19.3 billion``) both trace; a different currency's symbol
+    or code never does, and the bare scaled amount (``19.3 billion``)
+    never traces — the currency is part of the claim.
+    """
+    code = currency.upper()
+    forms: set[str] = set()
+    for language in ("en", "ur"):
+        form = format_currency(value, code, language)
+        forms.add(form)
+        symbol = _CURRENCY_SYMBOLS.get(code)
+        if symbol is not None and symbol in form:
+            forms.add(form.replace(symbol, f"{code} ", 1))
+    return forms
+
+
+def canonical_display_forms(
+    value: Decimal, context: DisplayContext | None = None
+) -> frozenset[str]:
+    """Plain display forms this value may appear as, given its context.
 
     The verifier's contract: a displayed figure traces to an evidence
     value only when it is one of these forms (or the exact value
-    itself). Forms are generated for both languages and both percent
-    sign styles; a form that is not generated here — ``12%`` for 0.12,
-    ``$19.4 billion`` for 19.3 billion — does not trace and blocks.
+    itself). The context decides the family — a margin (ratio) traces
+    as a percent, never as ``0.12×`` or ``$0.12``; a Piotroski score
+    (points) traces as ``8 of 9``, never as ``800.0%``; cash flow
+    traces as money in its own currency only, never in another
+    currency or bare. Growth percents keep their sign; other percents
+    carry no invented ``+``. With no unit/metric context only the
+    plain form traces, so an invented percent or currency symbol on a
+    bare value blocks. A form that is not generated here — ``12%``
+    for 0.12, ``≈ $19.4 billion`` for 19.3 billion — does not trace.
     """
-    forms = {
-        format_percent(value),
-        format_percent(value, signed=True),
-        format_ratio(value),
-        format_plain_number(value),
-        format_currency(value, "USD", "en"),
-        format_currency(value, "USD", "ur"),
-        format_currency(value, "EUR", "en"),
-        format_currency(value, "GBP", "en"),
-    }
-    if value == value.to_integral_value() and 0 <= value <= 9:
-        forms.add(format_score(value, 9, "en"))
-        forms.add(format_score(value, 9, "ur"))
-    normalized = {normalize_display_form(form) for form in forms}
-    # A compact amount also traces without its currency symbol, so a
-    # code-prefixed form ("PKR 19.3 billion") traces by its amount; the
-    # scale word is still required, so "19.3" alone never traces to a
-    # billions figure.
-    normalized.update(
-        form.replace("$", "", 1) for form in list(normalized) if " " in form and "$" in form
-    )
-    return frozenset(normalized)
+    chosen = context if context is not None else DisplayContext()
+    unit = chosen.unit.strip()
+    forms = {format_plain_number(value)}
+    if unit == "ratio":
+        forms.add(format_percent(value, signed=chosen.metric_id in _SIGNED_PERCENT_METRICS))
+    elif unit == "x":
+        forms.add(format_ratio(value))
+    elif unit == "points":
+        if chosen.metric_id in _SCORE_OUT_OF:
+            forms.add(format_score(value, _SCORE_OUT_OF[chosen.metric_id], "en"))
+            forms.add(format_score(value, _SCORE_OUT_OF[chosen.metric_id], "ur"))
+    elif len(unit) == 3 and unit.isalpha():
+        forms.update(_currency_forms(value, chosen.currency.strip() or unit))
+    elif not unit and chosen.metric_id in _SCORE_OUT_OF:
+        forms.add(format_score(value, _SCORE_OUT_OF[chosen.metric_id], "en"))
+        forms.add(format_score(value, _SCORE_OUT_OF[chosen.metric_id], "ur"))
+    elif not unit and chosen.metric_id in _SIGNED_PERCENT_METRICS:
+        forms.add(format_percent(value, signed=True))
+    return frozenset(normalize_display_form(form) for form in forms)
 
 
 _MONTHS_EN = (

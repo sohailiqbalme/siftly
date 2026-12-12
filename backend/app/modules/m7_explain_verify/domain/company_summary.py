@@ -24,7 +24,7 @@ from app.contracts.assistant import ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
-from app.core.plain_format import format_metric_value, plain_date, plain_name
+from app.core.plain_format import DisplayContext, format_metric_value, plain_date, plain_name
 
 # Headline metrics per group, in reading order. The full metric table
 # stays in the report detail; the summary shows these only.
@@ -206,11 +206,17 @@ _FINDING_SENTENCES: dict[str, dict[str, str]] = {
 
 @dataclass(frozen=True)
 class SummaryDraft:
-    """Summary statements plus the evidence and findings they cite."""
+    """Summary statements plus the evidence and findings they cite.
+
+    `contexts` aligns by index with `evidence` (metric/unit per figure,
+    empty for a finding) so the verifier traces each displayed form in
+    its own family.
+    """
 
     statements: list[ExplanationStatement]
     evidence: list[Evidence]
     findings: list[RiskFinding] = field(default_factory=list)
+    contexts: list[DisplayContext] = field(default_factory=list)
 
     @property
     def text(self) -> str:
@@ -310,6 +316,7 @@ def build_company_summary(
 
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
     if period is not None and shown:
         annual = period_type_of is not None and any(
             period_type_of(computed[metric_id]) == "annual" for metric_id in shown
@@ -329,6 +336,7 @@ def build_company_summary(
                 continue
             index = len(evidence)
             evidence.append(result.evidence)
+            contexts.append(DisplayContext(metric_id=metric_id, unit=result.unit))
             sentence = _METRIC_SENTENCES[lang][metric_id].format(
                 value=format_metric_value(metric_id, result.unit, result.value, lang)
             )
@@ -370,6 +378,7 @@ def build_company_summary(
         triggered = [finding for finding in findings if finding.triggered]
         for finding in triggered:
             evidence.append(finding.evidence)
+            contexts.append(DisplayContext())
             statements.append(
                 ExplanationStatement(
                     kind="evaluative",
@@ -387,4 +396,6 @@ def build_company_summary(
             statements.append(ExplanationStatement(kind="plain", text=text["risk_not_judged_data"]))
         if not triggered and not not_judged - {None}:
             statements.append(ExplanationStatement(kind="plain", text=text["risk_none"]))
-    return SummaryDraft(statements=statements, evidence=evidence, findings=list(findings))
+    return SummaryDraft(
+        statements=statements, evidence=evidence, findings=list(findings), contexts=contexts
+    )
