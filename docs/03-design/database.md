@@ -45,6 +45,10 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 ## Implemented Tables (Step 10 / M8 — `0005_m8_assistant_history.py`)
 - **`assistant_history`**: `id` (PK), `user_id` (FK → `users.id` ON DELETE CASCADE), `company_id` (FK → `companies.id` ON DELETE CASCADE), `question`, `input_method` (`typed` | `spoken`), `language` (`en` | `ur`), `answer_json` (JSON: the full `VerifiedExplanation`, Decimals as strings), `created_at` (immutable, append-only).
 
+## Implemented Tables (Night T5 / M1 — `0008_filing_event_evidence.py`)
+- **`filing_event_checks`**: `id` (PK), `company_id` (FK → `companies.id` ON DELETE CASCADE), `observation_id` (`OBS-001`), `observation_version` (config version), `status` (`events_found` | `none_found` | `not_available`), `checked_from`/`checked_to` (DATE, null only for `not_available`), `checked_at` (UTC, nullable), `source` (`SEC_EDGAR`), `created_at` (immutable, append-only — one row per ingestion feed check).
+- **`filing_events`**: `id` (PK), `check_id` (FK → `filing_event_checks.id` ON DELETE CASCADE), `company_id` (FK → `companies.id` ON DELETE CASCADE), `kind` (`late_filing_notice` | `auditor_change` | `non_reliance_restatement`), `form`, `item` (`4.01`/`4.02`, null for NT forms), `filing_date`, `report_date` (nullable), `accession_number`, `filing_url` (SEC Archives link), `source`, `created_at`; unique (`check_id`, `accession_number`, `kind`). Feed fields only; no score column exists by design.
+
 ## Persistence Flows (Step 3 / M1 Ingestion)
 - M1 (`m1_acquisition/repository.py`) persists ingested data idempotently into `markets`, `exchanges`, `companies`, `instruments`, `financial_statements`, and `price_bars` via SQLAlchemy Core table reflection (respecting `import-linter` direction `m2 -> m1`).
 - Re-running ingestion for the same `(company_id, filing_type, period_end, provider)` or `(instrument_id, trade_date, provider)` creates zero duplicate rows.

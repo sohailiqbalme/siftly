@@ -17,8 +17,9 @@ from app.contracts.canonical import (
     PriceBar,
     QualityFlag,
 )
+from app.contracts.filing_events import FilingEventCheck
 from app.core.config import load_domain_config
-from app.modules.m1_acquisition import repository
+from app.modules.m1_acquisition import filing_event_repository, repository
 from app.modules.m1_acquisition.domain.data_quality import evaluate_ingestion_quality
 from app.modules.m1_acquisition.domain.edgar_parser import (
     DirectoryEntry,
@@ -34,6 +35,10 @@ from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
 from app.modules.m1_acquisition.domain.exchange_identity import (
     exchange_name_for_mic,
     normalize_exchange_to_mic,
+)
+from app.modules.m1_acquisition.domain.filing_events import (
+    detect_filing_events,
+    load_filing_event_config,
 )
 from app.modules.m1_acquisition.domain.price_policy import PricePolicy, load_price_policy
 
@@ -79,6 +84,7 @@ class IngestionOutcome:
     price_bars_ingested: int
     price_bars_skipped_duplicate: int
     data_quality: DataQualityReport
+    filing_event_check: FilingEventCheck | None = None
 
 
 def load_proposed_candidates() -> dict[str, object]:
@@ -291,6 +297,36 @@ def ingest_company(
     submissions = edgar_client.fetch_submissions(resolved_cik)
     facts = edgar_client.fetch_company_facts(resolved_cik)
 
+    # OBS-001 filing-event evidence from the same submissions feed (no
+    # extra SEC request; the shared client keeps the 10 req/s cap and
+    # declared User-Agent). Fault-isolated: a config/feed problem flags
+    # and yields no check — statements still ingest, and nothing reads
+    # as "none found" without a stored checked range.
+    filing_event_check: FilingEventCheck | None = None
+    filing_event_flags: list[QualityFlag] = []
+    try:
+        filing_event_check = detect_filing_events(
+            submissions,
+            company_id=f"sec:{resolved_cik}",
+            cik=resolved_cik,
+            config=load_filing_event_config(),
+            checked_at=ingest_now,
+        )
+    except Exception as exc:  # observation must never kill ingestion
+        logger.warning("filing-event check failed (%s)", type(exc).__name__)
+        filing_event_flags.append(
+            QualityFlag(
+                code="FILING_EVENT_CHECK_UNAVAILABLE",
+                severity="warning",
+                field="filing_events",
+                reason=(
+                    "Filing-event evidence could not be checked from the "
+                    f"submissions feed ({type(exc).__name__}); statements "
+                    "were still ingested."
+                ),
+            )
+        )
+
     if exchange_mic is None:
         exchange_mic = submissions_exchange_mic(submissions, clean_ticker)
     if exchange_mic is None:
@@ -385,6 +421,42 @@ def ingest_company(
             for bar in price_bars
         ]
 
+    parser_flags.extend(filing_event_flags)
+    if filing_event_check is not None:
+        try:
+            with db.begin_nested():
+                stored_check = filing_event_repository.store_filing_event_check(
+                    db, filing_event_check
+                )
+            if stored_check is None:
+                parser_flags.append(
+                    QualityFlag(
+                        code="FILING_EVENT_CHECK_UNAVAILABLE",
+                        severity="warning",
+                        field="filing_events",
+                        reason=(
+                            "Filing-event evidence was checked but not stored: "
+                            "migration 0008_filing_event_evidence has not been "
+                            "applied to this database yet."
+                        ),
+                    )
+                )
+            else:
+                filing_event_check = stored_check
+        except Exception as exc:  # savepoint rolled back; ingestion continues
+            logger.warning("filing-event store failed (%s)", type(exc).__name__)
+            parser_flags.append(
+                QualityFlag(
+                    code="FILING_EVENT_CHECK_UNAVAILABLE",
+                    severity="warning",
+                    field="filing_events",
+                    reason=(
+                        "Filing-event evidence could not be stored "
+                        f"({type(exc).__name__}); statements were still ingested."
+                    ),
+                )
+            )
+
     repository.prune_empty_8k_statements(db, company.company_id)
     stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
 
@@ -411,6 +483,7 @@ def ingest_company(
         price_bars_ingested=bars_added,
         price_bars_skipped_duplicate=bars_skipped,
         data_quality=dq_report,
+        filing_event_check=filing_event_check,
     )
 
 

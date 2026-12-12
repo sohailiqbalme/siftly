@@ -321,6 +321,49 @@
         }
       }
     },
+    "/api/v1/acquisition/companies/{company_id}/filing-events": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "Get Company Filing Events Endpoint",
+        "description": "Latest OBS-001 filing-event evidence for a company (observation only).\n\nDated NT 10-K/NT 10-Q and 8-K Item 4.01/4.02 evidence from the SEC\nsubmissions feed, with filing links. ``none_found`` always carries\nthe checked date range; never checked / unreadable feed is\n``not_available``. No score, no advice. Unknown company: 404.",
+        "operationId": "get_company_filing_events_endpoint_api_v1_acquisition_companies__company_id__filing_events_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingEventCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/validation/companies/{company_id}": {
       "post": {
         "tags": [
@@ -3792,6 +3835,211 @@
         "title": "ExplanationStatement",
         "description": "One statement in a generated explanation draft (FR-11, M7).\n\nThe verifier checks each kind against its supporting evidence:\na `number` statement must match an Evidence result, an `evaluative`\nstatement must match a finding's label, a `causal` statement must be\nflagged as a hypothesis, and a `plain` statement carries no claim."
       },
+      "FilingEvent": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Event Id",
+            "description": "Accession number + kind, stable per filing."
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "late_filing_notice",
+              "auditor_change",
+              "non_reliance_restatement"
+            ],
+            "title": "Kind"
+          },
+          "form": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Form",
+            "description": "Feed form value, e.g. NT 10-K or 8-K."
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item",
+            "description": "8-K item from the feed items field, e.g. 4.01; null for NT forms."
+          },
+          "filing_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Filing Date"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date",
+            "description": "Feed reportDate when present and parseable; never guessed."
+          },
+          "accession_number": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Accession Number"
+          },
+          "filing_url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Url",
+            "description": "SEC Archives link to the filing document."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source",
+            "description": "Source label, e.g. SEC_EDGAR."
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "company_id",
+          "kind",
+          "form",
+          "filing_date",
+          "accession_number",
+          "filing_url",
+          "source"
+        ],
+        "title": "FilingEvent",
+        "description": "One dated filing event with its filing link (feed fields only)."
+      },
+      "FilingEventCheck": {
+        "properties": {
+          "check_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Id",
+            "description": "Stored check id; null when never checked."
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "observation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Observation Id",
+            "description": "Observation catalogue id, e.g. OBS-001."
+          },
+          "observation_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Observation Version",
+            "description": "Config version the check ran under."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "events_found",
+              "none_found",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "checked_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked From",
+            "description": "Earliest filing date in the feed rows checked."
+          },
+          "checked_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked To",
+            "description": "Latest filing date in the feed rows checked."
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At",
+            "description": "When the feed was read (UTC); null when never checked."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/FilingEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "observation_id",
+          "observation_version",
+          "status",
+          "source"
+        ],
+        "title": "FilingEventCheck",
+        "description": "Result of checking one company's filing feed for OBS-001 events.\n\n``none_found`` always carries the checked date range, so the honest\nreading is \"none found in the data checked\" \u2014 never \"no problems\".\n``not_available`` means the feed was never checked or could not be\nread; it carries no events and no range, so it can never be read as\na clean result."
+      },
       "FinancialStatement": {
         "properties": {
           "statement_id": {
@@ -4068,6 +4316,16 @@
           },
           "data_quality": {
             "$ref": "#/components/schemas/DataQualityReport"
+          },
+          "filing_events": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilingEventCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

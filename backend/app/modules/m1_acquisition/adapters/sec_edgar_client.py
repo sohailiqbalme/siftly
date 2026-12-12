@@ -172,7 +172,14 @@ class SecEdgarClient:
         merged_recent: dict[str, object] = {
             key: list(value) if isinstance(value, list) else value for key, value in recent.items()
         }
-        merge_keys = ("form", "filingDate", "reportDate", "accessionNumber")
+        merge_keys = (
+            "form",
+            "filingDate",
+            "reportDate",
+            "accessionNumber",
+            "items",
+            "primaryDocument",
+        )
         fetched = 0
         for file_entry in archive_files:
             if (

@@ -42,3 +42,17 @@ rules:
     name: Data quality
     thresholds: {}
     status: validation_rule
+
+# OBS-001 filing-event observation (night run T5, docs/04-specs/risk-rules.md).
+# NOT one of the 8 SRS risk rules above and never scored: dated evidence from
+# SEC submissions feed fields only (NT 10-K/NT 10-Q, 8-K Item 4.01/4.02).
+# Supervisor approval for this observation is still pending.
+filing_event_observation:
+  id: OBS-001
+  name: Filing-event evidence
+  version: "0.1.0-provisional" # TODO(supervisor)
+  status: provisional_tbd # TODO(supervisor): approve observation scope + wording
+  late_notice_forms: ["NT 10-K", "NT 10-K/A", "NT 10-Q", "NT 10-Q/A"]
+  item_forms: ["8-K", "8-K/A"]
+  items: ["4.01", "4.02"]
+  lookback_days: null # TODO(supervisor): null = every feed row returned is checked

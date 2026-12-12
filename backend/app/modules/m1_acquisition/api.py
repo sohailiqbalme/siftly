@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import MarketDataSource
+from app.contracts.filing_events import FilingEventCheck
 from app.contracts.macro import MacroSnapshot
 from app.core.config import load_domain_config, settings
 from app.core.security import SlidingWindowRateLimiter
@@ -34,9 +35,14 @@ from app.modules.m1_acquisition.domain.errors import (
     AcquisitionDomainError,
     ProviderFetchError,
 )
+from app.modules.m1_acquisition.domain.filing_events import load_filing_event_config
 from app.modules.m1_acquisition.domain.macro_port import MacroDataSource
 from app.modules.m1_acquisition.domain.macro_service import MacroService
 from app.modules.m1_acquisition.domain.price_policy import RateLimitPolicy, load_price_policy
+from app.modules.m1_acquisition.filing_event_repository import (
+    company_exists,
+    latest_filing_event_check,
+)
 from app.modules.m1_acquisition.repository import (
     LatestPriceBar,
     get_latest_price_bar,
@@ -236,6 +242,20 @@ def override_macro_source(source: MacroDataSource | None) -> None:
     _MACRO_SOURCE_OVERRIDE = source
 
 
+def get_filing_event_check(db: Session, company_id: str) -> FilingEventCheck:
+    """Latest OBS-001 filing-event check for a company (observation only).
+
+    Unknown company -> standard 404. A known company that was never
+    checked (or whose database predates migration 0008) returns
+    ``not_available`` with no checked range — never "none found".
+    """
+    if not company_exists(db, company_id):
+        raise AcquisitionDomainError("not_found", 404)
+    return latest_filing_event_check(
+        db, company_id, observation_version=load_filing_event_config().version
+    )
+
+
 def get_latest_company_price(
     db: Session,
     company_id: str,
@@ -311,6 +331,7 @@ __all__ = [
     "CORE_STATEMENT_INPUTS",
     "DEFAULT_STALE_ANNUAL_DAYS",
     "FakeMarketDataSource",
+    "FilingEventCheck",
     "IngestionOutcome",
     "LatestPriceBar",
     "MacroDataSource",
@@ -327,6 +348,7 @@ __all__ = [
     "enforce_macro_rate_limit",
     "reset_rate_limiters",
     "get_edgar_client",
+    "get_filing_event_check",
     "get_latest_company_price",
     "get_macro_service",
     "get_macro_snapshot",

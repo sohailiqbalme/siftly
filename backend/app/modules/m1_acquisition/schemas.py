@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.contracts.canonical import Company, DataQualityReport, FinancialStatement, Instrument
+from app.contracts.filing_events import FilingEventCheck
 
 
 class CompanySearchResponse(BaseModel):
@@ -62,6 +63,7 @@ class IngestionResponse(BaseModel):
     price_bars_ingested: int
     price_bars_skipped_duplicate: int
     data_quality: DataQualityReport
+    filing_events: FilingEventCheck | None = None
 
 
 class CompanyStatementsResponse(BaseModel):

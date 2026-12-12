@@ -199,3 +199,33 @@ export interface SavedAnalysis {
   savedAt: string;
   snapshotDate: string;
 }
+
+/** OBS-001 filing-event kinds (dated evidence, never a score). */
+export type FilingEventKind = "late_filing_notice" | "auditor_change" | "non_reliance_restatement";
+
+/** One dated filing event with its SEC filing link. */
+export interface FilingEventItem {
+  eventId: string;
+  kind: FilingEventKind;
+  form: string;
+  item: string | null;
+  filingDate: string;
+  reportDate: string | null;
+  accessionNumber: string;
+  filingUrl: string;
+  source: string;
+}
+
+/**
+ * Latest OBS-001 check for a company. `none_found` always carries the
+ * checked date range ("none found in the data checked", never "no
+ * problems"); `not_available` carries no range and no events.
+ */
+export interface FilingEventCheck {
+  status: "events_found" | "none_found" | "not_available";
+  checkedFrom: string | null;
+  checkedTo: string | null;
+  checkedAt: string | null;
+  source: string;
+  events: FilingEventItem[];
+}

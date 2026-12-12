@@ -867,6 +867,34 @@
     "filingsHeading": "Filings behind these figures",
     "filingsNote": "Filing and field references carried by the stored report's evidence records.",
     "filingsEmpty": "Not available yet — the report carries no filing references and no filings-list endpoint is connected.",
+    "filingEvents": {
+      "heading": "Filing events to know about",
+      "note": "Dated facts from the company's SEC filing list. This is an observation only — not advice and not a score.",
+      "loading": "Checking the filing list…",
+      "error": "The filing list check could not be loaded. Nothing here should be read as a clean result.",
+      "notAvailable": "Not available — this company's filing list has not been checked yet, or the check could not be completed.",
+      "noneFound": "None found in the data checked. Filing list checked from {{from}} to {{to}}.",
+      "foundSummary": "Events found: {{count}}. Filing list checked from {{from}} to {{to}}.",
+      "checkedOn": "Checked on {{date}}",
+      "filedOn": "Filed {{date}}",
+      "itemLabel": "Item {{item}}",
+      "viewFiling": "View the filing",
+      "whatThisMeans": "What this means",
+      "kinds": {
+        "late_filing_notice": {
+          "title": "Late report notice",
+          "meaning": "The company told the SEC it could not file a report on time and needed more time."
+        },
+        "auditor_change": {
+          "title": "Auditor change",
+          "meaning": "The company reported a change in the outside firm that checks its accounts (its auditor)."
+        },
+        "non_reliance_restatement": {
+          "title": "Earlier statements should not be relied on",
+          "meaning": "The company said earlier financial statements should no longer be relied on. Those numbers may be corrected."
+        }
+      }
+    },
     "evidenceTabHeading": "Every figure, with its trace",
     "evidenceEmpty": "No figures with evidence traces are stored for this company yet.",
     "priceNote": "Price figures: not available — no stored end-of-day price data for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured with its key and a price record stored first.",
