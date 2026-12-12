@@ -54,6 +54,7 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
             value,
             language: i18n.language,
             scoreOf: (score, max) => t("figures.scoreOf", { value: score, max }),
+            scaleWord: (scale) => t(`figures.currencyScale.${scale}`),
           }) ?? "—";
         return (
           <View key={peer.metric_id} style={styles.row}>

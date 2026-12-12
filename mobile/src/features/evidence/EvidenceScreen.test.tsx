@@ -65,7 +65,7 @@ describe("EvidenceScreen", () => {
     // The header names the figure in plain words with a human date;
     // the exact result stays in this detail view, dated.
     expect(screen.getByText(/Gross margin · 31 Dec 2025/)).toBeDefined();
-    expect(screen.getByText(/As of/)).toBeDefined();
+    expect(screen.getByText(/Recorded on/)).toBeDefined();
     expect(screen.getByText("0.400000")).toBeDefined();
     expect(screen.getByText("System-calculated value")).toBeDefined();
   });

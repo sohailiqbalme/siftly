@@ -157,11 +157,14 @@ function formatTimes(value: number, language: string | undefined): string {
   return isolate(`${body}×`, language);
 }
 
-const COMPACT_STEPS: { limit: number; word: string }[] = [
-  { limit: 1e12, word: "trillion" },
-  { limit: 1e9, word: "billion" },
-  { limit: 1e6, word: "million" },
-  { limit: 1e3, word: "thousand" },
+/** Scale-word key under figures.currencyScale in the i18n bundles. */
+export type CurrencyScale = "thousand" | "million" | "billion" | "trillion";
+
+const COMPACT_STEPS: { limit: number; scale: CurrencyScale }[] = [
+  { limit: 1e12, scale: "trillion" },
+  { limit: 1e9, scale: "billion" },
+  { limit: 1e6, scale: "million" },
+  { limit: 1e3, scale: "thousand" },
 ];
 
 function currencySymbol(currency: string, language: string | undefined): string | null {
@@ -187,6 +190,9 @@ export function formatCompactCurrency(
   value: string | number | null | undefined,
   currency: string | null | undefined,
   language?: string,
+  /** Localised scale word (figures.currencyScale.*); defaults to the
+   * English word, which is also the figures.currencyScale EN value. */
+  scaleWord?: (scale: CurrencyScale) => string,
 ): string | null {
   const parsed = parseValue(value);
   if (parsed === null) return null;
@@ -220,7 +226,7 @@ export function formatCompactCurrency(
     }).format(abs / step.limit),
   );
   return isolate(
-    `${abs >= 10_000 ? "≈ " : ""}${sign}${symbol ?? ""}${scaled} ${step.word}`,
+    `${abs >= 10_000 ? "≈ " : ""}${sign}${symbol ?? ""}${scaled} ${scaleWord ? scaleWord(step.scale) : step.scale}`,
     language,
   );
 }
@@ -246,6 +252,8 @@ export interface FigureInput {
   language?: string;
   /** Localised "8 of 9" wording (figures.scoreOf); falls back to "8 / 9". */
   scoreOf?: (value: number, max: number) => string;
+  /** Localised scale word (figures.currencyScale.*) for compact money. */
+  scaleWord?: (scale: CurrencyScale) => string;
 }
 
 /**
@@ -259,6 +267,7 @@ export function formatMetricValue({
   unit,
   language,
   scoreOf,
+  scaleWord,
 }: FigureInput): string | null {
   const parsed = parseValue(value);
   if (parsed === null) return null;
@@ -273,7 +282,7 @@ export function formatMetricValue({
     case "times":
       return formatTimes(parsed, language);
     case "currency":
-      return formatCompactCurrency(parsed, unit ?? "", language);
+      return formatCompactCurrency(parsed, unit ?? "", language, scaleWord);
     case "score9": {
       const score = Math.round(parsed);
       return isolate(scoreOf ? scoreOf(score, 9) : `${score} / 9`, language);
@@ -342,11 +351,21 @@ export function formatExactNumber(
   );
 }
 
-const INTERNAL_PHRASES: [RegExp, string][] = [
-  [/\bprice_bars?\b/gi, "price data"],
-  [/\bmissing input\b/gi, "missing figure"],
-  [/\bshare_price\b/gi, "share price"],
-];
+/**
+ * Localised replacement wording for plainBackendText, from the
+ * figures.plainText.* i18n keys. Every field is optional; an omitted
+ * field keeps the English wording (the figures.plainText EN values),
+ * so existing callers are unchanged until they pass labels.
+ */
+export interface PlainTextLabels {
+  priceData?: string;
+  missingFigure?: string;
+  /** Receives the spaced field name, e.g. "missing figure (share price)". */
+  missingFigureField?: (field: string) => string;
+  thisFigure?: string;
+  thisCheck?: string;
+  sharePrice?: string;
+}
 
 /**
  * Make backend free text (reasons, summary lines, explanations) safe
@@ -357,7 +376,10 @@ const INTERNAL_PHRASES: [RegExp, string][] = [
  * backend wording is being rewritten separately — so mobile never
  * re-dumps a raw metric wall even from an older payload.
  */
-export function plainBackendText(text: string | null | undefined): string {
+export function plainBackendText(
+  text: string | null | undefined,
+  labels?: PlainTextLabels,
+): string {
   if (!text) return "";
   let out = text;
   // Drop TODO asides: "(TODO(supervisor))", "TODO(supervisor): ..." clauses.
@@ -366,16 +388,30 @@ export function plainBackendText(text: string | null | undefined): string {
   out = out.replace(/\bTODO(?:\([^)]*\))?\b/gi, "");
   // "missing input 'inventory' for MET-010" -> "missing figure for Quick ratio"
   out = out.replace(/missing input\s+'([^']+)'/gi, (_match, field: string) => {
-    return `missing figure (${field.replace(/_/g, " ")})`;
+    const spaced = field.replace(/_/g, " ");
+    return labels?.missingFigureField
+      ? labels.missingFigureField(spaced)
+      : `missing figure (${spaced})`;
   });
   // Codes become plain names; an unknown code is dropped, not shown.
-  out = out.replace(/\bMET-\d{3}\b/g, (code) => METRIC_NAMES[code] ?? "this figure");
-  out = out.replace(/\bRULE-\d{3}\b/g, (code) => RULE_NAMES[code] ?? "this check");
+  out = out.replace(
+    /\bMET-\d{3}\b/g,
+    (code) => METRIC_NAMES[code] ?? labels?.thisFigure ?? "this figure",
+  );
+  out = out.replace(
+    /\bRULE-\d{3}\b/g,
+    (code) => RULE_NAMES[code] ?? labels?.thisCheck ?? "this check",
+  );
   out = out.replace(/\bFR-\d+(?:\.\d+)?\b/g, "");
   // Internal decision references ("(decision D69)") are not reader text.
   out = out.replace(/\(\s*decision\s+D\d+\s*\)/gi, "");
   out = out.replace(/\bdecision\s+D\d+\b/gi, "");
-  for (const [pattern, replacement] of INTERNAL_PHRASES) {
+  const internalPhrases: [RegExp, string][] = [
+    [/\bprice_bars?\b/gi, labels?.priceData ?? "price data"],
+    [/\bmissing input\b/gi, labels?.missingFigure ?? "missing figure"],
+    [/\bshare_price\b/gi, labels?.sharePrice ?? "share price"],
+  ];
+  for (const [pattern, replacement] of internalPhrases) {
     out = out.replace(pattern, replacement);
   }
   // Remaining snake_case internals read as spaced words.

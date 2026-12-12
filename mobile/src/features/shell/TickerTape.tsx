@@ -58,6 +58,7 @@ export function TickerTape() {
                   value: valued.value,
                   unit: valued.unit,
                   language: i18n.language,
+                  scaleWord: (scale) => t(`figures.currencyScale.${scale}`),
                 })
               : null;
             if (valued && formatted) {

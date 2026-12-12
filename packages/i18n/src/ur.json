@@ -581,6 +581,7 @@
     "outputLlm": "ایل ایل ایم سے بنا متن",
     "outputProvider": "فراہم کنندہ سے حاصل کردہ قدر",
     "outputRule": "اصول سے بنا نتیجہ",
+    "recordedOn": "{{date}} کو درج ہوا",
     "result": "نتیجہ",
     "source": "ماخذ",
     "version": "ورژن"
@@ -1563,6 +1564,20 @@
     "howToRead": "اسے کیسے پڑھیں",
     "medianRange": "ہم مرتبہ کمپنیوں کی درمیانی قدر {{median}}؛ حد {{min}} سے {{max}} تک۔",
     "reference": "حوالہ",
+    "currencyScale": {
+      "thousand": "ہزار",
+      "million": "ملین",
+      "billion": "ارب",
+      "trillion": "کھرب"
+    },
+    "plainText": {
+      "priceData": "قیمت کا ڈیٹا",
+      "missingFigure": "غائب عدد",
+      "missingFigureField": "غائب عدد ({{field}})",
+      "thisFigure": "یہ عدد",
+      "thisCheck": "یہ جانچ",
+      "sharePrice": "حصص کی قیمت"
+    },
     "metrics": {
       "revenueGrowth": {
         "name": "آمدنی میں اضافہ",

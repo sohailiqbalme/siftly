@@ -67,6 +67,7 @@ export function MetricList({
                   unit: metric.unit,
                   language: i18n.language,
                   scoreOf: (value, max) => t("figures.scoreOf", { value, max }),
+                  scaleWord: (scale) => t(`figures.currencyScale.${scale}`),
                 }) ?? t("analysis.notAvailable"))
               : `${t(
                   metric.status === "not_applicable"

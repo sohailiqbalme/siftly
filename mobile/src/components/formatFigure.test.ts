@@ -110,6 +110,13 @@ describe("formatCompactCurrency", () => {
     expect(formatCompactCurrency("2100000000000", "USD")).toBe("≈ $2.1 trillion");
     expect(formatCompactCurrency("-19335000000", "USD")).toBe("≈ -$19.3 billion");
   });
+
+  test("a localised scale word replaces the English one", () => {
+    const urduScale = { thousand: "ہزار", million: "ملین", billion: "ارب", trillion: "کھرب" };
+    const text = formatCompactCurrency("19335000000", null, "ur", (scale) => urduScale[scale]);
+    expect(text).toContain("19.3 ارب");
+    expect(text).not.toContain("billion");
+  });
 });
 
 describe("formatMacroValue", () => {
@@ -170,6 +177,18 @@ describe("plainBackendText", () => {
       plainBackendText("Not available yet — scores are not defined in the backend (decision D69)."),
     ).toBe("Not available yet — scores are not defined in the backend.");
     expect(plainBackendText("FR-5; [25].")).toBe("[25].");
+  });
+
+  test("localised labels replace the English replacement wording", () => {
+    const text = plainBackendText("missing input 'inventory' in price_bars for MET-999", {
+      priceData: "قیمت کا ڈیٹا",
+      missingFigureField: (field) => `غائب عدد (${field})`,
+      thisFigure: "یہ عدد",
+    });
+    expect(text).toContain("غائب عدد (inventory)");
+    expect(text).toContain("قیمت کا ڈیٹا");
+    expect(text).toContain("یہ عدد");
+    expect(text).not.toContain("missing figure");
   });
 
   test("plain sentences pass through unchanged", () => {

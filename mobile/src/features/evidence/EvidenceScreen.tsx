@@ -175,7 +175,7 @@ export function EvidenceScreen({
             {formatExactNumber(evidence.result, i18n.language) ?? plainBackendText(evidence.result)}
           </Text>
           <Text style={styles.fieldValue}>
-            {t("company.priceDataAsOf", {
+            {t("evidence.recordedOn", {
               date: formatIsoDate(evidence.timestamp, i18n.language),
             })}
           </Text>

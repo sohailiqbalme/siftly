@@ -581,6 +581,7 @@
     "outputLlm": "LLM-generated text",
     "outputProvider": "Provider-retrieved value",
     "outputRule": "Rule-produced finding",
+    "recordedOn": "Recorded on {{date}}",
     "result": "Result",
     "source": "Source",
     "version": "Version"
@@ -1557,6 +1558,20 @@
     "howToRead": "How to read",
     "medianRange": "Peer median {{median}}; peer range {{min}} to {{max}}.",
     "reference": "Reference",
+    "currencyScale": {
+      "thousand": "thousand",
+      "million": "million",
+      "billion": "billion",
+      "trillion": "trillion"
+    },
+    "plainText": {
+      "priceData": "price data",
+      "missingFigure": "missing figure",
+      "missingFigureField": "missing figure ({{field}})",
+      "thisFigure": "this figure",
+      "thisCheck": "this check",
+      "sharePrice": "share price"
+    },
     "metrics": {
       "revenueGrowth": {
         "name": "Revenue growth",

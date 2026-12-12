@@ -48,6 +48,7 @@ export function TrendChart({ series }: { series: ChartSeries }) {
       value: values[index],
       unit: series.unit,
       language: i18n.language,
+      scaleWord: (scale) => t(`figures.currencyScale.${scale}`),
     }),
     value: numericValue(values[index]),
   }));
