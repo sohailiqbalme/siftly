@@ -337,65 +337,143 @@ function loadCompanyBundle(ticker: string): Promise<CompanyBundle> {
 }
 
 /**
- * The company summary, built from the report already fetched for the
- * mount — no /explain call. The explain endpoint rebuilds the whole
- * report server-side and runs an LLM adapter call, which is pure waste
- * when the report is already in hand (M-P3-09). These lines mirror the
- * deterministic fallback in
- * backend/app/modules/m7_explain_verify/domain/fallback.py
- * (fallback_for_report): one line per computed metric, one per finding.
- * Every line quotes a figure from the fetched report verbatim, so the
- * figures match their evidence by construction.
+ * The company summary, built deterministically from the report already
+ * fetched for the mount — no /explain call (D79: the explain endpoint
+ * rebuilds the report server-side and may run an LLM adapter, which is
+ * pure waste when the report is already in hand).
+ *
+ * These lines mirror the backend's deterministic company summary
+ * (backend/app/modules/m7_explain_verify/domain/company_summary.py),
+ * the same standard the assistant summary uses: one latest period
+ * only (periods are never mixed; the report payload carries no
+ * period_type, so the intro says "period", never a guessed "year"),
+ * grouped headline figures only in plain sentences, share-price and
+ * unavailable figures stated honestly, and risk findings in plain
+ * words by rule in the screen language — never the backend's internal
+ * reason text. Every figure is formatted from the fetched report's
+ * verified value, so the summary cannot state a figure the report
+ * does not carry. No verifier runs on these lines, so nothing here
+ * claims one did: the badge says the lines come from the verified
+ * figures, and the separate explain action is the verified path.
  */
+const SUMMARY_GROUPS: [string, string[]][] = [
+  ["growth", ["MET-001", "MET-002"]],
+  ["profit", ["MET-003", "MET-004", "MET-005", "MET-006"]],
+  ["cash", ["MET-014", "MET-015", "MET-016"]],
+  ["debtBills", ["MET-009", "MET-010", "MET-011", "MET-013"]],
+  ["efficiency", ["MET-017", "MET-018", "MET-019"]],
+  ["scores", ["MET-024", "MET-025"]],
+  ["valuation", ["MET-020", "MET-023"]],
+];
+const SUMMARY_PRICE_METRICS = new Set(["MET-020", "MET-021", "MET-022", "MET-023"]);
+
 function summarizeReport(report: BackendCompanyReport): {
   summary: string;
-  verifierPassed: boolean;
+  fromVerifiedFigures: boolean;
 } {
-  const lines: string[] = [];
-  if (report.metrics.status === "available") {
-    // Latest computed period per metric only, latest first — the
-    // summary is a reading aid, not a dump of every stored period.
-    const latest = new Map<string, NonNullable<typeof report.metrics.results>[number]>();
-    for (const result of report.metrics.results ?? []) {
-      if (result.status !== "computed" || result.value === null || result.value === undefined) {
-        continue;
-      }
-      const prev = latest.get(result.metric_id);
-      if (!prev || result.period_end > prev.period_end) latest.set(result.metric_id, result);
+  const results = report.metrics.status === "available" ? (report.metrics.results ?? []) : [];
+  const findings = report.findings.status === "available" ? (report.findings.findings ?? []) : [];
+  const period = results.reduce<string | null>(
+    (latest, result) =>
+      latest === null || result.period_end > latest ? result.period_end : latest,
+    null,
+  );
+  const byMetric = new Map<string, (typeof results)[number]>();
+  for (const result of results) {
+    if (result.period_end === period && !byMetric.has(result.metric_id)) {
+      byMetric.set(result.metric_id, result);
     }
-    const ordered = [...latest.values()].sort((a, b) => b.period_end.localeCompare(a.period_end));
-    for (const result of ordered) {
-      const slug = metricSlug(result.metric_id);
-      const name = slug
-        ? i18n.t(`figures.metrics.${slug}.name`)
-        : plainDisplayText(result.name ?? "");
-      if (!name) continue;
+  }
+  const computed = new Map(
+    [...byMetric].filter(
+      ([, result]) =>
+        result.status === "computed" && result.value !== null && result.value !== undefined,
+    ),
+  );
+  const headlineIds = SUMMARY_GROUPS.flatMap(([, ids]) => ids);
+  const shown = headlineIds.filter((metricId) => computed.has(metricId));
+  if (shown.length === 0 && findings.length === 0) {
+    return { summary: "", fromVerifiedFigures: false };
+  }
+  const lines: string[] = [];
+  if (period !== null && shown.length > 0) {
+    lines.push(i18n.t("company.summaryIntro", { date: formatIsoDate(period, i18n.language) }));
+  }
+  for (const [group, metricIds] of SUMMARY_GROUPS) {
+    const groupShown = metricIds.filter((metricId) => computed.has(metricId));
+    if (groupShown.length === 0) continue;
+    lines.push(i18n.t(`company.summaryGroups.${group}`));
+    for (const metricId of groupShown) {
+      const result = computed.get(metricId);
+      const slug = metricSlug(metricId);
+      if (!result || !slug) continue;
       lines.push(
-        i18n.t("company.summaryMetricLine", {
-          name,
-          value: formatMetricValue(result.metric_id, Number(result.value), result.unit ?? "", {
+        i18n.t(`company.summaryMetrics.${slug}`, {
+          value: formatMetricValue(metricId, Number(result.value), result.unit ?? "", {
             language: i18n.language,
             scoreLabel: (value, max) => i18n.t("figures.scoreOf", { value, max }),
           }),
-          date: formatIsoDate(result.period_end, i18n.language),
         }),
       );
     }
   }
-  if (report.findings.status === "available") {
-    for (const finding of report.findings.findings ?? []) {
-      const reason = plainDisplayText(finding.reason ?? "");
-      if (!reason) continue;
+  const priceMissing = [...SUMMARY_PRICE_METRICS].some((metricId) => {
+    const result = byMetric.get(metricId);
+    return (
+      result !== undefined &&
+      result.status !== "computed" &&
+      (result.reason ?? "").toLowerCase().includes("price")
+    );
+  });
+  if (priceMissing) lines.push(i18n.t("company.summaryPriceMissing"));
+  const unavailable = headlineIds.some((metricId) => {
+    const result = byMetric.get(metricId);
+    return (
+      result !== undefined && result.status !== "computed" && !SUMMARY_PRICE_METRICS.has(metricId)
+    );
+  });
+  if (unavailable) lines.push(i18n.t("company.summarySomeUnavailable"));
+
+  if (findings.length > 0) {
+    const findingPeriods = new Set(findings.map((finding) => finding.period_end));
+    if (period !== null && findingPeriods.size === 1 && !findingPeriods.has(period)) {
+      const [findingPeriod] = [...findingPeriods];
       lines.push(
-        i18n.t("company.summaryFindingLine", {
-          name: plainDisplayText(finding.name ?? ""),
-          reason,
+        i18n.t("company.summaryRiskPeriod", {
+          date: formatIsoDate(findingPeriod, i18n.language),
         }),
       );
+    } else {
+      lines.push(i18n.t("company.summaryRisk"));
+    }
+    for (const finding of findings.filter((item) => item.triggered)) {
+      const ruleKey = `rule${(finding.rule_id ?? "").replace(/\D/g, "").padStart(3, "0")}`;
+      const key = `company.summaryFindings.${ruleKey}`;
+      lines.push(
+        i18n.exists(key)
+          ? i18n.t(key)
+          : i18n.t("company.summaryFindingUnknown", {
+              name: plainDisplayText(finding.name ?? ""),
+            }),
+      );
+    }
+    const notJudged = new Set<string>();
+    for (const finding of findings.filter((item) => !item.triggered)) {
+      const markers = `${finding.evidence?.result ?? ""} ${finding.reason ?? ""}`.toLowerCase();
+      if (markers.includes("threshold not set") || markers.includes("thresholds are not set")) {
+        notJudged.add("limits");
+      } else if (markers.includes("insufficient data")) {
+        notJudged.add("data");
+      }
+    }
+    if (notJudged.has("limits")) lines.push(i18n.t("company.summaryRiskNotJudgedLimits"));
+    if (notJudged.has("data")) lines.push(i18n.t("company.summaryRiskNotJudgedData"));
+    if (!findings.some((finding) => finding.triggered) && notJudged.size === 0) {
+      lines.push(i18n.t("company.summaryRiskNone"));
     }
   }
   const summary = lines.join(" ");
-  return { summary, verifierPassed: summary !== "" };
+  return { summary, fromVerifiedFigures: summary !== "" };
 }
 
 async function buildBackendReport(companyId: string): Promise<BackendCompanyReport> {
@@ -572,7 +650,7 @@ function mapReportToDetail(
     fairValue: null,
     analystCounts: null,
     summary: "",
-    summaryVerifierPassed: false,
+    summaryFromVerifiedFigures: false,
     computedMetrics,
     riskFindings,
     dataQuality,
@@ -675,9 +753,9 @@ export async function getCompany(ticker: string): Promise<CompanyDetail> {
   // never from a second /explain rebuild POST.
   const resolvedReport = report ?? (await ensureBackendReport(company, ticker));
   const detail = mapReportToDetail(company, ticker, resolvedReport);
-  const { summary, verifierPassed } = summarizeReport(resolvedReport);
+  const { summary, fromVerifiedFigures } = summarizeReport(resolvedReport);
   detail.summary = summary;
-  detail.summaryVerifierPassed = verifierPassed;
+  detail.summaryFromVerifiedFigures = fromVerifiedFigures;
   return detail;
 }
 

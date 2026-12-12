@@ -473,9 +473,6 @@ export function CompanyReportScreen({
           .join(", ")}.`
       : "";
 
-  const verifiedFigures = peers.filter(
-    (metric): metric is PeerMetric & { companyValue: number } => metric.companyValue !== null,
-  );
   const comparedPeerMetricIds = new Set(
     peers
       .filter((peer) => peer.peers.length > 0 && peer.median !== null)
@@ -627,9 +624,7 @@ export function CompanyReportScreen({
           <p role="status">
             <span className="verifier-badge">
               <Icon name="check" size={14} />
-              {detail.summaryVerifierPassed
-                ? t("company.verifierPassed")
-                : t("company.verifierFailed")}
+              {t("company.summaryDeterministicBadge")}
             </span>
           </p>
           <p className="muted small">{t("company.summaryDeterministicNote")}</p>
@@ -670,24 +665,6 @@ export function CompanyReportScreen({
               </div>
             ) : null}
           </div>
-          {!detail.summaryVerifierPassed && verifiedFigures.length > 0 ? (
-            <div className="stack">
-              {verifiedFigures.map((metric) => (
-                <div key={metric.metric} className="stack">
-                  <p className="row">
-                    <span>{plainMetricName(metric.metric, metric.label)}</span>
-                    <span className="number">
-                      {fmtMetric(metric.metric, metric.companyValue, metric.unit ?? "")}
-                    </span>
-                  </p>
-                  {metric.periodEnd ? (
-                    <p className="small muted">{periodLabel(metric.periodEnd)}</p>
-                  ) : null}
-                  <MetricGuide metricId={metric.metric} />
-                </div>
-              ))}
-            </div>
-          ) : null}
         </>
       )}
     </section>

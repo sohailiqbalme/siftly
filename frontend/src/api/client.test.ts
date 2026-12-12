@@ -120,15 +120,21 @@ const REPORT_WITH_FIGURES = {
     findings: [
       {
         finding_id: "f-1",
-        rule_id: "R-01",
-        name: "High debt",
-        reason: "Debt is above the peer median.",
-        status: "triggered",
+        rule_id: "RULE-003",
+        name: "Leverage risk",
+        company_id: "c-aapl",
+        period_end: "2025-09-30",
+        label: "risk_finding",
+        triggered: true,
+        threshold_version: "1",
+        affected_periods: ["2025-09-30"],
+        reason: "Internal reason wording that must not reach the summary.",
         evidence: {
           source: "SEC EDGAR",
           filing_or_field: "10-K",
           formula: "",
           inputs: {},
+          result: "risk finding: rule fired",
         },
         contract_version: "1.0.0",
       },
@@ -234,18 +240,148 @@ describe("client", () => {
     expect(detail.price.value).toBeNull();
     expect(detail.marketCap.value).toBeNull();
     expect(detail.pe.value).toBeNull();
-    // The summary is built from the fetched report's own figures — one
-    // line per computed metric, one per finding — never from an /explain
-    // rebuild POST.
+    // The summary mirrors the backend grouped summary: latest period
+    // only, headline groups, plain finding words — never from an
+    // /explain rebuild POST, and never the internal finding reason.
     expect(detail.summary).toBe(
-      "Debt to equity was 0.50× for the period ended 30 Sept 2025. High debt: Debt is above the peer median.",
+      "Here is a plain summary of the latest figures, for the period ended 30 Sept 2025. " +
+        "Debt and bills. Debt was 0.50× shareholders' equity. " +
+        "Risk checks. A debt finding was raised: debt compared with equity, or interest " +
+        "cover, crossed the limit set for this check.",
     );
-    expect(detail.summaryVerifierPassed).toBe(true);
+    expect(detail.summary).not.toContain("Internal reason");
+    expect(detail.summaryFromVerifiedFigures).toBe(true);
     expect(
       (fetchMock.mock.calls as unknown as [string][]).some(([url]) =>
         String(url).includes("/explain/"),
       ),
     ).toBe(false);
+  });
+
+  test("summary uses one latest period, headline groups and plain findings EN/UR", async () => {
+    const metric = (
+      metric_id: string,
+      period_end: string,
+      value: string | null,
+      unit: string,
+      reason = "",
+    ) => ({
+      metric_id,
+      name: metric_id,
+      company_id: "c-aapl",
+      period_end,
+      status: value === null ? "insufficient_data" : "computed",
+      value,
+      unit,
+      reason,
+      version: "1",
+      evidence: { source: "SEC EDGAR", filing_or_field: "10-K", formula: "", inputs: {} },
+      contract_version: "1.0.0",
+    });
+    const report = {
+      ...EMPTY_REPORT,
+      metrics: {
+        status: "available",
+        reason: "",
+        results: [
+          metric("MET-001", "2025-09-30", "0.178", "ratio"),
+          metric("MET-005", "2025-09-30", "0.251", "ratio"),
+          metric("MET-014", "2025-09-30", "19300000000", "USD"),
+          metric("MET-024", "2025-09-30", "8", "points"),
+          metric("MET-007", "2025-09-30", "0.30", "ratio"), // not a headline metric
+          metric("MET-005", "2024-09-30", "0.20", "ratio"), // older period, never mixed
+          metric("MET-020", "2025-09-30", null, "x", "missing share_price: no price bar"),
+        ],
+        chart_series: [],
+      },
+      findings: {
+        status: "available",
+        reason: "",
+        findings: [
+          {
+            finding_id: "f-1",
+            rule_id: "RULE-006",
+            name: "Divergence",
+            company_id: "c-aapl",
+            period_end: "2025-09-30",
+            label: "risk_finding",
+            triggered: true,
+            threshold_version: "1",
+            affected_periods: ["2025-09-30"],
+            reason: "Internal English reason with TODO(supervisor).",
+            evidence: {
+              source: "SEC EDGAR",
+              filing_or_field: "10-K",
+              formula: "",
+              inputs: {},
+              result: "risk finding: rule fired",
+            },
+            contract_version: "1.0.0",
+          },
+          {
+            finding_id: "f-2",
+            rule_id: "RULE-001",
+            name: "Liquidity risk",
+            company_id: "c-aapl",
+            period_end: "2025-09-30",
+            label: "neutral_observation",
+            triggered: false,
+            threshold_version: "1",
+            affected_periods: [],
+            reason: "Liquidity thresholds are not set (TODO(supervisor)).",
+            evidence: {
+              source: "SEC EDGAR",
+              filing_or_field: "10-K",
+              formula: "",
+              inputs: {},
+              result: "neutral observation: threshold not set",
+            },
+            contract_version: "1.0.0",
+          },
+        ],
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const body = url.includes("/acquisition/companies/search")
+          ? { companies: [APPLE] }
+          : url.includes("/evidence/companies/")
+            ? report
+            : url.includes("/peers/companies/")
+              ? PEERS_COMPARISON
+              : {};
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    const detail = await getCompany("AAPL");
+    expect(detail.summary).toBe(
+      "Here is a plain summary of the latest figures, for the period ended 30 Sept 2025. " +
+        "Growth. Revenue growth was +17.8% compared with the previous period. " +
+        "Profit. Net margin was 25.1%. " +
+        "Cash. Operating cash flow was ≈ $19.3 billion. " +
+        "Overall scores. The Piotroski F-Score was 8 of 9. " +
+        "Share-price figures are not available yet; no price source is connected. " +
+        "Risk checks. Profit rose while operating cash flow fell compared with the " +
+        "previous period. Some risk checks were not judged; their limits have not been " +
+        "set yet. The figures above are shown without that judgement.",
+    );
+    expect(detail.summary).not.toContain("20.0%"); // older period not mixed in
+    expect(detail.summary).not.toContain("30.0%"); // non-headline metric not dumped
+    expect(detail.summary).not.toContain("TODO");
+    expect(detail.summaryFromVerifiedFigures).toBe(true);
+
+    await i18n.changeLanguage("ur");
+    try {
+      const urdu = await getCompany("AAPL");
+      expect(urdu.summary).toContain("ترقی۔");
+      expect(urdu.summary).toContain("+17.8%");
+      expect(urdu.summary).toContain("منافع بڑھا جبکہ عملی نقد بہاؤ گرا");
+      expect(urdu.summary).not.toContain("Internal English");
+      expect(urdu.summary).not.toContain("TODO");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   test("one company mount issues one search, one report GET and one peers GET, no explain POST", async () => {
@@ -342,7 +478,7 @@ describe("client", () => {
     expect(detail.ticker).toBe("AAPL");
     // The built report has no computed figures, so the summary is empty.
     expect(detail.summary).toBe("");
-    expect(detail.summaryVerifierPassed).toBe(false);
+    expect(detail.summaryFromVerifiedFigures).toBe(false);
     const stepIndex = (part: string) => seen.findIndex((entry) => entry.includes(part));
     const order = [
       "/acquisition/companies/search",
@@ -387,7 +523,7 @@ describe("client", () => {
     expect(detail.ticker).toBe("AAPL");
     // The re-fetched report has no computed figures, so the summary is empty.
     expect(detail.summary).toBe("");
-    expect(detail.summaryVerifierPassed).toBe(false);
+    expect(detail.summaryFromVerifiedFigures).toBe(false);
     // The missing report was re-fetched after the pipeline failed.
     expect(reportGets).toBe(2);
     // The pipeline stopped at validation: no analysis, risk or build ran.

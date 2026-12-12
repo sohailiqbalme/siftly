@@ -102,9 +102,10 @@ export interface CompanyDetail extends CompanyListItem {
   /** Null when no fair-value model is available (production). */
   fairValue: FairValue | null;
   analystCounts: AnalystCounts | null;
-  /** Plain-language summary of already-verified figures. */
+  /** Plain-language summary built deterministically from the verified
+   * figures in the fetched report (no verifier ran on these lines). */
   summary: string;
-  summaryVerifierPassed: boolean;
+  summaryFromVerifiedFigures: boolean;
   computedMetrics?: ComputedMetric[];
   riskFindings?: RiskFindingItem[];
   dataQuality?: DataQualitySummary;

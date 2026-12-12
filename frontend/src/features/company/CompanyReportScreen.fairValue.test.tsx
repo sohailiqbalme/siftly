@@ -58,7 +58,7 @@ describe("CompanyReportScreen fair value (future UI, pending D69)", () => {
       },
       analystCounts: null,
       summary: "Synthetic summary.",
-      summaryVerifierPassed: true,
+      summaryFromVerifiedFigures: true,
     });
     mockedGetPeers.mockResolvedValue([]);
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
