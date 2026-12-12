@@ -639,3 +639,94 @@ records how to run both sheets (`local_model_no_verifier` /
 - False-premise correction is a product gap (group C), not a scorer
   tuning target; whether the assistant should correct premises in
   words is a team decision.
+
+## T7 — Evidence bundle export: DONE
+
+### What was built
+
+- Export of one persisted report snapshot — the saved analysis.
+  Per-user saved lists still do not exist (D67), so the snapshot is
+  company-level; the saved-analysis access rule is applied as login
+  required, and the bundle contains no user data, so no other user's
+  data can ever be exported (integration-tested with two users).
+  Endpoints (FR-22, OpenAPI + shared types regenerated):
+  `GET /api/v1/evidence/companies/{company_id}/reports/{report_id}/export.json`
+  (`EvidenceBundle` schema, attachment download) and `.../export.csv`
+  (flat, one row per figure input). 401 logged out; 404 for an unknown
+  company/report or a report belonging to another company.
+- Bundle contents: figures with formula id/version, inputs with
+  source filing, period and filed date (frozen Evidence values win;
+  validated statements read through the M2 API enrich provenance and
+  supply prior2 inputs), rule findings with threshold version,
+  validation results, data-quality report, peer median/range,
+  machine-readable notices (educational only; raw close withheld).
+  Decimals travel as strings. D99: price metrics export the
+  calculated figure plus provider/as-of labelling only; the
+  `share_price` input is the withheld marker, enforced in the
+  contract so a numeric close cannot be represented. A distinctive
+  synthetic close (987.65, test-only) is asserted absent from JSON
+  and CSV.
+- Report-screen download buttons (JSON + CSV) on the web company
+  report header, EN/UR keys in exact parity, error shown inline.
+  Mobile has no download mechanism yet; that stays with the existing
+  D90 parity phase two rather than a button that cannot download.
+- `scripts/recompute_from_bundle.py`: recomputes every non-price
+  metric from the bundle's own inputs with the real M3 formula code
+  (new `recompute_metric` facade in `m3_analysis/api.py`), compared
+  at stored precision. Flags tampered values, tampered inputs,
+  status drift, unknown formula version, evidence/figure
+  disagreement, missing price labelling, and any leaked raw close.
+  Price metrics (MET-020/021/022/023/025) are reported
+  `not_recomputable_withheld_close` — an honest limit, never a
+  guessed close. Exit 0 clean / 1 mismatches / 2 unreadable.
+- `docs/benchmark/REPRODUCTION.md` (fresh-clone benchmark + bundle
+  reproduction), `CITATION.cff` (four authors, no licence field),
+  `docs/benchmark/LICENCE-OPTIONS.md` (MIT / Apache-2.0 / GPL-3.0 /
+  AGPL-3.0 / status quo for software; CC BY / BY-SA / CC0 for the
+  benchmark — listed for Sohail, **not chosen**, no LICENSE file).
+
+### Tests and gate
+
+- 10 new backend tests (9 unit + 1 integration): bundle contents and
+  provenance, raw-close absence, no user data, CSV shape, clean
+  recompute, **tampered value flagged (CLI exit 1)**, tampered input
+  flagged, missing price labelling flagged, numeric share_price
+  refused by the contract, CLI exit codes, and the HTTP flow
+  (401 → login → JSON/CSV downloads → wrong-company 404 → second
+  user, no identity in either bundle). 1 new frontend test (both
+  buttons download from the report's export URLs with credentials).
+  All fixtures synthetic and labelled TEST.
+- Log `docs/05-quality/night-t7-export-2026-12-13.txt` (HEAD
+  `1dc603a`): export tests 10 passed.
+- `make check` before the feature commit: backend 1215 passed,
+  frontend 337 passed, mobile 97 passed; the only failing step was
+  OpenAPI/types drift, which compares regenerated files against HEAD
+  and therefore cannot pass until the new endpoints are committed.
+  Re-run after the feature commit: `make check` exit 0 (backend
+  1215, frontend 337, mobile 97, drift green).
+- Playwright 11 passed; its webServer runs the production build,
+  which includes the no-sample gate. `backend/uv.lock` untouched.
+  Nothing pushed.
+
+### Files changed
+
+- Feature commit `1dc603a`: `backend/app/contracts/export_bundle.py`,
+  M6 export domain/API/router, M3 `recompute_metric` facade,
+  OpenAPI + generated types, frontend client/header/i18n EN+UR,
+  `scripts/recompute_from_bundle.py`, benchmark reproduction +
+  licence-options docs, `CITATION.cff`, API/report/spec docs, tests.
+- Docs commit: this report, `STATUS.md`, `CHANGELOG.md`, the T7 log.
+
+### Assumptions / decisions for Sohail
+
+- "Saved analysis" = persisted report snapshot, because per-user
+  saved analyses do not exist yet (D67/D68). When they are built,
+  ownership must scope this export to the owner; today login +
+  no-user-data-in-bundle is the strongest honest rule available.
+- Price figures cannot be independently recomputed from a bundle
+  without breaking D99; the script says so per figure instead of
+  passing them silently. If Sohail ever wants full recompute, that
+  needs a licensed price source whose terms allow export — a
+  decision, not a code change alone.
+- Licence: options listed, none chosen; `CITATION.cff` has no
+  licence field until he picks (team/supervisor IP check noted).

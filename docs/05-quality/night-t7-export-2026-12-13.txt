@@ -1,0 +1,26 @@
+Night run T7 evidence bundle export — verification log
+Date: 2026-12-13 (PKT)
+HEAD: 1dc603a
+Branch: night-run-1 (local only, not pushed)
+
+== Export tests (unit + integration) ==
+..........                                                               [100%]
+10 passed in 5.63s
+pytest exit: 0
+
+Tamper coverage in those tests: tampered figure value flagged (CLI exit 1),
+tampered input flagged, missing price labelling flagged, numeric
+share_price refused by the bundle contract (D99), clean bundle exit 0,
+missing file exit 2. Price metrics MET-020/021/022/023/025 reported
+not_recomputable_withheld_close with provider/as-of labelling.
+
+== Full gate (make check, run before the feature commit) ==
+backend 1215 passed, frontend 337 passed, mobile 97 passed;
+only the OpenAPI/types drift step failed pre-commit because drift
+compares regenerated files against HEAD and the new endpoints were
+not yet committed. Re-run after the feature commit: make check exit 0
+(backend 1215, frontend 337, mobile 97, drift green).
+
+== Playwright + no-sample build gate ==
+frontend npm run test:e2e: 11 passed (webServer runs npm run build,
+which includes scripts/check-no-sample.mjs).
