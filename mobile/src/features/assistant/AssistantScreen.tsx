@@ -16,6 +16,7 @@ import {
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
 import { plainBackendText } from "../../components/formatFigure";
+import { formatIsoDate } from "../../components/formatDate";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -224,7 +225,8 @@ export function AssistantScreen({
                   entry.input_method === "spoken"
                     ? "assistant.inputMethodSpoken"
                     : "assistant.inputMethodTyped",
-                )}
+                )}{" "}
+                · {formatIsoDate(entry.created_at, i18n.language)}
               </Text>
               <Text>{plainBackendText(entry.answer.answer_text)}</Text>
             </View>
