@@ -1,0 +1,411 @@
+import { normalizeLanguage } from "@siftly/i18n";
+
+/**
+ * Non-expert figure formatting for mobile (mirrors the web standard).
+ *
+ * The backend stores exact decimal strings (e.g. "0.677933",
+ * "19335000000"); those belong only in the evidence/detail view.
+ * Everywhere else a figure reads the way a person would say it:
+ * a fraction becomes a percent ("67.8%"), a multiple becomes "1.22×",
+ * a money amount becomes compact ("$19.3 billion"), the Piotroski
+ * score becomes "8 of 9", and growth keeps its sign ("+115.9%").
+ *
+ * Currency always comes from the data (`unit`): a currency code in
+ * the payload is used as-is, and when the payload carries no
+ * currency the amount is shown with no currency at all — USD is
+ * never silently assumed. Unknown metrics fail safe to a rounded
+ * plain number, never the raw stored decimal.
+ */
+
+export type FigureKind = "percent" | "times" | "currency" | "score9" | "score" | "number";
+
+interface CatalogueEntry {
+  slug: string;
+  kind: FigureKind;
+  /** Growth figures always carry a sign, so direction is unmissable. */
+  signed?: boolean;
+}
+
+/**
+ * The 26 published formulas (config/metrics.yaml order) and how each
+ * one reads. `ratio` units in the payload are fractions of one, so
+ * they read as percents; `x` units read as multiples.
+ */
+const CATALOGUE: Record<string, CatalogueEntry> = {
+  "MET-001": { slug: "revenue_growth", kind: "percent", signed: true },
+  "MET-002": { slug: "net_income_growth", kind: "percent", signed: true },
+  "MET-003": { slug: "gross_margin", kind: "percent" },
+  "MET-004": { slug: "operating_margin", kind: "percent" },
+  "MET-005": { slug: "net_margin", kind: "percent" },
+  "MET-006": { slug: "return_on_equity", kind: "percent" },
+  "MET-007": { slug: "return_on_assets", kind: "percent" },
+  "MET-008": { slug: "return_on_invested_capital", kind: "percent" },
+  "MET-009": { slug: "current_ratio", kind: "times" },
+  "MET-010": { slug: "quick_ratio", kind: "times" },
+  "MET-011": { slug: "debt_to_equity", kind: "times" },
+  "MET-012": { slug: "debt_to_assets", kind: "percent" },
+  "MET-013": { slug: "interest_coverage", kind: "times" },
+  "MET-014": { slug: "operating_cash_flow", kind: "currency" },
+  "MET-015": { slug: "free_cash_flow", kind: "currency" },
+  "MET-016": { slug: "free_cash_flow_margin", kind: "percent" },
+  "MET-017": { slug: "asset_turnover", kind: "times" },
+  "MET-018": { slug: "inventory_turnover", kind: "times" },
+  "MET-019": { slug: "receivables_turnover", kind: "times" },
+  "MET-020": { slug: "price_to_earnings", kind: "times" },
+  "MET-021": { slug: "price_to_book", kind: "times" },
+  "MET-022": { slug: "ev_ebitda", kind: "times" },
+  "MET-023": { slug: "dividend_yield", kind: "percent" },
+  "MET-024": { slug: "piotroski_f_score", kind: "score9" },
+  "MET-025": { slug: "altman_z_score", kind: "score" },
+  "MET-026": { slug: "sloan_accrual_ratio", kind: "percent" },
+};
+
+const BY_SLUG: Record<string, CatalogueEntry> = Object.fromEntries(
+  Object.values(CATALOGUE).map((entry) => [entry.slug, entry]),
+);
+
+/** Plain catalogue names, for turning MET/RULE codes in backend text
+ * into words a reader recognises. Names match config/metrics.yaml. */
+export const METRIC_NAMES: Record<string, string> = {
+  "MET-001": "Revenue growth",
+  "MET-002": "Net income growth",
+  "MET-003": "Gross margin",
+  "MET-004": "Operating margin",
+  "MET-005": "Net margin",
+  "MET-006": "Return on equity (ROE)",
+  "MET-007": "Return on assets (ROA)",
+  "MET-008": "Return on invested capital (ROIC)",
+  "MET-009": "Current ratio",
+  "MET-010": "Quick ratio",
+  "MET-011": "Debt-to-equity",
+  "MET-012": "Debt-to-assets",
+  "MET-013": "Interest coverage",
+  "MET-014": "Operating cash flow",
+  "MET-015": "Free cash flow (FCF)",
+  "MET-016": "Free cash flow margin",
+  "MET-017": "Asset turnover",
+  "MET-018": "Inventory turnover",
+  "MET-019": "Receivables turnover",
+  "MET-020": "Price-to-earnings (P/E)",
+  "MET-021": "Price-to-book (P/B)",
+  "MET-022": "EV/EBITDA",
+  "MET-023": "Dividend yield",
+  "MET-024": "Piotroski F-Score",
+  "MET-025": "Altman Z-Score",
+  "MET-026": "Sloan accrual ratio",
+};
+
+export const RULE_NAMES: Record<string, string> = {
+  "RULE-001": "Liquidity risk",
+  "RULE-002": "Profitability risk",
+  "RULE-003": "Leverage risk",
+  "RULE-004": "Free cash flow risk",
+  "RULE-005": "Margin pressure",
+  "RULE-006": "Divergence — profit up, cash down",
+  "RULE-007": "Divergence — sales up, cash down",
+  "RULE-008": "Data quality",
+};
+
+/** Catalogue slug for a metric id ("MET-003" or "gross_margin"), used
+ * to look up the plain-words meaning in the i18n formula catalogue. */
+export function metricSlug(metricId: string | null | undefined): string | null {
+  if (!metricId) return null;
+  return CATALOGUE[metricId]?.slug ?? (BY_SLUG[metricId] ? metricId : null);
+}
+
+function parseValue(value: string | number | null | undefined): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function localeFor(language: string | undefined): string {
+  return normalizeLanguage(language) === "ur" ? "ur-PK" : "en-US";
+}
+
+/** Wrap a Latin figure run in bidi isolates inside Urdu text so the
+ * sign, digits and unit stay in reading order (RTL correctness). */
+function isolate(text: string, language: string | undefined): string {
+  return normalizeLanguage(language) === "ur" ? `\u2066${text}\u2069` : text;
+}
+
+function trimZeros(text: string): string {
+  return text.includes(".") ? text.replace(/\.?0+$/, "") : text;
+}
+
+function formatPercent(value: number, signed: boolean, language: string | undefined): string {
+  const percent = value * 100;
+  // One decimal place normally; two for very small percents so a real
+  // figure never rounds away to "0.0%".
+  const digits = percent !== 0 && Math.abs(percent) < 1 ? 2 : 1;
+  const body = new Intl.NumberFormat(localeFor(language), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Math.abs(percent));
+  const sign = percent < 0 ? "-" : signed && percent > 0 ? "+" : "";
+  return isolate(`${sign}${body}%`, language);
+}
+
+function formatTimes(value: number, language: string | undefined): string {
+  const body = trimZeros(
+    new Intl.NumberFormat(localeFor(language), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value),
+  );
+  return isolate(`${body}×`, language);
+}
+
+const COMPACT_STEPS: { limit: number; word: string }[] = [
+  { limit: 1e12, word: "trillion" },
+  { limit: 1e9, word: "billion" },
+  { limit: 1e6, word: "million" },
+  { limit: 1e3, word: "thousand" },
+];
+
+function currencySymbol(currency: string, language: string | undefined): string | null {
+  if (!/^[A-Za-z]{3}$/.test(currency)) return null;
+  try {
+    const parts = new Intl.NumberFormat(localeFor(language), {
+      style: "currency",
+      currency: currency.toUpperCase(),
+    }).formatToParts(0);
+    return parts.find((part) => part.type === "currency")?.value ?? currency.toUpperCase();
+  } catch {
+    return currency.toUpperCase();
+  }
+}
+
+/**
+ * Compact money: 19335000000 with unit "USD" reads "$19.3 billion";
+ * with no currency in the data it reads "19.3 billion" — the
+ * currency is never guessed. Urdu uses the locale's own compact
+ * words (e.g. ارب) through Intl.
+ */
+export function formatCompactCurrency(
+  value: string | number | null | undefined,
+  currency: string | null | undefined,
+  language?: string,
+): string | null {
+  const parsed = parseValue(value);
+  if (parsed === null) return null;
+  const sign = parsed < 0 ? "-" : "";
+  const abs = Math.abs(parsed);
+  const symbol = currency ? currencySymbol(currency, language) : null;
+
+  if (normalizeLanguage(language) === "ur" && symbol) {
+    const body = new Intl.NumberFormat("ur-PK", {
+      style: "currency",
+      currency: (currency as string).toUpperCase(),
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(parsed);
+    return isolate(body, language);
+  }
+
+  const step = COMPACT_STEPS.find((candidate) => abs >= candidate.limit);
+  if (!step) {
+    const body = new Intl.NumberFormat(localeFor(language), {
+      minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).format(abs);
+    return isolate(`${sign}${symbol ?? ""}${body}`, language);
+  }
+  const scaled = trimZeros(
+    new Intl.NumberFormat(localeFor(language), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(abs / step.limit),
+  );
+  return isolate(`${sign}${symbol ?? ""}${scaled} ${step.word}`, language);
+}
+
+function kindFor(metricId: string, unit: string): CatalogueEntry {
+  const known = CATALOGUE[metricId] ?? BY_SLUG[metricId];
+  if (known) return known;
+  const normalized = unit.trim().toLowerCase();
+  if (normalized === "ratio" || normalized === "percent" || normalized === "%") {
+    return { slug: metricId, kind: "percent" };
+  }
+  if (normalized === "x" || normalized === "times") return { slug: metricId, kind: "times" };
+  if (normalized === "points") return { slug: metricId, kind: "score" };
+  if (/^[a-z]{3}$/.test(normalized)) return { slug: metricId, kind: "currency" };
+  return { slug: metricId, kind: "number" };
+}
+
+export interface FigureInput {
+  metricId: string;
+  value: string | number | null | undefined;
+  /** Unit/currency exactly as the payload carries it (may be ""). */
+  unit?: string | null;
+  language?: string;
+}
+
+/**
+ * Format one metric value for a non-expert reader. Returns null when
+ * there is no usable value, so callers show "Not available" instead
+ * of a guessed or raw figure.
+ */
+export function formatMetricValue({ metricId, value, unit, language }: FigureInput): string | null {
+  const parsed = parseValue(value);
+  if (parsed === null) return null;
+  const entry = kindFor(metricId, unit ?? "");
+  switch (entry.kind) {
+    case "percent":
+      // A payload unit of "percent" already carries percent points
+      // (4.32 means 4.32%); a "ratio" unit carries a fraction.
+      return (unit ?? "").trim().toLowerCase() === "percent" && !CATALOGUE[metricId]
+        ? formatPercent(parsed / 100, Boolean(entry.signed), language)
+        : formatPercent(parsed, Boolean(entry.signed), language);
+    case "times":
+      return formatTimes(parsed, language);
+    case "currency":
+      return formatCompactCurrency(parsed, unit ?? "", language);
+    case "score9": {
+      const score = Math.round(parsed);
+      return isolate(
+        normalizeLanguage(language) === "ur" ? `${score} / 9` : `${score} of 9`,
+        language,
+      );
+    }
+    case "score":
+      return isolate(
+        trimZeros(
+          new Intl.NumberFormat(localeFor(language), {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }).format(parsed),
+        ),
+        language,
+      );
+    default:
+      return isolate(
+        new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 2 }).format(parsed),
+        language,
+      );
+  }
+}
+
+/**
+ * Macro indicators arrive already in percent points ("4.321" with
+ * unit "percent" means 4.321%). Reads "4.32%"; the caller appends
+ * the translated unit only when this returns `appendUnit: true`
+ * (percentage points / percent a year carry their own words).
+ */
+export function formatMacroValue(
+  value: string | number | null | undefined,
+  unit: string,
+  language?: string,
+): { text: string; appendUnit: boolean } | null {
+  const parsed = parseValue(value);
+  if (parsed === null) return null;
+  const normalized =
+    unit === "%" ? "percent" : unit === "pp" ? "percentage_points" : unit.trim().toLowerCase();
+  const body = new Intl.NumberFormat(localeFor(language), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(parsed);
+  if (normalized === "percent") {
+    return { text: isolate(`${body}%`, language), appendUnit: false };
+  }
+  return { text: isolate(body, language), appendUnit: true };
+}
+
+/** Grouped exact number for the evidence/detail view only. */
+export function formatExactNumber(
+  value: string | number | null | undefined,
+  language?: string,
+): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = parseValue(value);
+  if (parsed === null) return String(value);
+  const text = String(value).trim();
+  const decimals = text.includes(".")
+    ? (text.split(".")[1]?.replace(/[^0-9]/g, "").length ?? 0)
+    : 0;
+  return isolate(
+    new Intl.NumberFormat(localeFor(language), {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(parsed),
+    language,
+  );
+}
+
+const INTERNAL_PHRASES: [RegExp, string][] = [
+  [/\bprice_bars?\b/gi, "price data"],
+  [/\bmissing input\b/gi, "missing figure"],
+  [/\bshare_price\b/gi, "share price"],
+];
+
+/**
+ * Make backend free text (reasons, summary lines, explanations) safe
+ * to show a non-expert: MET/RULE codes become plain names, TODO and
+ * supervisor asides are dropped, snake_case internals become spaced
+ * words, and stored decimals are rounded to two places. Plain
+ * sentences pass through unchanged. This is defence in depth — the
+ * backend wording is being rewritten separately — so mobile never
+ * re-dumps a raw metric wall even from an older payload.
+ */
+export function plainBackendText(text: string | null | undefined): string {
+  if (!text) return "";
+  let out = text;
+  // Drop TODO asides: "(TODO(supervisor))", "TODO(supervisor): ..." clauses.
+  out = out.replace(/\(\s*TODO[^)]*\)/gi, "");
+  out = out.replace(/\bTODO(?:\([^)]*\))?\s*:[^.;]*/gi, "");
+  out = out.replace(/\bTODO(?:\([^)]*\))?\b/gi, "");
+  // "missing input 'inventory' for MET-010" -> "missing figure for Quick ratio"
+  out = out.replace(/missing input\s+'([^']+)'/gi, (_match, field: string) => {
+    return `missing figure (${field.replace(/_/g, " ")})`;
+  });
+  // Codes become plain names; an unknown code is dropped, not shown.
+  out = out.replace(/\bMET-\d{3}\b/g, (code) => METRIC_NAMES[code] ?? "this figure");
+  out = out.replace(/\bRULE-\d{3}\b/g, (code) => RULE_NAMES[code] ?? "this check");
+  out = out.replace(/\bFR-\d+(?:\.\d+)?\b/g, "");
+  for (const [pattern, replacement] of INTERNAL_PHRASES) {
+    out = out.replace(pattern, replacement);
+  }
+  // Remaining snake_case internals read as spaced words.
+  out = out.replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g, (token) => token.replace(/_/g, " "));
+  // Stored decimals (more than two places) round to two; large whole
+  // numbers gain grouping. Percent context is not guessed here.
+  out = out.replace(/-?\d+\.\d{3,}/g, (raw) => {
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? trimZeros(parsed.toFixed(2)) : raw;
+  });
+  out = out.replace(/\b\d{7,}\b/g, (raw) => new Intl.NumberFormat("en-US").format(Number(raw)));
+  // Tidy punctuation left behind by dropped asides.
+  out = out
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return out;
+}
+
+/** Plain label for an evidence input name ("gross_profit" -> "Gross profit",
+ * "threshold:min_current_ratio" -> "Threshold: min current ratio"). */
+export function plainFieldName(name: string): string {
+  const spaced = name
+    .replace(/_/g, " ")
+    .replace(/\s*:\s*/g, ": ")
+    .trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+const PROVIDER_NAMES: Record<string, string> = {
+  twelve_data: "Twelve Data",
+  massive: "Massive",
+  polygon: "Massive",
+  tiingo: "Tiingo",
+  sec_edgar: "SEC EDGAR",
+  edgar: "SEC EDGAR",
+};
+
+/** Plain display for an evidence input value: known provider ids get
+ * their public name, numbers keep their exact value with grouping. */
+export function plainFieldValue(value: string, language?: string): string {
+  const provider = PROVIDER_NAMES[value.trim().toLowerCase()];
+  if (provider) return provider;
+  return formatExactNumber(value, language) ?? value;
+}
