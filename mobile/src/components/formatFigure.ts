@@ -1,4 +1,5 @@
 import { normalizeLanguage } from "@siftly/i18n";
+import { formatIsoDate } from "./formatDate";
 
 /**
  * Non-expert figure formatting for mobile (mirrors the web standard).
@@ -408,4 +409,21 @@ export function plainFieldValue(value: string, language?: string): string {
   const provider = PROVIDER_NAMES[value.trim().toLowerCase()];
   if (provider) return provider;
   return formatExactNumber(value, language) ?? value;
+}
+
+/**
+ * Plain display for an internal figure id ("metric:MET-001:2025-12-31"
+ * -> "Revenue growth · 31 Dec 2025", "finding:RULE-001" -> "Liquidity
+ * risk"). The id itself stays in API calls only, never on screen.
+ */
+export function plainFigureId(figureId: string, language?: string): string {
+  const parts = figureId.split(":");
+  if (parts[0] === "metric" && parts[1]) {
+    const name = METRIC_NAMES[parts[1]] ?? plainFieldName(parts[1]);
+    return parts[2] ? `${name} · ${formatIsoDate(parts[2], language)}` : name;
+  }
+  if (parts[0] === "finding" && parts[1]) {
+    return RULE_NAMES[parts[1]] ?? plainFieldName(parts[1]);
+  }
+  return plainBackendText(figureId.replace(/:/g, " "));
 }

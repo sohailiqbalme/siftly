@@ -52,7 +52,8 @@ describe("MarketScreen", () => {
     // Macro actually loads on mobile: value, translated unit, dates,
     // translated reason code and attribution — never "could not be
     // loaded" for a section that does load.
-    expect(await screen.findByText(/Treasury 10-year yield: 4\.321 %/)).toBeDefined();
+    expect(await screen.findByText(/Treasury 10-year yield: 4\.32%/)).toBeDefined();
+    expect(screen.queryByText(/4\.321/)).toBeNull();
     expect(screen.getByText(/Observed 11 Dec 2026 · Retrieved 12 Dec 2026/)).toBeDefined();
     expect(
       screen.getByText(

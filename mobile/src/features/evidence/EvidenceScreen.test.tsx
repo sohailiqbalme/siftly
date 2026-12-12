@@ -58,10 +58,14 @@ describe("EvidenceScreen", () => {
     expect(screen.getByText("TEST filing")).toBeDefined();
     expect(screen.getByText("TEST-10K")).toBeDefined();
     expect(screen.getByText("Gross profit / Revenue")).toBeDefined();
-    expect(screen.getByText("revenue: 1000")).toBeDefined();
-    expect(screen.getByText("gross_profit: 400")).toBeDefined();
-    expect(screen.queryByText("share_price: 987.65")).toBeNull();
-    expect(screen.getByText("share_price_provider: twelve_data")).toBeDefined();
+    expect(screen.getByText("Revenue: 1,000")).toBeDefined();
+    expect(screen.getByText("Gross profit: 400")).toBeDefined();
+    expect(screen.queryByText(/987\.65/)).toBeNull();
+    expect(screen.getByText("Share price provider: Twelve Data")).toBeDefined();
+    // The header names the figure in plain words with a human date;
+    // the exact result stays in this detail view, dated.
+    expect(screen.getByText(/Gross margin · 31 Dec 2025/)).toBeDefined();
+    expect(screen.getByText(/As of/)).toBeDefined();
     expect(screen.getByText("0.400000")).toBeDefined();
     expect(screen.getByText("System-calculated value")).toBeDefined();
   });

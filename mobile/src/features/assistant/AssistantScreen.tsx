@@ -15,6 +15,7 @@ import {
   type Company,
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
+import { plainBackendText } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -225,7 +226,7 @@ export function AssistantScreen({
                     : "assistant.inputMethodTyped",
                 )}
               </Text>
-              <Text>{entry.answer.answer_text}</Text>
+              <Text>{plainBackendText(entry.answer.answer_text)}</Text>
             </View>
           ))
         )

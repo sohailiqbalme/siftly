@@ -187,16 +187,22 @@ describe("AnalysisScreen", () => {
         onOpenAssistant={noop}
       />,
     );
-    expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
-    expect(screen.getAllByText(/0\.400000/)).toHaveLength(2);
+    expect(await screen.findByText("TEST Company — TEST sector")).toBeDefined();
+    // Figures read as plain percents with meaning and a human date,
+    // never as stored decimals or ISO dates.
+    expect(screen.getAllByText(/40\.0%/)).toHaveLength(4); // metric, trend, two worked examples
+    expect(screen.queryByText(/0\.400000/)).toBeNull();
+    expect(screen.getAllByText(/How much of each rupee\/dollar of sales is left/)).toHaveLength(2);
+    expect(screen.getAllByText(/Period: 31 Dec 2025/)).toHaveLength(3);
     expect(screen.getByText(/Insufficient data/)).toBeDefined();
     expect(screen.getByText(/TEST reason: no data for this period/)).toBeDefined();
     expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
-    expect(screen.getAllByText(/0\.350000/)).toHaveLength(2);
+    expect(screen.getAllByText(/35\.0%/)).toHaveLength(2);
+    expect(screen.queryByText(/0\.350000/)).toBeNull();
     expect(screen.getByText("Provenance complete")).toBeDefined();
     expect(screen.getByLabelText("Gross margin")).toBeDefined();
-    expect(screen.getByText("TEST Company — TEST sector")).toBeDefined();
+    expect(screen.getAllByText("TEST Company — TEST sector")).toHaveLength(2); // heading + suggested peer
   });
 
   test("explain report shows the verified text and the educational notice", async () => {
@@ -209,7 +215,7 @@ describe("AnalysisScreen", () => {
         onOpenAssistant={noop}
       />,
     );
-    await screen.findByText("TEST Company — TEST sector (TEST)");
+    await screen.findByText("TEST Company — TEST sector");
     fireEvent.click(screen.getByRole("button", { name: "Explain this report" }));
     expect(await screen.findByText("TEST explanation with no numbers.")).toBeDefined();
     expect(
@@ -235,6 +241,7 @@ describe("AnalysisScreen", () => {
     await waitFor(() => {
       expect(screen.getByText("No metrics stored yet.")).toBeDefined();
     });
-    expect(screen.getAllByText(/0\.350000/)).toHaveLength(2);
+    expect(screen.getAllByText(/35\.0%/)).toHaveLength(2);
+    expect(screen.queryByText(/0\.350000/)).toBeNull();
   });
 });

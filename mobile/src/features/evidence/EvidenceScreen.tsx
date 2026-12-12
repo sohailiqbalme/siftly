@@ -7,6 +7,14 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { ApiError, fetchFigureEvidence, type Company, type Evidence } from "../../api/apiClient";
 import { Icon } from "../../components/Icon";
+import { formatIsoDate } from "../../components/formatDate";
+import {
+  formatExactNumber,
+  plainBackendText,
+  plainFieldName,
+  plainFieldValue,
+  plainFigureId,
+} from "../../components/formatFigure";
 
 const OUTPUT_LABEL_KEYS: Record<string, string> = {
   provider_retrieved: "evidence.outputProvider",
@@ -127,7 +135,7 @@ export function EvidenceScreen({
           {t("evidence.heading")}
         </Text>
         <Text style={styles.figureId}>
-          {company.name} — {figureId}
+          {company.name} — {plainFigureId(figureId, i18n.language)}
         </Text>
       </View>
 
@@ -144,9 +152,9 @@ export function EvidenceScreen({
           <Text style={styles.fieldLabel}>{t("evidence.source")}</Text>
           <Text style={styles.fieldValue}>{evidence.source}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.filing")}</Text>
-          <Text style={styles.fieldValue}>{evidence.filing_or_field}</Text>
+          <Text style={styles.fieldValue}>{plainBackendText(evidence.filing_or_field)}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.formula")}</Text>
-          <Text style={styles.fieldValue}>{evidence.formula}</Text>
+          <Text style={styles.fieldValue}>{plainBackendText(evidence.formula)}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.inputs")}</Text>
           {evidence.inputs && Object.keys(evidence.inputs).length > 0 ? (
             // D99 defence in depth: never render a raw-close input, even
@@ -155,14 +163,22 @@ export function EvidenceScreen({
               .filter(([name]) => name !== "share_price" && !name.endsWith(".share_price"))
               .map(([name, value]) => (
                 <Text key={name} style={styles.fieldValue}>
-                  {name}: {value}
+                  {plainFieldName(name)}: {plainFieldValue(value, i18n.language)}
                 </Text>
               ))
           ) : (
             <Text>—</Text>
           )}
           <Text style={styles.fieldLabel}>{t("evidence.result")}</Text>
-          <Text style={styles.fieldValue}>{evidence.result}</Text>
+          {/* Exact value belongs here, in the evidence detail view. */}
+          <Text style={styles.fieldValue}>
+            {formatExactNumber(evidence.result, i18n.language) ?? plainBackendText(evidence.result)}
+          </Text>
+          <Text style={styles.fieldValue}>
+            {t("company.priceDataAsOf", {
+              date: formatIsoDate(evidence.timestamp, i18n.language),
+            })}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.version")}</Text>
           <Text style={styles.fieldValue}>{evidence.version}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.outputLabel")}</Text>

@@ -5,6 +5,8 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, RiskFinding } from "../../api/apiClient";
+import { formatIsoDate } from "../../components/formatDate";
+import { plainBackendText } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -46,7 +48,11 @@ export function FindingsList({
 }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const riskRules = t("docs.riskRules", { returnObjects: true }) as unknown as {
+    id: string;
+    checks: string;
+  }[];
   return (
     <View>
       {findings.map((finding) => (
@@ -67,14 +73,22 @@ export function FindingsList({
             </Text>
             )
           </Text>
-          <Text>{finding.reason}</Text>
+          {Array.isArray(riskRules) ? (
+            <Text style={styles.small}>
+              {riskRules.find((rule) => rule.id === finding.rule_id)?.checks ?? ""}
+            </Text>
+          ) : null}
+          <Text>{plainBackendText(finding.reason)}</Text>
           <Text style={styles.small}>
-            {finding.evidence.source} — {finding.evidence.formula}
+            {t("analysis.period")}: {formatIsoDate(finding.period_end, i18n.language)}
+          </Text>
+          <Text style={styles.small}>
+            {finding.evidence.source} — {plainBackendText(finding.evidence.formula)}
           </Text>
           {reportId ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t("analysis.viewEvidence")} ${findingFigureId(finding)}`}
+              accessibilityLabel={`${t("analysis.viewEvidence")} ${finding.name}`}
               onPress={() => onOpenEvidence(company, reportId, findingFigureId(finding))}
               style={styles.button}
             >
@@ -84,7 +98,7 @@ export function FindingsList({
           {onExplainFinding ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t("analysis.explainFinding")} ${finding.rule_id}`}
+              accessibilityLabel={`${t("analysis.explainFinding")} ${finding.name}`}
               onPress={() => onExplainFinding(finding.rule_id)}
               style={styles.button}
             >

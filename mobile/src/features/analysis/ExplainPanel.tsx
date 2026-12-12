@@ -5,6 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { VerifiedExplanation } from "../../api/apiClient";
+import { plainBackendText } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -22,16 +23,18 @@ export function ExplainPanel({ explanation }: { explanation: VerifiedExplanation
       <Text accessibilityRole="header" style={styles.heading}>
         {t("analysis.explanationHeading")}
       </Text>
-      <Text>{explanation.answer_text}</Text>
+      <Text>{plainBackendText(explanation.answer_text)}</Text>
       {explanation.claims && explanation.claims.length > 0
-        ? explanation.claims.map((claim) => <Text key={claim.claim_text}>{claim.claim_text}</Text>)
+        ? explanation.claims.map((claim) => (
+            <Text key={claim.claim_text}>{plainBackendText(claim.claim_text)}</Text>
+          ))
         : null}
       {explanation.cited_evidence && explanation.cited_evidence.length > 0 ? (
         <View>
           <Text accessibilityRole="header">{t("assistant.citationsHeading")}</Text>
           {explanation.cited_evidence.map((evidence) => (
             <Text key={`${evidence.source}-${evidence.filing_or_field}-${evidence.result}`}>
-              {evidence.source} — {evidence.filing_or_field} — {evidence.result}
+              {evidence.source} — {plainBackendText(evidence.filing_or_field)}
             </Text>
           ))}
         </View>

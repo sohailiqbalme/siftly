@@ -8,6 +8,7 @@ import {
   plainBackendText,
   plainFieldName,
   plainFieldValue,
+  plainFigureId,
 } from "./formatFigure";
 
 describe("formatMetricValue", () => {
@@ -172,5 +173,13 @@ describe("evidence field labels", () => {
     expect(plainFieldValue("twelve_data")).toBe("Twelve Data");
     expect(plainFieldValue("19335000000")).toBe("19,335,000,000");
     expect(formatExactNumber("0.400000")).toBe("0.400000");
+  });
+});
+
+describe("plainFigureId", () => {
+  test("internal figure ids read as plain names with human dates", () => {
+    expect(plainFigureId("metric:MET-001:2025-12-31")).toBe("Revenue growth · 31 Dec 2025");
+    expect(plainFigureId("finding:RULE-001")).toBe("Liquidity risk");
+    expect(plainFigureId("metric:gross_margin:2025-12-31")).toBe("Gross margin · 31 Dec 2025");
   });
 });

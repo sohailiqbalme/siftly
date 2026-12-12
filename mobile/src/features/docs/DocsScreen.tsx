@@ -89,7 +89,7 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
       {formulas.map((formula) => (
         <View key={formula.id}>
           <Text accessibilityRole="header" style={styles.itemHeading}>
-            {formula.name} ({formula.id})
+            {formula.name}
           </Text>
           <Text style={styles.fieldLabel}>{t("docs.whatItMeasures")}</Text>
           <Text>{formula.measures}</Text>
@@ -113,7 +113,7 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
       {riskRules.map((rule) => (
         <View key={rule.id}>
           <Text accessibilityRole="header" style={styles.itemHeading}>
-            {rule.name} ({rule.id})
+            {rule.name}
           </Text>
           <Text style={styles.fieldLabel}>{t("docs.whatItChecks")}</Text>
           <Text>{rule.checks}</Text>

@@ -5,6 +5,7 @@ import { ApiError, fetchMacro } from "../../api/apiClient";
 import type { MacroData } from "../../api/apiClient";
 import { formatIsoDate } from "../../components/formatDate";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
+import { formatMacroValue } from "../../components/formatFigure";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
@@ -150,33 +151,40 @@ export function MarketScreen() {
             {macro.indicators.length === 0 && macro.unavailable.length === 0 ? (
               <Text style={styles.muted}>{t("market.macroEmpty")}</Text>
             ) : null}
-            {macro.indicators.map((indicator) => (
-              <View key={indicator.id}>
-                <Text style={styles.row}>
-                  {indicatorLabel(indicator.id)}
-                  {indicator.derived ? ` · ${t("market.macroDerived")}` : ""}: {indicator.value}{" "}
-                  {unitLabel(indicator.unit)}
-                </Text>
-                <Text style={styles.muted}>
-                  {[
-                    indicator.source,
-                    indicator.period,
-                    indicator.observedOn
-                      ? t("market.macroObserved", {
-                          date: formatIsoDate(indicator.observedOn, i18n.language),
-                        })
-                      : "",
-                    indicator.retrievedAt
-                      ? t("market.macroRetrieved", {
-                          date: formatIsoDate(indicator.retrievedAt, i18n.language),
-                        })
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              </View>
-            ))}
+            {macro.indicators.map((indicator) => {
+              const formatted = formatMacroValue(indicator.value, indicator.unit, i18n.language);
+              return (
+                <View key={indicator.id}>
+                  <Text style={styles.row}>
+                    {indicatorLabel(indicator.id)}
+                    {indicator.derived ? ` · ${t("market.macroDerived")}` : ""}:{" "}
+                    {formatted
+                      ? `${formatted.text}${formatted.appendUnit ? ` ${unitLabel(indicator.unit)}` : ""}`
+                      : t("analysis.notAvailable")}
+                  </Text>
+                  <Text style={styles.muted}>
+                    {[
+                      indicator.source,
+                      /^\d{4}-\d{2}-\d{2}$/.test(indicator.period)
+                        ? formatIsoDate(indicator.period, i18n.language)
+                        : indicator.period,
+                      indicator.observedOn
+                        ? t("market.macroObserved", {
+                            date: formatIsoDate(indicator.observedOn, i18n.language),
+                          })
+                        : "",
+                      indicator.retrievedAt
+                        ? t("market.macroRetrieved", {
+                            date: formatIsoDate(indicator.retrievedAt, i18n.language),
+                          })
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                </View>
+              );
+            })}
             {macro.unavailable.map((item) => (
               <Text key={item.id} style={styles.muted}>
                 {t("market.macroUnavailable", {

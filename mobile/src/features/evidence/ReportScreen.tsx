@@ -11,6 +11,7 @@ import { MetricList } from "../analysis/MetricList";
 import { PeerList } from "../analysis/PeerList";
 import { TrendChart } from "../analysis/TrendChart";
 import { Icon } from "../../components/Icon";
+import { plainBackendText, plainFigureId } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -120,7 +121,7 @@ export function ReportScreen({
               ))}
             </>
           ) : (
-            <Text>{report.metrics.reason}</Text>
+            <Text>{plainBackendText(report.metrics.reason)}</Text>
           )}
 
           <Text accessibilityRole="header" style={styles.sectionHeading}>
@@ -134,7 +135,7 @@ export function ReportScreen({
               onOpenEvidence={onOpenEvidence}
             />
           ) : (
-            <Text>{report.findings.reason}</Text>
+            <Text>{plainBackendText(report.findings.reason)}</Text>
           )}
 
           <Text accessibilityRole="header" style={styles.sectionHeading}>
@@ -147,7 +148,7 @@ export function ReportScreen({
               <Text>{t("analysis.noPeers")}</Text>
             )
           ) : (
-            <Text>{report.peers.reason}</Text>
+            <Text>{plainBackendText(report.peers.reason)}</Text>
           )}
 
           <Text accessibilityRole="header" style={styles.sectionHeading}>
@@ -163,13 +164,13 @@ export function ReportScreen({
               {report.data_quality.provenance_gaps && report.data_quality.provenance_gaps.length > 0
                 ? report.data_quality.provenance_gaps.map((gap) => (
                     <Text key={gap.figure_id} style={styles.small}>
-                      {gap.figure_id} — {gap.reason}
+                      {plainFigureId(gap.figure_id, i18n.language)} — {plainBackendText(gap.reason)}
                     </Text>
                   ))
                 : null}
             </>
           ) : (
-            <Text>{report.data_quality.reason}</Text>
+            <Text>{plainBackendText(report.data_quality.reason)}</Text>
           )}
         </>
       ) : null}

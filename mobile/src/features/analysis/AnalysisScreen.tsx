@@ -26,6 +26,7 @@ import { FindingsList } from "./FindingsList";
 import { MetricList } from "./MetricList";
 import { PeerList } from "./PeerList";
 import { TrendChart } from "./TrendChart";
+import { plainBackendText } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -153,7 +154,7 @@ export function AnalysisScreen({
   return (
     <View>
       <Text accessibilityRole="header" style={styles.heading}>
-        {company.name} — {company.sector} ({company.market_code})
+        {company.name} — {company.sector}
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -267,7 +268,7 @@ export function AnalysisScreen({
             ? report.data_quality.provenance_complete
               ? t("report.provenanceComplete")
               : t("report.provenanceGaps")
-            : report.data_quality.reason}
+            : plainBackendText(report.data_quality.reason)}
         </Text>
       ) : reportError ? (
         <Text accessibilityLiveRegion="assertive" style={styles.error}>

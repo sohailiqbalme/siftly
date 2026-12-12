@@ -41,7 +41,7 @@ describe("SearchScreen", () => {
         expect.any(Object),
       );
     });
-    expect(await screen.findByText("TEST Company — TEST sector (TEST)")).toBeDefined();
+    expect(await screen.findByText("TEST Company — TEST sector")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Open analysis TEST Company" }));
     expect(onSelect).toHaveBeenCalledWith(testCompany);
   });

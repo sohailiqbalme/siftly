@@ -16,7 +16,9 @@ describe("DocsScreen", () => {
     expect(screen.getByText(/Revenue growth/)).toBeDefined();
     expect(screen.getByText(/\(Revenue this period - Revenue last period\)/)).toBeDefined();
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
-    expect(screen.getByText(/RULE-001/)).toBeDefined();
+    // Internal catalogue codes never reach the reader.
+    expect(screen.queryByText(/RULE-001/)).toBeNull();
+    expect(container.textContent ?? "").not.toContain("revenue_growth");
     expect(screen.getAllByText(/Config value, provisional/)).toHaveLength(5);
     expect(screen.getByText("Limits")).toBeDefined();
     expect(

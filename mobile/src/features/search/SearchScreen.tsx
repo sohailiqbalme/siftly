@@ -126,7 +126,7 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
             {companies.map((company) => (
               <View key={company.company_id}>
                 <Text style={styles.result}>
-                  {company.name} — {company.sector} ({company.market_code})
+                  {company.name} — {company.sector}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
