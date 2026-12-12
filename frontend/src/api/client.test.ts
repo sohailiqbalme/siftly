@@ -286,7 +286,7 @@ describe("client", () => {
         results: [
           metric("MET-001", "2025-09-30", "0.178", "ratio"),
           metric("MET-005", "2025-09-30", "0.251", "ratio"),
-          metric("MET-014", "2025-09-30", "19300000000", "USD"),
+          metric("MET-014", "2025-09-30", "12345678901", "USD"),
           metric("MET-024", "2025-09-30", "8", "points"),
           metric("MET-007", "2025-09-30", "0.30", "ratio"), // not a headline metric
           metric("MET-005", "2024-09-30", "0.20", "ratio"), // older period, never mixed
@@ -359,7 +359,7 @@ describe("client", () => {
       "Here is a plain summary of the latest figures, for the period ended 30 Sept 2025. " +
         "Growth. Revenue growth was +17.8% compared with the previous period. " +
         "Profit. Net margin was 25.1%. " +
-        "Cash. Operating cash flow was ≈ $19.3 billion. " +
+        "Cash. Operating cash flow was ≈ $12.3 billion. " +
         "Overall scores. The Piotroski F-Score was 8 of 9. " +
         "Share-price figures are not available yet; no price source is connected. " +
         "Risk checks. Profit rose while operating cash flow fell compared with the " +

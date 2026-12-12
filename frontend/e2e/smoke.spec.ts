@@ -388,7 +388,7 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   // deterministic summary carries its honest badge (no verifier ran on
   // those lines, so it never claims one did).
   await expect(page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first()).toBeVisible();
-  await expect(page.getByText("From the verified figures")).toBeVisible();
+  await expect(page.getByText("From the verified figures", { exact: true })).toBeVisible();
   await expect(
     page.getByText(
       "Price figures: not available — no stored end-of-day price data for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured with its key and a price record stored first.",
