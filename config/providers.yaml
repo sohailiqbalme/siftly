@@ -1,0 +1,69 @@
+# Free-provider configuration (Sohail 2026-12-12: free only, universal adapters).
+# Provider/model names live here, not in code (AGENTS rule 10).
+# Keys live in .env only. Swapping in a paid provider later = new adapter
+# class behind the same port + a value change here + its key in .env.
+
+price:
+  # none | twelve_data | massive  (env PRICE_PROVIDER overrides)
+  provider: none
+  timeout_seconds: 10
+  max_retries: 1
+  twelve_data:
+    base_url: "https://api.twelvedata.com"
+    min_interval_seconds: 8 # free Basic: 8 credits/min, 800/day
+  massive:
+    base_url: "https://api.massive.com"
+    min_interval_seconds: 13 # free Stocks Basic: 5 calls/min, EOD, 2y history
+
+macro:
+  cache_ttl_seconds: 21600 # 6h; macro series move daily at most
+  timeout_seconds: 10
+  treasury:
+    yield_curve_url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/dailyTextView?type=daily_treasury_yield_curve&field_tdr_date_value_month={month}"
+  bls:
+    base_url: "https://api.bls.gov/publicAPI"
+    series:
+      cpi: "CUUR0000SA0"
+      core_cpi: "CUUR0000SA0L1E"
+      unemployment_rate: "LNS14000000"
+  bea:
+    base_url: "https://apps.bea.gov/api/data"
+
+llm:
+  # Gemini free primary, Groq free backup. No keys = deterministic fallback.
+  # Disclosure: Gemini free tier uses submitted content to improve Google
+  # products, human review possible. Only verified public figures and the
+  # user question are sent; never personal data.
+  primary: gemini
+  backup: groq
+  total_budget_seconds: 12
+  max_output_tokens: 400
+  temperature: 0.2
+  gemini:
+    model: "gemini-2.5-flash"
+    timeout_seconds: 7
+    base_url: "https://generativelanguage.googleapis.com/v1beta"
+  groq:
+    model: "openai/gpt-oss-120b"
+    timeout_seconds: 4
+    base_url: "https://api.groq.com/openai/v1"
+  circuit_breaker:
+    failure_threshold: 3
+    cooldown_seconds: 300
+  # Shadow cost: what the same tokens would cost on paid tiers, for
+  # honest NFR-9 reporting. USD per 1M tokens, versioned estimates.
+  shadow_price_usd_per_1m_tokens:
+    version: "2026-12-12-estimate"
+    gemini: { input: "0.30", output: "2.50" }
+    groq: { input: "0.15", output: "0.60" }
+
+voice:
+  stt_provider: groq # missing GROQ_API_KEY = honest unavailable, typing fallback
+  groq:
+    model: "whisper-large-v3-turbo"
+    timeout_seconds: 10
+    base_url: "https://api.groq.com/openai/v1"
+  # TTS is browser speechSynthesis with honest voice detection (no key).
+  # Audio disclosure: recorded audio is sent to Groq for transcription;
+  # Groq states no training on data, logs possible up to 30 days unless
+  # zero-retention is enabled on the account.

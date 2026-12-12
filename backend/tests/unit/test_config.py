@@ -101,9 +101,8 @@ def test_production_placeholder_check_covers_all_placeholder_settings() -> None:
         "auth_cookie_secure": True,
     }
     for field in (
-        "llm_provider",
-        "llm_model",
-        "llm_cost_budget_tbd",
+        "database_url",
+        "sec_user_agent",
         "password_reset_from_email",
     ):
         kwargs = dict(real_kwargs)

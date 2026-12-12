@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sec_user_agent: str = "FYP-F-23-020 contact-fake@example.com"
     sec_rate_limit_per_second: int = 10
+    # Free providers (Sohail 2026-12-12): keys optional; missing key =
+    # fail closed / deterministic fallback, never invented data.
+    price_provider: str = "none"  # none | twelve_data | massive
+    twelve_data_api_key: str = ""
+    massive_api_key: str = ""
+    bls_api_key: str = ""
+    bea_api_key: str = ""
+    gemini_api_key: str = ""
+    groq_api_key: str = ""
+    # Legacy LLM fields kept for compatibility; selection is config/providers.yaml.
     llm_provider: str = "fake-provider-tbd"
     llm_model: str = "fake-model-tbd"
     llm_api_key: str = "fake_api_key_replace_me"
@@ -75,15 +85,13 @@ class Settings(BaseSettings):
         """
         if self.app_env != "production":
             return self
+        # LLM/provider keys are NOT required: free providers are
+        # optional and missing keys fail closed honestly.
         placeholders = [
             name
             for name in (
                 "database_url",
                 "sec_user_agent",
-                "llm_api_key",
-                "llm_provider",
-                "llm_model",
-                "llm_cost_budget_tbd",
                 "password_reset_from_email",
             )
             if _PLACEHOLDER_MARKER in getattr(self, name).lower()
