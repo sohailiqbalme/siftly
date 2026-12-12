@@ -50,12 +50,22 @@ def test_harness_checker_fails_on_a_deliberately_wrong_value(
     with eval_env.session_factory() as db:
         results = list_latest_metrics(db, eval_env.company_id("aapl"))
         latest = max(result.period_end for result in results)
-        evidence = next(
+        metric = next(
             item for item in results if item.metric_id == "MET-005" and item.period_end == latest
-        ).evidence
-    assert _number_is_backed(evidence.result, [evidence]) is True
+        )
+        evidence = metric.evidence
+    from app.core.plain_format import DisplayContext, format_metric_value
+
+    pairs = [(evidence, DisplayContext(metric_id=metric.metric_id, unit=metric.unit))]
+    assert _number_is_backed(evidence.result, [evidence], pairs) is True
+    # The plain percent form of the margin is backed in its own family;
+    # the same amount dressed as money is not.
+    assert metric.value is not None
+    percent = format_metric_value(metric.metric_id, metric.unit, metric.value)
+    assert _number_is_backed(percent, [evidence], pairs) is True
+    assert _number_is_backed(f"${percent.rstrip('%')}", [evidence], pairs) is False
     wrong = "999999.999999" if evidence.result != "999999.999999" else "888888.888888"
-    assert _number_is_backed(wrong, [evidence]) is False
+    assert _number_is_backed(wrong, [evidence], pairs) is False
 
 
 def test_harness_timing_helper_fails_on_a_deliberately_slow_operation() -> None:
