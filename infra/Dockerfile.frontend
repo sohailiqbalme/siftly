@@ -3,13 +3,23 @@ FROM node:24-slim
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-COPY packages/ ./packages/
-COPY frontend/package.json ./frontend/package.json
-COPY mobile/package.json ./mobile/package.json
+# Run as the image's built-in non-root `node` user. It owns /app so
+# npm ci, node_modules and the Vite cache (node_modules/.vite) are all
+# writable without root; HOME is set explicitly for the npm cache.
+RUN chown node:node /app
+ENV HOME=/home/node
+
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node packages/ ./packages/
+COPY --chown=node:node frontend/package.json ./frontend/package.json
+COPY --chown=node:node mobile/package.json ./mobile/package.json
+# COPY --chown owns the files; make sure the workspace directories
+# themselves are node-owned too, in case npm needs to write into them.
+RUN chown node:node /app/frontend /app/mobile
+USER node
 RUN npm ci --workspace=frontend --workspace=@siftly/i18n --workspace=@siftly/api-types --no-audit --no-fund
 
-COPY frontend/ ./frontend/
+COPY --chown=node:node frontend/ ./frontend/
 
 WORKDIR /app/frontend
 EXPOSE 5173

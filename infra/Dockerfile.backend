@@ -6,16 +6,27 @@ WORKDIR /app
 # uv is the package manager (pinned version in AGENTS.md).
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uv
 
-COPY pyproject.toml uv.lock ./
+# Run as a non-root user. The app user owns /app (code, .venv, config)
+# and its home directory (uv cache); nothing runs as root at runtime.
+# HOME is set explicitly: Docker does not derive it from the passwd
+# entry when USER changes.
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid app --create-home app \
+    && chown app:app /app
+ENV HOME=/home/app
+
+COPY --chown=app:app pyproject.toml uv.lock ./
+USER app
 RUN /uv sync --frozen --no-dev
 
-COPY . ./
+COPY --chown=app:app . ./
 
 # Domain configs live at the repo root, outside the backend build context,
 # so they arrive as a second build context (see docker-compose.yml
 # `additional_contexts`). The image then works on its own; Compose also
-# mounts ./config over this directory and sets CONFIG_DIR=/app/config.
-COPY --from=config / /app/config/
+# mounts ./config over this directory (read-only) and sets
+# CONFIG_DIR=/app/config.
+COPY --chown=app:app --from=config / /app/config/
 
 EXPOSE 8000
 CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

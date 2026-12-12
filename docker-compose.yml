@@ -88,7 +88,10 @@ services:
       dockerfile: infra/Dockerfile.frontend-prod
     container_name: fyp-frontend-prod
     ports:
-      - "8080:80"
+      # Host port unchanged (8080); the container port is 8080 because
+      # nginx runs as non-root and cannot bind 80
+      # (infra/Dockerfile.frontend-prod, infra/nginx-frontend.conf).
+      - "8080:8080"
     depends_on:
       backend:
         condition: service_healthy
