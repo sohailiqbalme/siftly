@@ -239,3 +239,135 @@ the app; new tests are synthetic and labelled unverified against a filing.
   licence (B2, price metrics stay key-blocked), SRS Word sync for the
   alternate-tag disclosure wording, and migration `0007` must be applied
   wherever the database is deployed (code tolerates its absence).
+
+## T2 — Re-measure evaluation at current HEAD: DONE
+
+Status: **done**. Evaluation and coverage re-run at HEAD `d74624d`
+(tag `night-T1-done`); `docs/05-quality/evaluation-report.md` updated
+only from the new logs; 10 synthetic planted displayed-text cases and
+a 5x reproducibility test added. Nothing pushed.
+
+### Regressions / adverse findings first
+
+- **No NFR regressed** in pass/blocked status vs the Step 12 report
+  (2026-12-09, HEAD `2fe079e`). Every previously passing leg still
+  passes; every BLOCKED item is still blocked for the same reason.
+- **New gap measured (not a regression — previously unmeasured):**
+  wrong-period displayed text passes the verifier. A correct figure
+  labelled "period ended 2023-09-30" against evidence for a later
+  period is supported, because dates are masked as references before
+  the quantity scan and metric Evidence carries no period-end input
+  to check against. Not fixed in T2: it needs a period-provenance
+  decision (what period data Evidence should carry, and which
+  displayed dates are legitimate — filing date, recorded-on, trade
+  date), not a test change. Recorded as an open finding in
+  `evaluation-report.md`; the planted test asserts the current miss
+  so a future fix flips it and forces a re-measure.
+- Residual limit confirmed: a spelled-out number in a `plain`
+  statement is not detected (already stated in `text_guard.py`).
+  The planted number-in-words case is caught only because a `number`
+  statement whose text has no verified figure fails closed.
+- Apparent changes that are not regressions: NFR-3 leg 1 denominator
+  243 -> 104 (plain display forms + latest-period summaries; harness
+  now counts displayed figure spans, not decimal tokens; backed rate
+  100% both times); NFR-2 saved-report max 0.016s -> 0.023s (timing
+  noise, target 5s); NFR-9 tokens 740 -> 487 (shorter plain summary).
+- No code bug was fixed in T2, because none of the above is a clear
+  code bug; no test was weakened or skipped.
+
+### Planted displayed-text cases (synthetic, test-only, labelled)
+
+10 synthetic planted errors in the displayed words of a `number`
+statement whose structured value stayed honest (isolating the
+displayed-text guard), in
+`backend/tests/evaluation/test_night_t2_planted_displayed_text.py`:
+wrong unit, wrong currency, wrong period, flipped sign, 1000x scale,
+another company's figure, invented percent, invented multiple,
+number in words, Urdu numeral. **Caught 9/10**; missed:
+`wrong_period` (above). 3/3 correct-form controls stayed supported.
+Log line: `EVAL-RESULT night_t2_planted synthetic=10 caught=9/10
+missed=['wrong_period'] controls=3/3 supported`.
+
+### Reproducibility
+
+Same deterministic question ("What is the net margin of AAPL in
+2024?") asked 5 times through `ask_question`: identical figures
+every time (`mode=llm_verified`, figures `['24.0%']`, cited evidence
+results identical). Log line: `EVAL-RESULT night_t2_reproducibility
+runs=5 identical_figures=True`.
+
+### Before / after (Step 12 -> T2)
+
+Full table in `docs/05-quality/evaluation-report.md`. Summary:
+NFR-1 11/11 pass rate 1.0 -> same. NFR-2 saved max 0.016s ->
+0.023s, new analysis max 0.066s -> 0.020s, assistant p90 0.040s ->
+0.031s (all pass). NFR-3 leg 1 243/243 -> 104/104 (100% both,
+denominator not comparable), leg 2 20/20 + 7/7 controls -> same,
+plus planted displayed-text 9/10; leg 3 BLOCKED (D60) -> same.
+NFR-4 7/7 runnable, F08-F10 BLOCKED (D63) -> same. NFR-5 7/8, D59
+open (+D62, D54) -> same. NFR-6 BLOCKED (D61) -> same. NFR-7
+coverage M3 98% / M4 95% / M5 98% combined 97% (1473 stmts, 49
+missed) -> M3 98% (643, 15) / M4 97% (657, 21) / M5 99% (343, 5)
+combined 98% (1643, 41); container start BLOCKED on this VM (no
+Docker; macOS verification 2026-12-09 stands). NFR-8 cap 10, pacing
+0.1s, declared UA, HTTPS -> same. NFR-9 cost 0/0 -> same (tokens
+740 -> 487). NFR-10 23/23, 9/9 categories -> same. Evaluation suite
+31 passed -> 34 passed (32 pre-T2 + 2 new T2 tests). Backend suite
+in the coverage run 536 passed -> 1142 passed.
+
+### Commands, logs, gate counts
+
+- `cd backend && ~/.local/bin/uv run pytest -q -s -m evaluation`
+  at HEAD `d74624d`: 32 passed, exit 0 (pre-T2 baseline). Re-run at
+  HEAD `4e10aea` (app code identical; +2 T2 tests): 34 passed, 1110
+  deselected, exit 0. Log:
+  `docs/05-quality/night-t2-eval-2026-12-13.txt`, sha256
+  `e0d9a129656e9cb5eb6eee33fdb9ee3d4ad9b5f27f7db703eab1a9787eb37d3d`.
+- Coverage as documented in `backend/tests/evaluation/README.md`:
+  `~/.local/bin/uv run pytest -q --cov=app.modules.m3_analysis
+  --cov=app.modules.m4_risk --cov=app.modules.m5_peers
+  --cov-report=term-missing` then `coverage report --include=...`
+  per engine, at HEAD `d74624d`: 1142 passed, exit 0. Log:
+  `docs/05-quality/night-t2-coverage-2026-12-13.txt`, sha256
+  `e47a170ced6153c118fdaad6e5e3f2633bec6bb72f5390f9b8c9b549484bd35a`.
+- New tests alone: 2 passed. `make check` before the test commit:
+  exit 0, backend 1144 passed, frontend 336 passed, mobile 97
+  passed. `make check` re-run before the docs commit (see below).
+- `backend/uv.lock` was not modified or committed. Nothing pushed.
+
+### Files changed
+
+- `backend/tests/evaluation/test_night_t2_planted_displayed_text.py`
+  (new, synthetic planted cases + reproducibility; commit `4e10aea`)
+- `docs/05-quality/evaluation-report.md` (re-measured numbers,
+  before/after table, wrong-period open finding)
+- `docs/05-quality/night-t2-eval-2026-12-13.txt`,
+  `docs/05-quality/night-t2-coverage-2026-12-13.txt` (new logs)
+- `STATUS.md`, `CHANGELOG.md`, this report
+
+### Assumptions
+
+- Planted cases use a `number` statement with an honest structured
+  value, so "caught" measures the displayed-text guard alone, not
+  the structured value check. A `plain`-statement variant would
+  additionally miss number-in-words (stated above).
+- The wrong-period case gives Evidence a synthetic `period_end`
+  input; real metric Evidence does not carry one, so the real-world
+  gap is at least as wide as measured.
+- Timing numbers are local in-process SQLite/TestClient times under
+  the conditions in the evaluation report, not production times.
+
+### Blocked items (unchanged, owners as before)
+
+- NFR-3 leg 3 open-LLM comparison: BLOCKED, D60 (supervisor:
+  baseline provider/model/budget). No fake baseline run.
+- NFR-4 F08-F10 backup restore / rollback / staging: BLOCKED, D63
+  (supervisor).
+- NFR-6 user study: BLOCKED, D61 (supervisor: participants).
+- NFR-5 D59 API-key issue/revoke endpoint, D62 production TLS, D54
+  read endpoints without login: open (supervisor).
+- NFR-7 container start on this VM: BLOCKED (no Docker here, D64);
+  macOS verification from 2026-12-09 stands in
+  `docs/05-quality/docker-verification.md`.
+- Wrong-period displayed-text gap: open, team decision on period
+  provenance in Evidence (new in T2).
