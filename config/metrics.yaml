@@ -1,6 +1,17 @@
 # Metric registry and applicability rules (SSOT matching docs/04-specs/formulas.md and SRS section 3.9).
 version: "0.1.0"
 
+# Input sourcing rule (decision D9(b), night run T1): every input line is
+# stored as reported; no line is derived from other lines. An alternate XBRL
+# tag is accepted only for the SAME reported line (alternate US-GAAP name or
+# the ifrs-full name), in the exact unit and period of the filing, and the
+# exact tag is disclosed in the metric Evidence (current.<item>_source).
+# Narrower/broader tags (Depreciation alone for D&A, dividends paid per share
+# for dividends declared, continuing-operations cash flow for total operating
+# cash flow) are NOT mapped; those gaps stay insufficient_data until the team
+# decides otherwise. Tag list: XBRL_CONCEPT_MAP in
+# backend/app/modules/m1_acquisition/domain/edgar_parser.py.
+
 metrics:
   - id: MET-001
     name: Revenue growth
@@ -14,6 +25,7 @@ metrics:
     name: Gross margin
     group: profitability
     exclude_sectors: []
+    notes: "Gross profit only when the filing reports it (GrossProfit); never revenue minus cost (D9(b))."
   - id: MET-004
     name: Operating margin
     group: profitability
@@ -74,6 +86,7 @@ metrics:
     name: Inventory turnover
     group: efficiency
     exclude_sectors: []
+    notes: "Cost of goods sold may come from CostOfGoodsAndServicesSold, CostOfRevenue, CostOfGoodsSold or ifrs-full CostOfSales — same reported line, tag disclosed in Evidence."
   - id: MET-019
     name: Receivables turnover
     group: efficiency
@@ -90,14 +103,17 @@ metrics:
     name: EV/EBITDA
     group: valuation
     exclude_sectors: []
+    notes: "D&A must be a reported depreciation-and-amortisation line; Depreciation alone is not relabelled as D&A."
   - id: MET-023
     name: Dividend yield
     group: valuation
     exclude_sectors: []
+    notes: "Dividend per share as declared; fallback is cash dividends paid (PaymentsOfDividendsCommonStock preferred over PaymentsOfDividends total, tag disclosed) over shares outstanding."
   - id: MET-024
     name: Piotroski F-Score
     group: named_models
     exclude_sectors: []
+    notes: "Needs reported gross profit for the gross-margin signal; never derived (D9(b)), so companies with no gross profit line stay insufficient_data."
   - id: MET-025
     name: Altman Z-Score
     group: named_models

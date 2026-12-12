@@ -58,6 +58,8 @@ def calculate_company_metrics(
                         stmt.items,
                         prior.items if prior is not None else None,
                         share_price,
+                        stmt.item_sources,
+                        prior.item_sources if prior is not None else None,
                     )
                 else:
                     formula_inputs = FormulaInputs(
@@ -79,6 +81,8 @@ def calculate_company_metrics(
                             stmt.items,
                             prior.items if prior is not None else None,
                             share_price,
+                            stmt.item_sources,
+                            prior.item_sources if prior is not None else None,
                         )
                     else:
                         result = build_computed_result(
@@ -88,6 +92,8 @@ def calculate_company_metrics(
                             stmt.items,
                             prior.items if prior is not None else None,
                             share_price,
+                            stmt.item_sources,
+                            prior.item_sources if prior is not None else None,
                         )
                 result = attach_trend(result, previous_by_metric.get(definition.metric_id))
                 previous_by_metric[definition.metric_id] = result

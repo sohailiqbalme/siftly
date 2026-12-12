@@ -38,6 +38,10 @@ class FinancialStatementRow(Base):
     filing_reference: Mapped[str] = mapped_column(String(255), nullable=False)
     filed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     items: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
+    # Exact source concept per canonical item (migration 0007), e.g.
+    # {"gross_profit": "us-gaap:GrossProfit"}. NULL on rows stored before
+    # provenance was recorded: honestly unknown, never guessed.
+    item_sources: Mapped[dict[str, str] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now
     )

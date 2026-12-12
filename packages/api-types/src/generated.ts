@@ -1218,6 +1218,10 @@ export interface components {
             items?: {
                 [key: string]: string;
             };
+            /** Item Sources */
+            item_sources?: {
+                [key: string]: string;
+            };
             /**
              * Contract Version
              * @default 1.0.0

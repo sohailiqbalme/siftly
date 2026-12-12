@@ -29,6 +29,23 @@ file wins — report the conflict.
   and updated in the same change if the formula changes (FR-21.6).
 - A formula with no documentation entry is not finished (FR-21.6).
 - Metric IDs and applicability rules are registered in `config/metrics.yaml`.
+- Reported lines only (decision D9(b)): a line item is stored exactly as the
+  filing reports it. Gross profit is never derived as revenue minus cost, and
+  no total is ever built by adding component lines. The only flexibility is
+  an alternate XBRL tag name for the SAME reported line (for example
+  `us-gaap:CostOfGoodsSold` for cost of goods sold, `ifrs-full:Revenue` for
+  revenue, `us-gaap:PaymentsOfDividendsCommonStock` for cash dividends paid).
+  The exact tag used is recorded on the statement (`item_sources`) and shown
+  in the metric Evidence inputs as `current.<item>_source` /
+  `prior.<item>_source`. A narrower or broader tag is never relabelled as the
+  canonical line: depreciation alone is not depreciation and amortisation,
+  dividends paid per share is not dividends declared per share, and a
+  continuing-operations cash flow is not total operating cash flow. A fact is
+  used only in its exact unit (statement currency, shares, or
+  currency-per-share) and only when its period fits the filing (annual flow
+  on a 10-K, quarter flow on a 10-Q income line, year-to-date cash flow on a
+  10-Q, instant fact for a balance-sheet line). Anything else returns
+  "insufficient data", never a guess.
 - Sources: [3] SEC beginners' guide to financial statements; [4] Sloan (1996);
   [5] Piotroski (2000); [24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934).
   Reference numbers match the SRS Word file.
@@ -175,7 +192,7 @@ file wins — report the conflict.
 ### Dividend yield
 **What it measures:** How much cash dividend the investor gets each year for each rupee/dollar of share price.
 **Formula:** Dividend per share / Share price
-**Inputs:** Dividend per share from the filing or the market-data provider; share price from the market-data provider.
+**Inputs:** Dividend per share from the filing or the market-data provider; share price from the market-data provider. When no dividend-per-share line is reported, cash dividends paid (`dividends_paid`, from `PaymentsOfDividendsCommonStock` when reported, else the `PaymentsOfDividends` total — the tag used is disclosed in the Evidence) divided by shares outstanding is used, as before.
 **Source:** [25] Graham and Dodd; standard ratio, see also [3].
 **Example — illustrative numbers, not a real company:** Dividend per share $3.00 / price $120 = 2.5%.
 ## Named models

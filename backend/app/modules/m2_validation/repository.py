@@ -52,21 +52,27 @@ def _to_decimal(value: object) -> Decimal:
 # (which reflects the table), the bundle load must tolerate that and
 # report the provenance as unknown (None) instead of crashing.
 _PROVENANCE_COLUMNS = ("adjustment", "retrieved_at", "version")
-_PRICE_BAR_COLUMN_CACHE: WeakKeyDictionary[Engine, frozenset[str]] = WeakKeyDictionary()
+_TABLE_COLUMN_CACHE: WeakKeyDictionary[Engine, dict[str, frozenset[str]]] = WeakKeyDictionary()
+
+
+def _table_columns(db: Session, table_name: str) -> frozenset[str]:
+    """Column names actually present on a table (cached per engine)."""
+    bind = db.get_bind()
+    engine = bind.engine if isinstance(bind, Connection) else bind
+    per_engine = _TABLE_COLUMN_CACHE.setdefault(engine, {})
+    cached = per_engine.get(table_name)
+    if cached is not None:
+        return cached
+    columns = frozenset(
+        str(column["name"]) for column in sa.inspect(engine).get_columns(table_name)
+    )
+    per_engine[table_name] = columns
+    return columns
 
 
 def _price_bar_columns(db: Session) -> frozenset[str]:
     """Column names actually present on `price_bars` (cached per engine)."""
-    bind = db.get_bind()
-    engine = bind.engine if isinstance(bind, Connection) else bind
-    cached = _PRICE_BAR_COLUMN_CACHE.get(engine)
-    if cached is not None:
-        return cached
-    columns = frozenset(
-        str(column["name"]) for column in sa.inspect(engine).get_columns("price_bars")
-    )
-    _PRICE_BAR_COLUMN_CACHE[engine] = columns
-    return columns
+    return _table_columns(db, "price_bars")
 
 
 @dataclass(frozen=True)
@@ -144,18 +150,23 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
     )
     exchange_to_market = {ex.mic: ex.market_code for ex in exchanges}
 
-    stmt_rows = list(
-        db.scalars(
-            select(FinancialStatementRow)
-            .where(FinancialStatementRow.company_id == company_id)
-            .order_by(
-                FinancialStatementRow.period_end.asc(),
-                FinancialStatementRow.filed_at.asc(),
-                FinancialStatementRow.created_at.asc(),
-                FinancialStatementRow.id.asc(),
-            )
-        ).all()
+    # Tolerate a pre-migration (pre-0007) financial_statements table: defer
+    # item_sources when the column does not exist yet and report provenance
+    # as unknown ({}) instead of crashing the bundle load.
+    has_item_sources = "item_sources" in _table_columns(db, "financial_statements")
+    stmt_query = (
+        select(FinancialStatementRow)
+        .where(FinancialStatementRow.company_id == company_id)
+        .order_by(
+            FinancialStatementRow.period_end.asc(),
+            FinancialStatementRow.filed_at.asc(),
+            FinancialStatementRow.created_at.asc(),
+            FinancialStatementRow.id.asc(),
+        )
     )
+    if not has_item_sources:
+        stmt_query = stmt_query.options(defer(FinancialStatementRow.item_sources))
+    stmt_rows = list(db.scalars(stmt_query).all())
     stmt_payloads: list[FinancialStatement | dict[str, object]] = []
     stmt_record_ids: dict[int, str] = {}
     for idx, stmt in enumerate(stmt_rows):
@@ -176,6 +187,11 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     filing_reference=stmt.filing_reference,
                     filed_at=_ensure_utc(stmt.filed_at),
                     items={str(k): _to_decimal(v) for k, v in dict(stmt.items).items()},
+                    item_sources=(
+                        {str(k): str(v) for k, v in dict(stmt.item_sources).items()}
+                        if has_item_sources and stmt.item_sources
+                        else {}
+                    ),
                 )
             )
         except (ValidationError, ValueError, TypeError, InvalidOperation):
@@ -191,6 +207,9 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     "filing_reference": stmt.filing_reference,
                     "filed_at": _ensure_utc(stmt.filed_at),
                     "items": dict(stmt.items),
+                    "item_sources": (
+                        dict(stmt.item_sources) if has_item_sources and stmt.item_sources else {}
+                    ),
                 }
             )
 

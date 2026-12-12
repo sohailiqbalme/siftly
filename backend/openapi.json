@@ -3090,6 +3090,13 @@
             "type": "object",
             "title": "Items"
           },
+          "item_sources": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Item Sources"
+          },
           "contract_version": {
             "type": "string",
             "minLength": 1,

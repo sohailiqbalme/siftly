@@ -13,7 +13,23 @@ from app.modules.m1_acquisition.domain.exchange_identity import normalize_exchan
 
 SUPPORTED_FORMS: tuple[Literal["10-K", "10-Q", "8-K"], ...] = ("10-K", "10-Q", "8-K")
 
-# Ordered US-GAAP / IFRS XBRL concept tags mapped to canonical line-item names.
+# Ordered XBRL concept tags mapped to canonical line-item names.
+#
+# D9(b) rule: a value is stored only as reported. Every tag below names the
+# SAME reported line as its canonical item (an alternate US-GAAP name, or the
+# ifrs-full name for the same line); no line is ever derived from other lines
+# (gross profit is never revenue minus cost, a component sum is never stored
+# as the total). Tags are in priority order: an aggregate line wins over a
+# narrower name for the same line. The exact tag a value came from is kept in
+# FinancialStatement.item_sources and disclosed in metric Evidence.
+# Deliberately NOT mapped (narrower/broader than the canonical line, so using
+# them would mislabel the figure): Depreciation (depreciation only, not
+# depreciation + amortisation), DepreciationAndAmortization (nonproduction
+# only), LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities
+# (includes the current portion), CommonStockDividendsPerShareCashPaid
+# (paid, not declared), TradeAndOtherCurrentReceivables (includes other
+# receivables), NetCashProvidedByUsedInOperatingActivitiesContinuingOperations
+# (continuing operations only). Those stay needs-team-decision items.
 XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
     "revenue": (
         "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -21,10 +37,20 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
         "RevenuesNetOfInterestExpense",
         "SalesRevenueNet",
         "InterestAndDividendIncomeOperating",
+        # ifrs-full names for the same reported revenue line.
+        "Revenue",
+        "RevenueFromContractsWithCustomers",
     ),
-    "cost_of_goods_sold": ("CostOfGoodsAndServicesSold", "CostOfRevenue"),
+    "cost_of_goods_sold": (
+        "CostOfGoodsAndServicesSold",
+        "CostOfRevenue",
+        # Goods-only name for the same cost-of-sales line; the aggregate
+        # names above win when a filer reports both a total and this part.
+        "CostOfGoodsSold",
+        "CostOfSales",
+    ),
     "gross_profit": ("GrossProfit",),
-    "operating_income": ("OperatingIncomeLoss",),
+    "operating_income": ("OperatingIncomeLoss", "ProfitLossFromOperatingActivities"),
     "net_income": ("NetIncomeLoss", "ProfitLoss"),
     "income_tax_expense": ("IncomeTaxExpenseBenefit",),
     "pre_tax_income": (
@@ -32,6 +58,7 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
         "ExtraordinaryItemsNoncontrollingInterest",
         "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
         "MinorityInterestAndIncomeLossFromEquityMethodInvestments",
+        "ProfitLossBeforeTax",
     ),
     "interest_expense": (
         "InterestExpense",
@@ -41,41 +68,91 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
         "InterestExpenseLongTermDebt",
     ),
     "total_assets": ("Assets",),
-    "current_assets": ("AssetsCurrent",),
-    "current_liabilities": ("LiabilitiesCurrent",),
-    "inventory": ("InventoryNet",),
-    "trade_receivables": ("AccountsReceivableNetCurrent",),
+    "current_assets": ("AssetsCurrent", "CurrentAssets"),
+    "current_liabilities": ("LiabilitiesCurrent", "CurrentLiabilities"),
+    "inventory": ("InventoryNet", "Inventories"),
+    "trade_receivables": ("AccountsReceivableNetCurrent", "CurrentTradeReceivables"),
     "shareholders_equity": (
         "StockholdersEquity",
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+        "Equity",
     ),
     "long_term_debt": (
         "LongTermDebtNoncurrent",
         "LongTermDebt",
         "LongTermDebtAndCapitalLeaseObligations",
-        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+        "LongtermBorrowings",
     ),
     "short_term_debt": (
         "DebtCurrent",
         "ShortTermBorrowings",
         "LongTermDebtCurrent",
         "CommercialPaper",
+        "ShorttermBorrowings",
     ),
-    "retained_earnings": ("RetainedEarningsAccumulatedDeficit",),
-    "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
+    "retained_earnings": ("RetainedEarningsAccumulatedDeficit", "RetainedEarnings"),
+    "operating_cash_flow": (
+        "NetCashProvidedByUsedInOperatingActivities",
+        "CashFlowsFromUsedInOperatingActivities",
+    ),
     "capital_expenditure": (
         "PaymentsToAcquirePropertyPlantAndEquipment",
         "PaymentsToAcquireProductiveAssets",
+        "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
     ),
     "depreciation_and_amortisation": (
         "DepreciationDepletionAndAmortization",
         "DepreciationAmortizationAndAccretionNet",
-        "Depreciation",
+        "DepreciationAndAmortisationExpense",
     ),
-    "cash_and_equivalents": ("CashAndCashEquivalentsAtCarryingValue",),
-    "shares_outstanding": ("CommonStockSharesOutstanding", "EntityCommonStockSharesOutstanding"),
+    "cash_and_equivalents": ("CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"),
+    "shares_outstanding": (
+        "CommonStockSharesOutstanding",
+        "EntityCommonStockSharesOutstanding",
+        "NumberOfSharesOutstanding",
+    ),
+    # Cash dividends paid in the period (the MET-023 fallback numerator).
+    # The common-stock line wins over the all-shareholders total when both
+    # are reported; which one was used is disclosed via item_sources.
+    "dividends_paid": (
+        "PaymentsOfDividendsCommonStock",
+        "PaymentsOfDividends",
+        "DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities",
+    ),
     "dividends_per_share": ("CommonStockDividendsPerShareDeclared",),
 }
+
+# Balance-sheet lines are instant facts (an end date, no duration). Income
+# lines are duration facts for the statement period. Cash-flow lines are
+# duration facts too, but a 10-Q cash-flow statement is year-to-date, so for
+# those the longest reported duration is the statement's own period.
+_INSTANT_ITEMS = frozenset(
+    {
+        "total_assets",
+        "current_assets",
+        "current_liabilities",
+        "inventory",
+        "trade_receivables",
+        "shareholders_equity",
+        "long_term_debt",
+        "short_term_debt",
+        "retained_earnings",
+        "cash_and_equivalents",
+        "shares_outstanding",
+    }
+)
+_CASH_FLOW_ITEMS = frozenset(
+    {
+        "operating_cash_flow",
+        "capital_expenditure",
+        "depreciation_and_amortisation",
+        "dividends_paid",
+    }
+)
+# Cash outflows the formulas subtract/divide as positive amounts. A negative
+# fact is a presentation the canonical item does not carry; storing it would
+# inflate free cash flow / invert dividend yield, so it fails closed.
+_POSITIVE_OUTFLOW_ITEMS = frozenset({"capital_expenditure", "dividends_paid"})
 
 
 @dataclass(frozen=True)
@@ -272,44 +349,184 @@ def search_directory_entries(
     )
 
 
+@dataclass(frozen=True)
+class _FactCandidate:
+    """One eligible XBRL fact for a canonical item, with its selection rank."""
+
+    tag_priority: int
+    taxonomy_priority: int
+    duration_score: int
+    duration_days: int | None
+    fact_order: int
+    value: Decimal
+    source: str
+
+    @property
+    def rank(self) -> tuple[int, int, int, int | None]:
+        return (
+            self.tag_priority,
+            self.taxonomy_priority,
+            self.duration_score,
+            self.duration_days,
+        )
+
+
+def _expected_unit(canonical_name: str, currency: str) -> str:
+    """The only unit a canonical item may carry (same unit, never converted)."""
+    if canonical_name == "shares_outstanding":
+        return "shares"
+    if canonical_name == "dividends_per_share":
+        return f"{currency}/shares"
+    return currency
+
+
+def _duration_score(
+    canonical_name: str,
+    form: str | None,
+    start_date: date | None,
+    end_date: date,
+) -> tuple[int, int | None] | None:
+    """Score a fact's period fit for the filing, or None when it cannot fit.
+
+    Same period only: an annual statement takes an annual-duration flow, a
+    quarterly income line takes a quarter-duration flow, and a balance-sheet
+    line takes an instant fact. A fact with no start date cannot be checked
+    (legacy/synthetic payloads), so it stays eligible but ranks behind a
+    fact whose period is proven. Cash-flow lines in a 10-Q are year-to-date,
+    so the longest duration is that statement's own period.
+    """
+    if canonical_name in _INSTANT_ITEMS:
+        if start_date is None:
+            return (0, None)
+        if start_date == end_date:
+            return (1, 0)
+        return None
+    if start_date is None:
+        return (10_000, None)
+    days = (end_date - start_date).days
+    if days <= 0:
+        return None
+    if form == "10-K":
+        return (abs(days - 364), days) if 270 <= days <= 400 else None
+    if form == "10-Q":
+        if canonical_name in _CASH_FLOW_ITEMS:
+            return (-days, days) if 60 <= days <= 300 else None
+        return (abs(days - 91), days) if 60 <= days <= 120 else None
+    # 8-K or a form the submissions list does not name: the period cannot be
+    # proven from the form, so accept the duration and prefer the shorter
+    # income period / longer cash-flow period, as above.
+    if canonical_name in _CASH_FLOW_ITEMS:
+        return (-days, days)
+    return (abs(days - 91), days)
+
+
 def _extract_xbrl_facts_by_accession(
     facts_payload: dict[str, object],
     flags: list[QualityFlag],
-) -> dict[tuple[str, date], dict[str, Decimal]]:
-    """Index XBRL facts by (accession_number, period_end) -> canonical Decimal items."""
-    by_filing: dict[tuple[str, date], dict[str, Decimal]] = {}
-    facts_root = _as_dict(facts_payload.get("facts"))
-    taxonomies = [_as_dict(facts_root.get("us-gaap")), _as_dict(facts_root.get("ifrs-full"))]
+    *,
+    currency: str = "USD",
+    form_by_accession: dict[str, str] | None = None,
+) -> dict[tuple[str, date], tuple[dict[str, Decimal], dict[str, str]]]:
+    """Index XBRL facts by (accession, period_end) -> (items, item_sources).
 
+    A fact is used only when its unit is exactly the canonical item's unit
+    (statement currency, shares, or currency-per-share) and its period fits
+    the filing form (see ``_duration_score``). Among eligible facts the
+    highest-priority tag wins; two different values tied at the top rank are
+    a conflict and fail closed (the item is omitted and flagged), never a
+    silent first-wins guess.
+    """
+    forms = form_by_accession or {}
+    facts_root = _as_dict(facts_payload.get("facts"))
+    taxonomies = (
+        ("us-gaap", _as_dict(facts_root.get("us-gaap"))),
+        ("ifrs-full", _as_dict(facts_root.get("ifrs-full"))),
+    )
+    candidates: dict[tuple[str, date, str], list[_FactCandidate]] = {}
+    fact_order = 0
     for canonical_name, concept_tags in XBRL_CONCEPT_MAP.items():
-        for taxonomy in taxonomies:
-            for tag in concept_tags:
+        expected_unit = _expected_unit(canonical_name, currency)
+        for taxonomy_priority, (taxonomy_name, taxonomy) in enumerate(taxonomies):
+            for tag_priority, tag in enumerate(concept_tags):
                 concept = _as_dict(taxonomy.get(tag))
                 units = _as_dict(concept.get("units"))
-                for unit_key, unit_items in units.items():
-                    if unit_key not in ("USD", "shares", "USD/shares", "pure"):
+                for raw_fact in _as_list(units.get(expected_unit)):
+                    fact_order += 1
+                    fact = _as_dict(raw_fact)
+                    accn = str(fact.get("accn", "")).strip()
+                    end_date = _parse_iso_date(fact.get("end"))
+                    raw_val = fact.get("val")
+                    if not accn or end_date is None or raw_val is None:
                         continue
-                    for raw_fact in _as_list(unit_items):
-                        fact = _as_dict(raw_fact)
-                        accn = str(fact.get("accn", "")).strip()
-                        end_date = _parse_iso_date(fact.get("end"))
-                        raw_val = fact.get("val")
-                        if not accn or end_date is None or raw_val is None:
-                            continue
-                        try:
-                            dec_val = Decimal(str(raw_val))
-                        except InvalidOperation:
-                            flags.append(
-                                QualityFlag(
-                                    code="INVALID_NUMERIC_VALUE",
-                                    severity="warning",
-                                    field=canonical_name,
-                                    reason=f"Non-decimal value ignored for {tag} ({accn}).",
-                                )
+                    try:
+                        dec_val = Decimal(str(raw_val))
+                    except InvalidOperation:
+                        flags.append(
+                            QualityFlag(
+                                code="INVALID_NUMERIC_VALUE",
+                                severity="warning",
+                                field=canonical_name,
+                                reason=f"Non-decimal value ignored for {tag} ({accn}).",
                             )
-                            continue
-                        bucket = by_filing.setdefault((accn, end_date), {})
-                        bucket.setdefault(canonical_name, dec_val)
+                        )
+                        continue
+                    scored = _duration_score(
+                        canonical_name,
+                        forms.get(accn),
+                        _parse_iso_date(fact.get("start")),
+                        end_date,
+                    )
+                    if scored is None:
+                        continue
+                    if canonical_name in _POSITIVE_OUTFLOW_ITEMS and dec_val < 0:
+                        flags.append(
+                            QualityFlag(
+                                code="NEGATIVE_CASH_OUTFLOW_FACT",
+                                severity="warning",
+                                field=canonical_name,
+                                reason=(
+                                    f"Negative {tag} value ignored for "
+                                    f"{canonical_name} ({accn}): the canonical "
+                                    "item is a positive cash outflow."
+                                ),
+                            )
+                        )
+                        continue
+                    duration_score, duration_days = scored
+                    candidates.setdefault((accn, end_date, canonical_name), []).append(
+                        _FactCandidate(
+                            tag_priority=tag_priority,
+                            taxonomy_priority=taxonomy_priority,
+                            duration_score=duration_score,
+                            duration_days=duration_days,
+                            fact_order=fact_order,
+                            value=dec_val,
+                            source=f"{taxonomy_name}:{tag}",
+                        )
+                    )
+
+    by_filing: dict[tuple[str, date], tuple[dict[str, Decimal], dict[str, str]]] = {}
+    for (accn, end_date, canonical_name), options in candidates.items():
+        best_rank = min(option.rank for option in options)
+        winners = [option for option in options if option.rank == best_rank]
+        if len({winner.value for winner in winners}) > 1:
+            flags.append(
+                QualityFlag(
+                    code="CONFLICTING_XBRL_FACT",
+                    severity="warning",
+                    field=canonical_name,
+                    reason=(
+                        f"Conflicting {winners[0].source} values for "
+                        f"{canonical_name} ({accn}, {end_date.isoformat()}); "
+                        "the item is omitted rather than guessed."
+                    ),
+                )
+            )
+            continue
+        winner = min(winners, key=lambda option: option.fact_order)
+        items, sources = by_filing.setdefault((accn, end_date), ({}, {}))
+        items[canonical_name] = winner.value
+        sources[canonical_name] = winner.source
     return by_filing
 
 
@@ -395,13 +612,24 @@ def parse_submissions_and_facts(
         else None
     )
 
-    facts_by_accn = _extract_xbrl_facts_by_accession(facts_payload, flags)
-
     recent = _as_dict(_as_dict(submissions_payload.get("filings")).get("recent"))
     forms = _as_list(recent.get("form"))
     filing_dates = _as_list(recent.get("filingDate"))
     report_dates = _as_list(recent.get("reportDate"))
     accessions = _as_list(recent.get("accessionNumber"))
+    # The form decides which fact duration is the statement's own period
+    # (annual flow on a 10-K, quarter flow on a 10-Q income line).
+    form_by_accession = {
+        str(accessions[idx]).strip(): str(forms[idx]).strip()
+        for idx in range(min(len(forms), len(accessions)))
+        if str(accessions[idx]).strip()
+    }
+    facts_by_accn = _extract_xbrl_facts_by_accession(
+        facts_payload,
+        flags,
+        currency=currency,
+        form_by_accession=form_by_accession,
+    )
 
     statements: list[FinancialStatement] = []
     seen_keys: set[tuple[str, date]] = set()
@@ -427,7 +655,7 @@ def parse_submissions_and_facts(
         period_type: Literal["annual", "quarterly"] = (
             "annual" if filing_type == "10-K" else "quarterly"
         )
-        items = facts_by_accn.get((accn, period_end), {})
+        items, item_sources = facts_by_accn.get((accn, period_end), ({}, {}))
         if not items and filing_type == "8-K":
             # An 8-K with no XBRL facts carries no line item the metrics
             # engine can consume, so it is not stored as a statement at all.
@@ -464,6 +692,7 @@ def parse_submissions_and_facts(
                 filing_reference=accn,
                 filed_at=_parse_filed_at(filing_dates[idx]),
                 items=items,
+                item_sources=item_sources,
             )
         )
 

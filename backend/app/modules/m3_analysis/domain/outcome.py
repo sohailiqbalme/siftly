@@ -17,6 +17,8 @@ def _evidence_inputs(
     current: Mapping[str, Decimal],
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
+    current_sources: Mapping[str, str] | None = None,
+    prior_sources: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """Stringify every available input so the evidence record is complete.
 
@@ -31,8 +33,17 @@ def _evidence_inputs(
     The marker deliberately contains no digits, so it links nothing.
     """
     inputs: dict[str, str] = {f"current.{key}": str(value) for key, value in current.items()}
+    # Disclose the exact source concept each reported line came from, so an
+    # alternate same-line XBRL tag is visible in the trace, never hidden.
+    # Legacy statements with no recorded provenance add nothing (unknown).
+    for key, source in (current_sources or {}).items():
+        if key in current:
+            inputs[f"current.{key}_source"] = source
     if prior is not None:
         inputs.update({f"prior.{key}": str(value) for key, value in prior.items()})
+        for key, source in (prior_sources or {}).items():
+            if key in prior:
+                inputs[f"prior.{key}_source"] = source
     if share_price is not None:
         inputs["share_price"] = "withheld"
         provenance = share_price.provenance if isinstance(share_price, PricedClose) else None
@@ -108,6 +119,8 @@ def build_computed_result(
     current: Mapping[str, Decimal],
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
+    current_sources: Mapping[str, str] | None = None,
+    prior_sources: Mapping[str, str] | None = None,
 ) -> MetricResult:
     """Build a computed MetricResult with its Evidence record.
 
@@ -125,6 +138,8 @@ def build_computed_result(
             current,
             prior,
             share_price,
+            current_sources,
+            prior_sources,
         )
     output_label: OutputLabel = (
         "provider_retrieved" if definition.metric_id == "MET-014" else "system_calculated"
@@ -142,7 +157,7 @@ def build_computed_result(
             definition,
             statement,
             str(value),
-            _evidence_inputs(current, prior, share_price),
+            _evidence_inputs(current, prior, share_price, current_sources, prior_sources),
             output_label=output_label,
         ),
     )
@@ -156,6 +171,8 @@ def build_unavailable_result(
     current: Mapping[str, Decimal],
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
+    current_sources: Mapping[str, str] | None = None,
+    prior_sources: Mapping[str, str] | None = None,
 ) -> MetricResult:
     """Build a fail-closed MetricResult: value None, reason required, evidence kept."""
     return MetricResult(
@@ -172,7 +189,7 @@ def build_unavailable_result(
             definition,
             statement,
             status,
-            _evidence_inputs(current, prior, share_price),
+            _evidence_inputs(current, prior, share_price, current_sources, prior_sources),
             output_label="system_calculated",
         ),
     )

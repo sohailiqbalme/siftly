@@ -1160,7 +1160,7 @@ def test_edgar_parser_extracts_m3_canonical_capex_tax_debt_and_bank_tags() -> No
                         ]
                     }
                 },
-                "Depreciation": {
+                "DepreciationDepletionAndAmortization": {
                     "units": {
                         "USD": [
                             {

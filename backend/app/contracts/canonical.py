@@ -75,6 +75,12 @@ class FinancialStatement(BaseModel):
     filing_reference: str = Field(min_length=1)
     filed_at: UtcDatetime
     items: dict[str, StrictDecimal] = Field(default_factory=dict)
+    # Provenance per canonical item: the exact source concept the value was
+    # reported under, e.g. {"gross_profit": "us-gaap:GrossProfit"}. Empty for
+    # legacy rows stored before provenance was recorded (honestly unknown,
+    # never guessed). An alternate tag for the same reported line is only
+    # acceptable when it is disclosed here and in the metric Evidence.
+    item_sources: dict[str, str] = Field(default_factory=dict)
     contract_version: str = Field(default="1.0.0", min_length=1)
 
 

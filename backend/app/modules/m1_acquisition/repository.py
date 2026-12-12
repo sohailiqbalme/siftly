@@ -207,9 +207,15 @@ def upsert_instrument(db: Session, instrument: Instrument) -> str:
     return instrument.instrument_id
 
 
-def _statement_values(stmt: FinancialStatement) -> dict[str, object]:
-    """Serialize one FinancialStatement into its canonical row values."""
-    return {
+def _statement_values(
+    stmt: FinancialStatement, columns: set[str] | None = None
+) -> dict[str, object]:
+    """Serialize one FinancialStatement into its canonical row values.
+
+    ``item_sources`` (migration 0007) is written only when the reflected
+    table has the column, so a pre-migration database still ingests.
+    """
+    values: dict[str, object] = {
         "id": stmt.statement_id,
         "company_id": stmt.company_id,
         "filing_type": stmt.filing_type,
@@ -222,6 +228,9 @@ def _statement_values(stmt: FinancialStatement) -> dict[str, object]:
         "items": {k: str(v) for k, v in stmt.items.items()},
         "created_at": _utc_now(),
     }
+    if columns is None or "item_sources" in columns:
+        values["item_sources"] = dict(stmt.item_sources)
+    return values
 
 
 def _price_bar_values(
@@ -291,7 +300,10 @@ def insert_statements_if_absent(
     if not statements_to_insert:
         return 0, 0
     statements = _get_tables(db)["financial_statements"]
-    values_list = [_statement_values(stmt) for stmt in statements_to_insert]
+    has_sources = "item_sources" in statements.c
+    values_list = [
+        _statement_values(stmt, set(statements.c.keys())) for stmt in statements_to_insert
+    ]
     inserted_ids = set(
         db.execute(
             dialect_insert(statements, session_dialect_name(db))
@@ -305,15 +317,18 @@ def insert_statements_if_absent(
     refreshed = 0
     if len(inserted_ids) < len(values_list):
         company_ids = {str(v["company_id"]) for v in values_list}
+        select_columns = [
+            statements.c.id,
+            statements.c.company_id,
+            statements.c.filing_type,
+            statements.c.period_end,
+            statements.c.provider,
+            statements.c["items"],
+        ]
+        if has_sources:
+            select_columns.append(statements.c["item_sources"])
         existing_rows = db.execute(
-            sa.select(
-                statements.c.id,
-                statements.c.company_id,
-                statements.c.filing_type,
-                statements.c.period_end,
-                statements.c.provider,
-                statements.c["items"],
-            ).where(statements.c.company_id.in_(company_ids))
+            sa.select(*select_columns).where(statements.c.company_id.in_(company_ids))
         ).all()
         existing_by_key = {
             (row.company_id, row.filing_type, row.period_end, row.provider): row
@@ -325,11 +340,18 @@ def insert_statements_if_absent(
                 continue
             key = (val["company_id"], val["filing_type"], val["period_end"], val["provider"])
             existing = existing_by_key.get(key)
-            if existing is not None and dict(existing.items or {}) != val["items"]:
+            if existing is None:
+                continue
+            items_changed = dict(existing.items or {}) != val["items"]
+            sources_changed = has_sources and dict(
+                getattr(existing, "item_sources", None) or {}
+            ) != val.get("item_sources", {})
+            if items_changed or sources_changed:
                 changed.append(
                     {
                         "row_id": existing.id,
                         "items": val["items"],
+                        "item_sources": val.get("item_sources", {}),
                         "filing_reference": val["filing_reference"],
                         "filed_at": val["filed_at"],
                     }
@@ -337,18 +359,22 @@ def insert_statements_if_absent(
         if changed:
             # One bulk UPDATE for all changed rows (executemany over a
             # single statement), not one UPDATE per row in a Python loop.
+            update_values: dict[str, object] = {
+                "items": sa.bindparam("upd_items"),
+                "filing_reference": sa.bindparam("upd_filing_reference"),
+                "filed_at": sa.bindparam("upd_filed_at"),
+            }
+            if has_sources:
+                update_values["item_sources"] = sa.bindparam("upd_item_sources")
             db.execute(
                 statements.update()
                 .where(statements.c.id == sa.bindparam("row_id"))
-                .values(
-                    items=sa.bindparam("upd_items"),
-                    filing_reference=sa.bindparam("upd_filing_reference"),
-                    filed_at=sa.bindparam("upd_filed_at"),
-                ),
+                .values(**update_values),
                 [
                     {
                         "row_id": row["row_id"],
                         "upd_items": row["items"],
+                        "upd_item_sources": row["item_sources"],
                         "upd_filing_reference": row["filing_reference"],
                         "upd_filed_at": row["filed_at"],
                     }
@@ -595,6 +621,11 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
                 filing_reference=str(row["filing_reference"]),
                 filed_at=filed_at_dt,
                 items=decimal_items,
+                item_sources=(
+                    {str(k): str(v) for k, v in row["item_sources"].items()}
+                    if "item_sources" in row and isinstance(row["item_sources"], dict)
+                    else {}
+                ),
             )
         )
     return results
