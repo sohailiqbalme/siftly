@@ -363,6 +363,9 @@ export function plainBackendText(text: string | null | undefined): string {
   out = out.replace(/\bMET-\d{3}\b/g, (code) => METRIC_NAMES[code] ?? "this figure");
   out = out.replace(/\bRULE-\d{3}\b/g, (code) => RULE_NAMES[code] ?? "this check");
   out = out.replace(/\bFR-\d+(?:\.\d+)?\b/g, "");
+  // Internal decision references ("(decision D69)") are not reader text.
+  out = out.replace(/\(\s*decision\s+D\d+\s*\)/gi, "");
+  out = out.replace(/\bdecision\s+D\d+\b/gi, "");
   for (const [pattern, replacement] of INTERNAL_PHRASES) {
     out = out.replace(pattern, replacement);
   }
@@ -377,6 +380,7 @@ export function plainBackendText(text: string | null | undefined): string {
   out = out.replace(/\b\d{7,}\b/g, (raw) => new Intl.NumberFormat("en-US").format(Number(raw)));
   // Tidy punctuation left behind by dropped asides.
   out = out
+    .replace(/^[,.;:]\s*/, "")
     .replace(/\s+([,.;:])/g, "$1")
     .replace(/\(\s*\)/g, "")
     .replace(/\s{2,}/g, " ")

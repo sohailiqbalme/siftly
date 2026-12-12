@@ -5,6 +5,7 @@ import { sourceConfigFromHealth, sourceStatusFor } from "../../api/sourceStatus"
 import type { SourceConfigValue, SourceStatus } from "../../api/sourceStatus";
 import { useTranslation } from "react-i18next";
 import { ScreenTitle } from "../../components/ScreenTitle";
+import { plainBackendText } from "../../components/formatFigure";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
 
@@ -75,10 +76,10 @@ export function SourcesScreen() {
             {card.name}
           </Text>
           <Text style={styles.muted}>{statusLabel(sourceStatusFor(card.id, config))}</Text>
-          <Text style={styles.body}>{card.provides}</Text>
-          <Text style={styles.muted}>{card.freshness}</Text>
-          <Text style={styles.body}>{card.does}</Text>
-          <Text style={styles.muted}>{card.neverDoes}</Text>
+          <Text style={styles.body}>{plainBackendText(card.provides)}</Text>
+          <Text style={styles.muted}>{plainBackendText(card.freshness)}</Text>
+          <Text style={styles.body}>{plainBackendText(card.does)}</Text>
+          <Text style={styles.muted}>{plainBackendText(card.neverDoes)}</Text>
         </View>
       ))}
       <Text accessibilityRole="header" style={styles.sectionHeading}>

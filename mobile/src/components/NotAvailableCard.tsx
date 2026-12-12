@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { ThemedText as Text } from "../theme/ThemedText";
 import { useTheme } from "../theme/ThemeContext";
+import { plainBackendText } from "./formatFigure";
 
 /** Fail-closed section card (v6): a heading plus the plain Not-available
  * note naming the missing source. Never a guessed figure. */
@@ -25,7 +26,7 @@ export function NotAvailableCard({ heading, note }: { heading: string; note: str
         {heading}
       </Text>
       <View accessible={false} style={styles.rule} />
-      <Text style={styles.note}>{note}</Text>
+      <Text style={styles.note}>{plainBackendText(note)}</Text>
     </View>
   );
 }

@@ -157,6 +157,13 @@ describe("plainBackendText", () => {
     );
   });
 
+  test("internal decision and requirement codes are dropped", () => {
+    expect(
+      plainBackendText("Not available yet — scores are not defined in the backend (decision D69)."),
+    ).toBe("Not available yet — scores are not defined in the backend.");
+    expect(plainBackendText("FR-5; [25].")).toBe("[25].");
+  });
+
   test("plain sentences pass through unchanged", () => {
     expect(plainBackendText("TEST reason: no data for this period.")).toBe(
       "TEST reason: no data for this period.",

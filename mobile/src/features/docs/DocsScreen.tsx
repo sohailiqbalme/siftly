@@ -5,6 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
+import { plainBackendText } from "../../components/formatFigure";
 
 type DocsFormula = {
   id: string;
@@ -98,10 +99,10 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
           <Text style={styles.fieldLabel}>{t("docs.inputs")}</Text>
           <Text>{formula.inputs}</Text>
           <Text style={styles.fieldLabel}>{t("docs.source")}</Text>
-          <Text>{formula.source}</Text>
+          <Text>{plainBackendText(formula.source)}</Text>
           <Text style={styles.fieldLabel}>{t("docs.example")}</Text>
           <Text>
-            {formula.example} {t("docs.exampleNote")}
+            {plainBackendText(formula.example)} {t("docs.exampleNote")}
           </Text>
         </View>
       ))}
@@ -118,7 +119,7 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
           <Text style={styles.fieldLabel}>{t("docs.whatItChecks")}</Text>
           <Text>{rule.checks}</Text>
           <Text style={styles.fieldLabel}>{t("docs.test")}</Text>
-          <Text>{rule.test}</Text>
+          <Text>{plainBackendText(rule.test)}</Text>
           <Text style={styles.fieldLabel}>{t("docs.threshold")}</Text>
           <Text>
             {rule.threshold === "provisional"
@@ -126,7 +127,7 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
               : t("docs.thresholdNone")}
           </Text>
           <Text style={styles.fieldLabel}>{t("docs.source")}</Text>
-          <Text>{rule.source}</Text>
+          <Text>{plainBackendText(rule.source)}</Text>
         </View>
       ))}
 

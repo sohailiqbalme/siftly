@@ -11,9 +11,7 @@ describe("SavedScreen", () => {
     render(<SavedScreen onBrowseCompanies={onBrowse} />);
     expect(screen.getByText("You have no saved analyses yet.")).toBeDefined();
     expect(
-      screen.getByText(
-        "Not available yet — saved analyses are not stored by the backend (decision D67).",
-      ),
+      screen.getByText("Not available yet — saved analyses are not stored by the backend."),
     ).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Browse companies" }));
     expect(onBrowse).toHaveBeenCalled();

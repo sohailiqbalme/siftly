@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText as Text } from "../theme/ThemedText";
 import { useTheme } from "../theme/ThemeContext";
 import type { ThemePalette } from "../theme/tokens";
-import { metricSlug } from "./formatFigure";
+import { metricSlug, plainBackendText } from "./formatFigure";
 
 type CatalogueFormula = {
   id: string;
@@ -39,7 +39,7 @@ export function FigureMeaning({ metricId }: { metricId: string }) {
     <View>
       <Text style={styles.meaning}>{formula.measures}</Text>
       <Text style={styles.example}>
-        {t("docs.example")}: {formula.example} {t("docs.exampleNote")}
+        {t("docs.example")}: {plainBackendText(formula.example)} {t("docs.exampleNote")}
       </Text>
     </View>
   );
