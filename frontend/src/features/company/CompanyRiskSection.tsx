@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { RiskFindingItem } from "../../api/types";
 import { plainDisplayText } from "../../components/plainText";
+import { CompanyThresholdDistance } from "./CompanyThresholdDistance";
 import type { OpenFigureEvidence } from "./useCompanyReport";
 import { useMetricDisplay } from "./useMetricDisplay";
 
@@ -32,6 +33,7 @@ export function CompanyRiskSection({
             </div>
             <h3>{plainDisplayText(finding.name)}</h3>
             <p className="small muted">{plainDisplayText(finding.reason)}</p>
+            <CompanyThresholdDistance distances={finding.thresholdDistances} />
             <div className="row-between">
               <span className="badge">
                 {finding.label === "risk_finding"

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { Company, RiskFinding } from "../../api/apiClient";
 import { formatIsoDate } from "@siftly/shared";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
+import { ThresholdDistanceLines } from "./ThresholdDistanceLines";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -79,6 +80,7 @@ export function FindingsList({
             </Text>
           ) : null}
           <Text>{plainBackendText(finding.reason, plainTextLabels(t))}</Text>
+          <ThresholdDistanceLines distances={finding.threshold_distances} />
           <Text style={styles.small}>
             {t("figures.periodEnded", { date: formatIsoDate(finding.period_end, i18n.language) })}
           </Text>

@@ -63,6 +63,27 @@ export interface ComputedMetric {
   evidence: FigureEvidence;
 }
 
+/** Distance of one figure to its configured limit (T10A). A distance
+ * exists only where a limit is actually set; otherwise the status says
+ * so plainly and every distance field is null. */
+export interface ThresholdDistanceItem {
+  metricId: string | null;
+  thresholdKey: string;
+  limitKind: "minimum" | "maximum" | "periods_in_a_row" | "none";
+  valueKind: "multiple" | "percent" | "periods";
+  status:
+    | "distance_available"
+    | "limit_not_set"
+    | "figure_not_available"
+    | "not_enough_periods"
+    | "no_limit_for_this_check";
+  value: number | null;
+  threshold: number | null;
+  difference: number | null;
+  percentOfLimit: number | null;
+  direction: "above_limit" | "below_limit" | "at_limit" | null;
+}
+
 export interface RiskFindingItem {
   findingId: string;
   ruleId: string;
@@ -73,6 +94,7 @@ export interface RiskFindingItem {
   reason: string;
   affectedPeriods: string[];
   evidence: FigureEvidence;
+  thresholdDistances: ThresholdDistanceItem[];
 }
 
 export interface DataQualitySummary {

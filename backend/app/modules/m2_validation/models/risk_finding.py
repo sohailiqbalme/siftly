@@ -40,6 +40,11 @@ class RiskFindingRow(Base):
     triggered: Mapped[bool] = mapped_column(Boolean, nullable=False)
     threshold_version: Mapped[str] = mapped_column(String(64), nullable=False)
     affected_periods: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # T10A distance entries as JSON (migration 0009); NULL on rows stored
+    # before the field existed — never back-filled with a guessed distance.
+    threshold_distances: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True, default=None
+    )
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now

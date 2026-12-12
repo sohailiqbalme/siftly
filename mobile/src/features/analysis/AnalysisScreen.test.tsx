@@ -68,6 +68,21 @@ const findings = [
     threshold_version: "1.0.0",
     reason: "TEST reason: current ratio below threshold.",
     evidence: testEvidence,
+    // Synthetic T10A entry: no limit set, so no distance is shown.
+    threshold_distances: [
+      {
+        metric_id: "MET-009",
+        threshold_key: "min_current_ratio",
+        limit_kind: "minimum",
+        value_kind: "multiple",
+        status: "limit_not_set",
+        value: "2",
+        threshold: null,
+        difference: null,
+        percent_of_limit: null,
+        direction: null,
+      },
+    ],
     contract_version: "1.0.0",
   },
 ];
@@ -201,6 +216,10 @@ describe("AnalysisScreen", () => {
     expect(screen.getByText(/TEST reason: no data for this period/)).toBeDefined();
     expect(screen.getAllByText(/TEST filing — Gross profit \/ Revenue/)).toHaveLength(3);
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
+    expect(screen.getByText("What would have to change?")).toBeDefined();
+    expect(
+      screen.getByText(/Current ratio: the limit for this check is not set yet/),
+    ).toBeDefined();
     expect(screen.getAllByText(/35\.0%/)).toHaveLength(2);
     expect(screen.queryByText(/0\.350000/)).toBeNull();
     expect(screen.getByText("Provenance complete")).toBeDefined();

@@ -173,9 +173,22 @@ def test_risk_endpoints_evaluate_persist_and_read_back(
         assert finding["evidence"]["output_label"] == "rule_produced"
         assert finding["evidence"]["version"] == "0.1.0-provisional"
 
+    # T10A: shipped thresholds are null, so every threshold leg honestly
+    # reports limit_not_set with no distance; RULE-006–008 use no limit.
+    for finding in body["findings"]:
+        assert finding["threshold_distances"]
+        for distance in finding["threshold_distances"]:
+            assert distance["status"] in ("limit_not_set", "no_limit_for_this_check")
+            assert distance["threshold"] is None
+            assert distance["difference"] is None
+
     fetched = client.get(f"/api/v1/risk/companies/{COMPANY_ID}")
     assert fetched.status_code == 200
     assert len(fetched.json()) == 8
+    # Distances persist (migration 0009) and read back unchanged.
+    fetched_by_rule = {finding["rule_id"]: finding for finding in fetched.json()}
+    for rule_id, finding in by_rule.items():
+        assert fetched_by_rule[rule_id]["threshold_distances"] == finding["threshold_distances"]
 
     one = client.get(f"/api/v1/risk/companies/{COMPANY_ID}/rules/RULE-006")
     assert one.status_code == 200
