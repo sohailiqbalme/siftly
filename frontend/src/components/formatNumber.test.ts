@@ -37,21 +37,21 @@ describe("number formatting", () => {
   });
 
   it("compacts a full currency amount with its scale word and ≈", () => {
-    expect(formatCompactCurrency(19335000000, "USD", "en")).toBe("≈ $19.3 billion");
+    expect(formatCompactCurrency(12800000000, "USD", "en")).toBe("≈ $12.8 billion");
     expect(formatCompactCurrency(-2500000, "USD", "en")).toBe("≈ $-2.5 million");
     expect(formatCompactCurrency(123.45, "USD", "en")).toBe("$123.45");
   });
 
   it("compacts currency in Urdu with the Urdu scale and currency name", () => {
-    const urdu = formatCompactCurrency(19335000000, "USD", "ur");
-    expect(urdu).toContain("19.3");
+    const urdu = formatCompactCurrency(12800000000, "USD", "ur");
+    expect(urdu).toContain("12.8");
     expect(urdu).toContain("ارب");
     expect(urdu).toContain("امریکی ڈالر");
     expect(urdu).not.toContain("billion");
   });
 
   it("never assumes a currency the data does not carry", () => {
-    expect(formatCompactCurrency(19335000000, undefined, "en")).toBe("≈ 19.3 billion");
+    expect(formatCompactCurrency(12800000000, undefined, "en")).toBe("≈ 12.8 billion");
     expect(formatCompactCurrency(500, undefined, "en")).toBe("500.00");
     expect(formatCompactCurrency(5000, "PKR", "en")).toContain("5,000.00");
     expect(formatCompactCurrency(5000, "PKR", "en")).not.toContain("$");
@@ -92,8 +92,8 @@ describe("metric display kinds", () => {
   it("formats metric values end to end", () => {
     expect(formatMetricValue("MET-001", 0.178, "ratio")).toBe("+17.8%");
     expect(formatMetricValue("MET-011", 1.224843, "x")).toBe("1.22×");
-    expect(formatMetricValue("MET-014", 19335000000, "USD", { language: "en" })).toBe(
-      "≈ $19.3 billion",
+    expect(formatMetricValue("MET-014", 12800000000, "USD", { language: "en" })).toBe(
+      "≈ $12.8 billion",
     );
     expect(
       formatMetricValue("MET-024", 8, "points", {

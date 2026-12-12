@@ -4,7 +4,7 @@ import { normalizeLanguage } from "@siftly/i18n";
  * The one number-formatting layer for every web screen.
  *
  * Backend values are stored as exact decimals (a margin as the fraction
- * 0.677933, cash flow as the full amount 19335000000). Screens never
+ * 0.677933, cash flow as the full amount 12800000000). Screens never
  * render those raw: they call this layer, which rounds for reading —
  * percent to one decimal, multiples to two, money compact with its
  * scale word — and marks compact money with ≈ so rounding is never
@@ -21,7 +21,7 @@ export type FigureKind =
   | "percent" // stored fraction 0.677933 -> 67.8%
   | "signedPercent" // stored fraction, sign always shown: +17.8% / −62.8%
   | "multiple" // 1.224843 -> 1.22×
-  | "currency" // full amount -> ≈ $19.3 billion (currency from data)
+  | "currency" // full amount -> ≈ $12.8 billion (currency from data)
   | "score" // 8.000000 of 9 -> 8 of 9 (label supplied by caller i18n)
   | "plain" // 2.391234 -> 2.39
   | "count"; // 1234 -> 1,234
@@ -100,8 +100,8 @@ function currencyName(currency: string, language: string | undefined): string {
 }
 
 /**
- * A full money amount in compact reading form: 19335000000 USD ->
- * "≈ $19.3 billion" in English, "≈ 19.3 ارب امریکی ڈالر" in Urdu.
+ * A full money amount in compact reading form: 12800000000 USD ->
+ * "≈ $12.8 billion" in English, "≈ 12.8 ارب امریکی ڈالر" in Urdu.
  * Amounts under 10,000 keep two decimals and no ≈ (nothing material
  * is rounded away). No currency in the data -> plain compact number
  * with no symbol and no guessed currency.
