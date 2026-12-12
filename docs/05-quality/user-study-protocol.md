@@ -4,7 +4,7 @@ title: User Study Protocol (NFR-6)
 version: 0.1
 status: draft
 owner: TODO(supervisor)
-last_updated: 2026-12-09
+last_updated: 2026-12-13
 ---
 
 # User Study Protocol (NFR-6)
@@ -86,3 +86,20 @@ recorded and compared with the by-hand time as above.
   participant, the company's 10-K filing (the same filing the golden
   fixtures cite), a calculator, a stopwatch, one printed timing sheet
   and one printed questionnaire per participant.
+
+## Ready-to-run kit (night run T8, 2026-12-13)
+
+The materials for running this protocol are prepared in
+`docs/05-quality/user-study-kit/`: consent text, facilitator task
+sheet, matched 10-question pre/post tests with a facilitator answer
+key (figures from the system's own golden data), the 1-5 ease/trust
+questionnaire, a Google-Form-ready layout, a header-only timing-sheet
+CSV, an optional comparison-group protocol (same tasks on a free
+public finance website, random assignment where possible), and thesis
+notes listing sentences that may only be written after real results
+exist. The analysis script is `analysis/user_study_analysis.py`
+(completion without help, median times, pre/post gain, Likert medians,
+two-group Mann-Whitney U / Fisher exact with reasons), verified only
+on the labelled synthetic TEST ONLY sheet. Preparing the kit does not
+change the status above: **no study has run yet**, and recruitment
+remains the supervisor decision D61.
