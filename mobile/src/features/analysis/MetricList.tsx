@@ -7,7 +7,11 @@ import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
 import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
 import { formatIsoDate } from "../../components/formatDate";
-import { formatMetricValue, plainBackendText } from "../../components/formatFigure";
+import {
+  formatMetricValue,
+  plainBackendText,
+  plainTextLabels,
+} from "../../components/formatFigure";
 
 const DIRECTION_KEYS: Record<string, string> = {
   up: "analysis.directionUp",
@@ -73,7 +77,7 @@ export function MetricList({
                   metric.status === "not_applicable"
                     ? "analysis.statusNotApplicable"
                     : "analysis.statusInsufficientData",
-                )}${metric.reason ? ` — ${plainBackendText(metric.reason)}` : ""}`}
+                )}${metric.reason ? ` — ${plainBackendText(metric.reason, plainTextLabels(t))}` : ""}`}
           </Text>
           <FigureMeaning metricId={metric.metric_id} />
           <Text style={styles.small}>
@@ -81,7 +85,8 @@ export function MetricList({
             {metric.direction ? ` — ${t(DIRECTION_KEYS[metric.direction] ?? "")}` : ""}
           </Text>
           <Text style={styles.small}>
-            {metric.evidence.source} — {plainBackendText(metric.evidence.formula)}
+            {metric.evidence.source} —{" "}
+            {plainBackendText(metric.evidence.formula, plainTextLabels(t))}
           </Text>
           {reportId ? (
             <Pressable

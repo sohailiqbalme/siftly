@@ -6,7 +6,7 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, RiskFinding } from "../../api/apiClient";
 import { formatIsoDate } from "../../components/formatDate";
-import { plainBackendText } from "../../components/formatFigure";
+import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -78,12 +78,13 @@ export function FindingsList({
               {riskRules.find((rule) => rule.id === finding.rule_id)?.checks ?? ""}
             </Text>
           ) : null}
-          <Text>{plainBackendText(finding.reason)}</Text>
+          <Text>{plainBackendText(finding.reason, plainTextLabels(t))}</Text>
           <Text style={styles.small}>
             {t("figures.periodEnded", { date: formatIsoDate(finding.period_end, i18n.language) })}
           </Text>
           <Text style={styles.small}>
-            {finding.evidence.source} — {plainBackendText(finding.evidence.formula)}
+            {finding.evidence.source} —{" "}
+            {plainBackendText(finding.evidence.formula, plainTextLabels(t))}
           </Text>
           {reportId ? (
             <Pressable

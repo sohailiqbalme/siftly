@@ -9,6 +9,7 @@ import {
   plainFieldName,
   plainFieldValue,
   plainFigureId,
+  plainTextLabels,
 } from "./formatFigure";
 
 describe("formatMetricValue", () => {
@@ -149,6 +150,29 @@ describe("metricSlug", () => {
     expect(metricSlug("gross_margin")).toBe("gross_margin");
     expect(metricSlug("MET-999")).toBeNull();
     expect(metricSlug(null)).toBeNull();
+  });
+});
+
+describe("plainTextLabels", () => {
+  test("labels come from figures.plainText keys and localise replacements", () => {
+    const urdu: Record<string, string> = {
+      "figures.plainText.priceData": "قیمت کا ڈیٹا",
+      "figures.plainText.missingFigure": "غائب عدد",
+      "figures.plainText.missingFigureField": "غائب عدد ({{field}})",
+      "figures.plainText.thisFigure": "یہ عدد",
+      "figures.plainText.thisCheck": "یہ جانچ",
+      "figures.plainText.sharePrice": "حصص کی قیمت",
+    };
+    const t = (key: string, options?: Record<string, string>) =>
+      (urdu[key] ?? key).replace("{{field}}", options?.field ?? "");
+    const labels = plainTextLabels(t);
+    expect(plainBackendText("no price_bars stored", labels)).toContain("قیمت کا ڈیٹا");
+    expect(plainBackendText("missing input 'inventory' for MET-010", labels)).toContain(
+      "غائب عدد (inventory)",
+    );
+    expect(plainBackendText("missing input for share_price", labels)).toContain("حصص کی قیمت");
+    expect(plainBackendText("MET-999 rose", labels)).toContain("یہ عدد");
+    expect(plainBackendText("RULE-999 fired", labels)).toContain("یہ جانچ");
   });
 });
 

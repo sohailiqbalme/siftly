@@ -14,7 +14,7 @@ import {
   type Company,
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
-import { plainBackendText } from "../../components/formatFigure";
+import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -176,7 +176,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
               <Text accessibilityRole="header" style={styles.sectionHeading}>
                 {t("voice.speakTextHeading")}
               </Text>
-              <Text>{plainBackendText(answer.speak_text)}</Text>
+              <Text>{plainBackendText(answer.speak_text, plainTextLabels(t))}</Text>
             </View>
           ) : null}
           {answer.audio_base64 || answer.speak_text ? (

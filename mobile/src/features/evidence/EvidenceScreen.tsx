@@ -11,6 +11,7 @@ import { formatIsoDate } from "../../components/formatDate";
 import {
   formatExactNumber,
   plainBackendText,
+  plainTextLabels,
   plainFieldName,
   plainFieldValue,
   plainFigureId,
@@ -135,7 +136,7 @@ export function EvidenceScreen({
           {t("evidence.heading")}
         </Text>
         <Text style={styles.figureId}>
-          {company.name} — {plainFigureId(figureId, i18n.language)}
+          {company.name} — {plainFigureId(figureId, i18n.language, plainTextLabels(t))}
         </Text>
       </View>
 
@@ -152,9 +153,13 @@ export function EvidenceScreen({
           <Text style={styles.fieldLabel}>{t("evidence.source")}</Text>
           <Text style={styles.fieldValue}>{evidence.source}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.filing")}</Text>
-          <Text style={styles.fieldValue}>{plainBackendText(evidence.filing_or_field)}</Text>
+          <Text style={styles.fieldValue}>
+            {plainBackendText(evidence.filing_or_field, plainTextLabels(t))}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.formula")}</Text>
-          <Text style={styles.fieldValue}>{plainBackendText(evidence.formula)}</Text>
+          <Text style={styles.fieldValue}>
+            {plainBackendText(evidence.formula, plainTextLabels(t))}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.inputs")}</Text>
           {evidence.inputs && Object.keys(evidence.inputs).length > 0 ? (
             // D99 defence in depth: never render a raw-close input, even
@@ -172,7 +177,8 @@ export function EvidenceScreen({
           <Text style={styles.fieldLabel}>{t("evidence.result")}</Text>
           {/* Exact value belongs here, in the evidence detail view. */}
           <Text style={styles.fieldValue}>
-            {formatExactNumber(evidence.result, i18n.language) ?? plainBackendText(evidence.result)}
+            {formatExactNumber(evidence.result, i18n.language) ??
+              plainBackendText(evidence.result, plainTextLabels(t))}
           </Text>
           <Text style={styles.fieldValue}>
             {t("evidence.recordedOn", {

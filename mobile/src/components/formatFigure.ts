@@ -366,10 +366,28 @@ export function formatExactNumber(
 
 /**
  * Localised replacement wording for plainBackendText, from the
- * figures.plainText.* i18n keys. Every field is optional; an omitted
- * field keeps the English wording (the figures.plainText EN values),
- * so existing callers are unchanged until they pass labels.
+ * figures.plainText.* i18n keys (see plainTextLabels). Every field is
+ * optional; an omitted field keeps the English wording (the
+ * figures.plainText EN values). Metric/rule names substituted for
+ * codes are still the English catalogue names — that remainder is
+ * recorded in D90.
  */
+/** Build the labels from the figures.plainText i18n keys. Call sites
+ * pass `plainTextLabels(t)` so replacement wording follows the screen
+ * language instead of staying English inside Urdu prose. */
+export function plainTextLabels(
+  t: (key: string, options?: Record<string, string>) => string,
+): PlainTextLabels {
+  return {
+    priceData: t("figures.plainText.priceData"),
+    missingFigure: t("figures.plainText.missingFigure"),
+    missingFigureField: (field) => t("figures.plainText.missingFigureField", { field }),
+    thisFigure: t("figures.plainText.thisFigure"),
+    thisCheck: t("figures.plainText.thisCheck"),
+    sharePrice: t("figures.plainText.sharePrice"),
+  };
+}
+
 export interface PlainTextLabels {
   priceData?: string;
   missingFigure?: string;
@@ -478,7 +496,11 @@ export function plainFieldValue(value: string, language?: string): string {
  * -> "Revenue growth · 31 Dec 2025", "finding:RULE-001" -> "Liquidity
  * risk"). The id itself stays in API calls only, never on screen.
  */
-export function plainFigureId(figureId: string, language?: string): string {
+export function plainFigureId(
+  figureId: string,
+  language?: string,
+  labels?: PlainTextLabels,
+): string {
   const parts = figureId.split(":");
   if (parts[0] === "metric" && parts[1]) {
     const name = METRIC_NAMES[parts[1]] ?? plainFieldName(parts[1]);
@@ -487,7 +509,7 @@ export function plainFigureId(figureId: string, language?: string): string {
   if (parts[0] === "finding" && parts[1]) {
     return RULE_NAMES[parts[1]] ?? plainFieldName(parts[1]);
   }
-  return plainBackendText(figureId.replace(/:/g, " "));
+  return plainBackendText(figureId.replace(/:/g, " "), labels);
 }
 
 const GUIDE_KEYS: Record<string, string> = {

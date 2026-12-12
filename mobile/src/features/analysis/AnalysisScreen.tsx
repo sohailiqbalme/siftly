@@ -26,7 +26,7 @@ import { FindingsList } from "./FindingsList";
 import { MetricList } from "./MetricList";
 import { PeerList } from "./PeerList";
 import { TrendChart } from "./TrendChart";
-import { plainBackendText } from "../../components/formatFigure";
+import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -268,7 +268,7 @@ export function AnalysisScreen({
             ? report.data_quality.provenance_complete
               ? t("report.provenanceComplete")
               : t("report.provenanceGaps")
-            : plainBackendText(report.data_quality.reason)}
+            : plainBackendText(report.data_quality.reason, plainTextLabels(t))}
         </Text>
       ) : reportError ? (
         <Text accessibilityLiveRegion="assertive" style={styles.error}>

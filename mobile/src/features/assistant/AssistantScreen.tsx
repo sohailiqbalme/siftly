@@ -15,7 +15,7 @@ import {
   type Company,
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
-import { plainBackendText } from "../../components/formatFigure";
+import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 import { formatIsoDate } from "../../components/formatDate";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
@@ -228,7 +228,7 @@ export function AssistantScreen({
                 )}{" "}
                 · {formatIsoDate(entry.created_at, i18n.language)}
               </Text>
-              <Text>{plainBackendText(entry.answer.answer_text)}</Text>
+              <Text>{plainBackendText(entry.answer.answer_text, plainTextLabels(t))}</Text>
             </View>
           ))
         )

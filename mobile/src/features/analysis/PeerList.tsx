@@ -6,7 +6,11 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { PeerComparison } from "../../api/apiClient";
 import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
-import { formatMetricValue, plainBackendText } from "../../components/formatFigure";
+import {
+  formatMetricValue,
+  plainBackendText,
+  plainTextLabels,
+} from "../../components/formatFigure";
 
 const POSITION_KEYS: Record<string, string> = {
   above_median: "analysis.positionAbove",
@@ -61,7 +65,7 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
             <Text>
               {plainName(peer.metric_id, peer.name)} — {t(PEER_STATUS_KEYS[peer.status] ?? "")}
               {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
-              {peer.reason ? ` — ${plainBackendText(peer.reason)}` : ""}
+              {peer.reason ? ` — ${plainBackendText(peer.reason, plainTextLabels(t))}` : ""}
             </Text>
             <FigureMeaning metricId={peer.metric_id} />
             <Text>

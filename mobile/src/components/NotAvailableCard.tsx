@@ -1,12 +1,14 @@
 import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { ThemedText as Text } from "../theme/ThemedText";
 import { useTheme } from "../theme/ThemeContext";
-import { plainBackendText } from "./formatFigure";
+import { plainBackendText, plainTextLabels } from "./formatFigure";
 
 /** Fail-closed section card (v6): a heading plus the plain Not-available
  * note naming the missing source. Never a guessed figure. */
 export function NotAvailableCard({ heading, note }: { heading: string; note: string }) {
   const { palette, fonts } = useTheme();
+  const { t } = useTranslation();
   const styles = StyleSheet.create({
     card: {
       backgroundColor: palette.panel,
@@ -26,7 +28,7 @@ export function NotAvailableCard({ heading, note }: { heading: string; note: str
         {heading}
       </Text>
       <View accessible={false} style={styles.rule} />
-      <Text style={styles.note}>{plainBackendText(note)}</Text>
+      <Text style={styles.note}>{plainBackendText(note, plainTextLabels(t))}</Text>
     </View>
   );
 }
