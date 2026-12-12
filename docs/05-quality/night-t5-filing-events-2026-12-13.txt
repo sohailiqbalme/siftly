@@ -1,0 +1,26 @@
+Night run T5 — OBS-001 EDGAR filing-event evidence
+Branch: night-run-1
+Feature HEAD: 9823cb3 (feat(m1): OBS-001 EDGAR filing-event evidence tile (T5))
+Base: 5c5c60b (tag night-T7-done)
+Nothing pushed. backend/uv.lock untouched. .env untouched.
+All test payloads synthetic and labelled test-only; no live SEC call was made.
+
+Commands run:
+1. cd backend && ~/.local/bin/uv run pytest -q tests/unit/m1_acquisition/test_filing_events.py
+   -> 14 passed
+2. cd backend && ~/.local/bin/uv run pytest -q tests/integration/test_m1_filing_events_flow.py tests/unit/m1_acquisition/test_filing_events.py
+   -> 17 passed
+3. make types (OpenAPI + shared types regenerated for the new endpoint)
+4. make check (before feature commit)
+   -> backend 1232 passed, frontend 343 passed, mobile 97 passed;
+      only failing step was OpenAPI/types drift vs HEAD (expected until
+      the regenerated files are committed)
+5. cd frontend && npm run test:e2e
+   -> Playwright 11 passed (webServer runs the production build,
+      which includes the no-sample gate)
+6. make check (re-run on committed feature tree 9823cb3)
+   -> exit 0; backend 1232 passed, frontend 343 passed, mobile 97
+      passed, drift green
+
+Endpoint: GET /api/v1/acquisition/companies/{company_id}/filing-events
+Migration: 0008_filing_event_evidence (filing_event_checks + filing_events)

@@ -730,3 +730,115 @@ records how to run both sheets (`local_model_no_verifier` /
   decision, not a code change alone.
 - Licence: options listed, none chosen; `CITATION.cff` has no
   licence field until he picks (team/supervisor IP check noted).
+
+## T5 — EDGAR filing-event evidence (OBS-001): DONE
+
+Status: **done**. Dated NT 10-K/NT 10-Q and 8-K Item 4.01/4.02 evidence
+from the SEC submissions feed, stored append-only, served by a new
+endpoint, and shown as an EN/UR observation tile on the company
+overview. Nothing pushed.
+
+### What was built
+
+- Detection (`m1_acquisition/domain/filing_events.py`, pure): feed
+  fields only — `form`, `filingDate`, `reportDate`, `accessionNumber`,
+  `items`, `primaryDocument`. NT forms (incl. amendments) from config;
+  8-K/8-K/A with `4.01`/`4.02` as a token of `items`. No filing body
+  read, no free-text interpretation, no LLM. Filing link is the SEC
+  Archives primary document when the feed names a safe one, else the
+  filing index page. One 8-K carrying both items is two events;
+  duplicates dedup by accession + kind.
+- Honest empty/missing states, enforced in the contract
+  (`app/contracts/filing_events.py`): `none_found` always carries the
+  earliest-to-latest filing date of the feed rows actually read, so it
+  reads "none found in the data checked" with that range — never "no
+  problems". Empty/missing/malformed feed (misaligned arrays,
+  unparseable filing date, candidate with a malformed accession,
+  non-string `items`) fails closed as `not_available` with no range.
+  A company never checked also returns `not_available`; an unknown
+  company is the standard 404.
+- Ingestion wiring: the submissions feed already fetched by
+  `ingest_company` through the existing shared `SecEdgarClient`
+  (10 req/s cap, declared User-Agent) is checked with **no extra SEC
+  request**. Fault-isolated: a config/feed/store failure adds a
+  `FILING_EVENT_CHECK_UNAVAILABLE` quality flag and statements still
+  ingest; the store runs in a savepoint. Ingest responses carry the
+  fresh check as `filing_events`. The client's archive-chunk merge now
+  also merges `items` and `primaryDocument`, so older archived rows
+  keep their item tokens and document names.
+- Storage: migration `0008_filing_event_evidence` (new only) —
+  `filing_event_checks` (status, checked range, checked-at, source,
+  observation version) + `filing_events` (kind, form, item, filing /
+  report dates, accession, filing URL), append-only with an
+  immutability guard, unique per check + accession + kind. A database
+  that has not run 0008 is tolerated: storing is skipped with a flag,
+  reads return `not_available`.
+- Endpoint: `GET /api/v1/acquisition/companies/{company_id}/filing-events`
+  (OpenAPI + shared types regenerated). Read endpoints carry no login
+  today (D54); this one follows that pattern and exposes only public
+  filing metadata.
+- Observation, not a rule: documented as OBS-001 in
+  `docs/04-specs/risk-rules.md` (what it checks / test / threshold:
+  none / source), config in `config/risk_rules.yaml`
+  `filing_event_observation` (`lookback_days: null` — every feed row
+  returned is checked). The 8 SRS risk rules and the M4 engine are
+  untouched; no score, ranking, prediction or advice anywhere.
+  Supervisor approval for the observation scope + wording is pending:
+  `TODO(supervisor)`, decision D102 in
+  `docs/06-management/pending-decisions.md` §24.
+- Frontend tile (`CompanyFilingEventsSection` on the company
+  overview): plain EN/UR "what this means" per kind (late report
+  notice / auditor change / earlier statements should not be relied
+  on), form + item badge, filed date, filing link, checked range and
+  checked-on date. Loading, error, not-available and none-found are
+  distinct states; the client parser fails closed on any payload that
+  could read as none-found without a range or with a non-SEC link.
+  i18n EN/UR exact parity (`company.filingEvents.*`). Mobile tile is
+  not built — it stays with the existing D90 parity phase two.
+
+### Tests and gate
+
+- 17 new backend tests (14 unit + 3 integration, synthetic and
+  labelled test-only): all four event types with dates/links,
+  none-found with range, both-items-one-8-K, dedup, 8 malformed-feed
+  fail-closed cases, lookback window, shipped config, contract
+  dishonest-shape rejection; HTTP flow ingest → store → endpoint,
+  none-found/unknown-404/never-checked, migration 0008
+  downgrade/upgrade + pre-migration read.
+- 6 new frontend tests: tile events/meaning/link, none-found range
+  wording (and no "no problems"), not-available vs error, Urdu tile,
+  parser accept/reject.
+- Log `docs/05-quality/night-t5-filing-events-2026-12-13.txt`
+  (feature HEAD `9823cb3`): targeted backend 17 passed.
+- `make check` before the feature commit: backend 1232 passed,
+  frontend 343 passed, mobile 97 passed; only the OpenAPI/types drift
+  step failed, against HEAD, until the regenerated files were
+  committed. Re-run on the committed tree: `make check` exit 0
+  (backend 1232, frontend 343, mobile 97, drift green).
+- Playwright 11 passed; its webServer runs the production build,
+  which includes the no-sample gate. `backend/uv.lock` untouched,
+  `.env` untouched. Nothing pushed.
+
+### Files changed
+
+- Feature commit `9823cb3`: contract, M1 domain parser/config loader,
+  models, repository, migration 0008, ingest wiring, client archive
+  merge keys, API facade/router/schemas, OpenAPI + generated types,
+  `config/risk_rules.yaml`, risk-rules/data-sources/api/database docs,
+  frontend client/parser/types/tile/hook/screen, i18n EN+UR, tests.
+- Docs commit: this report, `STATUS.md`, `CHANGELOG.md`,
+  pending-decisions D102, the T5 log.
+
+### Assumptions / decisions for Sohail
+
+- Amendments count as the same evidence (`NT 10-K/A`, `NT 10-Q/A`,
+  `8-K/A` in config): an amended late notice or item report is still
+  that event. Supervisor can narrow the config lists (D102).
+- The checked range is the feed window actually returned (recent
+  rows, plus archived chunks only under the existing client's
+  fewer-than-5-annual-filings archive rule), not the company's full
+  history. The range is always shown; widening archive fetching is a
+  rate/load decision, not done here.
+- No live SEC call was made in T5 (tests are synthetic); the first
+  live ingest on Sohail's machine is the real-feed verification, same
+  as the D98 pattern for other sources.
