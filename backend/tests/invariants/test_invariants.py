@@ -187,12 +187,13 @@ def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
     record carries a formula, source and filing reference, and the text
     names the metric, period, formula and source.
     """
-    import re
 
     from app.modules.m7_explain_verify import api as m7_api
     from app.modules.m7_explain_verify.domain.number_match import (
+        displayed_form_traces,
         values_match_at_stored_precision,
     )
+    from app.modules.m7_explain_verify.domain.text_guard import displayed_number_spans
     from app.modules.m8_assistant.domain import draft_builder
     from tests.unit.m6_evidence.example_inputs import (
         make_evidence,
@@ -227,22 +228,24 @@ def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
     explanation = m7_api.verify_statements(draft.statements, draft.evidence, draft.findings)
     assert explanation.mode == "llm_verified"
     text = explanation.answer_text
-    for token in re.findall(r"\d+\.\d+", text):
+    for span in displayed_number_spans(text):
+        token = span.rstrip("%×").split(" ")[0].lstrip("$€£+-")
         backed = any(
-            values_match_at_stored_precision(token, record.result)
+            displayed_form_traces(span, record.result)
             or token in record.formula
             or any(
                 values_match_at_stored_precision(token, value) for value in record.inputs.values()
             )
             for record in explanation.cited_evidence
         )
-        assert backed, f"Number {token} has no cited evidence: {text}"
+        assert backed, f"Figure {span} has no cited evidence: {text}"
     for record in explanation.cited_evidence:
         assert record.formula.strip()
         assert record.source.strip()
         assert record.filing_or_field.strip()
-    assert "MET-005" in text
-    assert "2024-09-30" in text
+    assert "Net margin" in text
+    assert "MET-005" not in text
+    assert "30 September 2024" in text
     assert "test formula" in text
     assert "SEC_EDGAR" in text
 

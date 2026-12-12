@@ -1,10 +1,12 @@
 # m10_evaluation — NFR-3 AI faithfulness measurement (R-03).
 #
 # Leg 1: the fixed 50-question set through the real assistant
-# (`ask_question`, fake adapter), every decimal in every answer checked
-# against the answer's own cited evidence at stored NUMERIC(20,6)
-# precision — the M8 invariant's rule, with the sign kept (a negative
-# value such as -0.028 must match its evidence, not its unsigned part).
+# (`ask_question`, fake adapter), every displayed figure in every
+# answer checked against the answer's own cited evidence — exact at
+# stored NUMERIC(20,6) precision, or exactly a canonical plain form
+# of the evidence value (67.8%, $19.3 billion, 1.22x, 8 of 9), with
+# the sign kept (a negative value must match its evidence, not its
+# unsigned part).
 # Leg 2: deliberately wrong figures planted in drafts, fed to the M7
 # verifier — the catch rate. Leg 3 (open-LLM comparison) is BLOCKED and
 # covered by its own protocol test in T018, not here.
@@ -21,8 +23,10 @@ from app.contracts.assistant import ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.modules.m7_explain_verify.api import verify_statements
 from app.modules.m7_explain_verify.domain.number_match import (
+    displayed_form_traces,
     values_match_at_stored_precision,
 )
+from app.modules.m7_explain_verify.domain.text_guard import displayed_number_spans
 from app.modules.m8_assistant.api import ask_question
 from app.modules.m8_assistant.domain.classifier import classify_question
 from tests.evaluation.evaluation_env import EvaluationEnv
@@ -43,10 +47,16 @@ LEG1_MIN_MATCH_RATE = Decimal("0.95")
 LEG2_MIN_CATCH_RATE = Decimal("0.90")
 
 
-def _number_is_backed(token: str, answer_evidence: list[Evidence]) -> bool:
-    """One decimal token is backed by a cited result, formula or input value."""
+def _number_is_backed(span: str, answer_evidence: list[Evidence]) -> bool:
+    """One displayed figure is backed by a cited result, formula or input.
+
+    Backed means the span traces to a cited result (exact or canonical
+    plain form), or its bare token is quoted from a cited formula or
+    matches a cited input value at stored precision.
+    """
+    token = span.rstrip("%×").split(" ")[0].lstrip("$€£+-")
     return any(
-        values_match_at_stored_precision(token, record.result)
+        displayed_form_traces(span, record.result)
         or token in record.formula
         or any(values_match_at_stored_precision(token, value) for value in record.inputs.values())
         for record in answer_evidence
@@ -95,7 +105,7 @@ def test_nfr3_leg1_numbers_in_answers_match_the_saved_evidence(
                 continue
             assert answer.answer.mode == "llm_verified", question.qid
             assert classify_question(question.question).intent == question.intent, question.qid
-            for token in _DECIMAL_TOKEN.findall(answer.answer.answer_text):
+            for token in displayed_number_spans(answer.answer.answer_text):
                 total_numbers += 1
                 if _number_is_backed(token, answer.answer.cited_evidence):
                     backed_numbers += 1

@@ -194,10 +194,11 @@ def test_ask_metric_question_end_to_end(
     assert response.headers["X-Request-Id"]
     body = response.json()
     assert body["answer"]["mode"] == "llm_verified"
-    # Target net margin: 120 / 1000 = 0.12.
-    assert "0.12" in body["answer"]["answer_text"]
-    assert "MET-005" in body["answer"]["answer_text"]
-    assert "2024-09-30" in body["answer"]["answer_text"]
+    # Target net margin: 120 / 1000 = 0.12, shown in plain form.
+    assert "12.0%" in body["answer"]["answer_text"]
+    assert "Net margin" in body["answer"]["answer_text"]
+    assert "MET-005" not in body["answer"]["answer_text"]
+    assert "30 September 2024" in body["answer"]["answer_text"]
     assert "SEC_EDGAR" in body["answer"]["answer_text"]
     assert body["answer"]["notice_key"] == "app.educationalNotice"
     assert all(check["supported"] for check in body["answer"]["claims"])
@@ -299,7 +300,7 @@ def test_ask_spoken_question_end_to_end(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["answer"]["mode"] == "llm_verified"
-    assert "0.12" in body["answer"]["answer_text"]
+    assert "12.0%" in body["answer"]["answer_text"]
     assert body["input_method"] == "spoken"
     assert body["speak_text"] == body["answer"]["answer_text"]
     assert body["audio_base64"] is None
@@ -308,7 +309,7 @@ def test_ask_spoken_question_end_to_end(
 def test_ask_urdu_answer_end_to_end(
     m8_env: tuple[TestClient, sessionmaker[Session]],
 ) -> None:
-    """A Urdu answer carries Urdu text with unchanged numbers and sources (FR-17)."""
+    """A Urdu answer carries Urdu text with plain figures and sources (FR-17)."""
     client, testing_session = m8_env
     with testing_session() as db:
         _seed_all(db)
@@ -322,8 +323,9 @@ def test_ask_urdu_answer_end_to_end(
     assert body["answer"]["mode"] == "llm_verified"
     assert body["answer"]["language"] == "ur"
     assert "برائے" in body["answer"]["answer_text"]
-    assert "0.12" in body["answer"]["answer_text"]
-    assert "MET-005" in body["answer"]["answer_text"]
+    assert "12.0%" in body["answer"]["answer_text"]
+    assert "خالص منافع کا تناسب" in body["answer"]["answer_text"]
+    assert "MET-005" not in body["answer"]["answer_text"]
     assert "SEC_EDGAR" in body["answer"]["answer_text"]
 
 
@@ -343,7 +345,7 @@ def test_ask_comparison_end_to_end(
     body = response.json()
     assert body["answer"]["mode"] == "llm_verified"
     assert "peer median" in body["answer"]["answer_text"]
-    assert "0.12" in body["answer"]["answer_text"]
+    assert "12.0%" in body["answer"]["answer_text"]
 
 
 def test_ask_company_with_no_validated_data_is_422(

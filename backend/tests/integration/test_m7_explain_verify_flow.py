@@ -166,7 +166,8 @@ def test_explain_finding_end_to_end(
     body = response.json()
     # No provider keys configured: honest deterministic fallback.
     assert body["mode"] == "deterministic_fallback"
-    assert "RULE-001" in body["answer_text"]
+    assert "not judged" in body["answer_text"]
+    assert "RULE-001" not in body["answer_text"]
     assert body["notice_key"] == "app.educationalNotice"
     assert body["cited_evidence"]
     assert body["claims"] == []
@@ -184,9 +185,10 @@ def test_explain_report_end_to_end(
     body = response.json()
     # No provider keys configured: honest deterministic fallback.
     assert body["mode"] == "deterministic_fallback"
-    # Target net margin: 120 / 1000 = 0.12, shown by the fallback
-    # template from the computed metric value.
-    assert "0.12" in body["answer_text"]
+    # Target net margin: 120 / 1000 = 0.12, shown as 12.0% in the
+    # plain company summary fallback.
+    assert "plain summary of the latest figures" in body["answer_text"]
+    assert "Net margin was 12.0%." in body["answer_text"]
     assert body["claims"] == []
 
 
@@ -212,7 +214,8 @@ def test_tampered_explanation_falls_back(
         explanation = m7_api.explain_finding(db, TARGET_ID, "RULE-001", adapter=tampered)
     assert explanation.mode == "deterministic_fallback"
     assert "0.99" not in explanation.answer_text
-    assert "RULE-001" in explanation.answer_text
+    assert "not judged" in explanation.answer_text
+    assert "RULE-001" not in explanation.answer_text
     assert explanation.claims[0].supported is False
 
 
@@ -251,7 +254,7 @@ def test_verify_endpoint_blocks_a_tampered_number(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["mode"] == "deterministic_fallback"
-    assert "0.120000" in body["answer_text"]
+    assert "0.12" in body["answer_text"]
     assert "0.99" not in body["answer_text"]
     assert body["claims"][0]["supported"] is False
 
