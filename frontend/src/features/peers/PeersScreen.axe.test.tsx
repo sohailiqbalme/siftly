@@ -153,7 +153,11 @@ describe("PeersScreen axe smoke test", () => {
         onSelectCompany={() => undefined}
       />,
     );
-    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
+    // The heading appears after several mocked fetches; under load the
+    // default 1s findBy timeout flakes, so wait longer. Same assertion.
+    expect(
+      await screen.findByRole("heading", { name: "Altman Z-Score" }, { timeout: 10000 }),
+    ).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked
     // in a real browser, not here.
