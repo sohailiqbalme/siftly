@@ -180,18 +180,29 @@ function currencySymbol(currency: string, language: string | undefined): string 
   }
 }
 
+// Urdu scale words, the figures.currencyScale values — one scale
+// system on every platform. Intl compact in ur-PK would switch to
+// lakh/crore (15 لاکھ for 1.5 million), so Urdu never goes through
+// Intl compact here; the manual steps below are the only road.
+const URDU_SCALE_WORDS: Record<CurrencyScale, string> = {
+  thousand: "ہزار",
+  million: "ملین",
+  billion: "ارب",
+  trillion: "کھرب",
+};
+
 /**
- * Compact money: 19335000000 with unit "USD" reads "$19.3 billion";
- * with no currency in the data it reads "19.3 billion" — the
- * currency is never guessed. Urdu uses the locale's own compact
- * words (e.g. ارب) through Intl.
+ * Compact money: 19335000000 with unit "USD" reads "≈ $19.3 billion";
+ * with no currency in the data it reads "≈ 19.3 billion" — the
+ * currency is never guessed. Urdu reads the same steps with
+ * ہزار/ملین/ارب/کھرب, matching backend and web.
  */
 export function formatCompactCurrency(
   value: string | number | null | undefined,
   currency: string | null | undefined,
   language?: string,
   /** Localised scale word (figures.currencyScale.*); defaults to the
-   * English word, which is also the figures.currencyScale EN value. */
+   * figures.currencyScale word for the language. */
   scaleWord?: (scale: CurrencyScale) => string,
 ): string | null {
   const parsed = parseValue(value);
@@ -200,18 +211,15 @@ export function formatCompactCurrency(
   const abs = Math.abs(parsed);
   const symbol = currency ? currencySymbol(currency, language) : null;
 
-  if (normalizeLanguage(language) === "ur" && symbol) {
-    const body = new Intl.NumberFormat("ur-PK", {
-      style: "currency",
-      currency: (currency as string).toUpperCase(),
-      notation: "compact",
-      maximumFractionDigits: 1,
-    }).format(parsed);
-    // ≈ marks rounding for reading, same as web; exact value is in evidence.
-    return isolate(abs >= 10_000 ? `≈ ${body}` : body, language);
-  }
+  const wordFor = (scale: CurrencyScale): string =>
+    scaleWord
+      ? scaleWord(scale)
+      : normalizeLanguage(language) === "ur"
+        ? URDU_SCALE_WORDS[scale]
+        : scale;
 
-  const step = COMPACT_STEPS.find((candidate) => abs >= candidate.limit);
+  let stepIndex = COMPACT_STEPS.findIndex((candidate) => abs >= candidate.limit);
+  const step = stepIndex >= 0 ? COMPACT_STEPS[stepIndex] : undefined;
   if (!step) {
     const body = new Intl.NumberFormat(localeFor(language), {
       minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
@@ -219,14 +227,19 @@ export function formatCompactCurrency(
     }).format(abs);
     return isolate(`${sign}${symbol ?? ""}${body}`, language);
   }
+  let scaledValue = Math.round((abs / step.limit) * 10) / 10;
+  if (scaledValue >= 1000 && stepIndex > 0) {
+    stepIndex -= 1;
+    scaledValue = Math.round((abs / COMPACT_STEPS[stepIndex].limit) * 10) / 10;
+  }
   const scaled = trimZeros(
-    new Intl.NumberFormat(localeFor(language), {
+    new Intl.NumberFormat("en-US", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
-    }).format(abs / step.limit),
+    }).format(scaledValue),
   );
   return isolate(
-    `${abs >= 10_000 ? "≈ " : ""}${sign}${symbol ?? ""}${scaled} ${scaleWord ? scaleWord(step.scale) : step.scale}`,
+    `${abs >= 10_000 ? "≈ " : ""}${sign}${symbol ?? ""}${scaled} ${wordFor(COMPACT_STEPS[stepIndex].scale)}`,
     language,
   );
 }

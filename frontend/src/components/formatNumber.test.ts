@@ -38,7 +38,7 @@ describe("number formatting", () => {
 
   it("compacts a full currency amount with its scale word and ≈", () => {
     expect(formatCompactCurrency(12800000000, "USD", "en")).toBe("≈ $12.8 billion");
-    expect(formatCompactCurrency(-2500000, "USD", "en")).toBe("≈ $-2.5 million");
+    expect(formatCompactCurrency(-2500000, "USD", "en")).toBe("≈ -$2.5 million");
     expect(formatCompactCurrency(123.45, "USD", "en")).toBe("$123.45");
   });
 
@@ -48,6 +48,17 @@ describe("number formatting", () => {
     expect(urdu).toContain("ارب");
     expect(urdu).toContain("امریکی ڈالر");
     expect(urdu).not.toContain("billion");
+  });
+
+  it("Urdu scale is million/billion words, never lakh/crore", () => {
+    // Intl ur-PK compact would read 15 لاکھ / 1 کروڑ; the one system
+    // across backend, web and mobile is ہزار/ملین/ارب/کھرب.
+    expect(formatCompactCurrency(1500000, "USD", "ur")).toContain("1.5 ملین");
+    expect(formatCompactCurrency(1500000, "USD", "ur")).not.toContain("لاکھ");
+    expect(formatCompactCurrency(10000000, "USD", "ur")).toContain("10 ملین");
+    expect(formatCompactCurrency(10000000, "USD", "ur")).not.toContain("کروڑ");
+    expect(formatCompactCurrency(12500, undefined, "ur")).toBe("≈ 12.5 ہزار");
+    expect(formatCompactCurrency(-1500000, "USD", "ur")).toContain("≈ -1.5 ملین");
   });
 
   it("never assumes a currency the data does not carry", () => {

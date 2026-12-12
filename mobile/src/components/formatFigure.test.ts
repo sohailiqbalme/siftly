@@ -111,6 +111,16 @@ describe("formatCompactCurrency", () => {
     expect(formatCompactCurrency("-19335000000", "USD")).toBe("≈ -$19.3 billion");
   });
 
+  test("Urdu scale is million/billion words, never lakh/crore", () => {
+    const million = formatCompactCurrency("1500000", "USD", "ur");
+    expect(million).toContain("1.5 ملین");
+    expect(million).not.toContain("لاکھ");
+    const tenMillion = formatCompactCurrency("10000000", "USD", "ur");
+    expect(tenMillion).toContain("10 ملین");
+    expect(tenMillion).not.toContain("کروڑ");
+    expect(formatCompactCurrency("19335000000", "USD", "ur")).toContain("19.3 ارب");
+  });
+
   test("a localised scale word replaces the English one", () => {
     const urduScale = { thousand: "ہزار", million: "ملین", billion: "ارب", trillion: "کھرب" };
     const text = formatCompactCurrency("19335000000", null, "ur", (scale) => urduScale[scale]);

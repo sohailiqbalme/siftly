@@ -99,6 +99,18 @@ function currencyName(currency: string, language: string | undefined): string {
   }
 }
 
+// One scale system on every platform (backend/mobile words):
+// thousand/million/billion/trillion, Urdu ہزار/ملین/ارب/کھرب — the
+// figures.currencyScale values. Intl compact in ur-PK would switch to
+// lakh/crore (15 لاکھ for 1.5 million), so the steps are manual here,
+// exactly as in the backend plain formatter and mobile.
+const COMPACT_STEPS: { limit: number; en: string; ur: string }[] = [
+  { limit: 1e12, en: "trillion", ur: "کھرب" },
+  { limit: 1e9, en: "billion", ur: "ارب" },
+  { limit: 1e6, en: "million", ur: "ملین" },
+  { limit: 1e3, en: "thousand", ur: "ہزار" },
+];
+
 /**
  * A full money amount in compact reading form: 12800000000 USD ->
  * "≈ $12.8 billion" in English, "≈ 12.8 ارب امریکی ڈالر" in Urdu.
@@ -121,18 +133,21 @@ export function formatCompactCurrency(
       ? `${body} ${currencyName(currency, language)}`
       : `${currencySymbol(currency)}${body}`;
   }
-  const locale = urdu ? "ur-PK" : "en-US";
-  const compact = new Intl.NumberFormat(locale, {
-    notation: "compact",
-    compactDisplay: "long",
-    maximumFractionDigits: 1,
-    // Latin digits in both languages; scale word stays localised.
-    numberingSystem: "latn",
-  }).format(value);
-  if (!currency) return `≈ ${compact}`;
+  let stepIndex = COMPACT_STEPS.findIndex((step) => abs >= step.limit);
+  if (stepIndex < 0) stepIndex = COMPACT_STEPS.length - 1;
+  let scaled = Math.round((abs / COMPACT_STEPS[stepIndex].limit) * 10) / 10;
+  if (scaled >= 1000 && stepIndex > 0) {
+    stepIndex -= 1;
+    scaled = Math.round((abs / COMPACT_STEPS[stepIndex].limit) * 10) / 10;
+  }
+  const step = COMPACT_STEPS[stepIndex];
+  const amount = oneDecimal.format(scaled).replace(/\.0$/, "");
+  const compact = `${amount} ${urdu ? step.ur : step.en}`;
+  const sign = value < 0 ? "-" : "";
+  if (!currency) return `≈ ${sign}${compact}`;
   return urdu
-    ? `≈ ${compact} ${currencyName(currency, language)}`
-    : `≈ ${currencySymbol(currency)}${compact}`;
+    ? `≈ ${sign}${compact} ${currencyName(currency, language)}`
+    : `≈ ${sign}${currencySymbol(currency)}${compact}`;
 }
 
 /** Format one figure by kind. The single entry point screens should use. */
