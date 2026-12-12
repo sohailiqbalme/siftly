@@ -954,3 +954,90 @@ D61); Sohail runs the study later from this kit. Nothing pushed.
   recruitment pool, whether the comparison group is used, and any
   institution consent-form requirement. The kit is ready either way;
   NFR-6 remains BLOCKED until real participants complete it.
+
+## T4 — Price-provider terms research (2026-12-13)
+
+Status: done, research only. No new adapter built. B2 (licensed price
+provider) stays open. Nothing pushed.
+
+### What was checked
+
+Official terms/support pages fetched this session (2026-12-13 PKT) for
+four additional free US EOD price providers — Alpha Vantage, Finnhub,
+Stooq, Alpaca Basic — plus Twelve Data Basic and Massive Stocks Basic
+(already implemented) for comparison. Full table with free limits,
+storage, derived-metric/LLM use, signup requirements, fetched terms
+URLs and date checked: `docs/04-specs/data-sources.md` v0.4, section
+"Free price-provider terms re-check (night run T4, checked 2026-12-13
+PKT)". "Our use" = store daily bars, compute derived price metrics,
+show calculated figures (never the raw close, D99) to users other
+than the key holder in an educational demo, assistant explains
+verified calculated figures.
+
+### Providers table summary
+
+| Provider | Free limit | Storage? | Derived/LLM to others? | Verdict |
+|---|---|---|---|---|
+| Alpha Vantage | 25 req/day | Not stated | Others accessing = "commercial use", written agreement needed | Do not build |
+| Finnhub | Candles are Premium | Delete all data when subscription ends | No sharing data or derived results without written approval | Do not build |
+| Stooq | No documented API/quota in terms | Unclear | Redistribution banned without consent (§5.3) | Do not build |
+| Alpaca Basic | 200 hist. calls/min, since 2016 | Not clearly granted | "You cannot redistribute Alpaca API data" | Do not build without written clarification |
+| Twelve Data Basic (implemented) | 8 credits/min, 800/day | Yes, Internal Use only | Derived only if not reverse-engineerable; public/customer-facing AI is a separate licence class | Keep as fallback, never default |
+| Massive Stocks Basic (implemented) | 5 calls/min, EOD, 2y | Yes, own personal non-business use; delete ≤30 days after licence ends | Sharing/app use by others incl. demo/testers needs Business plan; AI/ML training banned | Keep as fallback, never default |
+
+### Adapter built?
+
+No. No additional free provider clearly allows storage + our use, so
+per the FRED/Tiingo standard nothing was built. The existing Twelve
+Data and Massive adapters stay as extra fallbacks behind
+`MarketDataSource`, never default-enabled (`price.provider: none`).
+
+### Warning recorded (existing adapters)
+
+Some price metrics reverse-engineer the close (P/E × EPS, market cap
+/ shares), and both providers' free terms are internal/personal-use
+only; Massive's own guidance puts demo/tester derived figures in
+Business-plan territory. Supervisor/B2 must confirm the demo scope or
+get written permission before `PRICE_PROVIDER` is enabled beyond
+Sohail's own internal use. Recorded in `data-sources.md` and in the
+new setup guide.
+
+### Provider setup guide
+
+`docs/07-delivery/provider-setup.md`: exact signup/key steps Sohail
+must do himself for Twelve Data, Massive, BEA, Gemini and Groq (plus
+optional BLS), `.env`-only key handling, no billing/card, Pakistan
+signup availability unverified on fetched pages, and a post-key smoke
+checklist. No new provider from T4 — do not create Alpha Vantage,
+Finnhub, Stooq or Alpaca keys for this project.
+
+### Live smoke
+
+**Not done** for any keyed provider. No keys were created or used in
+this task; all keyed providers remain fixture-tested only (D98) until
+Sohail adds his own keys and runs the smoke checklist.
+
+### Verification
+
+- Gate: `make check` exit 0 before the research commit — backend 1238
+  passed, frontend 343 passed, mobile 97 passed, OpenAPI/types drift
+  green; re-run before the docs commit. Docs-only change, no test
+  weakened or skipped. `backend/uv.lock` untouched. Nothing pushed.
+
+### Files changed
+
+- Research commit `c309c74`: `docs/04-specs/data-sources.md` (v0.4 T4
+  terms table), `docs/07-delivery/provider-setup.md` (new).
+- Docs commit: this report, `STATUS.md`, `CHANGELOG.md`.
+
+### Assumptions / decisions for Sohail
+
+- FMP excluded from the table: its official terms page was not
+  fetched this session (only third-party summaries), so citing it
+  would break the fetched-terms-only rule.
+- Whether an educational panel demo counts as internal/personal use
+  under Twelve Data/Massive free terms is a supervisor/B2 call, not
+  assumed here; `PRICE_PROVIDER=none` until then.
+- Pakistan signup availability for every keyed provider is
+  unverified; if a signup is region-blocked, record it and stop — no
+  VPN circumvention.
