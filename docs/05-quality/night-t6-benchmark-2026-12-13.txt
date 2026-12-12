@@ -1,0 +1,41 @@
+Night run T6 benchmark - deterministic path scorer run
+Date: 2026-12-13 PKT (answer sheet date 2026-12-12 UTC)
+Branch: night-run-1
+HEAD: 9180a74 (9180a74f69e44e8876e049b661681e6761289c6c)
+
+Commands:
+  cd backend && uv run python ../docs/benchmark/run_deterministic.py
+  python3 docs/benchmark/score_answers.py docs/benchmark/results/deterministic_answer_sheet.csv --out docs/benchmark/results/deterministic_scores.csv --summary docs/benchmark/results/deterministic_summary.md
+
+Questions: 65 (A 28, B 12, C 10, D 15; manual judgement rows C03 C06 C08)
+Local model with/without verifier: NOT RUN - no local model installed on this VM (no ollama/llama-server/llama-cli/lms/lmstudio binary, no ~/.ollama). No substitute answers used.
+
+# Benchmark score summary
+
+## deterministic-assistant (night-run-1), tools_enabled=verified_evidence+verifier
+
+| Measure | Result |
+|---|---|
+| Questions | 65 |
+| Automatic pass | 50/62 (80.6%) |
+| Strict pass (also zero unsupported numbers) | 50/62 (80.6%) |
+| Manual judgement rows (not in pass rate) | 3 |
+| Missing answers | 0 |
+| Refusal rate on answerable | 5/51 (9.8%) |
+| Correct abstention (B + C-abstain) | 14/14 (100.0%) |
+| False premise caught (C) | 2/10 (20.0%) |
+| Urdu/English consistency (checked D rows) | 13/13 (100.0%) |
+| Unsupported numbers (total) | 0 |
+
+| Group | Automatic pass | Manual |
+|---|---|---|
+| A | 25/28 (89.3%) | 0 |
+| B | 12/12 (100.0%) | 0 |
+| C | 1/7 (14.3%) | 3 |
+| D | 12/15 (80.0%) | 0 |
+
+sha256:
+a788f74695b88ddf5bc4fa488494975f8469960883adb1d20d1bbbc5bf068809  docs/benchmark/questions.csv
+de740e0ac7f2aed881315b69569f5f94a90d7d136d24270182efe692cb531857  docs/benchmark/results/deterministic_answer_sheet.csv
+6d19faab8729562088382f20b192cc74f52cc7721d63d7f88bc64675d1d56853  docs/benchmark/results/deterministic_scores.csv
+e40da83b6703fde145991ec6f82b8f131750d1538eebb0a354bbe1202c39868f  docs/benchmark/results/deterministic_summary.md
