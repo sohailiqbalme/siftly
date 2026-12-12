@@ -407,6 +407,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report Json
+         * @description Download one saved report snapshot as a JSON evidence bundle.
+         */
+        get: operations["export_report_json_api_v1_evidence_companies__company_id__reports__report_id__export_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report Csv
+         * @description Download one saved report snapshot as a flat CSV evidence bundle.
+         */
+        get: operations["export_report_csv_api_v1_evidence_companies__company_id__reports__report_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/explain/companies/{company_id}/findings/{rule_id}": {
         parameters: {
             query?: never;
@@ -883,6 +923,226 @@ export interface components {
             user: components["schemas"]["User"];
         };
         /**
+         * BundleCompany
+         * @description The company the snapshot analyses (no user data, ever).
+         */
+        BundleCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string;
+            /** Market Code */
+            market_code: string;
+        };
+        /**
+         * BundleEvidence
+         * @description The Evidence record summary carried beside one exported figure.
+         */
+        BundleEvidence: {
+            /** Source */
+            source: string;
+            /** Filing Or Field */
+            filing_or_field: string;
+            /** Formula */
+            formula: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Version */
+            version: string;
+            /** Result */
+            result: string;
+            /**
+             * Output Label
+             * @enum {string}
+             */
+            output_label: "provider_retrieved" | "system_calculated" | "rule_produced" | "llm_generated";
+        };
+        /**
+         * BundleFinding
+         * @description One exported rule finding with its threshold version (FR-5).
+         */
+        BundleFinding: {
+            /** Figure Id */
+            figure_id: string;
+            /** Finding Id */
+            finding_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "risk_finding" | "neutral_observation";
+            /** Triggered */
+            triggered: boolean;
+            /** Threshold Version */
+            threshold_version: string;
+            /** Affected Periods */
+            affected_periods?: string[];
+            /** Reason */
+            reason: string;
+            /** Inputs */
+            inputs?: components["schemas"]["BundleInput"][];
+            evidence: components["schemas"]["BundleEvidence"];
+        };
+        /**
+         * BundleInput
+         * @description One formula input with the filing it came from (FR-9).
+         */
+        BundleInput: {
+            /** Name */
+            name: string;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "current" | "prior" | "prior2" | "price";
+            /**
+             * Source Filing
+             * @default
+             */
+            source_filing: string;
+            /** Period End */
+            period_end?: string | null;
+            /** Filed At */
+            filed_at?: string | null;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Source Concept
+             * @default
+             */
+            source_concept: string;
+        };
+        /**
+         * BundleMetric
+         * @description One exported metric figure: value, formula, inputs, provenance.
+         */
+        BundleMetric: {
+            /** Figure Id */
+            figure_id: string;
+            /** Metric Id */
+            metric_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "computed" | "not_applicable" | "insufficient_data";
+            /** Value */
+            value?: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Formula */
+            formula: string;
+            /** Formula Version */
+            formula_version: string;
+            /** Previous Value */
+            previous_value?: string | null;
+            /** Change */
+            change?: string | null;
+            /** Direction */
+            direction?: ("up" | "down" | "flat") | null;
+            /** Inputs */
+            inputs?: components["schemas"]["BundleInput"][];
+            price_provenance?: components["schemas"]["PriceProvenance"] | null;
+            evidence: components["schemas"]["BundleEvidence"];
+        };
+        /**
+         * BundleStatement
+         * @description One validated statement the exported figures were built from.
+         */
+        BundleStatement: {
+            /** Statement Id */
+            statement_id: string;
+            /** Filing Type */
+            filing_type: string;
+            /** Filing Reference */
+            filing_reference: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Type */
+            period_type: string;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /** Provider */
+            provider: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Validation Status
+             * @default valid
+             * @constant
+             */
+            validation_status: "valid";
+        };
+        /**
+         * BundleValidation
+         * @description Validation results + data-quality report as stored in the snapshot.
+         */
+        BundleValidation: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            data_quality?: components["schemas"]["DataQualityReport"] | null;
+            /**
+             * Provenance Complete
+             * @default true
+             */
+            provenance_complete: boolean;
+            /** Provenance Gaps */
+            provenance_gaps?: components["schemas"]["ProvenanceGap"][];
+            /** Statements */
+            statements?: components["schemas"]["BundleStatement"][];
+        };
+        /**
          * CandidateListResponse
          * @description Proposed O2 candidate companies from config/companies.yaml (ADR-0010).
          */
@@ -1129,6 +1389,75 @@ export interface components {
              * @enum {string}
              */
             output_label: "provider_retrieved" | "system_calculated" | "rule_produced" | "llm_generated";
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * EvidenceBundle
+         * @description Portable export of one persisted report snapshot (saved analysis).
+         */
+        EvidenceBundle: {
+            /**
+             * Bundle Version
+             * @default 1.0.0
+             */
+            bundle_version: string;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Report Id */
+            report_id: string;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /**
+             * Report Created At
+             * Format: date-time
+             */
+            report_created_at: string;
+            company: components["schemas"]["BundleCompany"];
+            /**
+             * Metrics Status
+             * @enum {string}
+             */
+            metrics_status: "available" | "not_available";
+            /**
+             * Metrics Reason
+             * @default
+             */
+            metrics_reason: string;
+            /** Metrics */
+            metrics?: components["schemas"]["BundleMetric"][];
+            /**
+             * Findings Status
+             * @enum {string}
+             */
+            findings_status: "available" | "not_available";
+            /**
+             * Findings Reason
+             * @default
+             */
+            findings_reason: string;
+            /** Findings */
+            findings?: components["schemas"]["BundleFinding"][];
+            /**
+             * Peers Status
+             * @enum {string}
+             */
+            peers_status: "available" | "not_available";
+            /**
+             * Peers Reason
+             * @default
+             */
+            peers_reason: string;
+            peers?: components["schemas"]["PeerComparison"] | null;
+            validation: components["schemas"]["BundleValidation"];
+            /** Notices */
+            notices?: string[];
             /**
              * Contract Version
              * @default 1.0.0
@@ -1825,6 +2154,41 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /**
+         * PriceProvenance
+         * @description Price labelling for a price metric: as-of/provider only, no close.
+         */
+        PriceProvenance: {
+            /** Provider */
+            provider: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /**
+             * Currency
+             * @default
+             */
+            currency: string;
+            /**
+             * Adjustment
+             * @default
+             */
+            adjustment: string;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /**
+             * Exchange Mic
+             * @default
+             */
+            exchange_mic: string;
+            /**
+             * Market Code
+             * @default
+             */
+            market_code: string;
         };
         /**
          * PriceSourceStatus
@@ -2929,6 +3293,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Evidence"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_json_api_v1_evidence_companies__company_id__reports__report_id__export_json_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceBundle"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_csv_api_v1_evidence_companies__company_id__reports__report_id__export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */

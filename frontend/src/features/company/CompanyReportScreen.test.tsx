@@ -402,6 +402,41 @@ describe("CompanyReportScreen", () => {
     expect(onOpenAssistant).toHaveBeenCalledWith("SYN");
   });
 
+  test("Evidence bundle buttons download the saved report export (JSON and CSV)", async () => {
+    const baseFetch = mockFetch(successHandler());
+    const fetchSpy = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/export.")) {
+        return {
+          ok: true,
+          status: 200,
+          headers: {
+            get: () => 'attachment; filename="evidence-bundle-c-syn-r-syn.json"',
+          },
+          blob: async () => new Blob(["{}"], { type: "application/json" }),
+          json: async () => ({}),
+        };
+      }
+      return baseFetch(url, init);
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const createObjectURL = vi.fn(() => "blob:synthetic-test");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL });
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+
+    expect(await screen.findByText("SYN")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Evidence bundle (JSON)" }));
+    await vi.waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith("/export.json"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Evidence bundle (CSV)" }));
+    await vi.waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(2));
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith("/export.csv"))).toBe(true);
+    const exportCall = fetchSpy.mock.calls.find(([url]) => String(url).includes("/export.json"));
+    expect(String(exportCall?.[0])).toContain("/evidence/companies/c-syn/reports/r-syn/");
+    expect(exportCall?.[1]).toMatchObject({ credentials: "include" });
+  });
+
   test("degrades gracefully on a 404 peers response and shows SEC EDGAR fundamentals + evidence modal", async () => {
     const baseHandler = successHandler();
     vi.stubGlobal(

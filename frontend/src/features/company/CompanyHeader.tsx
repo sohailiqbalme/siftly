@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { downloadEvidenceBundle } from "../../api/client";
 import { formatIsoDate } from "@siftly/shared";
 import type { CompanyDetail } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
@@ -24,6 +26,14 @@ export function CompanyHeader({
   onOpenAssistant: (ticker: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const [exportError, setExportError] = useState<string | null>(null);
+  const handleExportBundle = (format: "json" | "csv") => {
+    if (!detail.companyId || !detail.reportId) return;
+    setExportError(null);
+    downloadEvidenceBundle(detail.companyId, detail.reportId, format).catch(() => {
+      setExportError(t("company.exportBundleError"));
+    });
+  };
   return (
     <div className="clay-card stack">
       <div className="row-between">
@@ -97,6 +107,16 @@ export function CompanyHeader({
           <button type="button" className="pill" onClick={() => window.print()}>
             {t("company.exportPdf")}
           </button>
+          {detail.companyId && detail.reportId ? (
+            <>
+              <button type="button" className="pill" onClick={() => handleExportBundle("json")}>
+                {t("company.exportBundleJson")}
+              </button>
+              <button type="button" className="pill" onClick={() => handleExportBundle("csv")}>
+                {t("company.exportBundleCsv")}
+              </button>
+            </>
+          ) : null}
           <button type="button" className="pill" onClick={() => onOpenAssistant(detail.ticker)}>
             {t("assistant.heading")}
           </button>
@@ -105,6 +125,11 @@ export function CompanyHeader({
       {saveError !== null ? (
         <p role="status" className="muted">
           {saveError}
+        </p>
+      ) : null}
+      {exportError !== null ? (
+        <p role="alert" className="muted">
+          {exportError}
         </p>
       ) : null}
     </div>
