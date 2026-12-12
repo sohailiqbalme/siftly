@@ -1,0 +1,193 @@
+"""Plain display formatting for verified figures (non-expert readability).
+
+One job: turn an exact, already-verified Decimal into the short form a
+student reads — ``67.8%``, ``+17.8%``, ``$19.3 billion``, ``1.22×``,
+``8 of 9``. Formatting is deterministic (Decimal, ROUND_HALF_UP, fixed
+decimal places per form) and display-only: Evidence records keep the
+exact full value unchanged, and the claim verifier accepts a displayed
+figure only when it is exactly one of these canonical forms of the
+evidence value (see ``canonical_display_forms``), so a rounded display
+can never smuggle in a different figure.
+
+Decimal places are fixed per form (percent 1, ratio/plain 2, compact
+currency 1) with one exception: a non-zero value that would round to
+zero at the fixed places gains places (up to 4) until it shows, so a
+tiny real figure never displays as ``0.0%``.
+"""
+
+from decimal import ROUND_HALF_UP, Decimal
+
+# Urdu/Arabic-Indic digits and separators -> ASCII, so a quantity written
+# in Urdu digits compares exactly like an ASCII one. Owned here because
+# both the formatter's canonical forms and the M7 text guard need it.
+_DIGIT_TRANSLATION = str.maketrans(
+    {
+        **{chr(0x660 + offset): str(offset) for offset in range(10)},  # ٠-٩
+        **{chr(0x6F0 + offset): str(offset) for offset in range(10)},  # ۰-۹
+        "٫": ".",  # Arabic decimal separator
+        "٬": ",",  # Arabic thousands separator
+        "−": "-",  # unicode minus
+        "٪": "%",  # Arabic percent sign
+    }
+)
+
+_MAX_PLACES = 4
+_CURRENCY_SYMBOLS = {"USD": "$", "EUR": "€", "GBP": "£"}
+# (divisor, English scale word, Urdu scale word), largest first.
+_SCALES: tuple[tuple[Decimal, str, str], ...] = (
+    (Decimal(10) ** 12, "trillion", "کھرب"),
+    (Decimal(10) ** 9, "billion", "ارب"),
+    (Decimal(10) ** 6, "million", "ملین"),
+    (Decimal(10) ** 3, "thousand", "ہزار"),
+)
+# Growth metrics read as signed change; every other ratio is a level.
+_SIGNED_PERCENT_METRICS = frozenset({"MET-001", "MET-002"})
+_SCORE_OUT_OF = {"MET-024": 9}
+
+
+def normalize_digits(text: str) -> str:
+    """Return `text` with Urdu/Arabic-Indic digits mapped to ASCII."""
+    return text.translate(_DIGIT_TRANSLATION)
+
+
+def _rounded(value: Decimal, places: int) -> Decimal:
+    """Round half-up to `places` decimals, gaining places while non-zero hides."""
+    while True:
+        quantum = Decimal(1).scaleb(-places)
+        result = value.quantize(quantum, rounding=ROUND_HALF_UP)
+        if result != 0 or value == 0 or places >= _MAX_PLACES:
+            return result
+        places += 1
+
+
+def _grouped(value: Decimal) -> str:
+    """Format a Decimal with thousands separators, keeping its decimals."""
+    return f"{value:,f}"
+
+
+def format_percent(value: Decimal, *, signed: bool = False) -> str:
+    """A ratio as a percent: 0.678 -> ``67.8%``; signed growth -> ``+17.8%``.
+
+    A value that rounds to zero shows ``0.0%`` with no sign, signed or
+    not — ``+0.0%`` would claim a direction the figure does not have.
+    """
+    percent = _rounded(value * 100, 1)
+    if percent == 0:
+        percent = abs(percent)
+    sign = "+" if signed and percent > 0 else ""
+    return f"{sign}{_grouped(percent)}%"
+
+
+def format_ratio(value: Decimal) -> str:
+    """A multiple as ``1.22×`` (two decimals, more only for tiny values)."""
+    ratio = _rounded(value, 2)
+    if ratio == 0:
+        ratio = abs(ratio)
+    return f"{_grouped(ratio)}×"
+
+
+def format_plain_number(value: Decimal) -> str:
+    """A plain number: whole values grouped, others two decimals.
+
+    Used where no unit form applies (Altman Z-Score, a recorded finding
+    value): 8 -> ``8``, 2.8512 -> ``2.85``, 1234567 -> ``1,234,567``.
+    """
+    if value == value.to_integral_value() and abs(value) < Decimal(10) ** 15:
+        return _grouped(value.quantize(Decimal(1)))
+    number = _rounded(value, 2)
+    if number == 0:
+        number = abs(number)
+    return _grouped(number)
+
+
+def format_currency(value: Decimal, currency: str = "USD", language: str = "en") -> str:
+    """Money in compact plain form: ``$19.3 billion``, ``-$1.2 million``, ``$850``.
+
+    Amounts of a thousand or more use a scale word with one decimal
+    (promoting to the next scale when rounding reaches 1000.0 of the
+    smaller one); smaller amounts show grouped whole units, with cents
+    only when the exact value has them. A currency with no symbol here
+    keeps its code (``PKR 19.3 billion``) — never a guessed symbol.
+    """
+    symbol = _CURRENCY_SYMBOLS.get(currency.upper())
+    prefix = symbol if symbol is not None else f"{currency.upper()} "
+    sign = "-" if value < 0 else ""
+    magnitude = abs(value)
+    if magnitude >= 1000:
+        for index, (divisor, english, urdu) in enumerate(_SCALES):
+            if magnitude >= divisor:
+                scaled = _rounded(magnitude / divisor, 1)
+                if scaled >= 1000 and index > 0:
+                    divisor, english, urdu = _SCALES[index - 1]
+                    scaled = _rounded(magnitude / divisor, 1)
+                word = urdu if language == "ur" else english
+                return f"{sign}{prefix}{_grouped(scaled)} {word}"
+    if magnitude == magnitude.to_integral_value():
+        return f"{sign}{prefix}{_grouped(magnitude.quantize(Decimal(1)))}"
+    cents = _rounded(magnitude, 2)
+    return f"{sign}{prefix}{_grouped(cents)}"
+
+
+def format_score(value: Decimal, out_of: int = 9, language: str = "en") -> str:
+    """A points score as ``8 of 9`` (Urdu: ``9 میں سے 8``)."""
+    points = format_plain_number(value)
+    if language == "ur":
+        return f"{out_of} میں سے {points}"
+    return f"{points} of {out_of}"
+
+
+def format_metric_value(metric_id: str, unit: str, value: Decimal, language: str = "en") -> str:
+    """Format one metric value by its registry unit (ratio/x/currency/points).
+
+    The unit comes from the metric definition, never guessed from the
+    value's size: a ratio is always a percent, an ``x`` unit always a
+    multiple, a currency code always money, points a score or plain
+    number. An unknown unit falls back to a plain number.
+    """
+    if metric_id in _SCORE_OUT_OF:
+        return format_score(value, _SCORE_OUT_OF[metric_id], language)
+    if unit == "ratio":
+        return format_percent(value, signed=metric_id in _SIGNED_PERCENT_METRICS)
+    if unit == "x":
+        return format_ratio(value)
+    if unit == "points":
+        return format_plain_number(value)
+    if len(unit) == 3 and unit.isalpha():
+        return format_currency(value, unit, language)
+    return format_plain_number(value)
+
+
+def normalize_display_form(text: str) -> str:
+    """Normalize a displayed figure for comparison with a canonical form.
+
+    Urdu digits become ASCII, thousands separators and repeated spaces
+    are removed, so ``$19.3 billion`` and ``$19.3  billion`` compare
+    equal while ``$19.4 billion`` never does.
+    """
+    normalized = normalize_digits(text).replace(",", "")
+    return " ".join(normalized.split())
+
+
+def canonical_display_forms(value: Decimal) -> frozenset[str]:
+    """Every plain display form this exact value may appear as, normalized.
+
+    The verifier's contract: a displayed figure traces to an evidence
+    value only when it is one of these forms (or the exact value
+    itself). Forms are generated for both languages and both percent
+    sign styles; a form that is not generated here — ``12%`` for 0.12,
+    ``$19.4 billion`` for 19.3 billion — does not trace and blocks.
+    """
+    forms = {
+        format_percent(value),
+        format_percent(value, signed=True),
+        format_ratio(value),
+        format_plain_number(value),
+        format_currency(value, "USD", "en"),
+        format_currency(value, "USD", "ur"),
+        format_currency(value, "EUR", "en"),
+        format_currency(value, "GBP", "en"),
+    }
+    if value == value.to_integral_value() and 0 <= value <= 9:
+        forms.add(format_score(value, 9, "en"))
+        forms.add(format_score(value, 9, "ur"))
+    return frozenset(normalize_display_form(form) for form in forms)
