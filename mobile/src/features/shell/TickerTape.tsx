@@ -3,12 +3,15 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { fetchCandidateTickers, fetchMetrics, searchCompanies } from "../../api/apiClient";
 import { ThemedText as Text } from "../../theme/ThemedText";
+import { formatIsoDate } from "../../components/formatDate";
+import { formatMetricValue } from "../../components/formatFigure";
 import { useTheme } from "../../theme/ThemeContext";
 
 interface TapeItem {
   ticker: string;
   metricLabel: string;
   value: string;
+  periodEnd: string;
 }
 
 type TapeState =
@@ -29,7 +32,7 @@ const MAX_ITEMS = 6;
  */
 export function TickerTape() {
   const { palette, fonts } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [state, setState] = useState<TapeState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -49,8 +52,21 @@ export function TickerTape() {
             const valued = metrics.find(
               (metric) => metric.status === "computed" && Boolean(metric.value),
             );
-            if (valued && valued.value) {
-              items.push({ ticker, metricLabel: valued.name, value: valued.value });
+            const formatted = valued
+              ? formatMetricValue({
+                  metricId: valued.metric_id,
+                  value: valued.value,
+                  unit: valued.unit,
+                  language: i18n.language,
+                })
+              : null;
+            if (valued && formatted) {
+              items.push({
+                ticker,
+                metricLabel: valued.name,
+                value: formatted,
+                periodEnd: valued.period_end,
+              });
             }
           } catch {
             // This candidate has no readable report: try the next one.
@@ -66,7 +82,7 @@ export function TickerTape() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, i18n.language]);
 
   const styles = StyleSheet.create({
     item: { color: palette.sidebarText, fontFamily: fonts.mono, fontSize: 12 },
@@ -85,8 +101,8 @@ export function TickerTape() {
           <View style={styles.row}>
             {state.items.map((item) => (
               <Text key={item.ticker} style={styles.item}>
-                <Text style={styles.ticker}>{item.ticker}</Text> {item.metricLabel} {item.value} SEC
-                EDGAR
+                <Text style={styles.ticker}>{item.ticker}</Text> {item.metricLabel} {item.value} ·{" "}
+                {formatIsoDate(item.periodEnd, i18n.language)} · SEC EDGAR
               </Text>
             ))}
             <Text style={styles.note}>{t("tape.priceNotAvailable")}</Text>

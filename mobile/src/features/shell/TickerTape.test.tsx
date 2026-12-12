@@ -41,6 +41,8 @@ describe("TickerTape", () => {
               name: "Gross margin",
               status: "computed",
               value: "0.400000",
+              unit: "ratio",
+              period_end: "2025-12-31",
             },
           ]),
         );
@@ -58,7 +60,8 @@ describe("TickerTape", () => {
     render(<TickerTape />);
     expect(
       await screen.findByText(
-        (_, element) => element?.textContent === "TEST Gross margin 0.400000 SEC EDGAR",
+        (_, element) =>
+          element?.textContent === "TEST Gross margin 40.0% · 31 Dec 2025 · SEC EDGAR",
       ),
     ).toBeDefined();
     expect(

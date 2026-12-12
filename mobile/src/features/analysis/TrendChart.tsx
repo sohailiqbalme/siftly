@@ -5,11 +5,13 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { ChartSeries } from "../../api/apiClient";
+import { formatMetricValue } from "../../components/formatFigure";
 
 // Plain-view trend chart from M6's chart_series (FR-10). No charting library
 // (ADR-0012 OPEN). One bar per period; a period with a null value is an empty
-// gap slot — never an invented bar. Values are shown exactly as the API
-// returned them; parsing is only for bar heights.
+// gap slot — never an invented bar. Labels read in the same plain
+// format as the metric list (percent, ×, compact money); parsing the
+// stored decimal is only for bar heights.
 const MAX_BAR_HEIGHT = 120;
 const MIN_BAR_HEIGHT = 8;
 
@@ -17,7 +19,7 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
     bar: { backgroundColor: palette.olive, width: 28 },
     barsRow: { alignItems: "flex-end", flexDirection: "row", gap: 8 },
-    column: { alignItems: "center", width: 48 },
+    column: { alignItems: "center", minWidth: 56, paddingHorizontal: 2 },
     container: { marginTop: 8 },
     gap: { height: MAX_BAR_HEIGHT, width: 28 },
     periodLabel: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 12, marginTop: 4 },
@@ -36,12 +38,17 @@ function numericValue(raw: string | null | undefined): number | null {
 export function TrendChart({ series }: { series: ChartSeries }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const periods = series.periods ?? [];
   const values = series.values ?? [];
   const points = periods.map((period, index) => ({
     period,
-    raw: values[index] ?? null,
+    label: formatMetricValue({
+      metricId: series.metric_id,
+      value: values[index],
+      unit: series.unit,
+      language: i18n.language,
+    }),
     value: numericValue(values[index]),
   }));
   const numeric = points.filter((p) => p.value !== null).map((p) => p.value as number);
@@ -66,9 +73,9 @@ export function TrendChart({ series }: { series: ChartSeries }) {
                 <View accessible={false} style={styles.gap} />
               ) : (
                 <>
-                  <Text style={styles.valueLabel}>{point.raw}</Text>
+                  <Text style={styles.valueLabel}>{point.label}</Text>
                   <View
-                    accessibilityLabel={`${point.period}: ${point.raw ?? ""}`}
+                    accessibilityLabel={`${point.period}: ${point.label ?? ""}`}
                     style={[styles.bar, { height: heightFor(point.value) }]}
                   />
                 </>

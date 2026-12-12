@@ -5,6 +5,9 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
+import { FigureMeaning } from "../../components/FigureMeaning";
+import { formatIsoDate } from "../../components/formatDate";
+import { formatMetricValue, plainBackendText } from "../../components/formatFigure";
 
 const DIRECTION_KEYS: Record<string, string> = {
   up: "analysis.directionUp",
@@ -48,7 +51,7 @@ export function MetricList({
 }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <View>
       {metrics.map((metric) => (
@@ -56,19 +59,25 @@ export function MetricList({
           <Text>
             {metric.name} —{" "}
             {metric.status === "computed"
-              ? (metric.value ?? t("analysis.notAvailable"))
+              ? (formatMetricValue({
+                  metricId: metric.metric_id,
+                  value: metric.value,
+                  unit: metric.unit,
+                  language: i18n.language,
+                }) ?? t("analysis.notAvailable"))
               : `${t(
                   metric.status === "not_applicable"
                     ? "analysis.statusNotApplicable"
                     : "analysis.statusInsufficientData",
-                )}${metric.reason ? ` — ${metric.reason}` : ""}`}
+                )}${metric.reason ? ` — ${plainBackendText(metric.reason)}` : ""}`}
           </Text>
+          <FigureMeaning metricId={metric.metric_id} />
           <Text style={styles.small}>
-            {metric.period_end}
+            {t("analysis.period")}: {formatIsoDate(metric.period_end, i18n.language)}
             {metric.direction ? ` — ${t(DIRECTION_KEYS[metric.direction] ?? "")}` : ""}
           </Text>
           <Text style={styles.small}>
-            {metric.evidence.source} — {metric.evidence.formula}
+            {metric.evidence.source} — {plainBackendText(metric.evidence.formula)}
           </Text>
           {reportId ? (
             <Pressable
