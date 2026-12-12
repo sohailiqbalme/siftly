@@ -238,7 +238,9 @@ describe("CompanyReportScreen", () => {
     // Verified summary with the verifier badge: one line per computed
     // figure in the fetched report, quoted verbatim.
     expect(screen.getByText("What the verified figures say")).toBeDefined();
-    expect(screen.getByText("Debt-to-equity was 12.50 for the period ended 31 Dec 2025.")).toBeDefined();
+    expect(
+      screen.getByText("Debt-to-equity was 12.50 for the period ended 31 Dec 2025."),
+    ).toBeDefined();
     expect(screen.getByText("Verifier: all figures matched")).toBeDefined();
   });
 

@@ -251,7 +251,9 @@ describe("PeersScreen", () => {
     // Synthetic SYN1 values, formatted with one decimal.
     expect(screen.getAllByText("2.50").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12.50×").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./).length,
+    ).toBeGreaterThan(0);
   });
 
   test("a metric missing from the comparison still renders as Not available", async () => {
