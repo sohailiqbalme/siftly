@@ -1,4 +1,7 @@
 # LLM configuration (ADR-0006, NFR-9). Provider, model, and budget are TBD.
+# The hosted free providers (Gemini primary, Groq backup) are selected and
+# configured in config/providers.yaml (`llm` section); keys live in .env.
+# This file holds only the optional LOCAL provider below.
 provider: null # TODO(team/supervisor): ADR-0006
 model: null # TODO(team/supervisor): ADR-0006
 cost_budget_usd: null # TODO(team/supervisor): NFR-9
@@ -6,4 +9,31 @@ timeout_seconds: 15
 max_retries: 1
 fallback_mode: deterministic
 byok_enabled: false # Deferred per ADR-0009
- 
+
+# Optional local LLM: any OpenAI-compatible server you run yourself
+# (Ollama, llama.cpp, LM Studio). Off by default. To use it:
+#   1. Start your local server and load/pull a model (see
+#      docs/07-delivery/local-model-setup.md).
+#   2. Set enabled: true and model: "<the model name your server serves>".
+#   3. Name it in config/providers.yaml: llm.primary: local (or backup).
+# The verifier, scope guard, and deterministic fallback are unchanged;
+# a local draft is checked exactly like a Gemini/Groq draft.
+# Locality: base_url must be loopback (127.0.0.1, ::1, localhost) so
+# verified evidence never leaves this machine. A non-loopback URL is
+# rejected unless allow_non_local: true is set explicitly, and then
+# HTTPS is required. Most local servers need no key; if yours does,
+# put it in .env as LOCAL_SERVER_API_KEY (never in this file).
+local:
+  enabled: false
+  # Example loopback endpoints (replace the value with your server's):
+  # Ollama http://127.0.0.1:11434/v1, llama.cpp http://127.0.0.1:8080/v1,
+  # LM Studio http://127.0.0.1:1234/v1.
+  base_url: "http://127.0.0.1:11434/v1"
+  model: "" # required when enabled; must match the served model name
+  timeout_seconds: 60 # per attempt; CPU models can be slow
+  total_budget_seconds: 75 # widens the shared failover budget when local is named
+  max_output_tokens: 1024
+  temperature: 0.2
+  max_concurrent_calls: 1 # one local generation at a time by default
+  allow_non_local: false # true = evidence may leave this machine (HTTPS only)
+  request_json_object: true # set false if your server rejects response_format

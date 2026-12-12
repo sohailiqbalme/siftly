@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     bea_api_key: SecretStr = SecretStr("")
     gemini_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
+    local_server_api_key: SecretStr = SecretStr("")
     # LLM selection/models live in config/providers.yaml only; there are no
     # legacy LLM_* env fields (removed 2026-12-12 audit fix).
     session_expire_minutes: int = Field(default=60, ge=1, le=10080)  # TODO(supervisor)

@@ -7,7 +7,9 @@ never personal data — and returns a draft of typed statements for the
 verifier to check.
 
 Current providers (free tiers, config/providers.yaml): Gemini primary,
-Groq backup, behind a failover adapter. Disclosure: Gemini's free tier
+Groq backup, behind a failover adapter, plus an optional `local`
+provider (any OpenAI-compatible server the user runs; settings in
+config/llm.yaml, loopback-only by default, off by default). Disclosure: Gemini's free tier
 uses submitted content to improve Google products and human review is
 possible, which is why only verified public figures and the question are
 ever sent. No keys configured, or every provider down, means the

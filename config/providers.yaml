@@ -99,6 +99,10 @@ macro:
 
 llm:
   # Gemini free primary, Groq free backup. No keys = deterministic fallback.
+  # Optional third choice: `local` (a server you run yourself) may be named
+  # primary or backup here; its URL/model/timeouts/token limit live in
+  # config/llm.yaml (`local` section, loopback-only by default, off by
+  # default). Naming local while llm.yaml disables it fails closed.
   # Disclosure: Gemini free tier uses submitted content to improve Google
   # products, human review possible. Only verified public figures and the
   # user question are sent; never personal data.

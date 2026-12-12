@@ -2,8 +2,10 @@
 
 Provider selection: an explicit `adapter` argument wins (tests inject
 the fake). Otherwise the default adapter is built from the configured
-keys — Gemini free primary, Groq free backup, failover between them.
-No keys, or every provider failing, means the deterministic fallback
+keys — Gemini free primary, Groq free backup, failover between them
+(the optional `local` provider may be named primary/backup instead;
+see config/llm.yaml). No provider available, or every provider
+failing, means the deterministic fallback
 answers; a fake draft is never presented as an LLM explanation.
 """
 
