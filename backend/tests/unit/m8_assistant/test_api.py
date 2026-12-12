@@ -14,8 +14,8 @@ from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.modules.m3_analysis.api import AnalysisDomainError
 from app.modules.m5_peers.api import PeerDomainError
-from app.modules.m7_explain_verify.api import ExplainDomainError
 from app.modules.m7_explain_verify import api as m7_api
+from app.modules.m7_explain_verify.api import ExplainDomainError
 from app.modules.m8_assistant import api as m8_api
 from app.modules.m8_assistant import repository as m8_repository
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
