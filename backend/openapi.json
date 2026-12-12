@@ -740,7 +740,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/RiskFinding"
+                    "$ref": "#/components/schemas/RiskFinding-Output"
                   },
                   "title": "Response Fetch Latest Findings Api V1 Risk Companies  Company Id  Get"
                 }
@@ -804,7 +804,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RiskFinding"
+                  "$ref": "#/components/schemas/RiskFinding-Output"
                 }
               }
             }
@@ -4150,7 +4150,7 @@
           },
           "findings": {
             "items": {
-              "$ref": "#/components/schemas/RiskFinding"
+              "$ref": "#/components/schemas/RiskFinding-Output"
             },
             "type": "array",
             "title": "Findings"
@@ -5551,7 +5551,7 @@
           },
           "findings": {
             "items": {
-              "$ref": "#/components/schemas/RiskFinding"
+              "$ref": "#/components/schemas/RiskFinding-Output"
             },
             "type": "array",
             "title": "Findings"
@@ -5566,7 +5566,7 @@
         "title": "RiskEvaluationResponse",
         "description": "One persisted risk evaluation run: its snapshot id and every finding."
       },
-      "RiskFinding": {
+      "RiskFinding-Input": {
         "properties": {
           "finding_id": {
             "type": "string",
@@ -5625,6 +5625,103 @@
           },
           "evidence": {
             "$ref": "#/components/schemas/Evidence"
+          },
+          "threshold_distances": {
+            "items": {
+              "$ref": "#/components/schemas/ThresholdDistance-Input"
+            },
+            "type": "array",
+            "title": "Threshold Distances"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "rule_id",
+          "name",
+          "company_id",
+          "period_end",
+          "label",
+          "triggered",
+          "threshold_version",
+          "reason",
+          "evidence"
+        ],
+        "title": "RiskFinding",
+        "description": "Structured deterministic risk or divergence finding (FR-5, FR-6)."
+      },
+      "RiskFinding-Output": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Finding Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rule Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "risk_finding",
+              "neutral_observation"
+            ],
+            "title": "Label"
+          },
+          "triggered": {
+            "type": "boolean",
+            "title": "Triggered"
+          },
+          "threshold_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Threshold Version"
+          },
+          "affected_periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Affected Periods"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "threshold_distances": {
+            "items": {
+              "$ref": "#/components/schemas/ThresholdDistance-Output"
+            },
+            "type": "array",
+            "title": "Threshold Distances"
           },
           "contract_version": {
             "type": "string",
@@ -5691,6 +5788,254 @@
         ],
         "title": "SourcesStatus",
         "description": "Every source card's configured state."
+      },
+      "ThresholdDistance-Input": {
+        "properties": {
+          "metric_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
+          "threshold_key": {
+            "type": "string",
+            "title": "Threshold Key",
+            "default": ""
+          },
+          "limit_kind": {
+            "type": "string",
+            "enum": [
+              "minimum",
+              "maximum",
+              "periods_in_a_row",
+              "none"
+            ],
+            "title": "Limit Kind",
+            "default": "none"
+          },
+          "value_kind": {
+            "type": "string",
+            "enum": [
+              "multiple",
+              "percent",
+              "periods"
+            ],
+            "title": "Value Kind",
+            "default": "multiple"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "distance_available",
+              "limit_not_set",
+              "figure_not_available",
+              "not_enough_periods",
+              "no_limit_for_this_check"
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "percent_of_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Of Limit"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "above_limit",
+                  "below_limit",
+                  "at_limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ThresholdDistance",
+        "description": "Deterministic distance of one figure to its configured limit (T10A).\n\nA distance exists only where a threshold is actually configured in\n`config/risk_rules.yaml` (supervisor-owned, FR-6). Where the threshold\nis null the status is `limit_not_set` and every distance field stays\nNone \u2014 no threshold is ever invented. Rules with no threshold at all\n(RULE-006\u2013RULE-008) report `no_limit_for_this_check`. This is plain\narithmetic on the reported figure and the set limit: it is not advice,\nnot a score and not a prediction."
+      },
+      "ThresholdDistance-Output": {
+        "properties": {
+          "metric_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
+          "threshold_key": {
+            "type": "string",
+            "title": "Threshold Key",
+            "default": ""
+          },
+          "limit_kind": {
+            "type": "string",
+            "enum": [
+              "minimum",
+              "maximum",
+              "periods_in_a_row",
+              "none"
+            ],
+            "title": "Limit Kind",
+            "default": "none"
+          },
+          "value_kind": {
+            "type": "string",
+            "enum": [
+              "multiple",
+              "percent",
+              "periods"
+            ],
+            "title": "Value Kind",
+            "default": "multiple"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "distance_available",
+              "limit_not_set",
+              "figure_not_available",
+              "not_enough_periods",
+              "no_limit_for_this_check"
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "percent_of_limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Of Limit"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "above_limit",
+                  "below_limit",
+                  "at_limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ThresholdDistance",
+        "description": "Deterministic distance of one figure to its configured limit (T10A).\n\nA distance exists only where a threshold is actually configured in\n`config/risk_rules.yaml` (supervisor-owned, FR-6). Where the threshold\nis null the status is `limit_not_set` and every distance field stays\nNone \u2014 no threshold is ever invented. Rules with no threshold at all\n(RULE-006\u2013RULE-008) report `no_limit_for_this_check`. This is plain\narithmetic on the reported figure and the set limit: it is not advice,\nnot a score and not a prediction."
       },
       "TranscribeRequest": {
         "properties": {
@@ -6038,7 +6383,7 @@
           },
           "findings": {
             "items": {
-              "$ref": "#/components/schemas/RiskFinding"
+              "$ref": "#/components/schemas/RiskFinding-Input"
             },
             "type": "array",
             "maxItems": 256,

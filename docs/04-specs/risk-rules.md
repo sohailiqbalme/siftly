@@ -106,3 +106,30 @@ summarised here.
 All thresholds live in config files, not in code (FR-6, AGENTS.md hard rule 10).
 The threshold version used is recorded in every finding. No threshold number in
 this file is final until the supervisor confirms it.
+
+## Distance to the set limit ("What would have to change?", night run T10A)
+Every finding carries one `threshold_distances` entry per threshold leg of
+its rule: the figure, the configured limit, the absolute gap, the gap as a
+percent of the limit where that is meaningful (never for a zero limit or a
+count of periods), and whether the figure sits above, below or exactly at
+the limit. It is deterministic arithmetic on the reported figure and the
+set limit only — no advice, no score, no ranking, no prediction. The web
+and mobile finding tiles show it in plain English and Urdu under "What
+would have to change?", with a line stating it is not advice; every
+distance number is backed by a `distance:*` Evidence input.
+
+Fail-closed states, because thresholds are supervisor-owned and every
+shipped threshold is currently null (`TODO(supervisor)`):
+- `limit_not_set` — the leg's threshold is null, so no distance is shown;
+  the tile reads "the limit for this check is not set yet". A threshold is
+  never invented to fill this in.
+- `figure_not_available` — a limit is set but the figure did not compute.
+- `not_enough_periods` — RULE-005 only: too little margin history to count
+  falls in a row against the set period limit.
+- `no_limit_for_this_check` — RULE-006–RULE-008 use no threshold at all.
+The threshold-free legs of RULE-002 (net income negative) and RULE-004
+(free cash flow negative) have no set limit, so they get no distance entry.
+Distances persist with the finding (`risk_findings.threshold_distances`
+JSON, migration `0009_threshold_distances`); findings stored before T10A
+read back with no distances and the tile says the distance is not
+available — an old distance is never back-filled or guessed.

@@ -28,6 +28,7 @@ import type {
   SavedAnalysis,
   SearchResult,
   SourceInfo,
+  ThresholdDistanceItem,
 } from "./types";
 
 import { parseFilingEventsPayload } from "./filingEventsPayload";
@@ -585,6 +586,50 @@ function mapEvidence(
   };
 }
 
+type BackendThresholdDistance = components["schemas"]["ThresholdDistance-Output"];
+
+const DISTANCE_STATUSES: ThresholdDistanceItem["status"][] = [
+  "distance_available",
+  "limit_not_set",
+  "figure_not_available",
+  "not_enough_periods",
+  "no_limit_for_this_check",
+];
+
+/** Map one T10A distance entry, failing closed on any malformed shape:
+ * an entry that cannot be read exactly is dropped, never guessed. */
+function mapThresholdDistance(raw: BackendThresholdDistance): ThresholdDistanceItem | null {
+  if (!DISTANCE_STATUSES.includes(raw.status)) return null;
+  const number = (value: string | null | undefined): number | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const item: ThresholdDistanceItem = {
+    metricId: raw.metric_id ?? null,
+    thresholdKey: raw.threshold_key ?? "",
+    limitKind: raw.limit_kind ?? "none",
+    valueKind: raw.value_kind ?? "multiple",
+    status: raw.status,
+    value: number(raw.value),
+    threshold: number(raw.threshold),
+    difference: number(raw.difference),
+    percentOfLimit: number(raw.percent_of_limit),
+    direction: raw.direction ?? null,
+  };
+  if (
+    item.status === "distance_available" &&
+    (item.value === null ||
+      item.threshold === null ||
+      item.difference === null ||
+      item.direction === null)
+  ) {
+    return null;
+  }
+  if (item.status === "limit_not_set" && item.threshold !== null) return null;
+  return item;
+}
+
 function mapReportToDetail(
   company: BackendCompany,
   ticker: string,
@@ -614,6 +659,9 @@ function mapReportToDetail(
     reason: item.reason ?? "",
     affectedPeriods: item.affected_periods ?? [],
     evidence: mapEvidence(item.evidence),
+    thresholdDistances: (item.threshold_distances ?? [])
+      .map(mapThresholdDistance)
+      .filter((distance): distance is ThresholdDistanceItem => distance !== null),
   }));
   const dataQuality: DataQualitySummary = {
     status: report.data_quality?.status ?? "not_available",

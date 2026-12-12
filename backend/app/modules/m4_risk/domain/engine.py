@@ -58,6 +58,7 @@ def _unjudged_finding(rule_id: str, inputs: RuleInputs, reason: str) -> RiskFind
         formula=RULE_TEST_TEXT[rule_id],
         source="M4 risk engine",
         filing_or_field=f"rules for {inputs.company_id}",
+        include_threshold_distances=False,
     )
 
 

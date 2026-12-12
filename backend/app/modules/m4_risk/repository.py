@@ -8,6 +8,7 @@ only, never updates: findings are immutable once written (D4). A new run
 writes new rows under a new snapshot id.
 """
 
+import json
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import cast
@@ -19,7 +20,7 @@ from sqlalchemy.engine import Connection, Engine, RowMapping
 from sqlalchemy.orm import Session
 
 from app.contracts.evidence import Evidence, OutputLabel
-from app.contracts.risk import FindingLabel, RiskFinding
+from app.contracts.risk import FindingLabel, RiskFinding, ThresholdDistance
 
 _TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _M4_TABLE_NAMES = ("analysis_snapshots", "evidence_records", "risk_findings")
@@ -83,25 +84,29 @@ def save_findings(db: Session, company_id: str, findings: Sequence[RiskFinding])
                 created_at=now,
             )
         )
-        db.execute(
-            tables["risk_findings"]
-            .insert()
-            .values(
-                id=finding.finding_id,
-                snapshot_id=snapshot_id,
-                company_id=company_id,
-                evidence_id=evidence_id,
-                rule_id=finding.rule_id,
-                name=finding.name,
-                period_end=finding.period_end,
-                label=finding.label,
-                triggered=finding.triggered,
-                threshold_version=finding.threshold_version,
-                affected_periods=[period.isoformat() for period in finding.affected_periods],
-                reason=finding.reason,
-                created_at=now,
-            )
-        )
+        finding_values: dict[str, object] = {
+            "id": finding.finding_id,
+            "snapshot_id": snapshot_id,
+            "company_id": company_id,
+            "evidence_id": evidence_id,
+            "rule_id": finding.rule_id,
+            "name": finding.name,
+            "period_end": finding.period_end,
+            "label": finding.label,
+            "triggered": finding.triggered,
+            "threshold_version": finding.threshold_version,
+            "affected_periods": [period.isoformat() for period in finding.affected_periods],
+            "reason": finding.reason,
+            "created_at": now,
+        }
+        # T10A distances persist as JSON (migration 0009). A database that
+        # has not run 0009 yet is tolerated: the finding still saves, and
+        # reads return no distances rather than failing.
+        if "threshold_distances" in tables["risk_findings"].c:
+            finding_values["threshold_distances"] = [
+                distance.model_dump(mode="json") for distance in finding.threshold_distances
+            ]
+        db.execute(tables["risk_findings"].insert().values(**finding_values))
     db.commit()
     return snapshot_id
 
@@ -120,6 +125,21 @@ def _row_to_finding(finding_row: RowMapping, evidence_row: RowMapping) -> RiskFi
         contract_version=str(evidence_row["contract_version"]),
     )
     affected = cast(list[str], finding_row["affected_periods"])
+    # Pre-0009 databases have no column and pre-T10A rows store NULL:
+    # both read back as no distances, never a guessed distance.
+    raw_distances = (
+        finding_row["threshold_distances"] if "threshold_distances" in finding_row else None
+    )
+    distances = (
+        # JSON-mode validation: stored Decimals travel as strings, and
+        # StrictDecimal only parses strings in JSON mode.
+        [
+            ThresholdDistance.model_validate_json(json.dumps(item))
+            for item in cast(list[object], raw_distances)
+        ]
+        if isinstance(raw_distances, list)
+        else []
+    )
     return RiskFinding(
         finding_id=str(finding_row["id"]),
         rule_id=str(finding_row["rule_id"]),
@@ -132,6 +152,7 @@ def _row_to_finding(finding_row: RowMapping, evidence_row: RowMapping) -> RiskFi
         affected_periods=[date.fromisoformat(period) for period in affected],
         reason=str(finding_row["reason"]),
         evidence=evidence,
+        threshold_distances=distances,
     )
 
 

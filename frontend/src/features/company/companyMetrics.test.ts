@@ -90,6 +90,7 @@ describe("filingReferences", () => {
       reason: "",
       affectedPeriods: [],
       evidence: { source: "SEC EDGAR", filingOrField: "10-K", formula: "", inputs: {} },
+      thresholdDistances: [],
     } satisfies RiskFindingItem;
     const refs = filingReferences(
       [metric("roe", "2025-12-31"), metric("roa", "2025-12-31", "computed", "")],

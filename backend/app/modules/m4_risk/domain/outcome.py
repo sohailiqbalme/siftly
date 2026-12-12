@@ -11,6 +11,10 @@ from uuid import uuid4
 from app.contracts.evidence import Evidence
 from app.contracts.risk import RiskFinding
 from app.modules.m4_risk.domain.inputs import RuleInputs
+from app.modules.m4_risk.domain.threshold_distance import (
+    distance_evidence_inputs,
+    threshold_distances_for,
+)
 
 
 def build_finding(
@@ -26,13 +30,25 @@ def build_finding(
     formula: str,
     source: str,
     filing_or_field: str,
+    include_threshold_distances: bool = True,
 ) -> RiskFinding:
-    """Build one structured finding with its Evidence record (FR-5, FR-9)."""
+    """Build one structured finding with its Evidence record (FR-5, FR-9).
+
+    Every finding also carries the T10A distance of each figure to its
+    configured limit (or the honest `limit_not_set` / no-limit state),
+    and the Evidence inputs gain a backing line for each distance, so a
+    shown distance number always has its cited inputs. A rule that could
+    not be judged at all passes `include_threshold_distances=False`:
+    showing a distance for a failed rule could mislead.
+    """
+    distances = threshold_distances_for(rule_id, inputs) if include_threshold_distances else []
+    merged_inputs = dict(evidence_inputs)
+    merged_inputs.update(distance_evidence_inputs(distances))
     evidence = Evidence(
         source=source,
         filing_or_field=filing_or_field,
         formula=formula,
-        inputs=dict(evidence_inputs),
+        inputs=merged_inputs,
         timestamp=datetime.now(UTC),
         version=inputs.thresholds.version,
         result=result,
@@ -50,6 +66,7 @@ def build_finding(
         affected_periods=list(affected_periods),
         reason=reason,
         evidence=evidence,
+        threshold_distances=distances,
     )
 
 

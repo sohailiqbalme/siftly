@@ -1711,7 +1711,7 @@ export interface components {
              */
             reason: string;
             /** Findings */
-            findings?: components["schemas"]["RiskFinding"][];
+            findings?: components["schemas"]["RiskFinding-Output"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2400,13 +2400,13 @@ export interface components {
             /** Company Id */
             company_id: string;
             /** Findings */
-            findings: components["schemas"]["RiskFinding"][];
+            findings: components["schemas"]["RiskFinding-Output"][];
         };
         /**
          * RiskFinding
          * @description Structured deterministic risk or divergence finding (FR-5, FR-6).
          */
-        RiskFinding: {
+        "RiskFinding-Input": {
             /** Finding Id */
             finding_id: string;
             /** Rule Id */
@@ -2434,6 +2434,48 @@ export interface components {
             /** Reason */
             reason: string;
             evidence: components["schemas"]["Evidence"];
+            /** Threshold Distances */
+            threshold_distances?: components["schemas"]["ThresholdDistance-Input"][];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * RiskFinding
+         * @description Structured deterministic risk or divergence finding (FR-5, FR-6).
+         */
+        "RiskFinding-Output": {
+            /** Finding Id */
+            finding_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Name */
+            name: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "risk_finding" | "neutral_observation";
+            /** Triggered */
+            triggered: boolean;
+            /** Threshold Version */
+            threshold_version: string;
+            /** Affected Periods */
+            affected_periods?: string[];
+            /** Reason */
+            reason: string;
+            evidence: components["schemas"]["Evidence"];
+            /** Threshold Distances */
+            threshold_distances?: components["schemas"]["ThresholdDistance-Output"][];
             /**
              * Contract Version
              * @default 1.0.0
@@ -2458,6 +2500,102 @@ export interface components {
             macro: components["schemas"]["MacroSourceStatus"];
             llm: components["schemas"]["LlmSourceStatus"];
             voice: components["schemas"]["SourceConfigured"];
+        };
+        /**
+         * ThresholdDistance
+         * @description Deterministic distance of one figure to its configured limit (T10A).
+         *
+         *     A distance exists only where a threshold is actually configured in
+         *     `config/risk_rules.yaml` (supervisor-owned, FR-6). Where the threshold
+         *     is null the status is `limit_not_set` and every distance field stays
+         *     None — no threshold is ever invented. Rules with no threshold at all
+         *     (RULE-006–RULE-008) report `no_limit_for_this_check`. This is plain
+         *     arithmetic on the reported figure and the set limit: it is not advice,
+         *     not a score and not a prediction.
+         */
+        "ThresholdDistance-Input": {
+            /** Metric Id */
+            metric_id?: string | null;
+            /**
+             * Threshold Key
+             * @default
+             */
+            threshold_key: string;
+            /**
+             * Limit Kind
+             * @default none
+             * @enum {string}
+             */
+            limit_kind: "minimum" | "maximum" | "periods_in_a_row" | "none";
+            /**
+             * Value Kind
+             * @default multiple
+             * @enum {string}
+             */
+            value_kind: "multiple" | "percent" | "periods";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "distance_available" | "limit_not_set" | "figure_not_available" | "not_enough_periods" | "no_limit_for_this_check";
+            /** Value */
+            value?: number | string | null;
+            /** Threshold */
+            threshold?: number | string | null;
+            /** Difference */
+            difference?: number | string | null;
+            /** Percent Of Limit */
+            percent_of_limit?: number | string | null;
+            /** Direction */
+            direction?: ("above_limit" | "below_limit" | "at_limit") | null;
+        };
+        /**
+         * ThresholdDistance
+         * @description Deterministic distance of one figure to its configured limit (T10A).
+         *
+         *     A distance exists only where a threshold is actually configured in
+         *     `config/risk_rules.yaml` (supervisor-owned, FR-6). Where the threshold
+         *     is null the status is `limit_not_set` and every distance field stays
+         *     None — no threshold is ever invented. Rules with no threshold at all
+         *     (RULE-006–RULE-008) report `no_limit_for_this_check`. This is plain
+         *     arithmetic on the reported figure and the set limit: it is not advice,
+         *     not a score and not a prediction.
+         */
+        "ThresholdDistance-Output": {
+            /** Metric Id */
+            metric_id?: string | null;
+            /**
+             * Threshold Key
+             * @default
+             */
+            threshold_key: string;
+            /**
+             * Limit Kind
+             * @default none
+             * @enum {string}
+             */
+            limit_kind: "minimum" | "maximum" | "periods_in_a_row" | "none";
+            /**
+             * Value Kind
+             * @default multiple
+             * @enum {string}
+             */
+            value_kind: "multiple" | "percent" | "periods";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "distance_available" | "limit_not_set" | "figure_not_available" | "not_enough_periods" | "no_limit_for_this_check";
+            /** Value */
+            value?: string | null;
+            /** Threshold */
+            threshold?: string | null;
+            /** Difference */
+            difference?: string | null;
+            /** Percent Of Limit */
+            percent_of_limit?: string | null;
+            /** Direction */
+            direction?: ("above_limit" | "below_limit" | "at_limit") | null;
         };
         /**
          * TranscribeRequest
@@ -2623,7 +2761,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["Evidence"][];
             /** Findings */
-            findings?: components["schemas"]["RiskFinding"][];
+            findings?: components["schemas"]["RiskFinding-Input"][];
         };
         /**
          * VoiceAskRequest
@@ -3135,7 +3273,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RiskFinding"][];
+                    "application/json": components["schemas"]["RiskFinding-Output"][];
                 };
             };
             /** @description Not Found */
@@ -3216,7 +3354,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RiskFinding"];
+                    "application/json": components["schemas"]["RiskFinding-Output"];
                 };
             };
             /** @description Not Found */
