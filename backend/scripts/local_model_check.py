@@ -54,7 +54,7 @@ def _git(*args: str) -> str:
 
 
 def _save(lines: list[str]) -> Path:
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
     out_dir = REPO_ROOT / "docs" / "05-quality"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"local-model-check-{stamp}.txt"
@@ -81,7 +81,7 @@ def main(argv: list[str]) -> int:
 
     lines = [
         "Local model check (scripts/run_local_model_check.sh)",
-        f"Date: {datetime.now().isoformat(timespec='seconds')}",
+        f"Date: {datetime.now().astimezone().isoformat(timespec='seconds')}",
         f"HEAD: {_git('rev-parse', '--short', 'HEAD')} "
         f"(branch {_git('branch', '--show-current')})",
         f"Question file: {question_path}",

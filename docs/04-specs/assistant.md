@@ -4,7 +4,7 @@ title: Fundamental Analyst Assistant Specification (M8)
 version: 0.1
 status: draft
 owner: TODO(supervisor)
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 ---
 
 # Fundamental Analyst Assistant Specification (FR-12, FR-13, FR-16, FR-17, O7)
@@ -14,8 +14,14 @@ last_updated: 2026-12-12
 > source. No assistant feature is implemented unless the SRS asks for it. M7 built
 > the hard parts — the claim verifier (with the displayed-text guard), the
 > deterministic fallback, the scope guard, and the key-blocked Gemini/Groq free
-> LLM adapters (D93/D96) — and M8 wires them into a conversation through M7's
-> `api.py` only. No new LLM, no new verifier, no new scope guard. Voice
+> LLM adapters (D93/D96), plus an optional local LLM adapter (any
+> OpenAI-compatible server the user runs; `config/llm.yaml`, loopback-only by
+> default, off by default — night run T3) behind the same M7 port — and M8
+> wires them into a conversation through M7's
+> `api.py` only. No new verifier, no new scope guard, and the assistant answer
+> path itself is unchanged by which M7 provider is configured: M8 answers stay
+> deterministic drafts verified by M7 (§2), and any local-model draft goes
+> through the identical verifier/scope/fallback rules. Voice
 > transcription is Groq Whisper, key-blocked (D97); see §5.
 
 ## 1. Question classification (D1, FR-12)

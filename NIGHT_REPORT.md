@@ -371,3 +371,160 @@ in the coverage run 536 passed -> 1142 passed.
   `docs/05-quality/docker-verification.md`.
 - Wrong-period displayed-text gap: open, team decision on period
   provenance in Evidence (new in T2).
+
+## T3 — Local LLM adapter: DONE (real model not run: none installed)
+
+### What was implemented
+
+- `local` provider behind the same M7 `LlmAdapter` port
+  (`adapters/local_llm_adapter.py`, subclassing the shared
+  `HttpLlmAdapter`, so prompt building, draft parsing, per-attempt
+  NFR-9 detail, concurrency cap, and sanitized provider errors are
+  identical to Gemini/Groq). OpenAI-compatible
+  `POST {base_url}/chat/completions`, so Ollama, llama.cpp, and
+  LM Studio all work with no server/model name hard-coded in code.
+- Selection vs settings split, following the adapters README
+  registration steps: `config/providers.yaml` still selects
+  (`llm.primary` / `llm.backup` may name `local`, registered in
+  `_ADAPTER_CLASSES` in `adapter_factory.py`); the local URL, model,
+  per-attempt timeout, total budget, token limit, temperature, and
+  concurrency cap live in the new `local` section of
+  `config/llm.yaml` (parsed by `adapters/local_llm_config.py`).
+  Shipped defaults: `enabled: false`, model blank, loopback example
+  URL — so default behaviour is byte-for-byte the previous
+  Gemini-primary/Groq-backup setup (pinned by a test reading the
+  shipped config). The pre-existing TBD keys in `config/llm.yaml`
+  (`provider`/`model` null, `byok_enabled: false`,
+  `fallback_mode: deterministic`) are kept, so the architecture
+  registry-sync test passes unmodified.
+- Locality (evidence never leaves the machine by default):
+  `base_url` must be loopback (`127.0.0.1`, `::1`, `localhost`,
+  `*.localhost`) — LAN addresses, mDNS names, `0.0.0.0`, and remote
+  hosts are rejected at config parse AND again at adapter
+  construction (hand-built settings included), before any request
+  exists. Hostnames are never DNS-resolved to test locality. The only
+  override is the explicit `allow_non_local: true` config flag, and
+  even then HTTPS is required. Credentials/query/fragment in the URL
+  are rejected. The shared HTTP client already sets
+  `follow_redirects=False` and `trust_env=False`, so a local server
+  cannot redirect or proxy the request to a remote host (redirect
+  case tested). The factory cache key includes the local
+  URL/model/limits, so a config change rebuilds the adapter instead
+  of reusing a previously configured host.
+- No key needed; optional `LOCAL_SERVER_API_KEY` in `.env` only
+  (`SecretStr` in settings, Bearer header only, never URL/logs).
+  Named to avoid resurrecting the banned legacy `LLM_API_KEY` name —
+  the NFR-5 evaluation tests caught the first naming
+  (`LOCAL_LLM_API_KEY`) and were left unmodified; the field was
+  renamed instead of weakening the guard. `.env` was not touched;
+  `.env.example` gained the empty optional entry.
+- Fail-closed wiring: naming `local` in providers.yaml while
+  `config/llm.yaml` disables or omits it is a config error (fallback
+  answers, never a silent provider swap). `config/llm.yaml` is read
+  only when `local` is named, so a malformed local section cannot
+  break Gemini/Groq. When `local` is named, its `total_budget_seconds`
+  widens the shared failover budget (`max` of the two) so a slow CPU
+  model is not cut off by the free-tier budget; without `local` the
+  budget is unchanged. Local token limit/temperature/concurrency
+  replace the shared values for the local adapter only. Cost and
+  shadow cost are 0 (`provider=local` in the NFR-9 log). The daily
+  LLM quota still applies to local generations (documented; raise
+  `llm.daily_call_quota` if relying on local). `request_json_object`
+  config flag (default true) can drop `response_format` for servers
+  that reject it; the reply is parsed/verified as JSON either way.
+- Verifier, scope guard, fallback, Gemini, and Groq code paths are
+  unchanged. No advice/score/ranking surface added; the LLM still
+  never sources facts.
+- `docs/07-delivery/local-model-setup.md`: Mac + 8 GB Linux install/run
+  for Ollama/llama.cpp/LM Studio, three small-model size classes to
+  try (~3B, ~4B, ~7-8B with rough 4-bit weight sizes), explicit
+  instruction that Sohail must check current availability/licence
+  himself, honest memory/speed/Urdu/JSON limits, locality explanation,
+  and troubleshooting. Model names appear only in docs/config
+  comments, never in code.
+- `scripts/run_local_model_check.sh <question-file>` (+
+  `backend/scripts/local_model_check.py`): sends the question with no
+  company evidence through the real adapter + verifier and saves the
+  result (HEAD hash, config summary without the key, per-statement
+  verifier outcome) to `docs/05-quality/local-model-check-*.txt`.
+  Exit 0 = recorded (answered-and-verified or honestly not run),
+  1 = usage, 2 = ran but failed/blocked.
+- Docs updated: adapters README (local provider + disclosure),
+  `docs/04-specs/assistant.md`, `docs/04-specs/explanation.md`,
+  `docs/04-specs/llm-verification.md` (stale "only fake adapter"
+  status corrected), config comments in both YAML files.
+
+### Tests (fake server, test-only)
+
+`backend/tests/unit/m7_explain_verify/test_local_llm_adapter.py` —
+44 tests, all through httpx MockTransport (no network, no real model,
+synthetic fixtures labelled test-only): normal answer (config model/
+token limit/temperature in payload, evidence only to the loopback
+URL, no auth header without a key, shadow cost 0), optional key in
+header only, `request_json_object: false`, timeout, server-down
+network error, malformed replies (empty choices, non-JSON content,
+schema-invalid, empty statements, invalid token usage, non-JSON
+body), redirect not followed, wrong number from a local draft blocked
+by the verifier (fallback answers, number absent), correct number
+verifies, no-evidence plain text passes, no-evidence invented number
+blocked, loopback variants accepted, non-local/LAN/mDNS/remote URLs
+rejected by default, `allow_non_local` + HTTPS rule, malformed URLs,
+enabled-without-model and bad limits rejected, named-but-disabled
+fails closed, budget widening only when named, factory local-alone
+with no key, factory local-primary failover to Groq, shipped defaults
+still Gemini/Groq with local off.
+
+### Real model run
+
+Not run: no local model installed on this VM. Checked
+`command -v ollama llama-server llama-cli lms lmstudio` — none found;
+no `~/.ollama` or LM Studio cache. The check script was run with a
+one-line question file and honestly recorded the not-run result:
+`docs/05-quality/local-model-check-20261212-204138.txt` (HEAD
+`964762d`, branch `night-run-1`; filename/date are VM UTC,
+2026-12-13 PKT; sha256
+`203758147e0c5f355a532de7a95ced3e803c6caf65b973705017830432d06153`).
+Sohail still needs one real run on his Mac (setup guide + check
+script) before claiming a real local model works end to end.
+
+### Commands and gate counts
+
+- New tests alone: 44 passed. Targeted run with existing LLM/failover/
+  registry tests: 115 passed + 1 initial failure in a new test's own
+  assertion (JSON-escaped body), fixed in the test.
+- First `make check`: exit 2 — 2 NFR-5 evaluation failures from the
+  `LOCAL_LLM_API_KEY` name containing the banned legacy substring;
+  renamed to `LOCAL_SERVER_API_KEY`, tests unmodified.
+- `make check` before the feature commit: exit 0, backend 1188
+  passed (1144 + 44 new), frontend 336 passed, mobile 97 passed.
+  `make check` re-run before the docs commit (same counts expected;
+  docs + check-script timestamp format only).
+- `backend/uv.lock` was not modified or committed. Nothing pushed.
+
+### Files changed
+
+- Feature commit `964762d`: `adapters/local_llm_adapter.py`,
+  `adapters/local_llm_config.py` (new), `adapters/provider_config.py`,
+  `adapters/adapter_factory.py`, `adapters/llm_adapter.py`,
+  `m7_explain_verify/api.py` (docstrings), `core/config.py` (optional
+  key field), `config/llm.yaml`, `config/providers.yaml`,
+  `.env.example`, `backend/scripts/local_model_check.py`,
+  `scripts/run_local_model_check.sh` (new),
+  `tests/unit/m7_explain_verify/test_local_llm_adapter.py` (new).
+- Docs commit: `docs/07-delivery/local-model-setup.md` (new),
+  adapters README, assistant/explanation/llm-verification specs,
+  check-script timestamp format, the not-run log, `STATUS.md`,
+  `CHANGELOG.md`, this report.
+
+### Assumptions / decisions for Sohail
+
+- Selection stays in `config/providers.yaml` while local settings live
+  in `config/llm.yaml`, per the task wording and the adapters README
+  registration pattern; the alternative (a separate enable-only path
+  appended after Groq) was rejected as more invasive.
+- Daily quota still counts local generations (guard not weakened);
+  raising it is a config choice for Sohail.
+- Small-model examples in the setup guide are size-class suggestions
+  only; availability/licence must be checked by Sohail before use, as
+  the guide states. No model was downloaded or run here.
+- Blocked items from T2 are unchanged (D59-D64, wrong-period gap).

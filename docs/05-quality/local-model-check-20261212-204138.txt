@@ -1,0 +1,10 @@
+Local model check (scripts/run_local_model_check.sh)
+Date: 2026-12-12T20:41:38+00:00
+HEAD: 964762d (branch night-run-1)
+Question file: /tmp/t3-question.txt
+Question sha256: 9ce952110ed784a1dba8b3ac18c4f42264ebc6bdfb6dd7bc3c4992c7233e1df1
+Question: What is the net margin?
+Evidence supplied: none (a correct answer invents no number)
+Local server binaries on PATH: none found
+Result: not run: local.enabled is false in config/llm.yaml
+not run: no local model installed (no server binary found)

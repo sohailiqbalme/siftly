@@ -22,12 +22,24 @@ login.
   with JSON response mode + the shared statements schema.
 - **Groq (backup)** — `groq_llm_adapter.py`, OpenAI-compatible
   `chat/completions` with JSON-object response mode.
+- **Local (optional, off by default)** — `local_llm_adapter.py`, the
+  same OpenAI-compatible `chat/completions` shape against a server the
+  user runs themselves (Ollama, llama.cpp, LM Studio). Selection is
+  still here (`llm.primary` / `llm.backup` may name `local` in
+  `config/providers.yaml`), but its URL, model, timeouts, and token
+  limit live in `config/llm.yaml` (`local` section, parsed by
+  `local_llm_config.py`). No key is needed; an optional one lives in
+  `.env` as `LOCAL_SERVER_API_KEY` (Bearer header only). Naming
+  `local` while `config/llm.yaml` disables it is a config error and
+  fails closed. Cost and shadow cost are 0. Setup guide:
+  `docs/07-delivery/local-model-setup.md`; check script:
+  `scripts/run_local_model_check.sh`.
 - **Failover** — `failover_llm_adapter.py`: primary, then backup, on
   429 / 5xx / timeout / network / schema-invalid replies, inside the
   config time budget (Gemini 7s + Groq 4s of a 12s budget), with a
   per-provider circuit breaker (config threshold/cooldown).
-- **One key only** — that provider alone. **No keys, or both down** —
-  the deterministic fallback template answers. There is no fake draft
+- **One provider only** — that provider alone. **None available, or
+  all down** — the deterministic fallback template answers. There is no fake draft
   in production; `FakeLlmAdapter` exists for tests only and is used
   only when a caller injects it explicitly.
 
@@ -38,6 +50,16 @@ character from the evidence result strings, answer in the question's
 language (English or Urdu), no advice, no prediction.
 
 ## Disclosure — read before enabling keys
+
+- **Local provider:** with the default loopback-only config, the
+  prompt (verified figures, finding labels, the user's question) never
+  leaves the machine: non-loopback URLs — LAN addresses included —
+  are rejected at config load and again at adapter construction, and
+  redirects/proxy env vars cannot bounce the request elsewhere. The
+  only override is `local.allow_non_local: true` in
+  `config/llm.yaml`, which additionally requires HTTPS; setting it
+  means evidence leaves the machine for that host. Bind your local
+  server to `127.0.0.1` as well.
 
 - **Gemini free tier:** Google uses submitted content to improve its
   products and human review is possible. That is why the prompt
