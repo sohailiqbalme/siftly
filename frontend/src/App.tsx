@@ -1,9 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, normalizeLanguage } from "@siftly/i18n";
 import { applyTheme } from "./theme/applyTheme";
 import type { ThemeMode } from "./theme/tokens";
-import { Icon, type IconName } from "./components/Icon";
 import { OfflineBanner } from "./components/ScreenStates";
 import {
   fetchCurrentUser,
@@ -12,133 +11,22 @@ import {
   type UserProfile,
 } from "./api/client";
 import { AppFooter } from "./features/shell/AppFooter";
+import { AppScreen } from "./features/shell/AppScreen";
+import { BottomNav } from "./features/shell/BottomNav";
 import { CommandPalette } from "./features/shell/CommandPalette";
 import { Sidebar } from "./features/shell/Sidebar";
 import { TickerTape } from "./features/shell/TickerTape";
 import { Topbar } from "./features/shell/Topbar";
-import { AUTH_VIEWS, GATED_VIEWS, hashForView, parseHash, type View } from "./features/shell/views";
+import { AuthSplitScreen } from "./features/shell/lazyScreens";
+import {
+  AUTH_VIEWS,
+  GATED_VIEWS,
+  VIEW_TITLE_KEYS,
+  hashForView,
+  parseHash,
+  type View,
+} from "./features/shell/views";
 import { isOnboardingDone } from "./features/settings/preferences";
-import { ErrorBoundary } from "./features/system/ErrorBoundary";
-
-// Every screen loads on demand: the initial bundle carries the shell
-// only, and each screen arrives as its own chunk when first opened.
-const AssistantChatScreen = lazy(() =>
-  import("./features/assistant/AssistantChatScreen").then((m) => ({
-    default: m.AssistantChatScreen,
-  })),
-);
-const AuthWorkspace = lazy(() =>
-  import("./features/auth/AuthWorkspace").then((m) => ({ default: m.AuthWorkspace })),
-);
-const AuthSplitScreen = lazy(() =>
-  import("./features/auth/AuthSplitScreen").then((m) => ({ default: m.AuthSplitScreen })),
-);
-const CompaniesScreen = lazy(() =>
-  import("./features/companies/CompaniesScreen").then((m) => ({ default: m.CompaniesScreen })),
-);
-const CompanyReportScreen = lazy(() =>
-  import("./features/company/CompanyReportScreen").then((m) => ({
-    default: m.CompanyReportScreen,
-  })),
-);
-const LandingPage = lazy(() =>
-  import("./features/landing/LandingPage").then((m) => ({ default: m.LandingPage })),
-);
-const DocsScreen = lazy(() =>
-  import("./features/docs/DocsScreen").then((m) => ({ default: m.DocsScreen })),
-);
-const MarketScreen = lazy(() =>
-  import("./features/market/MarketScreen").then((m) => ({ default: m.MarketScreen })),
-);
-const PeersScreen = lazy(() =>
-  import("./features/peers/PeersScreen").then((m) => ({ default: m.PeersScreen })),
-);
-const AboutScreen = lazy(() =>
-  import("./features/about/AboutScreen").then((m) => ({ default: m.AboutScreen })),
-);
-const NotFoundPage = lazy(() =>
-  import("./features/system/SystemPages").then((m) => ({ default: m.NotFoundPage })),
-);
-const ErrorPage = lazy(() =>
-  import("./features/system/SystemPages").then((m) => ({ default: m.ErrorPage })),
-);
-const MaintenancePage = lazy(() =>
-  import("./features/system/SystemPages").then((m) => ({ default: m.MaintenancePage })),
-);
-const SavedScreen = lazy(() =>
-  import("./features/saved/SavedScreen").then((m) => ({ default: m.SavedScreen })),
-);
-const SearchScreen = lazy(() =>
-  import("./features/search/SearchScreen").then((m) => ({ default: m.SearchScreen })),
-);
-const AdminScreen = lazy(() =>
-  import("./features/admin/AdminScreen").then((m) => ({ default: m.AdminScreen })),
-);
-const OnboardingScreen = lazy(() =>
-  import("./features/onboarding/OnboardingScreen").then((m) => ({
-    default: m.OnboardingScreen,
-  })),
-);
-const SettingsScreen = lazy(() =>
-  import("./features/settings/SettingsScreen").then((m) => ({ default: m.SettingsScreen })),
-);
-const SourcesScreen = lazy(() =>
-  import("./features/sources/SourcesScreen").then((m) => ({ default: m.SourcesScreen })),
-);
-const LearnScreen = lazy(() =>
-  import("./features/learn/LearnScreen").then((m) => ({ default: m.LearnScreen })),
-);
-const LegalScreen = lazy(() =>
-  import("./features/legal/LegalScreen").then((m) => ({ default: m.LegalScreen })),
-);
-
-const VIEW_TITLE_KEYS: Record<View, string | null> = {
-  landing: null,
-  market: "nav.market",
-  peers: "nav.peers",
-  companies: "nav.companies",
-  company: "nav.company",
-  assistant: "nav.assistant",
-  saved: "nav.saved",
-  learn: "nav.learn",
-  docs: "nav.docs",
-  sources: "nav.sources",
-  search: "nav.search",
-  settings: "nav.settings",
-  admin: "nav.admin",
-  "legal-privacy": "nav.privacy",
-  "legal-terms": "nav.terms",
-  "legal-disclosures": "nav.disclosures",
-  about: "nav.about",
-  "not-found": "notFound.title",
-  error: "system.errorTitle",
-  maintenance: "system.maintenanceTitle",
-  login: "auth.signIn",
-  register: "auth.createAccount",
-  "forgot-password": "auth.resetHeading",
-  "reset-password": "auth.resetConfirmHeading",
-  "verify-email": "auth.verifyHeading",
-  "check-email": "auth.verifyHeading",
-  onboarding: "nav.onboarding",
-  account: "auth.accountAccess",
-};
-
-const BOTTOM_NAV: { view: View; icon: IconName; labelKey: string }[] = [
-  { view: "market", icon: "chart", labelKey: "nav.market" },
-  { view: "peers", icon: "scale", labelKey: "nav.peers" },
-  { view: "companies", icon: "building", labelKey: "nav.companies" },
-  { view: "assistant", icon: "message", labelKey: "nav.assistant" },
-];
-
-const MORE_NAV: { view: View; labelKey: string }[] = [
-  { view: "learn", labelKey: "nav.learn" },
-  { view: "sources", labelKey: "nav.sources" },
-  { view: "docs", labelKey: "nav.docs" },
-  { view: "search", labelKey: "nav.search" },
-  { view: "saved", labelKey: "nav.saved" },
-  { view: "settings", labelKey: "nav.settings" },
-  { view: "about", labelKey: "nav.about" },
-];
 
 /** Theme/language/watchlist preferences live on this device only.
  * Login tokens never touch localStorage — the session is an httpOnly
@@ -164,6 +52,10 @@ function storePreference(key: string, value: string): void {
  * views; landing and auth views run full width. Hash routing for every
  * v6 view; gated views keep the v3 login gate; an expired session
  * (401) routes to login with the gate message.
+ *
+ * This component owns routing and session state only: the lazy screen
+ * registry is features/shell/lazyScreens, view-to-screen mapping is
+ * AppScreen, and the bottom navigation is BottomNav.
  */
 export default function App() {
   const { t, i18n } = useTranslation();
@@ -455,96 +347,38 @@ export default function App() {
         : [...prev, nextTicker],
     );
   }, []);
-
   const isAuthView = AUTH_VIEWS.includes(view);
   const isLanding = view === "landing";
 
   const screen = (
-    <ErrorBoundary key={view} onNavigate={goTo}>
-      <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-        {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
-        {view === "market" ? (
-          <>
-            {welcomeShown ? (
-              <div className="panel stack" role="status" style={{ marginBottom: 16 }}>
-                <h2>{t("onboarding.welcomeHeading")}</h2>
-                <p className="muted">{t("onboarding.welcomeBody")}</p>
-                <button type="button" className="btn-ghost" onClick={() => setWelcomeShown(false)}>
-                  {t("company.closeModal")}
-                </button>
-              </div>
-            ) : null}
-            <MarketScreen />
-          </>
-        ) : null}
-        {view === "peers" ? (
-          <PeersScreen
-            watchlist={watchlist}
-            onToggleWatchlist={toggleWatchlist}
-            onAskQuestion={askQuestion}
-            onSelectCompany={noteCompany}
-          />
-        ) : null}
-        {view === "companies" ? <CompaniesScreen onSelectCompany={selectCompany} /> : null}
-        {view === "company" && ticker ? (
-          <CompanyReportScreen key={ticker} ticker={ticker} onOpenAssistant={openAssistant} />
-        ) : null}
-        {view === "assistant" ? (
-          <AssistantChatScreen
-            key={ticker ?? "none"}
-            ticker={ticker}
-            companyName={ticker}
-            initialQuestion={assistantQuestion ?? undefined}
-            onSelectCompany={() => goTo("search")}
-          />
-        ) : null}
-        {view === "sources" ? <SourcesScreen /> : null}
-        {view === "saved" ? (
-          <SavedScreen onBrowseCompanies={() => goTo("companies")} onOpenLive={selectCompany} />
-        ) : null}
-        {view === "learn" ? <LearnScreen /> : null}
-        {view === "docs" ? <DocsScreen onBack={() => goTo("landing")} /> : null}
-        {view === "search" ? <SearchScreen onSelectCompany={selectCompany} /> : null}
-        {view === "about" ? <AboutScreen onNavigate={goTo} /> : null}
-        {view === "legal-privacy" ? <LegalScreen page="privacy" onNavigate={goTo} /> : null}
-        {view === "legal-terms" ? <LegalScreen page="terms" onNavigate={goTo} /> : null}
-        {view === "legal-disclosures" ? <LegalScreen page="disclosures" onNavigate={goTo} /> : null}
-        {view === "admin" ? <AdminScreen /> : null}
-        {view === "onboarding" ? (
-          <OnboardingScreen
-            watchlist={watchlist}
-            onToggleWatchlist={toggleWatchlist}
-            onFinish={() => {
-              setWelcomeShown(true);
-              navigate("market");
-            }}
-          />
-        ) : null}
-        {view === "settings" && !user ? (
-          <AuthWorkspace key="settings" initialTab="login" onUserChange={handleUserChange} />
-        ) : null}
-        {view === "settings" && user ? (
-          <SettingsScreen
-            user={user}
-            theme={theme}
-            watchlist={watchlist}
-            onThemeChange={setTheme}
-            onRemoveWatchlist={toggleWatchlist}
-            onUserUpdated={handleUserChange}
-            onSignedOut={() => {
-              userRef.current = null;
-              setUser(null);
-              setTicker(null);
-              navigate("landing");
-            }}
-            onNavigate={goTo}
-          />
-        ) : null}
-        {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
-        {view === "error" ? <ErrorPage onNavigate={goTo} /> : null}
-        {view === "maintenance" ? <MaintenancePage onNavigate={goTo} /> : null}
-      </Suspense>
-    </ErrorBoundary>
+    <AppScreen
+      view={view}
+      user={user}
+      ticker={ticker}
+      watchlist={watchlist}
+      assistantQuestion={assistantQuestion}
+      welcomeShown={welcomeShown}
+      theme={theme}
+      goTo={goTo}
+      selectCompany={selectCompany}
+      noteCompany={noteCompany}
+      openAssistant={openAssistant}
+      askQuestion={askQuestion}
+      toggleWatchlist={toggleWatchlist}
+      handleUserChange={handleUserChange}
+      onThemeChange={setTheme}
+      onDismissWelcome={() => setWelcomeShown(false)}
+      onOnboardingFinish={() => {
+        setWelcomeShown(true);
+        navigate("market");
+      }}
+      onSettingsSignedOut={() => {
+        userRef.current = null;
+        setUser(null);
+        setTicker(null);
+        navigate("landing");
+      }}
+    />
   );
 
   return (
@@ -624,51 +458,15 @@ export default function App() {
         </div>
       )}
 
-      <nav aria-label={t("nav.bottomNavigation")} className="bottom-nav">
-        {BOTTOM_NAV.map((item) => (
-          <button
-            key={item.view}
-            type="button"
-            aria-current={view === item.view ? "page" : undefined}
-            onClick={() => goTo(item.view)}
-          >
-            <Icon name={item.icon} size={20} /> {t(item.labelKey)}
-          </button>
-        ))}
-        <div className="bottom-nav-more" ref={moreRef}>
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen((open) => !open)}
-          >
-            <Icon name="menu" size={20} /> {t("nav.more")}
-          </button>
-          {moreOpen ? (
-            <div role="menu" aria-label={t("nav.more")} className="bottom-nav-more-menu">
-              {MORE_NAV.map((item) => (
-                <button
-                  key={item.view}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => goTo(item.view)}
-                >
-                  {t(item.labelKey)}
-                </button>
-              ))}
-              {user ? (
-                <button type="button" role="menuitem" onClick={handleSignOut}>
-                  {t("auth.signOut")}
-                </button>
-              ) : (
-                <button type="button" role="menuitem" onClick={() => goTo("login")}>
-                  {t("auth.signIn")}
-                </button>
-              )}
-            </div>
-          ) : null}
-        </div>
-      </nav>
+      <BottomNav
+        view={view}
+        user={user}
+        moreOpen={moreOpen}
+        moreRef={moreRef}
+        goTo={goTo}
+        onToggleMore={() => setMoreOpen((open) => !open)}
+        handleSignOut={handleSignOut}
+      />
 
       {paletteOpen ? (
         <CommandPalette

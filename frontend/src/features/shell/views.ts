@@ -114,3 +114,35 @@ export function tokenFromHash(hash: string): string {
   const query = hash.split("?")[1] ?? "";
   return new URLSearchParams(query).get("token") ?? "";
 }
+
+/** Document-title i18n key per view (null: brand name only). */
+export const VIEW_TITLE_KEYS: Record<View, string | null> = {
+  landing: null,
+  market: "nav.market",
+  peers: "nav.peers",
+  companies: "nav.companies",
+  company: "nav.company",
+  assistant: "nav.assistant",
+  saved: "nav.saved",
+  learn: "nav.learn",
+  docs: "nav.docs",
+  sources: "nav.sources",
+  search: "nav.search",
+  settings: "nav.settings",
+  admin: "nav.admin",
+  "legal-privacy": "nav.privacy",
+  "legal-terms": "nav.terms",
+  "legal-disclosures": "nav.disclosures",
+  about: "nav.about",
+  "not-found": "notFound.title",
+  error: "system.errorTitle",
+  maintenance: "system.maintenanceTitle",
+  login: "auth.signIn",
+  register: "auth.createAccount",
+  "forgot-password": "auth.resetHeading",
+  "reset-password": "auth.resetConfirmHeading",
+  "verify-email": "auth.verifyHeading",
+  "check-email": "auth.verifyHeading",
+  onboarding: "nav.onboarding",
+  account: "auth.accountAccess",
+};
