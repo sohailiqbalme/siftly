@@ -4,17 +4,19 @@ title: Fundamental Analyst Assistant Specification (M8)
 version: 0.1
 status: draft
 owner: TODO(supervisor)
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 ---
 
 # Fundamental Analyst Assistant Specification (FR-12, FR-13, FR-16, FR-17, O7)
 
 > Living specification for Step 10 (`M8`). Source spec: `specs/m8-assistant/spec.md`.
 > Rule source: FR-12, FR-13, FR-16 and FR-17 in `docs/01-requirements/srs.md` — the only rule
-> source. No assistant feature is implemented unless the SRS asks for it. M7 already built
-> the hard parts — the claim verifier, the deterministic fallback, the scope guard and the
-> fake LLM adapter — and M8 wires them into a conversation through M7's `api.py` only. No
-> new LLM, no new verifier, no new scope guard.
+> source. No assistant feature is implemented unless the SRS asks for it. M7 built
+> the hard parts — the claim verifier (with the displayed-text guard), the
+> deterministic fallback, the scope guard, and the key-blocked Gemini/Groq free
+> LLM adapters (D93/D96) — and M8 wires them into a conversation through M7's
+> `api.py` only. No new LLM, no new verifier, no new scope guard. Voice
+> transcription is Groq Whisper, key-blocked (D97); see §5.
 
 ## 1. Question classification (D1, FR-12)
 
@@ -52,7 +54,7 @@ findings via M4 `list_latest_findings`, peer comparison via M5 `compare_peers` (
 demand, never persisted by M8), the report via M6 `build_report`. Every intent's answer
 is a deterministic draft built by `domain/draft_builder.py` — number statements copy the
 Evidence result string verbatim, evaluative statements copy a finding id + label, plain
-statements carry the template wording — exactly the fake adapter's rule (calculate
+statements carry the template wording — the deterministic-draft rule (calculate
 nothing, invent nothing). The draft is verified by M7 `verify_statements` through M7's
 `api.py`; any blocked claim switches the whole answer to M7's deterministic fallback.
 M7's `explain_report` / `explain_finding` are used for the scope guard only, never for
@@ -72,16 +74,16 @@ comparable, never a shown number.
 ## 3. Scope guard wiring (D3, FR-13)
 
 M7's scope guard is applied to every assistant question (typed or spoken) before any
-explanation is generated. The guard lives inside M7's `explain_*` entries and is reached
-only through M7's `api.py` (the architecture tests forbid importing another module's
-domain): `ask_question` calls `explain_report(db, company_id, question=question)` first;
-a `scope_declined` result is returned as the answer (and saved to history) without any
-further load. For every other intent the generated text is discarded and the targeted
-answer is built from the M8 draft path instead. That one discarded generation per
-question is a deliberate trade-off of reusing the guard through `api.py` only (the fake
-adapter is free and deterministic, and the call is logged under NFR-9); when a real
-provider is chosen, M7 should expose the guard as its own api function so M8 stops
-paying for it. No new guard logic in M8. The decline text is M7's (D33).
+explanation is generated, through M7's `api.py` only (the architecture tests forbid
+importing another module's domain): `ask_question` calls M7's
+`check_question_scope(question)` directly — the guard is its own api function, so no
+generation is produced or discarded and no LLM quota is spent on the check. A
+`scope_declined` result is returned as the answer (and saved to history) without any
+further load; an in-scope question continues to the targeted M8 draft path (§2). No
+new guard logic in M8. The decline text is M7's (D33). The generated-text side of
+FR-13 is M7's displayed-text guard (`domain/text_guard.py` in M7): advice,
+prediction, personalised-advice, unverified-number and smuggled-causal wording in a
+draft blocks the claim and downgrades the answer to the deterministic fallback.
 
 ## 4. Assistant history (D4, FR-12, FR-19.9)
 
@@ -107,16 +109,33 @@ hold a per-user question + verified answer (the same reason as D25).
 Speech sits behind an adapter interface in `adapters/speech_adapter.py` (`SpeechAdapter`
 protocol: `transcribe(audio: bytes, language: str) -> str` and `speak(text: str,
 language: str) -> SpeechOutput`, where `SpeechOutput` carries the text to speak, its
-language, and `audio_base64`, null when the adapter produced no audio). The only
-implementation is `adapters/fake_speech_adapter.py` (`FakeSpeechAdapter`): `transcribe`
-ignores the audio bytes and returns a fixed canned transcript for the test fixture,
-`speak` returns the verified text unchanged, marked for speech, with no audio bytes. No
-provider is chosen, no real STT/TTS SDK, no network. `ask_question_by_voice` transcribes
-and then calls the same ask flow with `input_method="spoken"`, so a spoken question goes
-through the same classification, evidence use, claim verification and scope guard as a
-typed question. The spoken answer is the same verified text by construction: `speak_text`
-is taken from the verified answer, never from the adapter — the adapter only supplies
-audio bytes (none from the fake). Voice is a method only — it changes no answer content.
+language, and `audio_base64`, null when the adapter produced no audio). The real
+implementation is built and key-blocked: `adapters/groq_speech_adapter.py`
+(Groq Whisper; model/timeout/retries and clip caps in `config/providers.yaml`
+`voice.*`, key `GROQ_API_KEY` in `.env` only, selected and parsed by
+`adapters/speech_factory.py` — the adapter receives its config injected and never
+reads settings itself). Language is pinned `en`/`ur` from the user's selection,
+never auto-detected (auto-detect can misclassify Urdu). No key or malformed config
+= honest bilingual `provider_unavailable` (503) with typing as the fallback, never a
+fake transcript. Disclosure: recorded audio is sent to Groq for transcription;
+Groq states no training on customer data, logs possible up to 30 days unless
+zero-retention is enabled. Audio safety: the base64 body is length-capped by schema
+before decoding (5 MB clip cap, D75; duration cap 120s is recorder-enforced),
+unknown containers are rejected by magic-byte check before any provider call, and
+transient provider failures get one bounded retry. `adapters/fake_speech_adapter.py`
+is tests-only, injected explicitly. `POST /api/v1/assistant/transcribe` is the
+transcribe-only endpoint for the edit-before-ask flow (`{audio_base64, language?}`
+-> `{transcript, language}`; nothing is asked or saved), so the user edits the
+transcript before asking. `ask_question_by_voice` transcribes and then calls the
+same ask flow with `input_method="spoken"`, so a spoken question goes through the
+same classification, evidence use, claim verification and scope guard as a typed
+question. Read-aloud is browser `speechSynthesis` with honest voice detection (a
+real `ur-PK`/`ur` voice for Urdu, never Hindi/Arabic; no matching voice = honest
+message), so backend `speak()` returns the verified text unchanged with
+`audio_base64=None`. The spoken answer is the same verified text by construction:
+`speak_text` is taken from the verified answer, never from the adapter. Voice is a
+method only — it changes no answer content. Mobile has no native recording yet
+(D90 remainder); the backend transcribe endpoint exists and web records.
 
 ## 6. English and Urdu answers (D6, FR-17)
 
@@ -135,12 +154,17 @@ Step 11.
 
 ## 7. Public API (D7, FR-22)
 
-`api.py` exposes `ask_question`, `ask_question_by_voice`, `list_history` and
-`get_history_entry`, and the router exposes four versioned endpoints under
-`/api/v1/assistant`: `POST /companies/{company_id}/ask`, `POST
-/companies/{company_id}/voice`, `GET /history`, `GET /history/{entry_id}`. Standard error
-shape and request ID (FR-24). Login gate (`require_current_user`) on all four endpoints
-per FR-19.9/FR-20.2. No other module imports M8's domain or adapters. Domain errors use
+`api.py` exposes `ask_question`, `ask_question_by_voice`, `transcribe_audio`,
+`list_history` and `get_history_entry`, and the router exposes five versioned
+endpoints under `/api/v1/assistant`: `POST /companies/{company_id}/ask`, `POST
+/transcribe`, `POST /companies/{company_id}/voice`, `GET /history`, `GET
+/history/{entry_id}`. Standard error shape and request ID (FR-24). Auth posture:
+login gate (`require_current_user`) on all five endpoints per FR-19.9/FR-20.2
+(contrast M7 explain, unauthenticated + per-IP rate limited). Per-user rate limits
+from `config/rate_limits.yaml` (ask 30/min; voice-ask and transcribe share
+10/min so the two paths cannot be alternated to double the transcription quota;
+provisional numbers). Voice also fails closed with 503 `provider_unavailable`
+when transcription is unconfigured or the provider fails. No other module imports M8's domain or adapters. Domain errors use
 `AssistantDomainError` (code + status), registered in `main.py` like the other modules'
 errors.
 

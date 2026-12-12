@@ -4,16 +4,17 @@ title: Explanation and Verification Specification (M7)
 version: 0.1
 status: draft
 owner: TODO(supervisor)
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 ---
 
 # Explanation and Verification Specification (FR-11, FR-13, FR-14, O7)
 
 > Living specification for Step 9 (`M7`). Source spec: `specs/m7-explain-verify/spec.md`.
 > Rule source: FR-11, FR-13 and FR-14 in `docs/01-requirements/srs.md` — the only rule
-> source. No explanation feature is implemented unless the SRS asks for it. The LLM
-> provider is TBD (ADR-0006) and BYOK is deferred (ADR-0009), so the only LLM
-> implementation in this step is a deterministic fake adapter used by the tests.
+> source. No explanation feature is implemented unless the SRS asks for it. Free
+> LLM adapters are built and key-blocked (Gemini free primary + Groq free backup,
+> D93/D96; ADR-0006 annotated superseded in part) and BYOK is deferred (ADR-0009).
+> Without keys the deterministic fallback answers; the fake adapter is tests-only.
 
 ## 1. Explanation shape (D1, FR-11)
 
@@ -33,13 +34,24 @@ never the database and never an external source.
 
 The adapter interface is `adapters/llm_adapter.py` (`LlmAdapter` protocol:
 `explain(prompt)`, `model_name`, `model_version`; `LlmPrompt` carries a
-subject, an optional question, the Evidence and the findings). The only
-implementation is `adapters/fake_llm_adapter.py`: it builds its draft from the
-Evidence in the prompt, copying evidence result strings verbatim — it
-calculates nothing, invents nothing, and never calls a network. A test may
-pass a `draft_override` to feed the verifier a chosen draft (for example a
-tampered number). When the supervisor picks a provider, a real adapter is
-added later without touching the verifier.
+subject, an optional question, the Evidence and the findings). Real
+implementations are built and key-blocked: `adapters/gemini_llm_adapter.py`
+(Gemini free, primary) and `adapters/groq_llm_adapter.py` (Groq free,
+backup) behind `adapters/failover_llm_adapter.py` (failover + circuit
+breaker inside the config total budget), selected by
+`adapters/adapter_factory.py` from `config/providers.yaml` (models,
+timeouts, shadow prices) + `GEMINI_API_KEY` / `GROQ_API_KEY` in `.env`
+only. One key = that provider alone; no keys, malformed config, or both
+providers down = the deterministic fallback (§4), never a fake draft
+pretending to be an LLM. Disclosure: Gemini's free tier uses submitted
+content to improve Google products with possible human review, so only
+verified public figures and the question are sent — never personal data.
+`adapters/fake_llm_adapter.py` is tests-only (explicit injection; a test
+may pass a `draft_override` to feed the verifier a chosen draft, for
+example a tampered number). Adopting a paid provider later = new adapter
+class + registration in `adapter_factory.py` + config block + key (exact
+steps in `backend/app/modules/m7_explain_verify/adapters/README.md`);
+the verifier does not change.
 
 ## 3. Claim verifier (D2, FR-11)
 
@@ -60,6 +72,20 @@ added later without touching the verifier.
   clearly as a hypothesis. An unflagged causal claim is blocked.
 - `plain`: text with no claim; always supported.
 
+The displayed text itself is also guarded (`domain/text_guard.py`,
+deterministic scans, never a model): every standalone numeric token in
+the text must be the verified value or evidence-linked (dates and
+identifier tokens such as `MET-005` / `10-K` are references, not
+quantities; Urdu/Arabic-Indic digits are normalized before scanning);
+advice / price-prediction / personalised-advice wording is blocked in
+the generated text (English, Urdu script, common Roman Urdu), not only
+in the question; and a statement that is not a flagged causal
+hypothesis may not smuggle a causal claim with "because" / "due to" /
+"led to" (or Urdu equivalents). Residual limit, stated honestly:
+deterministic patterns cannot prove free-text semantics (a mislabelled
+figure, a spelled-out number) — anything the guards block downgrades
+the whole answer to the fallback.
+
 An unsupported claim is BLOCKED: removed from the displayed answer and
 recorded in `claims` with `supported=False` and a reason. The verifier is
 plain code, never a model. M3/M5 code is not changed (the open D29 question
@@ -67,7 +93,10 @@ stays open).
 
 ## 4. Deterministic fallback (D3, FR-11)
 
-When any claim in a draft is blocked, the displayed answer is the
+When any claim in a draft is blocked — or no provider key is
+configured, the provider config is malformed, every provider attempt
+fails, or the daily LLM quota (config `llm.daily_call_quota`,
+provisional) is reached — the displayed answer is the
 deterministic template answer built from the evidence only
 (`domain/fallback.py`): for a finding, one line naming the rule, its reason
 and its evidence result; for a report, one line per computed metric
@@ -102,19 +131,29 @@ asserts the key exists with non-empty text in both locales.
 
 ## 7. Call logging (NFR-9)
 
-Every LLM call is logged as one structured log line
-(`domain/call_log.py`): model name and version, token use, response time and
-estimated cost from the `LlmCallRecord`. With the fake adapter the logged
-values are the fake adapter's declared values — model `fake-llm-adapter`
-version `1.0.0`, tokens as the deterministic word count of prompt plus draft,
-response time measured, estimated cost zero (the fake costs nothing). No cost
-number is invented. Real values come with the real provider.
+Every LLM attempt is logged as one structured log line
+(`domain/call_log.py`): provider, model name and version, token use,
+response time, estimated cost 0 on the free tiers, plus shadow cost —
+what the same tokens would cost on paid tiers, from the dated estimate
+table in `config/providers.yaml` (recheck published pricing before
+relying on a shadow figure). Failed attempts are recorded with a
+sanitized reason category only; no prompt, response body, or key is
+logged. With the test fake the logged values are the fake adapter's
+declared values — model `fake-llm-adapter` version `1.0.0`, cost zero.
+No cost number is invented.
 
 ## 8. Public API (D6, FR-22)
 
-`api.py` exposes `explain_finding`, `explain_report` and `verify_statements`;
-the router exposes three versioned endpoints under `/api/v1/explain` (see
-`docs/03-design/api.md`). The request (company id, rule id) is validated
+`api.py` exposes `explain_finding`, `explain_report`, `verify_statements`
+and `check_question_scope` (the scope guard as its own function, so M8
+never pays for a discarded generation); the router exposes three
+versioned endpoints under `/api/v1/explain` (see `docs/03-design/api.md`).
+Auth posture: the explain endpoints are unauthenticated (no login gate —
+they explain already-computed analysis and verify caller-supplied
+drafts) and per-IP rate limited from `config/rate_limits.yaml` (explain
+30/min, verify 60/min, provisional); real LLM generations additionally
+sit behind the daily quota guard. Whether they should require login is
+an open decision (contrast M8, where every endpoint requires login). The request (company id, rule id) is validated
 before any input is loaded, so a load failure is never misreported as 404
 (Step 6 lesson 2). Unknown company → 404, no validated statements → 422
 `insufficient_data`, unknown rule or no persisted finding → 404. M7 reads

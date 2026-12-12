@@ -47,9 +47,9 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
 - **Acquisition (FR-1, FR-2, FR-3, M1 — implemented under `/api/v1/acquisition`):**
   - `GET /api/v1/acquisition/companies/search?q=...` — search companies by name or ticker (`Company` contracts)
   - `GET /api/v1/acquisition/companies/candidates` — list proposed 30-company / 5-sector config (`status: proposed`)
-  - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport`
+  - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport` (unauthenticated, per-IP rate limited only; auth decision needed before public deployment, D100)
   - `GET /api/v1/acquisition/companies/{company_id}/statements` — list stored canonical `FinancialStatement`s
-  - `GET /api/v1/acquisition/companies/{company_id}/price` — latest stored daily close with provider + trade date, or 404 when no bar is stored (free EOD adapters, D94)
+  - `GET /api/v1/acquisition/companies/{company_id}/price` — latest validated bar's as-of labelling only (trade date, provider, currency, exchange, adjustment, retrieved-at, staleness; raw close never returned, D99), or 404 when no validated bar is stored (free EOD adapters, D94)
   - `GET /api/v1/acquisition/macro` — Treasury/BLS/BEA macro indicators with source, period, observed date and derived flag; unavailable indicators listed with reason (D95)
 - **Validation (FR-3, FR-22, M2 — implemented under `/api/v1/validation`):**
   - `POST /api/v1/validation/companies/{company_id}` — run 3-tier validation on canonical DB rows, store D1 outcomes, return `DataQualityReport` (`404` standard error if unknown)
@@ -71,12 +71,13 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/evidence/companies/{company_id}` (201) — build a structured company analysis report from the latest persisted M3/M4/M5/M2 runs and persist it, returns `ReportBuildResponse` (`snapshot_id`, `report`) (`404` standard error if unknown; `422` `insufficient_data` if the company has no validated statements)
   - `GET /api/v1/evidence/companies/{company_id}` — latest persisted report (all four sections in fixed order; a missing section is `not_available` with a reason; provenance gaps listed in the data-quality section)
   - `GET /api/v1/evidence/companies/{company_id}/reports/{report_id}/figures/{figure_id}` — full Evidence record for one figure (`metric:{metric_id}:{period_end}`, `finding:{rule_id}`, `peer:{metric_id}`; `404` for an unknown company, report, or figure)
-- **Explain (FR-11, FR-13, FR-14, FR-22, M7 — implemented under `/api/v1/explain`):**
+- **Explain (FR-11, FR-13, FR-14, FR-22, M7 — implemented under `/api/v1/explain`; unauthenticated, per-IP rate limited — explain 30/min, verify 60/min, provisional, `config/rate_limits.yaml`):**
   - `POST /api/v1/explain/companies/{company_id}/findings/{rule_id}` — explain one persisted risk finding, verified against its Evidence, returns `VerifiedExplanation` (`answer_text`, `mode`, `claims`, `cited_evidence`, `notice_key`) (`404` standard error if unknown company, rule, or no persisted finding; `422` `insufficient_data` if the company has no validated statements; optional `{"question": "..."}` body — an out-of-scope question returns mode `scope_declined`)
   - `POST /api/v1/explain/companies/{company_id}/reports` — explain the latest report, verified against every figure's Evidence, returns `VerifiedExplanation` (same error shape; a report with no figures returns the deterministic fallback)
   - `POST /api/v1/explain/verify` — verify a caller-supplied draft (`{"statements": [...], "evidence": [...], "findings": [...]}`) against its evidence, returns `VerifiedExplanation` (any blocked claim switches the whole answer to the deterministic template)
-- **Assistant (FR-12, FR-13, FR-16, FR-17, M8 — implemented under `/api/v1/assistant`):**
+- **Assistant (FR-12, FR-13, FR-16, FR-17, M8 — implemented under `/api/v1/assistant`; login required on every endpoint, per-user rate limited — ask 30/min, voice/transcribe share 10/min, provisional):**
   - `POST /api/v1/assistant/companies/{company_id}/ask` (user) — ask a question about one company, returns `AssistantAnswer` (verified `VerifiedExplanation` + `history_id` + `input_method`; `404` standard error if unknown; `422` `insufficient_data` if the company has no validated statements; an out-of-scope question returns mode `scope_declined`; a question with no supporting evidence returns a "not available" answer, never a guess)
+  - `POST /api/v1/assistant/transcribe` (user) — transcribe one voice clip only (`{"audio_base64": "...", "language": "en"|"ur"}`) for the edit-before-ask flow, returns `{"transcript": "...", "language": "..."}`; nothing is asked or saved; `503` `provider_unavailable` when voice is unconfigured
   - `POST /api/v1/assistant/companies/{company_id}/voice` (user) — ask by voice (`{"audio_base64": "..."}`); transcribes through the speech adapter, then the same ask flow, returns `AssistantAnswer` with `speak_text` taken from the verified answer
   - `GET /api/v1/assistant/history` (user) — own question history, owner-scoped (`?limit=20&offset=0`, limit max 100)
   - `GET /api/v1/assistant/history/{entry_id}` (user) — one saved entry; another user's entry returns `404`
