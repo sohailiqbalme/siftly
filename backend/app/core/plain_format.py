@@ -15,6 +15,8 @@ zero at the fixed places gains places (up to 4) until it shows, so a
 tiny real figure never displays as ``0.0%``.
 """
 
+import re
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 # Urdu/Arabic-Indic digits and separators -> ASCII, so a quantity written
@@ -199,3 +201,46 @@ def canonical_display_forms(value: Decimal) -> frozenset[str]:
         form.replace("$", "", 1) for form in list(normalized) if " " in form and "$" in form
     )
     return frozenset(normalized)
+
+
+_MONTHS_EN = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+_MONTHS_UR = (
+    "جنوری",
+    "فروری",
+    "مارچ",
+    "اپریل",
+    "مئی",
+    "جون",
+    "جولائی",
+    "اگست",
+    "ستمبر",
+    "اکتوبر",
+    "نومبر",
+    "دسمبر",
+)
+_CODE_PATTERN = re.compile(r"\s*\((?:MET|RULE)-\d+\)|(?:MET|RULE)-\d+\s*")
+
+
+def plain_date(day: date, language: str = "en") -> str:
+    """A period-end date in plain words: ``30 September 2025``."""
+    months = _MONTHS_UR if language == "ur" else _MONTHS_EN
+    return f"{day.day} {months[day.month - 1]} {day.year}"
+
+
+def plain_name(name: str) -> str:
+    """A display name with any metric/rule code stripped out."""
+    cleaned = _CODE_PATTERN.sub("", name).strip(" -")
+    return cleaned or "figure"

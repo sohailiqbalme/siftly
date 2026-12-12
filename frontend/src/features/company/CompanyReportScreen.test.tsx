@@ -219,7 +219,7 @@ describe("CompanyReportScreen", () => {
     // Once as the number-line heading, once as the table caption.
     expect(screen.getAllByText("Debt-to-equity")).toHaveLength(2);
     // Once in the value line, once in the text-alternative table.
-    expect(screen.getAllByText("12.5")).toHaveLength(2);
+    expect(screen.getAllByText("12.50")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     // Chart: first metric with a trail value, five annual points.
@@ -227,7 +227,7 @@ describe("CompanyReportScreen", () => {
     expect(screen.getByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeDefined();
     expect(
       screen.getByText(
-        "Debt-to-equity — 5-year trail: 1: Not available, 2: Not available, 3: 10.0, 4: 11.0, 5: 12.0.",
+        "Debt-to-equity — 5-year trail: 1: Not available, 2: Not available, 3: 10.00, 4: 11.00, 5: 12.00.",
       ),
     ).toBeDefined();
     // The chart's text alternative is linked from the chart.
@@ -238,7 +238,7 @@ describe("CompanyReportScreen", () => {
     // Verified summary with the verifier badge: one line per computed
     // figure in the fetched report, quoted verbatim.
     expect(screen.getByText("What the verified figures say")).toBeDefined();
-    expect(screen.getByText("Metric Debt-to-equity (MET-SYN): 12.5.")).toBeDefined();
+    expect(screen.getByText("Debt-to-equity was 12.50 for the period ended 31 Dec 2025.")).toBeDefined();
     expect(screen.getByText("Verifier: all figures matched")).toBeDefined();
   });
 
@@ -492,7 +492,7 @@ describe("CompanyReportScreen", () => {
     // D99: raw close input is filtered out; its provenance still shows.
     expect(screen.queryByText("987.65")).toBeNull();
     expect(screen.queryByText("share_price")).toBeNull();
-    expect(screen.getByText("share_price_provider")).toBeDefined();
+    expect(screen.getByText("share price provider")).toBeDefined();
     expect(screen.getByText("twelve_data")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();

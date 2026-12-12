@@ -120,10 +120,10 @@ const PEER_DATA: Record<
 
 const METRIC_NAMES: Record<string, string> = {
   "MET-025": "Altman Z-Score",
-  "MET-008": "Return on Capital",
-  "MET-020": "P/E",
-  "MET-001": "Revenue Growth (5Y)",
-  "MET-011": "Debt / Equity",
+  "MET-008": "Return on invested capital (ROIC)",
+  "MET-020": "Price to earnings (P/E)",
+  "MET-001": "Revenue growth",
+  "MET-011": "Debt to equity",
 };
 
 function reportFor(ticker: string) {
@@ -242,16 +242,16 @@ describe("PeersScreen", () => {
     expect(headings).toEqual([
       "Companies",
       "Altman Z-Score",
-      "Return on Capital",
-      "P/E",
-      "Revenue Growth (5Y)",
-      "Debt / Equity",
+      "Return on invested capital (ROIC)",
+      "Price to earnings (P/E)",
+      "Revenue growth",
+      "Debt to equity",
       "Median and range summary",
     ]);
     // Synthetic SYN1 values, formatted with one decimal.
-    expect(screen.getAllByText("2.5").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("12.5").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Peer median: 2.2").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("2.50").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("12.50×").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./).length).toBeGreaterThan(0);
   });
 
   test("a metric missing from the comparison still renders as Not available", async () => {
@@ -267,10 +267,10 @@ describe("PeersScreen", () => {
     expect(headings).toEqual([
       "Companies",
       "Altman Z-Score",
-      "Return on Capital",
-      "P/E",
-      "Revenue Growth (5Y)",
-      "Debt / Equity",
+      "Return on invested capital (ROIC)",
+      "Price to earnings (P/E)",
+      "Revenue growth",
+      "Debt to equity",
       "Median and range summary",
     ]);
     // 1 number line + 3 price cells + 3 median/range cells for the
@@ -287,7 +287,7 @@ describe("PeersScreen", () => {
     await waitFor(() => expect(select.value).toBe("SYN3"));
     expect(onSelectCompany).toHaveBeenCalledWith("SYN3");
     await waitFor(() => {
-      expect(screen.getAllByText("4.4").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("4.40").length).toBeGreaterThan(0);
     });
   });
 
@@ -300,7 +300,7 @@ describe("PeersScreen", () => {
     });
     expect(onSelectCompany).toHaveBeenCalledWith("SYN2");
     await waitFor(() => {
-      expect(screen.getAllByText("3.3").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("3.30").length).toBeGreaterThan(0);
     });
   });
 

@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { PeerPoint } from "../api/types";
 import { hasEnoughPeers, position } from "./numberLineMath";
 import { EvidenceChip } from "./EvidenceChip";
+import { FigureGuide } from "./FigureGuide";
+import { formatIsoDate } from "./formatDate";
 
 /**
  * One metric as a horizontal number line (brief section 3). Each peer is a
@@ -32,6 +34,9 @@ export function NumberLine({
   filedDate,
   formatValue,
   onOpenEvidence,
+  meaning,
+  read,
+  periodLabel,
 }: {
   label: string;
   companyTicker: string;
@@ -46,14 +51,21 @@ export function NumberLine({
   filedDate: string | null;
   formatValue: (value: number) => string;
   onOpenEvidence?: () => void;
+  /** Plain meaning + how-to-read lines for this figure (i18n). */
+  meaning?: string | null;
+  read?: string | null;
+  /** Human period label, e.g. "Period ended 31 Dec 2025". */
+  periodLabel?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeDot, setActiveDot] = useState<string | null>(null);
 
   if (companyValue === null) {
     return (
       <div className="panel number-line">
         <h2>{label}</h2>
+        <FigureGuide meaning={meaning} read={read} />
+        {periodLabel ? <p className="small muted">{periodLabel}</p> : null}
         <p role="status">{t("numberLine.notAvailable")}</p>
       </div>
     );
@@ -98,6 +110,8 @@ export function NumberLine({
       <div className="panel number-line">
         <h2>{label}</h2>
         {valueLine}
+        {periodLabel ? <p className="small muted">{periodLabel}</p> : null}
+        <FigureGuide meaning={meaning} read={read} />
         <div className="number-line-legend">
           <span>{t("numberLine.company", { name: companyName })}</span>
           <span>{t("numberLine.insufficientPeers")}</span>
@@ -119,7 +133,7 @@ export function NumberLine({
 
   // The tooltip names the source and filing date, as the brief requires.
   const tooltipDetails = (name: string, value: number): string => {
-    const filed = filedDate === null ? "" : ` · ${t("evidence.filed", { date: filedDate })}`;
+    const filed = filedDate === null ? "" : ` · ${t("evidence.filed", { date: formatIsoDate(filedDate, i18n.language) })}`;
     return `${name}: ${formatValue(value)} · ${source}${filed}`;
   };
 
@@ -140,6 +154,8 @@ export function NumberLine({
     <div className="panel number-line">
       <h2>{label}</h2>
       {valueLine}
+      {periodLabel ? <p className="small muted">{periodLabel}</p> : null}
+      <FigureGuide meaning={meaning} read={read} />
 
       <div
         className="number-line-track"
@@ -195,7 +211,13 @@ export function NumberLine({
         <span>{t("numberLine.company", { name: companyName })}</span>
         {enoughPeers && median !== null ? (
           <span>
-            {t("numberLine.peerMedian")}: {formatValue(median)}
+            <bdi>
+              {t("figures.medianRange", {
+                median: formatValue(median),
+                min: formatValue(min),
+                max: formatValue(max),
+              })}
+            </bdi>
           </span>
         ) : (
           <span>{t("numberLine.insufficientPeers")}</span>

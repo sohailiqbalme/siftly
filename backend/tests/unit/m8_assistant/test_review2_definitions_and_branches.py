@@ -72,7 +72,7 @@ def test_ask_metric_definition_returns_the_formula_text() -> None:
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does net margin mean?")
     assert answer.answer.mode == "llm_verified"
     assert "test formula" in answer.answer.answer_text
-    assert "MET-005" in answer.answer.answer_text
+    assert "Net margin" in answer.answer.answer_text
 
 
 def test_ask_rule_definition_returns_the_finding() -> None:
@@ -86,7 +86,7 @@ def test_ask_rule_definition_returns_the_finding() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does RULE-001 mean?")
     assert answer.answer.mode == "llm_verified"
-    assert "RULE-001" in answer.answer.answer_text
+    assert "liquidity finding was raised" in answer.answer.answer_text
 
 
 def test_ask_metric_and_rule_definition_merges_both() -> None:
@@ -104,8 +104,8 @@ def test_ask_metric_and_rule_definition_merges_both() -> None:
         )
     assert answer.answer.mode == "llm_verified"
     assert "test formula" in answer.answer.answer_text
-    assert "MET-005" in answer.answer.answer_text
-    assert "RULE-001" in answer.answer.answer_text
+    assert "Net margin" in answer.answer.answer_text
+    assert "liquidity finding was raised" in answer.answer.answer_text
 
 
 # --- M26: metric branches ----------------------------------------------------
@@ -121,9 +121,9 @@ def test_ask_year_qualified_metric_picks_that_year() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What was the net margin in 2024?")
     assert answer.answer.mode == "llm_verified"
-    assert "0.120000" in answer.answer.answer_text
-    assert "2024-09-30" in answer.answer.answer_text
-    assert "0.100000" not in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
+    assert "30 September 2024" in answer.answer.answer_text
+    assert "10.0%" not in answer.answer.answer_text
 
 
 def test_ask_year_qualified_metric_with_no_match_is_not_available() -> None:
@@ -136,7 +136,7 @@ def test_ask_year_qualified_metric_with_no_match_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What was the net margin in 2024?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no result for MET-005 has been saved for 2024" in answer.answer.answer_text
+    assert "no result for that figure has been saved for 2024" in answer.answer.answer_text
 
 
 def test_ask_metric_with_no_selected_result_is_not_available() -> None:
@@ -153,7 +153,7 @@ def test_ask_metric_with_no_selected_result_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no result for MET-005 has been saved" in answer.answer.answer_text
+    assert "no result for that figure has been saved" in answer.answer.answer_text
 
 
 def test_ask_metric_with_a_partially_missing_metric_notes_it() -> None:
@@ -168,8 +168,8 @@ def test_ask_metric_with_a_partially_missing_metric_notes_it() -> None:
             db, USER, COMPANY_ID, "What is the net margin and the return on equity?"
         )
     assert answer.answer.mode == "llm_verified"
-    assert "0.120000" in answer.answer.answer_text
-    assert "no result for MET-006 has been saved" in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
+    assert "no result for one of those figures has been saved" in answer.answer.answer_text
 
 
 def test_ask_metric_load_failure_other_than_not_found_is_raised() -> None:
@@ -220,7 +220,7 @@ def test_ask_finding_with_no_matching_rule_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Explain RULE-001.")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no finding for RULE-001 has been saved" in answer.answer.answer_text
+    assert "no finding for that check has been saved" in answer.answer.answer_text
 
 
 def test_ask_finding_load_failure_other_than_not_found_is_raised() -> None:
@@ -275,7 +275,7 @@ def test_ask_definition_with_no_selected_metric_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does net margin mean?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no result for MET-005 has been saved" in answer.answer.answer_text
+    assert "no result for that figure has been saved" in answer.answer.answer_text
 
 
 def test_ask_merged_definition_without_saved_findings_still_answers_the_metric() -> None:
@@ -497,7 +497,7 @@ def test_ask_summary_with_no_available_sections_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Summarise the analysis.")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no figures here" in answer.answer.answer_text
+    assert "no figures are available for this company" in answer.answer.answer_text
 
 
 # --- m-T04: peer validation ---------------------------------------------------

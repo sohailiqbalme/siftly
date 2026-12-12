@@ -26,6 +26,9 @@ import type { MacroData } from "./macroPayload";
 import { parseLatestPricePayload } from "./pricePayload";
 import type { LatestPriceInfo } from "./pricePayload";
 import { sourceConfigFromHealth, sourceStatusFor } from "./sourceStatus";
+import { formatIsoDate } from "../components/formatDate";
+import { formatMetricValue, metricSlug } from "../components/metricGuide";
+import { plainDisplayText } from "../components/plainText";
 import type { SourceConfigValue } from "./sourceStatus";
 
 export type { MacroData, MacroIndicator, MacroUnavailable } from "./macroPayload";
@@ -350,24 +353,45 @@ function summarizeReport(report: BackendCompanyReport): {
 } {
   const lines: string[] = [];
   if (report.metrics.status === "available") {
+    // Latest computed period per metric only, latest first — the
+    // summary is a reading aid, not a dump of every stored period.
+    const latest = new Map<string, NonNullable<typeof report.metrics.results>[number]>();
     for (const result of report.metrics.results ?? []) {
-      if (result.status === "computed" && result.value !== null && result.value !== undefined) {
-        lines.push(
-          i18n.t("company.summaryMetricLine", {
-            name: result.name ?? result.metric_id,
-            metricId: result.metric_id,
-            value: String(result.value),
-          }),
-        );
+      if (result.status !== "computed" || result.value === null || result.value === undefined) {
+        continue;
       }
+      const prev = latest.get(result.metric_id);
+      if (!prev || result.period_end > prev.period_end) latest.set(result.metric_id, result);
+    }
+    const ordered = [...latest.values()].sort((a, b) =>
+      b.period_end.localeCompare(a.period_end),
+    );
+    for (const result of ordered) {
+      const slug = metricSlug(result.metric_id);
+      const name = slug
+        ? i18n.t(`figures.metrics.${slug}.name`)
+        : plainDisplayText(result.name ?? "");
+      if (!name) continue;
+      lines.push(
+        i18n.t("company.summaryMetricLine", {
+          name,
+          value: formatMetricValue(result.metric_id, Number(result.value), result.unit ?? "", {
+            language: i18n.language,
+            scoreLabel: (value, max) => i18n.t("figures.scoreOf", { value, max }),
+          }),
+          date: formatIsoDate(result.period_end, i18n.language),
+        }),
+      );
     }
   }
   if (report.findings.status === "available") {
     for (const finding of report.findings.findings ?? []) {
+      const reason = plainDisplayText(finding.reason ?? "");
+      if (!reason) continue;
       lines.push(
         i18n.t("company.summaryFindingLine", {
-          ruleId: finding.rule_id,
-          reason: finding.reason,
+          name: plainDisplayText(finding.name ?? ""),
+          reason,
         }),
       );
     }
@@ -710,7 +734,15 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
   const results = report?.metrics.status === "available" ? report.metrics.results : undefined;
   const chartSeries = report?.metrics.chart_series ?? [];
   return (comparison.comparisons ?? []).map((item) => {
-    const metric = results?.find((result) => result.metric_id === item.metric_id);
+    const metric = (results ?? [])
+      .filter(
+        (result) =>
+          result.metric_id === item.metric_id &&
+          result.status === "computed" &&
+          result.value !== null &&
+          result.value !== undefined,
+      )
+      .sort((a, b) => b.period_end.localeCompare(a.period_end))[0];
     const series = chartSeries.find((row) => row.metric_id === item.metric_id);
     const trail = (series?.values ?? [])
       .slice(-5)
@@ -731,6 +763,8 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
       min: toFiniteNumber(item.peer_min),
       max: toFiniteNumber(item.peer_max),
       trail,
+      unit: metric?.unit ?? "",
+      periodEnd: metric?.period_end ?? "",
     };
   });
 }

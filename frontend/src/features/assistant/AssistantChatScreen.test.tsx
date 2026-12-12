@@ -298,7 +298,7 @@ describe("AssistantChatScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
     await screen.findByText("I can't verify that — here's what is verified instead");
     await screen.findByText(/Altman Z-Score:/);
-    expect(screen.getByText("42.4")).toBeTruthy();
+    expect(screen.getByText("42.40")).toBeTruthy();
     expect(screen.queryByText(/Debt ratio:/)).toBeNull();
   });
 

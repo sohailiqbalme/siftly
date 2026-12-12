@@ -11,7 +11,10 @@ import {
 } from "../../api/client";
 import type { HistoryEntry, PeerMetric } from "../../api/types";
 import { EvidenceChip } from "../../components/EvidenceChip";
-import { formatNumber } from "../../components/formatNumber";
+import { formatIsoDate } from "../../components/formatDate";
+import { formatMetricValue, metricSlug } from "../../components/metricGuide";
+import { MetricGuide } from "../../components/FigureGuide";
+import { plainDisplayText } from "../../components/plainText";
 import { Icon } from "../../components/Icon";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 import { chunkTextForSpeech, resolveVoice } from "./speechOutput";
@@ -51,12 +54,12 @@ function AnswerBlock({
   answer: AssistantAnswerWithFlag;
   peers: PeerMetric[] | null;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const showVerified = answer.isAdvice || !answer.verifierPassed;
   const verified = (peers ?? []).filter(isVerifiedMetric);
   return (
     <div className="stack">
-      <p>{answer.text}</p>
+      <p>{plainDisplayText(answer.text)}</p>
       {answer.figures.length > 0 ? (
         <details>
           <summary>{t("assistant.citationsHeading")}</summary>
@@ -82,10 +85,32 @@ function AnswerBlock({
       {showVerified && verified.length > 0 ? (
         <div className="stack">
           {verified.map((metric) => (
-            <p key={metric.metric}>
-              <span>{metric.label}: </span>
-              <span className="number">{formatNumber(metric.companyValue)}</span>
-            </p>
+            <div key={metric.metric} className="stack">
+              <p>
+                <span>
+                  {metricSlug(metric.metric)
+                    ? t(`figures.metrics.${metricSlug(metric.metric)}.name`)
+                    : plainDisplayText(metric.label)}
+                  :{" "}
+                </span>
+                <span className="number">
+                  <bdi>
+                    {formatMetricValue(metric.metric, metric.companyValue, metric.unit ?? "", {
+                      language: i18n.language,
+                      scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                    })}
+                  </bdi>
+                </span>
+              </p>
+              {metric.periodEnd ? (
+                <p className="small muted">
+                  {t("figures.periodEnded", {
+                    date: formatIsoDate(metric.periodEnd, i18n.language),
+                  })}
+                </p>
+              ) : null}
+              <MetricGuide metricId={metric.metric} />
+            </div>
           ))}
         </div>
       ) : null}

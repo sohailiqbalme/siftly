@@ -79,8 +79,8 @@ describe("DocsScreen", () => {
     expect(screen.getByText(/\(Revenue this period - Revenue last period\)/)).toBeDefined();
     expect(screen.getByText(/Revenue rose from \$900m to \$1,000m/)).toBeDefined();
     expect(screen.getByText(/Gross profit \/ Revenue/)).toBeDefined();
-    expect(screen.getByText(/Piotroski F-Score \(piotroski_f_score\)/)).toBeDefined();
-    expect(screen.getByText(/Altman Z-Score \(altman_z_score\)/)).toBeDefined();
+    expect(screen.getAllByText("Piotroski F-Score").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Altman Z-Score").length).toBeGreaterThan(0);
     expect(screen.getByText(/Sloan accrual ratio \(sloan_accrual_ratio\)/)).toBeDefined();
     for (const id of [
       "revenue_growth",

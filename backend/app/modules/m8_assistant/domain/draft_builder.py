@@ -1,12 +1,13 @@
 """Deterministic cited-answer drafts (FR-12, M8-02).
 
 Each builder turns loaded, validated results into a draft of typed
-`ExplanationStatement`s for M7's `verify_statements` — the same rule
-the fake LLM adapter follows: copy Evidence result strings verbatim,
-calculate nothing, invent nothing. A number statement is only ever
-built from an Evidence result it will be checked against, so a draft
-that passes verification shows exactly the numbers its evidence
-supports.
+`ExplanationStatement`s for M7's `verify_statements`. The value field
+copies the Evidence result string verbatim and the displayed text
+shows its plain form (``67.8%``, ``$19.3 billion``) through the shared
+formatter — calculate nothing, invent nothing. A number statement is
+only ever built from an Evidence result it will be checked against, so
+a draft that passes verification shows exactly the figures its
+evidence supports.
 
 The peer range (min to max) has no Evidence result string of its own —
 M5's comparison evidence result is the peer median — so the builder
@@ -31,6 +32,7 @@ from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerMetricComparison
 from app.contracts.risk import RiskFinding
+from app.core.plain_format import format_plain_number
 from app.modules.m8_assistant.domain import templates
 
 
@@ -151,7 +153,9 @@ def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft
             statements.append(
                 ExplanationStatement(
                     kind="number",
-                    text=templates.recorded_value_text(language, finding.evidence.result),
+                    text=templates.recorded_value_text(
+                        language, format_plain_number(Decimal(finding.evidence.result))
+                    ),
                     value=finding.evidence.result,
                     evidence_index=index,
                 )
@@ -210,6 +214,14 @@ def draft_for_comparison(
                     ),
                 )
             )
+            # Citation travels with the not-comparable line so the
+            # comparison Evidence stays cited in the verified answer.
+            statements.append(
+                ExplanationStatement(
+                    kind="plain",
+                    text=templates.comparison_citation_line(language, comparison),
+                )
+            )
             evidence.append(comparison.evidence)
             continue
         target_index = len(evidence)
@@ -231,7 +243,7 @@ def draft_for_comparison(
         statements.append(
             ExplanationStatement(
                 kind="number",
-                text=templates.comparison_median_line(language, comparison),
+                text=templates.comparison_median_line(language, comparison, target.unit),
                 value=str(comparison.peer_median),
                 evidence_index=comparison_index,
             )
@@ -239,7 +251,7 @@ def draft_for_comparison(
         statements.append(
             ExplanationStatement(
                 kind="number",
-                text=templates.comparison_min_line(language, comparison),
+                text=templates.comparison_min_line(language, comparison, target.unit),
                 value=str(comparison.peer_min),
                 evidence_index=min_index,
             )
@@ -247,7 +259,7 @@ def draft_for_comparison(
         statements.append(
             ExplanationStatement(
                 kind="number",
-                text=templates.comparison_max_line(language, comparison),
+                text=templates.comparison_max_line(language, comparison, target.unit),
                 value=str(comparison.peer_max),
                 evidence_index=max_index,
             )

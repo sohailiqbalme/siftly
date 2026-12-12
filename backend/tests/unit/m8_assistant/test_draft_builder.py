@@ -28,9 +28,9 @@ def test_metric_draft_verifies_through_m7() -> None:
     assert draft.statements[0].value == "0.120000"
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
-    assert "0.120000" in explanation.answer_text
-    assert "MET-005" in explanation.answer_text
-    assert "2024-09-30" in explanation.answer_text
+    assert "12.0%" in explanation.answer_text
+    assert "Net margin" in explanation.answer_text
+    assert "30 September 2024" in explanation.answer_text
     assert explanation.cited_evidence == draft.evidence
 
 
@@ -52,7 +52,7 @@ def test_finding_draft_verifies_evaluative_and_number_claims() -> None:
     assert draft.statements[1].kind == "number"
     explanation = m7_api.verify_statements(draft.statements, draft.evidence, draft.findings)
     assert explanation.mode == "llm_verified"
-    assert "RULE-001" in explanation.answer_text
+    assert "liquidity finding was raised" in explanation.answer_text
 
 
 def test_finding_draft_with_free_text_result_has_no_number_claim() -> None:
@@ -74,10 +74,10 @@ def test_comparison_draft_verifies_target_and_median() -> None:
     assert draft.statements[4].kind == "plain"
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
-    assert "0.120000" in explanation.answer_text
-    assert "0.100000" in explanation.answer_text
-    assert "0.060000" in explanation.answer_text
-    assert "0.200000" in explanation.answer_text
+    assert "12.0%" in explanation.answer_text
+    assert "10.0%" in explanation.answer_text
+    assert "6.0%" in explanation.answer_text
+    assert "20.0%" in explanation.answer_text
 
 
 def test_comparison_draft_with_a_wrong_range_is_not_comparable() -> None:
@@ -87,7 +87,7 @@ def test_comparison_draft_with_a_wrong_range_is_not_comparable() -> None:
     )
     target = make_metric("MET-005", Decimal("0.120000"))
     draft = draft_builder.draft_for_comparison("en", [comparison], {"MET-005": target})
-    assert len(draft.statements) == 1
+    assert len(draft.statements) == 2  # not-comparable line plus its citation
     assert draft.statements[0].kind == "plain"
     assert "not comparable" in draft.statements[0].text
 
@@ -120,14 +120,13 @@ def test_urdu_draft_verifies_the_same_way() -> None:
     draft = draft_builder.draft_for_metrics("ur", [result])
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
-    assert "0.120000" in explanation.answer_text
+    assert "12.0%" in explanation.answer_text
     assert "برائے" in explanation.answer_text
 
 
 def test_insufficient_peers_comparison_answer_verifies() -> None:
-    """Two peers, minimum three: the quoted reason names both counts and
-    both are comparison Evidence inputs, so the answer verifies as
-    llm_verified instead of downgrading under the M7 text guard."""
+    """Two peers, minimum three: the plain not-comparable line carries
+    no counts or codes and verifies as llm_verified."""
     inputs = make_peer_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
     assert inputs.target_result is not None
     (comparison,) = compare_all_metrics((inputs,))
@@ -135,20 +134,18 @@ def test_insufficient_peers_comparison_answer_verifies() -> None:
     draft = draft_builder.draft_for_comparison(
         "en", [comparison], {"MET-005": inputs.target_result}
     )
-    assert "Only 2 peer(s) supplied; at least 3" in draft.statements[0].text
+    assert "not enough comparable peer figures" in draft.statements[0].text
+    assert "peer(s)" not in draft.statements[0].text
     explanation = m7_api.verify_statements(draft.statements, draft.evidence)
     assert explanation.mode == "llm_verified"
-    assert "Only 2 peer(s) supplied; at least 3" in explanation.answer_text
+    assert "not enough comparable peer figures" in explanation.answer_text
     assert explanation.cited_evidence == draft.evidence
 
 
-@pytest.mark.parametrize(
-    ("honest", "tampered"),
-    [("at least 3", "at least 7"), ("Only 2 peer(s)", "Only 5 peer(s)")],
-)
-def test_insufficient_peers_tampered_count_still_blocks(honest: str, tampered: str) -> None:
-    """Evidence-binding the threshold does not loosen the guard: a count
-    that is not the recorded peer_count / threshold:min_peers blocks."""
+@pytest.mark.parametrize("tampered", ["at least 7", "Only 5 peer(s)"])
+def test_insufficient_peers_tampered_count_still_blocks(tampered: str) -> None:
+    """The plain line carries no count; injecting one is an invented
+    number and blocks under the M7 text guard."""
     inputs = make_peer_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
     assert inputs.target_result is not None
     (comparison,) = compare_all_metrics((inputs,))
@@ -156,7 +153,7 @@ def test_insufficient_peers_tampered_count_still_blocks(honest: str, tampered: s
         "en", [comparison], {"MET-005": inputs.target_result}
     )
     statements = [
-        statement.model_copy(update={"text": statement.text.replace(honest, tampered)})
+        statement.model_copy(update={"text": f"{statement.text} {tampered}."})
         for statement in draft.statements
     ]
     assert tampered in statements[0].text

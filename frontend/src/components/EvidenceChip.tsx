@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { formatIsoDate } from "./formatDate";
+import { plainDisplayText } from "./plainText";
 
 /**
  * Source chip: the source and filing date of a figure, e.g.
@@ -22,9 +24,12 @@ export function EvidenceChip({
   onOpen?: () => void;
   figureName?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const cleanSource = plainDisplayText(source);
   const label =
-    filedDate === null ? source : `${source} · ${t("evidence.filed", { date: filedDate })}`;
+    filedDate === null
+      ? cleanSource
+      : `${cleanSource} · ${t("evidence.filed", { date: formatIsoDate(filedDate, i18n.language) })}`;
   if (onOpen === undefined) {
     return <span className="evidence-chip">{label}</span>;
   }

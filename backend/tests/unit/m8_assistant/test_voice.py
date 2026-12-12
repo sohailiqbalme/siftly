@@ -97,7 +97,7 @@ def test_spoken_question_follows_the_typed_path() -> None:
             db, USER, COMPANY_ID, FAKE_AUDIO, speech_adapter=FakeSpeechAdapter()
         )
     assert answer.answer.mode == "llm_verified"
-    assert "0.120000" in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
     assert answer.input_method == "spoken"
     assert answer.speak_text == answer.answer.answer_text
     assert answer.audio_base64 is None

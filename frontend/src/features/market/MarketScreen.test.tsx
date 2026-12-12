@@ -103,19 +103,19 @@ describe("MarketScreen", () => {
     expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
     // Values with translated units; source, period, observed and
     // retrieved dates formatted for the locale, never raw ISO runs.
-    expect(screen.getByText("4.321")).toBeDefined();
+    expect(screen.getByText("4.32")).toBeDefined();
     expect(screen.getAllByText("%")).toHaveLength(2);
     expect(
       screen.getAllByText(
         (_content, element) =>
           element?.tagName === "TD" &&
           (element.textContent ?? "").includes(
-            "US Treasury · 2026-12-11 · Observed 11 Dec 2026 · Retrieved 12 Dec 2026",
+            "US Treasury · 11 Dec 2026 · Observed 11 Dec 2026 · Retrieved 12 Dec 2026",
           ),
       ),
     ).toHaveLength(2);
     expect(screen.getByText("Treasury 10-year minus 2-year spread")).toBeDefined();
-    expect(screen.getByText("-0.123")).toBeDefined();
+    expect(screen.getByText("-0.12")).toBeDefined();
     expect(screen.getByText("percentage points")).toBeDefined();
     expect(screen.getByText("CPI inflation, year on year")).toBeDefined();
     expect(screen.getByText("2.345")).toBeDefined();

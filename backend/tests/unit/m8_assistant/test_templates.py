@@ -17,41 +17,49 @@ pytestmark = pytest.mark.unit
 def test_metric_line_names_metric_period_formula_and_source() -> None:
     """Metric value + citation lines cite all parts (M8-02, M8-06).
 
-    The value line is a number statement (only the exact verified
-    value is numeric in it); formula and source travel in the separate
-    citation line.
+    The value line is a number statement (only the plain form of the
+    verified value is numeric in it); formula and source travel in the
+    separate citation line. No metric code is shown.
     """
     result = make_metric("MET-005", Decimal("0.120000"))
     line = templates.metric_value_line("en", result)
-    assert "Test MET-005" in line
-    assert "MET-005" in line
-    assert "2024-09-30" in line
-    assert "0.120000" in line
+    assert "Net margin" in line
+    assert "MET-005" not in line
+    assert "30 September 2024" in line
+    assert "12.0%" in line
     citation = templates.metric_citation_line("en", result)
     assert "test formula" in citation
     assert "SEC_EDGAR" in citation
-    assert "accn-2024" in citation
+    assert "accn-2024" not in citation
 
 
 def test_urdu_metric_line_keeps_numbers_and_sources_unchanged() -> None:
-    """Urdu lines keep numbers, formulas and source names unchanged (FR-17)."""
+    """Urdu lines keep the plain figure, formula and source name (FR-17)."""
     result = make_metric("MET-005", Decimal("0.120000"))
     line = templates.metric_value_line("ur", result)
-    assert "0.120000" in line
-    assert "MET-005" in line
-    assert "2024-09-30" in line
+    assert "12.0%" in line
+    assert "خالص منافع کا تناسب" in line
+    assert "30 ستمبر 2024" in line
     assert "برائے" in line
     citation = templates.metric_citation_line("ur", result)
     assert "test formula" in citation
     assert "SEC_EDGAR" in citation
-    assert "accn-2024" in citation
+    assert "accn-2024" not in citation
 
 
 def test_metric_unavailable_line_carries_the_reason() -> None:
-    """A metric with no value says so with its reason, in both languages (M8-02)."""
-    result = make_metric("MET-013", None, status="insufficient_data", reason="no interest")
-    assert "not available — no interest" in templates.metric_unavailable_line("en", result)
-    assert "دستیاب نہیں — no interest" in templates.metric_unavailable_line("ur", result)
+    """A metric with no value explains why in plain words, never the raw reason."""
+    result = make_metric(
+        "MET-020",
+        None,
+        status="insufficient_data",
+        reason="missing input 'share_price' (no stored price bar) for MET-020",
+    )
+    line = templates.metric_unavailable_line("en", result)
+    assert "not available — no price source is connected yet" in line
+    assert "share_price" not in line
+    assert "MET-020" not in line
+    assert "دستیاب نہیں" in templates.metric_unavailable_line("ur", result)
 
 
 def test_not_available_text_with_and_without_reason() -> None:
@@ -76,15 +84,15 @@ def test_comparison_line_shows_target_median_and_range() -> None:
     """Comparison lines cite target, median and range, one figure each (M8-02)."""
     comparison = make_peer_metric("MET-005")
     target = make_metric("MET-005", Decimal("0.120000"))
-    assert "target 0.120000" in templates.comparison_target_line("en", comparison, target)
-    assert "peer median" in templates.comparison_median_line("en", comparison)
-    assert "0.100000" in templates.comparison_median_line("en", comparison)
-    assert "range minimum" in templates.comparison_min_line("en", comparison)
-    assert "0.060000" in templates.comparison_min_line("en", comparison)
-    assert "range maximum" in templates.comparison_max_line("en", comparison)
-    assert "0.200000" in templates.comparison_max_line("en", comparison)
+    assert "12.0%" in templates.comparison_target_line("en", comparison, target)
+    assert "peer median" in templates.comparison_median_line("en", comparison, "ratio")
+    assert "10.0%" in templates.comparison_median_line("en", comparison, "ratio")
+    assert "range minimum" in templates.comparison_min_line("en", comparison, "ratio")
+    assert "6.0%" in templates.comparison_min_line("en", comparison, "ratio")
+    assert "range maximum" in templates.comparison_max_line("en", comparison, "ratio")
+    assert "20.0%" in templates.comparison_max_line("en", comparison, "ratio")
     urdu = templates.comparison_target_line("ur", comparison, target)
-    assert "0.120000" in urdu
+    assert "12.0%" in urdu
     assert "SEC_EDGAR" in templates.comparison_citation_line("ur", comparison)
 
 
@@ -100,13 +108,13 @@ def test_comparison_unavailable_line() -> None:
 
 
 def test_finding_line_cites_rule_reason_and_evidence() -> None:
-    """A finding line names the rule, reason and evidence (M8-02)."""
+    """A finding line is plain words: no rule code, no raw reason (M8-02)."""
     finding = make_finding("RULE-001", triggered=True)
     line = templates.finding_line("en", finding)
-    assert "RULE-001" in line
-    assert finding.reason in line
-    assert "SEC_EDGAR" in line
-    assert templates.finding_line("ur", finding).startswith("Finding RULE-001")
+    assert "liquidity finding was raised" in line
+    assert "RULE-001" not in line
+    assert finding.reason not in line
+    assert "نقد دستیابی" in templates.finding_line("ur", finding)
 
 
 def test_unknown_language_fails_closed() -> None:

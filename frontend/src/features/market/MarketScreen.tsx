@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ApiError, getMacro } from "../../api/client";
 import type { MacroData } from "../../api/client";
 import { formatIsoDate } from "../../components/formatDate";
+import { formatMacroValue } from "../../components/formatNumber";
+import { FigureGuide } from "../../components/FigureGuide";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
@@ -98,6 +100,22 @@ export function MarketScreen() {
   // Reason codes are translated; an unknown code gets the generic
   // message, so an English backend sentence or env-var name can never
   // appear in the Urdu UI.
+  // Macro values arrive as strings in percent units; render them
+  // rounded through the shared layer, never as the raw stored string.
+  const valueLabel = (raw: string) => {
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? formatMacroValue(parsed) : raw;
+  };
+
+  // Periods arrive as ISO dates or year-month; both read as human
+  // dates, anything else (e.g. "Q3 2026") is already plain.
+  const periodLabel = (period: string) =>
+    /^\d{4}-\d{2}$/.test(period)
+      ? formatIsoDate(`${period}-01`, i18n.language).replace(/^\d+\s/, "")
+      : /^\d{4}-\d{2}-\d{2}$/.test(period)
+        ? formatIsoDate(period, i18n.language)
+        : period;
+
   const reasonLabel = (code: string) =>
     t(`market.macroReasons.${code}`, { defaultValue: t("market.macroReasons.unknown") });
 
@@ -182,9 +200,15 @@ export function MarketScreen() {
                       {indicator.derived ? (
                         <span className="badge">{t("market.macroDerived")}</span>
                       ) : null}
+                      {KNOWN_INDICATOR_IDS.has(indicator.id) ? (
+                        <FigureGuide
+                          meaning={t(`figures.macro.${indicator.id}.meaning`)}
+                          read={t(`figures.macro.${indicator.id}.read`)}
+                        />
+                      ) : null}
                     </th>
                     <td className="number">
-                      <bdi className="mono">{indicator.value}</bdi>{" "}
+                      <bdi className="mono">{valueLabel(indicator.value)}</bdi>{" "}
                       <span>{unitLabel(indicator.unit)}</span>
                     </td>
                     <td className="muted small">
@@ -192,7 +216,7 @@ export function MarketScreen() {
                       {indicator.period ? (
                         <>
                           {" · "}
-                          <bdi>{indicator.period}</bdi>
+                          <bdi>{periodLabel(indicator.period)}</bdi>
                         </>
                       ) : null}
                       {indicator.observedOn ? (

@@ -188,9 +188,9 @@ describe("LandingPage", () => {
     expect(screen.getByText("Is this investment advice?")).toBeDefined();
     expect(document.body.textContent).not.toMatch(/IIUI|F-23-020|FRED/);
 
-    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
-    expect(screen.getAllByText("0.5")).toHaveLength(2);
-    expect(screen.getByText(/Peer median: 0.6/)).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
+    expect(screen.getAllByText("0.50×")).toHaveLength(2);
+    expect(screen.getByText(/Peer median 0\.60×; peer range/)).toBeDefined();
     expect(screen.getAllByText("SEC EDGAR").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Create account" })[0]);
@@ -199,7 +199,7 @@ describe("LandingPage", () => {
 
   test("shows the signed-in state and offers search instead of sign-in", async () => {
     const { onNavigate } = renderLanding({ name: "Sohail Iqbal" });
-    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
     expect(screen.getByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
@@ -215,7 +215,7 @@ describe("LandingPage", () => {
     renderLanding();
     expect(await screen.findByText("Not available right now.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
-    expect(screen.queryByText("Debt-to-equity")).toBeNull();
+    expect(screen.queryByText("Debt to equity")).toBeNull();
   });
 
   test("Retry reloads the live number line once the backend has a value", async () => {
@@ -226,8 +226,8 @@ describe("LandingPage", () => {
     report = valuedReport;
     comparison = () => COMPARISON;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
-    expect(screen.getAllByText("0.5")).toHaveLength(2);
+    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
+    expect(screen.getAllByText("0.50×")).toHaveLength(2);
     expect(screen.queryByText("Not available right now.")).toBeNull();
   });
 
@@ -290,9 +290,9 @@ describe("LandingPage", () => {
     // The live line comes from the second candidate, not the first.
     // "0.7" renders three times: the visible value, the company row of
     // the peer table, and the MSFT peer row (the fixture's peer value).
-    expect(await screen.findByRole("heading", { name: "Debt-to-equity" })).toBeDefined();
-    expect(screen.getAllByText("0.7")).toHaveLength(3);
-    expect(screen.queryByText("0.5")).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
+    expect(screen.getAllByText("0.70×")).toHaveLength(3);
+    expect(screen.queryByText("0.50×")).toBeNull();
     expect(screen.queryByText("Not available right now.")).toBeNull();
   });
 });

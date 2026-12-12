@@ -173,7 +173,7 @@ export function LearnScreen() {
               {lessonRules.map((rule) => (
                 <article key={rule.id} className="panel">
                   <h3>
-                    {rule.name} ({rule.id})
+                    {rule.name}
                   </h3>
                   <dl>
                     <dt>{t("docs.whatItChecks")}</dt>

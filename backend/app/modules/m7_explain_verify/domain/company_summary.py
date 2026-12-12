@@ -16,7 +16,6 @@ figures cannot be swapped between sentences without blocking.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -25,7 +24,7 @@ from app.contracts.assistant import ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
-from app.core.plain_format import format_metric_value
+from app.core.plain_format import format_metric_value, plain_date, plain_name
 
 # Headline metrics per group, in reading order. The full metric table
 # stays in the report detail; the summary shows these only.
@@ -39,36 +38,7 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("valuation", ("MET-020", "MET-023")),
 )
 _PRICE_METRICS = frozenset({"MET-020", "MET-021", "MET-022", "MET-023"})
-_CODE_PATTERN = re.compile(r"\s*\((?:MET|RULE)-\d+\)|(?:MET|RULE)-\d+\s*")
 
-_MONTHS_EN = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
-_MONTHS_UR = (
-    "جنوری",
-    "فروری",
-    "مارچ",
-    "اپریل",
-    "مئی",
-    "جون",
-    "جولائی",
-    "اگست",
-    "ستمبر",
-    "اکتوبر",
-    "نومبر",
-    "دسمبر",
-)
 
 _TEXT: dict[str, dict[str, str]] = {
     "en": {
@@ -246,18 +216,6 @@ class SummaryDraft:
     def text(self) -> str:
         """The summary as one text block (deterministic fallback use)."""
         return " ".join(statement.text for statement in self.statements)
-
-
-def plain_date(day: date, language: str) -> str:
-    """A period-end date in plain words: ``30 September 2025``."""
-    months = _MONTHS_UR if language == "ur" else _MONTHS_EN
-    return f"{day.day} {months[day.month - 1]} {day.year}"
-
-
-def plain_name(name: str) -> str:
-    """A display name with any metric/rule code stripped out."""
-    cleaned = _CODE_PATTERN.sub("", name).strip(" -")
-    return cleaned or "figure"
 
 
 def finding_sentence(language: str, finding: RiskFinding) -> str:

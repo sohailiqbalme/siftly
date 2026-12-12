@@ -2,8 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
-from decimal import Decimal
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -15,11 +14,9 @@ from app.contracts.assistant import (
     VerifiedExplanation,
 )
 from app.contracts.auth import User
-from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
-from app.modules.m2_validation.api import ValidationDomainError, list_valid_statements
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
 from app.modules.m5_peers.api import (
@@ -31,7 +28,9 @@ from app.modules.m5_peers.api import (
 from app.modules.m6_evidence.api import ReportDomainError, build_report
 from app.modules.m7_explain_verify.api import (
     ExplainDomainError,
+    build_company_summary,
     check_question_scope,
+    result_period_types,
     validate_company_has_data,
     verify_statements,
 )
@@ -163,9 +162,9 @@ def _not_available(
 def _localize(explanation: VerifiedExplanation, language: AssistantLanguage) -> VerifiedExplanation:
     """Set the answer language, rendering the Urdu decline when declined.
 
-    The M7 deterministic fallback text stays in English when it appears
-    (D36 stays open for those templates); only the scope decline has a
-    drafted Urdu wording in this step (D43).
+    Deterministic summary and template text is built in the answer
+    language; only the scope decline needs rendering here, since the
+    English decline comes from M7's scope guard unchanged.
     """
     if language == "ur" and explanation.mode == "scope_declined":
         return explanation.model_copy(
@@ -206,62 +205,6 @@ def _load_latest_metrics_or_none(db: Session, company_id: str) -> list[MetricRes
         if exc.code == "not_found":
             return None
         raise AssistantDomainError(exc.code, exc.status_code) from exc
-
-
-def _items_match(items: dict[str, Decimal], inputs: dict[str, str]) -> bool:
-    """Return True when the Evidence `current.*` inputs are exactly `items`.
-
-    Evidence inputs stringify the source statement's items, so an exact
-    key-and-value match identifies the statement a result was computed
-    from.
-    """
-    if set(items) != set(inputs):
-        return False
-    return all(str(value) == inputs[key] for key, value in items.items())
-
-
-def _result_period_types(
-    db: Session, company_id: str, results: list[MetricResult]
-) -> dict[int, str | None]:
-    """Recover each result's statement period_type, or None when unknown.
-
-    MetricResult carries no period_type, so the source statement is found
-    by matching the result's Evidence `current.*` inputs against the
-    validated statements for the same period_end. A result whose inputs
-    match exactly one statement's items gets that statement's type; a
-    result with no or several matches stays untyped and keeps the
-    previous selection. A statement load failure leaves every result
-    untyped rather than failing the ask.
-    """
-    try:
-        statements = list_valid_statements(db, company_id)
-    except ValidationDomainError:
-        return {}
-    by_end: dict[date, list[FinancialStatement]] = {}
-    for statement in statements:
-        by_end.setdefault(statement.period_end, []).append(statement)
-    period_types: dict[int, str | None] = {}
-    for result in results:
-        candidates = by_end.get(result.period_end, [])
-        if len(candidates) == 1:
-            period_types[id(result)] = candidates[0].period_type
-            continue
-        if not candidates:
-            period_types[id(result)] = None
-            continue
-        current_inputs = {
-            key.removeprefix("current."): value
-            for key, value in result.evidence.inputs.items()
-            if key.startswith("current.")
-        }
-        if not current_inputs:
-            period_types[id(result)] = None
-            continue
-        matched = [
-            statement for statement in candidates if _items_match(statement.items, current_inputs)
-        ]
-        period_types[id(result)] = matched[0].period_type if len(matched) == 1 else None
-    return period_types
 
 
 def _has_shared_latest_period(
@@ -347,7 +290,7 @@ def _answer_metrics(
             language, reason="no metric results have been saved for this company yet"
         )
     period_types = (
-        _result_period_types(db, company_id, results)
+        result_period_types(db, company_id, results)
         if _has_shared_latest_period(results, classification.metric_ids, classification.period_year)
         else None
     )
@@ -355,7 +298,7 @@ def _answer_metrics(
         results, classification.metric_ids, classification.period_year, period_types
     )
     if not selected:
-        reason = f"no result for {', '.join(missing)} has been saved"
+        reason = "no result for that figure has been saved"
         if classification.period_year is not None:
             reason += f" for {classification.period_year}"
         return _not_available(language, reason=reason)
@@ -365,7 +308,7 @@ def _answer_metrics(
         # draft, so it is verified like everything else — never text
         # appended to the answer after verification.
         note = templates.not_available_text(
-            language, reason=f"no result for {', '.join(missing)} has been saved"
+            language, reason="no result for one of those figures has been saved"
         )
         draft = draft_builder.merge_drafts(draft, draft_builder.draft_for_note(note))
     return _verify(draft, language)
@@ -391,7 +334,7 @@ def _answer_findings(
         if not findings:
             return _not_available(
                 language,
-                reason=f"no finding for {', '.join(classification.rule_ids)} has been saved",
+                reason="no finding for that check has been saved",
             )
     return _verify(draft_builder.draft_for_findings(language, findings), language)
 
@@ -417,13 +360,13 @@ def _answer_definitions(
             language, reason="no metric results have been saved for this company yet"
         )
     period_types = (
-        _result_period_types(db, company_id, results)
+        result_period_types(db, company_id, results)
         if _has_shared_latest_period(results, classification.metric_ids, None)
         else None
     )
     selected, missing = _select_results(results, classification.metric_ids, None, period_types)
     if not selected:
-        return _not_available(language, reason=f"no result for {', '.join(missing)} has been saved")
+        return _not_available(language, reason="no result for that figure has been saved")
     drafts = [draft_builder.draft_for_definitions(language, selected)]
     if classification.rule_ids:
         try:
@@ -503,7 +446,7 @@ def _answer_comparison(
     for result in results:
         grouped.setdefault(result.metric_id, []).append(result)
     period_types = (
-        _result_period_types(db, company_id, results)
+        result_period_types(db, company_id, results)
         if _has_shared_latest_period(results, tuple(grouped), None)
         else None
     )
@@ -518,19 +461,31 @@ def _answer_comparison(
 def _answer_summary(
     db: Session, company_id: str, language: AssistantLanguage
 ) -> VerifiedExplanation:
-    """Answer a summary question from the M6 report: one line per metric and finding."""
+    """Answer a summary question with the plain company summary.
+
+    Latest period first (annual when statement types are known),
+    grouped plain sentences with formatted figures and risk findings
+    in plain words — built deterministically in M7 and verified here
+    like every other draft, never a dump of every metric and period.
+    """
     try:
         report = build_report(db, company_id)
     except ReportDomainError as exc:
         raise AssistantDomainError(exc.code, exc.status_code) from exc
     metric_results = list(report.metrics.results) if report.metrics.status == "available" else []
     findings = list(report.findings.findings) if report.findings.status == "available" else []
-    if not metric_results and not findings:
-        reason = report.metrics.reason or "no figures are available for this company"
-        return _not_available(language, reason=reason)
-    draft = draft_builder.merge_drafts(
-        draft_builder.draft_for_metrics(language, metric_results),
-        draft_builder.draft_for_findings(language, findings),
+    summary = build_company_summary(
+        metric_results,
+        findings,
+        language,
+        result_period_types(db, company_id, metric_results),
+    )
+    if not summary.statements:
+        return _not_available(language, reason="no figures are available for this company")
+    draft = draft_builder.CitedDraft(
+        statements=summary.statements,
+        evidence=summary.evidence,
+        findings=summary.findings,
     )
     return _verify(draft, language)
 

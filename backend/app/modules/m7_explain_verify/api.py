@@ -44,6 +44,7 @@ from app.modules.m7_explain_verify.adapters.llm_adapter import (
 from app.modules.m7_explain_verify.domain.call_log import log_llm_call
 from app.modules.m7_explain_verify.domain.company_summary import (
     SummaryDraft,
+    finding_sentence,
 )
 from app.modules.m7_explain_verify.domain.company_summary import (
     build_company_summary as _build_company_summary,
@@ -216,6 +217,11 @@ def build_company_summary(
         return _build_company_summary(results, findings, language)
     types = period_types
     return _build_company_summary(results, findings, language, lambda result: types.get(id(result)))
+
+
+def plain_finding_sentence(language: str, finding: RiskFinding) -> str:
+    """One triggered finding in plain words (no codes, no raw reason)."""
+    return finding_sentence(language, finding)
 
 
 def _items_match(items: dict[str, Decimal], inputs: dict[str, str]) -> bool:
@@ -446,6 +452,7 @@ __all__ = [
     "check_question_scope",
     "explain_finding",
     "explain_report",
+    "plain_finding_sentence",
     "result_period_types",
     "validate_company_has_data",
     "verify_statements",

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPeers, listCompanies } from "../../api/client";
 import type { PeerMetric } from "../../api/types";
-import { formatNumber } from "../../components/formatNumber";
+import { formatIsoDate } from "../../components/formatDate";
+import { formatMetricValue, metricSlug } from "../../components/metricGuide";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
@@ -176,7 +177,11 @@ export function LandingPage({
               />
             ) : live ? (
               <NumberLine
-                label={live.metric.label}
+                label={
+                  metricSlug(live.metric.metric)
+                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.name`)
+                    : live.metric.label
+                }
                 companyTicker={live.ticker}
                 companyName={live.companyName}
                 companyValue={live.metric.companyValue}
@@ -187,7 +192,29 @@ export function LandingPage({
                 trail={live.metric.trail}
                 source="SEC EDGAR"
                 filedDate={null}
-                formatValue={(value) => formatNumber(value)}
+                formatValue={(value) =>
+                  formatMetricValue(live.metric.metric, value, live.metric.unit ?? "", {
+                    language: i18n.language,
+                    scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                  })
+                }
+                meaning={
+                  metricSlug(live.metric.metric)
+                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.meaning`)
+                    : null
+                }
+                read={
+                  metricSlug(live.metric.metric)
+                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.read`)
+                    : null
+                }
+                periodLabel={
+                  live.metric.periodEnd
+                    ? t("figures.periodEnded", {
+                        date: formatIsoDate(live.metric.periodEnd, i18n.language),
+                      })
+                    : undefined
+                }
               />
             ) : null}
             <p className="muted small">{t("landing.liveNote")}</p>

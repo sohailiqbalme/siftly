@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getPeers, listCompanies } from "../../api/client";
-import { formatNumber } from "../../components/formatNumber";
+import { formatMetricValue, metricSlug } from "../../components/metricGuide";
 
 interface TapeItem {
   ticker: string;
+  metricId: string;
   metricLabel: string;
+  unit: string;
   value: number;
 }
 
@@ -42,7 +44,7 @@ function usePktClock(): string {
  * Not-available strip, a Retry, and the PKT clock.
  */
 export function TickerTape() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const clock = usePktClock();
   const [state, setState] = useState<TapeState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -67,7 +69,9 @@ export function TickerTape() {
             if (valued && valued.companyValue !== null) {
               items.push({
                 ticker: candidate.ticker,
+                metricId: valued.metric,
                 metricLabel: valued.label,
+                unit: valued.unit ?? "",
                 value: valued.companyValue,
               });
             }
@@ -108,7 +112,15 @@ export function TickerTape() {
               >
                 <span className="tape-ticker">{item.ticker}</span>
                 <span>
-                  {item.metricLabel} {formatNumber(item.value, 2)}
+                  <bdi>
+                    {metricSlug(item.metricId)
+                      ? t(`figures.metrics.${metricSlug(item.metricId)}.name`)
+                      : item.metricLabel}{" "}
+                    {formatMetricValue(item.metricId, item.value, item.unit, {
+                      language: i18n.language,
+                      scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                    })}
+                  </bdi>
                 </span>
                 <span className="tape-source">SEC EDGAR</span>
               </span>

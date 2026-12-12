@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, deleteSavedAnalysis, listSavedAnalyses } from "../../api/client";
 import type { SavedAnalysis } from "../../api/types";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { formatIsoDate } from "../../components/formatDate";
 
 /**
  * Saved analyses (brief section 5, screen 7). The list comes from the
@@ -112,7 +113,7 @@ export function SavedScreen({
                   <span>{t("saved.immutableBadge")}</span>
                 </p>
                 <p className="muted small">
-                  {t("saved.snapshotBanner", { date: item.snapshotDate })}
+                  {t("saved.snapshotBanner", { date: formatIsoDate(item.snapshotDate, i18n.language) })}
                 </p>
                 <button
                   type="button"

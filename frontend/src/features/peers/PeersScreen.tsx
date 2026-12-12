@@ -5,7 +5,9 @@ import type { CompanyListItem, PeerMetric } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import { formatNumber } from "../../components/formatNumber";
+import { formatIsoDate } from "../../components/formatDate";
+import { formatMetricValue } from "../../components/metricGuide";
+import { MetricGuide } from "../../components/FigureGuide";
 
 /**
  * Peers screen (brief section 3): where each company sits against its
@@ -349,7 +351,7 @@ export function PeersScreen({
                 return (
                   <NumberLine
                     key={row.metric}
-                    label={t(row.labelKey)}
+                    label={t(`figures.metrics.${row.slug}.name`)}
                     companyTicker={effectiveTicker}
                     companyName={viewedCompany?.name ?? effectiveTicker}
                     companyValue={found?.companyValue ?? null}
@@ -360,7 +362,21 @@ export function PeersScreen({
                     trail={found?.trail ?? [null, null, null, null, null]}
                     source={sourceCards[0]?.name ?? ""}
                     filedDate={null}
-                    formatValue={(value) => formatNumber(value)}
+                    formatValue={(value) =>
+                      formatMetricValue(row.metric, value, found?.unit ?? "", {
+                        language: i18n.language,
+                        scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                      })
+                    }
+                    meaning={t(`figures.metrics.${row.slug}.meaning`)}
+                    read={t(`figures.metrics.${row.slug}.read`)}
+                    periodLabel={
+                      found?.periodEnd
+                        ? t("figures.periodEnded", {
+                            date: formatIsoDate(found.periodEnd, i18n.language),
+                          })
+                        : undefined
+                    }
                   />
                 );
               })}
@@ -388,13 +404,26 @@ export function PeersScreen({
                         const cell = (value: number | null | undefined) =>
                           value === null || value === undefined
                             ? t("analysis.notAvailable")
-                            : formatNumber(value);
+                            : formatMetricValue(row.metric, value, found?.unit ?? "", {
+                                language: i18n.language,
+                                scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                              });
                         return (
                           <tr key={row.metric}>
-                            <th scope="row">{t(row.labelKey)}</th>
-                            <td className="number">{cell(found?.median)}</td>
-                            <td className="number">{cell(found?.min)}</td>
-                            <td className="number">{cell(found?.max)}</td>
+                            <th scope="row">
+                              {t(`figures.metrics.${row.slug}.name`)}
+                              <MetricGuide metricId={row.metric} />
+                              {found?.periodEnd ? (
+                                <p className="small muted">
+                                  {t("figures.periodEnded", {
+                                    date: formatIsoDate(found.periodEnd, i18n.language),
+                                  })}
+                                </p>
+                              ) : null}
+                            </th>
+                            <td className="number"><bdi>{cell(found?.median)}</bdi></td>
+                            <td className="number"><bdi>{cell(found?.min)}</bdi></td>
+                            <td className="number"><bdi>{cell(found?.max)}</bdi></td>
                           </tr>
                         );
                       })}
@@ -412,11 +441,11 @@ export function PeersScreen({
 
 /** The five number lines, in the fixed order the screen always renders. */
 const METRIC_ROWS = [
-  { metric: "MET-025", labelKey: "peers.metricAltman" },
-  { metric: "MET-008", labelKey: "peers.metricRoc" },
-  { metric: "MET-020", labelKey: "peers.metricPe" },
-  { metric: "MET-001", labelKey: "peers.metricRevenueGrowth" },
-  { metric: "MET-011", labelKey: "peers.metricDebtEquity" },
+  { metric: "MET-025", slug: "altmanScore" },
+  { metric: "MET-008", slug: "returnOnInvestedCapital" },
+  { metric: "MET-020", slug: "priceToEarnings" },
+  { metric: "MET-001", slug: "revenueGrowth" },
+  { metric: "MET-011", slug: "debtToEquity" },
 ] as const;
 
 function toErrorState(

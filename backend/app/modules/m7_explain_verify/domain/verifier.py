@@ -133,13 +133,17 @@ def _supporting_index_for_text(text: str, evidence: list[Evidence]) -> int | Non
     """
     tokens = set(numeric_tokens(text))
     spans = set(displayed_number_spans(text))
-    if not tokens and not spans:
-        return None
     best_index: int | None = None
     best_shared = 0
     for index, record in enumerate(evidence):
         shared = len(tokens & _record_tokens(record))
         shared += len(spans & canonical_forms_for_results([record.result]))
+        # A citation line quoting the record's formula or source cites
+        # that record even when it carries no figure of its own.
+        if record.formula and record.formula in text:
+            shared += 1
+        if record.source and record.source in text:
+            shared += 1
         if shared > best_shared:
             best_shared = shared
             best_index = index

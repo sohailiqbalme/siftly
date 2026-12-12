@@ -130,6 +130,10 @@ export interface PeerMetric {
   max: number | null;
   /** The company's value for the last five years, oldest first. */
   trail: (number | null)[];
+  /** Stored unit code from the report row (ratio / x / currency / points). */
+  unit?: string;
+  /** Period end (ISO date) of the company's value, when known. */
+  periodEnd?: string;
 }
 
 export interface TopHolder {

@@ -238,7 +238,7 @@ describe("client", () => {
     // line per computed metric, one per finding — never from an /explain
     // rebuild POST.
     expect(detail.summary).toBe(
-      "Metric Debt-to-equity (MET-011): 0.5. Finding R-01: Debt is above the peer median.",
+      "Debt to equity was 0.50× for the period ended 30 Sept 2025. High debt: Debt is above the peer median.",
     );
     expect(detail.summaryVerifierPassed).toBe(true);
     expect(

@@ -40,7 +40,7 @@ describe("NumberLine", () => {
     // The value line (the table repeats it as the company row, and the
     // AAPL peer row carries the same value).
     expect(document.querySelector(".number-line-value")?.textContent).toBe("12.0");
-    expect(screen.getByText(/Peer median: 27.5/)).toBeDefined();
+    expect(screen.getByText(/Peer median 27\.5; peer range/)).toBeDefined();
     // Six peer dots plus the larger company dot (the evidence chip is an
     // eighth button and is counted separately).
     expect(document.querySelectorAll(".number-line-dot").length).toBe(7);
@@ -57,7 +57,7 @@ describe("NumberLine", () => {
   test("shows a dot's details on mouse hover, with source and filing date", () => {
     renderPeLine({ filedDate: "2025-11-03" });
     fireEvent.mouseEnter(screen.getByLabelText("MSFT: 18.5"));
-    expect(screen.getByText("MSFT: 18.5 · SEC EDGAR 10-K · filed 2025-11-03")).toBeDefined();
+    expect(screen.getByText("MSFT: 18.5 · SEC EDGAR 10-K · filed 3 Nov 2025")).toBeDefined();
   });
 
   test("fails closed when the company value is not available", () => {

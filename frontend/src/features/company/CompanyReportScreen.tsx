@@ -23,12 +23,10 @@ import { Icon } from "../../components/Icon";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import {
-  formatMarketCapMillions,
-  formatNumber,
-  formatPercent,
-  formatPrice,
-} from "../../components/formatNumber";
+import { formatFigure, formatNumber } from "../../components/formatNumber";
+import { formatMetricValue, metricSlug } from "../../components/metricGuide";
+import { FigureGuide, MetricGuide } from "../../components/FigureGuide";
+import { plainDisplayText } from "../../components/plainText";
 
 /**
  * Company page (v6 §8.3): header, tabs (Overview / Financials / Peers /
@@ -56,17 +54,24 @@ const CompanyTrailChart = lazy(() =>
     default: function CompanyTrailChartInner({
       data,
       label,
+      formatValue,
     }: {
       data: { point: number | string; value: number | null }[];
       label: string;
+      formatValue: (value: number) => string;
     }) {
       const { Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } = recharts;
       return (
         <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
           <LineChart data={data}>
             <XAxis dataKey="point" />
-            <YAxis domain={["auto", "auto"]} />
-            <Tooltip />
+            <YAxis domain={["auto", "auto"]} tickFormatter={(value: number) => formatValue(value)} />
+            <Tooltip
+              formatter={(value) => [
+                typeof value === "number" ? formatValue(value) : String(value ?? ""),
+                label,
+              ]}
+            />
             <Legend />
             <Line type="monotone" dataKey="value" name={label} connectNulls={false} />
           </LineChart>
@@ -84,10 +89,14 @@ function KeyFigure({
   figure,
   format,
   display,
+  meaning,
+  read,
 }: {
   label: string;
   figure: Figure;
   format: (value: number) => string;
+  meaning?: string;
+  read?: string;
   /** Verbatim display text (e.g. price-data as-of labelling — never a
    * raw price); wins over the numeric format when present. */
   display?: string;
@@ -104,6 +113,7 @@ function KeyFigure({
         <span className="number">{format(figure.value)}</span>
       )}
       <EvidenceChip source={figure.source} filedDate={figure.filedDate} figureName={label} />
+      <FigureGuide meaning={meaning} read={read} />
     </div>
   );
 }
@@ -117,10 +127,11 @@ function ScoreFigure({ label, figure }: { label: string; figure: Figure }) {
         <span className="muted">{t("notAvailable.scores")}</span>
       ) : (
         <>
-          <span className="number">{formatNumber(figure.value)}</span>
+          <span className="number">{formatNumber(figure.value, 1)}</span>
           <EvidenceChip source={figure.source} filedDate={figure.filedDate} figureName={label} />
         </>
       )}
+      <FigureGuide meaning={t("figures.key.scores.meaning")} read={t("figures.key.scores.read")} />
     </div>
   );
 }
@@ -156,6 +167,9 @@ export function CompanyReportScreen({
     title: string;
     loading: boolean;
     evidence: FigureEvidence;
+    /** Internal reference (metric/rule code) — shown only inside this
+     * evidence receipt, labelled as a reference. */
+    reference?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -292,11 +306,30 @@ export function CompanyReportScreen({
     );
   }
 
+  // Plain display helpers: registered metrics take their i18n plain
+  // name; values go through the shared formatting layer; periods are
+  // human dates. Codes never render outside the evidence receipt.
+  const plainMetricName = (metricId: string, fallback: string): string => {
+    const slug = metricSlug(metricId);
+    return slug ? t(`figures.metrics.${slug}.name`) : plainDisplayText(fallback);
+  };
+  const fmtMetric = (metricId: string, value: number, unit: string): string =>
+    formatMetricValue(metricId, value, unit, {
+      language: i18n.language,
+      scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+    });
+  const periodLabel = (periodEnd: string): string =>
+    periodEnd
+      ? t("figures.periodEnded", { date: formatIsoDate(periodEnd, i18n.language) })
+      : "";
+
   const keyFigures: {
     label: string;
     figure: Figure;
     format: (value: number) => string;
     display?: string;
+    meaning: string;
+    read: string;
   }[] = [
     {
       // No raw price is ever shown: the key figure carries the
@@ -311,7 +344,9 @@ export function CompanyReportScreen({
               filedDate: null,
             }
           : detail.price,
-      format: formatPrice,
+      format: (value) => formatFigure(value, "currency", { language: i18n.language }),
+      meaning: t("figures.key.price.meaning"),
+      read: t("figures.key.price.read"),
       display:
         priceState.kind === "loading"
           ? t("company.priceLoading")
@@ -328,13 +363,24 @@ export function CompanyReportScreen({
     {
       label: t("company.marketCapLabel"),
       figure: detail.marketCap,
-      format: formatMarketCapMillions,
+      // No currency rides on this figure, so none is assumed.
+      format: (value) => formatFigure(value, "currency", { language: i18n.language }),
+      meaning: t("figures.key.marketCap.meaning"),
+      read: t("figures.key.marketCap.read"),
     },
-    { label: t("peers.metricPe"), figure: detail.pe, format: (value) => formatNumber(value) },
+    {
+      label: t("figures.metrics.priceToEarnings.name"),
+      figure: detail.pe,
+      format: (value) => formatFigure(value, "multiple"),
+      meaning: t("figures.metrics.priceToEarnings.meaning"),
+      read: t("figures.metrics.priceToEarnings.read"),
+    },
     {
       label: t("company.epsGrowthLabel"),
       figure: detail.epsGrowth1y,
-      format: formatPercent,
+      format: (value) => formatFigure(value, "signedPercent"),
+      meaning: t("figures.key.epsGrowth.meaning"),
+      read: t("figures.key.epsGrowth.read"),
     },
   ];
 
@@ -344,18 +390,26 @@ export function CompanyReportScreen({
     { label: t("company.growthLabel"), figure: detail.scores.growth },
   ];
 
-  const openFigureEvidence = (figureId: string, title: string, fallback: FigureEvidence) => {
+  const openFigureEvidence = (
+    figureId: string,
+    title: string,
+    fallback: FigureEvidence,
+    reference?: string,
+  ) => {
     setEvidenceModal({
       title,
       loading: Boolean(detail?.companyId && detail?.reportId),
       evidence: fallback,
+      reference,
     });
     if (detail?.companyId && detail?.reportId) {
       void (async () => {
         try {
           const fresh = await getFigureEvidence(detail.companyId!, detail.reportId!, figureId);
           setEvidenceModal((prev) =>
-            prev && prev.title === title ? { title, loading: false, evidence: fresh } : prev,
+            prev && prev.title === title
+              ? { title, loading: false, evidence: fresh, reference: prev.reference }
+              : prev,
           );
         } catch {
           setEvidenceModal((prev) => (prev ? { ...prev, loading: false } : prev));
@@ -375,31 +429,45 @@ export function CompanyReportScreen({
   const fallbackSeries = !chartMetric
     ? detail.chartSeries?.find((series) => series.values.some((value) => value !== null))
     : undefined;
-  const chartLabel = chartMetric?.label ?? fallbackSeries?.name ?? "";
+  const chartLabel = chartMetric
+    ? plainMetricName(chartMetric.metric, chartMetric.label)
+    : fallbackSeries
+      ? plainMetricName(fallbackSeries.metricId, fallbackSeries.name)
+      : "";
+  const chartFormat = (value: number): string =>
+    chartMetric
+      ? fmtMetric(chartMetric.metric, value, chartMetric.unit ?? "")
+      : fallbackSeries
+        ? fmtMetric(fallbackSeries.metricId, value, fallbackSeries.unit)
+        : formatNumber(value, 2);
   const chartData: { point: string | number; value: number | null }[] = chartMetric
     ? chartMetric.trail.map((value, index) => ({ point: index + 1, value }))
     : fallbackSeries
       ? fallbackSeries.values.map((value, index) => ({
-          point: fallbackSeries.periods[index] ?? String(index + 1),
+          point: fallbackSeries.periods[index]
+            ? formatIsoDate(fallbackSeries.periods[index], i18n.language)
+            : String(index + 1),
           value,
         }))
       : [];
   // The text alternative names every point (M-P3-01): positions 1–5 for a
   // peer trail, the real backend periods for a fallback series.
   const chartText = chartMetric
-    ? `${chartMetric.label} — ${t("numberLine.trail5y")}: ${chartMetric.trail
+    ? `${chartLabel} — ${t("numberLine.trail5y")}: ${chartMetric.trail
         .map(
           (value, index) =>
-            `${index + 1}: ${value === null ? t("analysis.notAvailable") : formatNumber(value)}`,
+            `${index + 1}: ${value === null ? t("analysis.notAvailable") : chartFormat(value)}`,
         )
         .join(", ")}.`
     : fallbackSeries
-      ? `${fallbackSeries.name}: ${fallbackSeries.values
+      ? `${chartLabel}: ${fallbackSeries.values
           .map(
             (value, index) =>
-              `${fallbackSeries.periods[index] ?? String(index + 1)}: ${
-                value === null ? t("analysis.notAvailable") : formatNumber(value)
-              }`,
+              `${
+                fallbackSeries.periods[index]
+                  ? formatIsoDate(fallbackSeries.periods[index], i18n.language)
+                  : String(index + 1)
+              }: ${value === null ? t("analysis.notAvailable") : chartFormat(value)}`,
           )
           .join(", ")}.`
       : "";
@@ -498,21 +566,25 @@ export function CompanyReportScreen({
           <div className="card-grid">
             <div className="field">
               <span>{t("company.fairValueCautious")}</span>
-              <span className="number">{formatPrice(detail.fairValue.cautious)}</span>
+              <span className="number">{formatFigure(detail.fairValue.cautious, "currency", { language: i18n.language })}</span>
             </div>
             <div className="field">
               <span>{t("company.fairValueBase")}</span>
-              <span className="number">{formatPrice(detail.fairValue.base)}</span>
+              <span className="number">{formatFigure(detail.fairValue.base, "currency", { language: i18n.language })}</span>
             </div>
             <div className="field">
               <span>{t("company.fairValueOptimistic")}</span>
-              <span className="number">{formatPrice(detail.fairValue.optimistic)}</span>
+              <span className="number">{formatFigure(detail.fairValue.optimistic, "currency", { language: i18n.language })}</span>
             </div>
           </div>
+          <FigureGuide
+            meaning={t("figures.key.fairValue.meaning")}
+            read={t("figures.key.fairValue.read")}
+          />
           <h3>{t("company.fairValueAssumptions")}</h3>
           <div className="stack">
             {detail.fairValue.assumptions.map((assumption) => (
-              <p key={assumption}>{assumption}</p>
+              <p key={assumption}>{plainDisplayText(assumption)}</p>
             ))}
           </div>
         </>
@@ -544,7 +616,7 @@ export function CompanyReportScreen({
         />
       ) : (
         <>
-          <p>{detail.summary}</p>
+          <p>{plainDisplayText(detail.summary)}</p>
           <p role="status">
             <span className="verifier-badge">
               <Icon name="check" size={14} />
@@ -574,7 +646,7 @@ export function CompanyReportScreen({
             {explanation !== null ? (
               <div className="stack">
                 <h3>{t("company.explainHeading")}</h3>
-                <p>{explanation.text}</p>
+                <p>{plainDisplayText(explanation.text)}</p>
                 <p className="muted small">
                   {explanation.mode === "llm_verified"
                     ? t("company.explainModeLlm")
@@ -594,10 +666,18 @@ export function CompanyReportScreen({
           {!detail.summaryVerifierPassed && verifiedFigures.length > 0 ? (
             <div className="stack">
               {verifiedFigures.map((metric) => (
-                <p key={metric.metric} className="row">
-                  <span>{metric.label}</span>
-                  <span className="number">{formatNumber(metric.companyValue)}</span>
-                </p>
+                <div key={metric.metric} className="stack">
+                  <p className="row">
+                    <span>{plainMetricName(metric.metric, metric.label)}</span>
+                    <span className="number">
+                      {fmtMetric(metric.metric, metric.companyValue, metric.unit ?? "")}
+                    </span>
+                  </p>
+                  {metric.periodEnd ? (
+                    <p className="small muted">{periodLabel(metric.periodEnd)}</p>
+                  ) : null}
+                  <MetricGuide metricId={metric.metric} />
+                </div>
               ))}
             </div>
           ) : null}
@@ -661,7 +741,7 @@ export function CompanyReportScreen({
                   <EvidenceChip
                     source={
                       priceState.info.provider
-                        ? `${priceState.info.provider} · ${priceState.info.asOfDate}`
+                        ? `${priceState.info.provider} · ${formatIsoDate(priceState.info.asOfDate, i18n.language)}`
                         : detail.price.source
                     }
                     filedDate={null}
@@ -729,6 +809,8 @@ export function CompanyReportScreen({
                         figure={figure.figure}
                         format={figure.format}
                         display={figure.display}
+                        meaning={figure.meaning}
+                        read={figure.read}
                       />
                     ))}
                   </div>
@@ -755,7 +837,7 @@ export function CompanyReportScreen({
                         aria-describedby="company-chart-text"
                       >
                         <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-                          <CompanyTrailChart data={chartData} label={chartLabel} />
+                          <CompanyTrailChart data={chartData} label={chartLabel} formatValue={chartFormat} />
                         </Suspense>
                       </div>
                       <p id="company-chart-text" className="small muted">
@@ -775,7 +857,7 @@ export function CompanyReportScreen({
                       {computedMetrics.map((metric) => (
                         <article key={metric.metricId} className="metric-clay-tile">
                           <div className="row-between">
-                            <span className="small muted">{metric.metricId}</span>
+                            <span className="small muted">{periodLabel(metric.periodEnd)}</span>
                             <span
                               className={`badge ${
                                 metric.status === "computed" ? "badge-mint" : "badge-amber"
@@ -788,22 +870,29 @@ export function CompanyReportScreen({
                                   : t("analysis.statusNotApplicable")}
                             </span>
                           </div>
-                          <h3>{metric.name}</h3>
+                          <h3>{plainMetricName(metric.metricId, metric.name)}</h3>
                           <p className="stat-card-value number">
-                            {metric.value === null
-                              ? t("analysis.notAvailable")
-                              : `${formatNumber(metric.value)}${metric.unit ? ` ${metric.unit}` : ""}`}
+                            <bdi>
+                              {metric.value === null
+                                ? t("analysis.notAvailable")
+                                : fmtMetric(metric.metricId, metric.value, metric.unit)}
+                            </bdi>
                           </p>
+                          <MetricGuide metricId={metric.metricId} />
+                          {metric.value === null && metric.reason ? (
+                            <p className="small muted">{plainDisplayText(metric.reason)}</p>
+                          ) : null}
                           <div className="row-between">
-                            <span className="small muted">{metric.periodEnd}</span>
+                            <span className="small muted">{t("figures.approxNote")}</span>
                             <button
                               type="button"
                               className="evidence-chip"
                               onClick={() =>
                                 openFigureEvidence(
                                   `metric:${metric.metricId}:${metric.periodEnd}`,
-                                  metric.name,
+                                  plainMetricName(metric.metricId, metric.name),
                                   metric.evidence,
+                                  metric.metricId,
                                 )
                               }
                             >
@@ -826,7 +915,7 @@ export function CompanyReportScreen({
                       {riskFindings.map((finding) => (
                         <article key={finding.findingId} className="metric-clay-tile stack">
                           <div className="row-between">
-                            <span className="small muted">{finding.ruleId}</span>
+                            <span className="small muted">{periodLabel(finding.periodEnd)}</span>
                             <span
                               className={`badge ${finding.triggered ? "badge-coral" : "badge-mint"}`}
                             >
@@ -835,8 +924,8 @@ export function CompanyReportScreen({
                                 : t("analysis.notTriggered")}
                             </span>
                           </div>
-                          <h3>{finding.name}</h3>
-                          <p className="small muted">{finding.reason}</p>
+                          <h3>{plainDisplayText(finding.name)}</h3>
+                          <p className="small muted">{plainDisplayText(finding.reason)}</p>
                           <div className="row-between">
                             <span className="badge">
                               {finding.label === "risk_finding"
@@ -849,8 +938,9 @@ export function CompanyReportScreen({
                               onClick={() =>
                                 openFigureEvidence(
                                   `finding:${finding.ruleId}`,
-                                  finding.name,
+                                  plainDisplayText(finding.name),
                                   finding.evidence,
+                                  finding.ruleId,
                                 )
                               }
                             >
@@ -878,7 +968,7 @@ export function CompanyReportScreen({
                       </span>
                     </div>
                     {detail.dataQuality.reason ? (
-                      <p className="muted">{detail.dataQuality.reason}</p>
+                      <p className="muted">{plainDisplayText(detail.dataQuality.reason)}</p>
                     ) : null}
                   </section>
                 ) : null}
@@ -927,13 +1017,16 @@ export function CompanyReportScreen({
                         {tableMetrics.map((metric) => (
                           <tr key={`${metric.metricId}-${metric.periodEnd}`}>
                             <th scope="row">
-                              {metric.name} <span className="small muted">{metric.metricId}</span>
+                              {plainMetricName(metric.metricId, metric.name)}
+                              <MetricGuide metricId={metric.metricId} />
                             </th>
-                            <td className="number">{metric.periodEnd}</td>
+                            <td>{periodLabel(metric.periodEnd)}</td>
                             <td className="number">
-                              {metric.value === null
-                                ? t("analysis.notAvailable")
-                                : `${formatNumber(metric.value)}${metric.unit ? ` ${metric.unit}` : ""}`}
+                              <bdi>
+                                {metric.value === null
+                                  ? t("analysis.notAvailable")
+                                  : fmtMetric(metric.metricId, metric.value, metric.unit)}
+                              </bdi>
                             </td>
                             <td>
                               {metric.status === "computed"
@@ -946,16 +1039,17 @@ export function CompanyReportScreen({
                               <button
                                 type="button"
                                 className="evidence-chip"
-                                aria-label={`${t("analysis.viewEvidence")}: ${metric.name} ${metric.periodEnd}`}
+                                aria-label={`${t("analysis.viewEvidence")}: ${plainMetricName(metric.metricId, metric.name)} ${periodLabel(metric.periodEnd)}`}
                                 onClick={() =>
                                   openFigureEvidence(
                                     `metric:${metric.metricId}:${metric.periodEnd}`,
-                                    metric.name,
+                                    plainMetricName(metric.metricId, metric.name),
                                     metric.evidence,
+                                    metric.metricId,
                                   )
                                 }
                               >
-                                {metric.evidence.source}
+                                {plainDisplayText(metric.evidence.source)}
                               </button>
                             </td>
                           </tr>
@@ -979,7 +1073,7 @@ export function CompanyReportScreen({
                     {peers.map((metric) => (
                       <NumberLine
                         key={metric.metric}
-                        label={metric.label}
+                        label={plainMetricName(metric.metric, metric.label)}
                         companyTicker={detail.ticker}
                         companyName={detail.name}
                         companyValue={metric.companyValue}
@@ -990,7 +1084,18 @@ export function CompanyReportScreen({
                         trail={metric.trail}
                         source={t("sources.cards.0.name")}
                         filedDate={null}
-                        formatValue={(value) => formatNumber(value)}
+                        formatValue={(value) => fmtMetric(metric.metric, value, metric.unit ?? "")}
+                        meaning={
+                          metricSlug(metric.metric)
+                            ? t(`figures.metrics.${metricSlug(metric.metric)}.meaning`)
+                            : null
+                        }
+                        read={
+                          metricSlug(metric.metric)
+                            ? t(`figures.metrics.${metricSlug(metric.metric)}.read`)
+                            : null
+                        }
+                        periodLabel={metric.periodEnd ? periodLabel(metric.periodEnd) : undefined}
                       />
                     ))}
                   </div>
@@ -1050,8 +1155,8 @@ export function CompanyReportScreen({
                         className="row"
                       >
                         <EvidenceChip source={ref.source} filedDate={null} />
-                        <span>{ref.filingOrField}</span>
-                        <span className="muted small number">{ref.periodEnd}</span>
+                        <span>{plainDisplayText(ref.filingOrField)}</span>
+                        <span className="muted small">{periodLabel(ref.periodEnd)}</span>
                       </li>
                     ))}
                   </ul>
@@ -1084,53 +1189,55 @@ export function CompanyReportScreen({
                     {tableMetrics.map((metric) => (
                       <li key={`${metric.metricId}-${metric.periodEnd}`} className="row-between">
                         <span>
-                          {metric.name}{" "}
-                          <span className="muted small">
-                            {metric.metricId} · {metric.periodEnd}
-                          </span>
+                          {plainMetricName(metric.metricId, metric.name)}{" "}
+                          <span className="muted small">{periodLabel(metric.periodEnd)}</span>
                         </span>
                         <span className="number">
-                          {metric.value === null
-                            ? t("analysis.notAvailable")
-                            : formatNumber(metric.value)}
+                          <bdi>
+                            {metric.value === null
+                              ? t("analysis.notAvailable")
+                              : fmtMetric(metric.metricId, metric.value, metric.unit)}
+                          </bdi>
                         </span>
                         <button
                           type="button"
                           className="evidence-chip"
-                          aria-label={`${t("analysis.viewEvidence")}: ${metric.name} ${metric.periodEnd}`}
+                          aria-label={`${t("analysis.viewEvidence")}: ${plainMetricName(metric.metricId, metric.name)} ${periodLabel(metric.periodEnd)}`}
                           onClick={() =>
                             openFigureEvidence(
                               `metric:${metric.metricId}:${metric.periodEnd}`,
-                              metric.name,
+                              plainMetricName(metric.metricId, metric.name),
                               metric.evidence,
+                              metric.metricId,
                             )
                           }
                         >
-                          {metric.evidence.source} · {metric.evidence.filingOrField}
+                          {plainDisplayText(metric.evidence.source)} ·{" "}
+                          {plainDisplayText(metric.evidence.filingOrField)}
                         </button>
                       </li>
                     ))}
                     {riskFindings.map((finding) => (
                       <li key={finding.findingId} className="row-between">
                         <span>
-                          {finding.name}{" "}
-                          <span className="muted small">
-                            {finding.ruleId} · {finding.periodEnd}
-                          </span>
+                          {plainDisplayText(finding.name)}{" "}
+                          <span className="muted small">{periodLabel(finding.periodEnd)}</span>
                         </span>
                         <button
                           type="button"
                           className="evidence-chip"
-                          aria-label={`${t("analysis.viewEvidence")}: ${finding.name}`}
+                          aria-label={`${t("analysis.viewEvidence")}: ${plainDisplayText(finding.name)}`}
                           onClick={() =>
                             openFigureEvidence(
                               `finding:${finding.ruleId}`,
-                              finding.name,
+                              plainDisplayText(finding.name),
                               finding.evidence,
+                              finding.ruleId,
                             )
                           }
                         >
-                          {finding.evidence.source} · {finding.evidence.filingOrField}
+                          {plainDisplayText(finding.evidence.source)} ·{" "}
+                          {plainDisplayText(finding.evidence.filingOrField)}
                         </button>
                       </li>
                     ))}
@@ -1185,6 +1292,11 @@ export function CompanyReportScreen({
               </button>
             </div>
             <p className="small muted">{t("company.evidenceModalTitle")}</p>
+            {evidenceModal.reference ? (
+              <p className="small muted">
+                {t("figures.reference")}: <bdi>{evidenceModal.reference}</bdi>
+              </p>
+            ) : null}
             {evidenceModal.loading ? (
               <p className="small muted">{t("company.loadingEvidence")}</p>
             ) : null}
@@ -1210,8 +1322,12 @@ export function CompanyReportScreen({
                         .filter(([key]) => key !== "share_price" && !key.endsWith(".share_price"))
                         .map(([key, val]) => (
                           <tr key={key}>
-                            <th>{key}</th>
-                            <td className="number">{val}</td>
+                            <th>{key.replaceAll("_", " ")}</th>
+                            <td className="number">
+                              {/^\d{4}-\d{2}-\d{2}/.test(val)
+                                ? formatIsoDate(val, i18n.language)
+                                : val}
+                            </td>
                           </tr>
                         ))}
                     </tbody>

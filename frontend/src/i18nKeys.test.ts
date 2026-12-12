@@ -26,6 +26,7 @@ const NAMESPACES = [
   "cover",
   "docs",
   "evidence",
+  "figures",
   "footer",
   "gate",
   "learn",
