@@ -49,6 +49,8 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `GET /api/v1/acquisition/companies/candidates` — list proposed 30-company / 5-sector config (`status: proposed`)
   - `POST /api/v1/acquisition/ingest` — idempotent filing + price ingestion returning `DataQualityReport`
   - `GET /api/v1/acquisition/companies/{company_id}/statements` — list stored canonical `FinancialStatement`s
+  - `GET /api/v1/acquisition/companies/{company_id}/price` — latest stored daily close with provider + trade date, or 404 when no bar is stored (free EOD adapters, D94)
+  - `GET /api/v1/acquisition/macro` — Treasury/BLS/BEA macro indicators with source, period, observed date and derived flag; unavailable indicators listed with reason (D95)
 - **Validation (FR-3, FR-22, M2 — implemented under `/api/v1/validation`):**
   - `POST /api/v1/validation/companies/{company_id}` — run 3-tier validation on canonical DB rows, store D1 outcomes, return `DataQualityReport` (`404` standard error if unknown)
   - `POST /api/v1/validation/all` — validate all persisted companies and return batch `DataQualityReport`s
