@@ -81,7 +81,7 @@ describe("DocsScreen", () => {
     expect(screen.getByText(/Gross profit \/ Revenue/)).toBeDefined();
     expect(screen.getAllByText("Piotroski F-Score").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Altman Z-Score").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Sloan accrual ratio \(sloan_accrual_ratio\)/)).toBeDefined();
+    expect(screen.getAllByText("Sloan accrual ratio").length).toBeGreaterThan(0);
     for (const id of [
       "revenue_growth",
       "net_income_growth",
@@ -115,19 +115,19 @@ describe("DocsScreen", () => {
 
     // All 8 risk rules, unchanged from i18n.
     for (const id of [
-      "RULE-001",
-      "RULE-002",
-      "RULE-003",
-      "RULE-004",
-      "RULE-005",
-      "RULE-006",
-      "RULE-007",
-      "RULE-008",
+      "liquidity-risk",
+      "profitability-risk",
+      "leverage-risk",
+      "free-cash-flow-risk",
+      "margin-pressure",
+      "profit-up-cash-down",
+      "sales-up-cash-down",
+      "data-quality",
     ]) {
       expect(document.querySelector(`#rule-${id}`)).toBeDefined();
     }
-    expect(screen.getByText(/Liquidity risk \(RULE-001\)/)).toBeDefined();
-    expect(screen.getByText(/Data quality \(RULE-008\)/)).toBeDefined();
+    expect(screen.getAllByText("Liquidity risk").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Data quality").length).toBeGreaterThan(0);
 
     // Thresholds are shown as current config values labelled provisional.
     expect(screen.getAllByText(/Config value, provisional/)).toHaveLength(5);

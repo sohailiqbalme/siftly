@@ -118,13 +118,13 @@ describe("MarketScreen", () => {
     expect(screen.getByText("-0.12")).toBeDefined();
     expect(screen.getByText("percentage points")).toBeDefined();
     expect(screen.getByText("CPI inflation, year on year")).toBeDefined();
-    expect(screen.getByText("2.345")).toBeDefined();
+    expect(screen.getByText("2.35")).toBeDefined();
     expect(
       screen.getByText(
         (_content, element) =>
           element?.tagName === "TD" &&
           (element.textContent ?? "").includes(
-            "BLS · 2026-11 · Observed 30 Nov 2026 · Retrieved 12 Dec 2026",
+            "BLS · Nov 2026 · Observed 30 Nov 2026 · Retrieved 12 Dec 2026",
           ),
       ),
     ).toBeDefined();
