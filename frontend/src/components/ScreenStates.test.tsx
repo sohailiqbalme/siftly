@@ -15,7 +15,7 @@ describe("EvidenceChip", () => {
   test("without an opener the chip is a plain span, never a dead button", () => {
     render(<EvidenceChip source="10-K" filedDate="2025-11-03" />);
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText("10-K · filed 2025-11-03")).toBeDefined();
+    expect(screen.getByText("10-K · filed 3 Nov 2025")).toBeDefined();
   });
 
   test("shows only the source when there is no filing date", () => {
@@ -27,7 +27,7 @@ describe("EvidenceChip", () => {
   test("with an opener the chip is a button that opens the passage", () => {
     const onOpen = vi.fn();
     render(<EvidenceChip source="10-K" filedDate="2025-11-03" onOpen={onOpen} />);
-    const chip = screen.getByRole("button", { name: "10-K · filed 2025-11-03" });
+    const chip = screen.getByRole("button", { name: "10-K · filed 3 Nov 2025" });
     fireEvent.click(chip);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });

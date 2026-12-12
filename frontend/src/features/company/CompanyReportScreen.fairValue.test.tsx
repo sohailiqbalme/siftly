@@ -65,11 +65,11 @@ describe("CompanyReportScreen fair value (future UI, pending D69)", () => {
 
     expect(await screen.findByText("Fair value")).toBeDefined();
     expect(screen.getByText("Cautious")).toBeDefined();
-    expect(screen.getByText("$100")).toBeDefined();
+    expect(screen.getByText("100.00")).toBeDefined();
     expect(screen.getByText("Base")).toBeDefined();
-    expect(screen.getByText("$120")).toBeDefined();
+    expect(screen.getByText("120.00")).toBeDefined();
     expect(screen.getByText("Optimistic")).toBeDefined();
-    expect(screen.getByText("$140")).toBeDefined();
+    expect(screen.getByText("140.00")).toBeDefined();
     expect(screen.getByText("Assumptions")).toBeDefined();
     expect(screen.getByText("Synthetic discount rate.")).toBeDefined();
     expect(screen.getByText("Synthetic growth.")).toBeDefined();

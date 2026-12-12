@@ -91,7 +91,7 @@ describe("LandingPage axe smoke test", () => {
     // Let the live number line settle before running axe. The value
     // appears twice: the visible number line and the visually-hidden
     // peer table cell.
-    expect(await screen.findAllByText("2.5")).toHaveLength(2);
+    expect(await screen.findAllByText("2.50")).toHaveLength(2);
 
     // jsdom cannot compute rendered colours, so colour contrast is checked
     // in a real browser, not here.
