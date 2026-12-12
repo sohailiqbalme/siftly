@@ -172,9 +172,7 @@ export function LearnScreen() {
             <div className="card-grid">
               {lessonRules.map((rule) => (
                 <article key={rule.id} className="panel">
-                  <h3>
-                    {rule.name}
-                  </h3>
+                  <h3>{rule.name}</h3>
                   <dl>
                     <dt>{t("docs.whatItChecks")}</dt>
                     <dd>{rule.checks}</dd>

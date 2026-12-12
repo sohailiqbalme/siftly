@@ -65,7 +65,10 @@ const CompanyTrailChart = lazy(() =>
         <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
           <LineChart data={data}>
             <XAxis dataKey="point" />
-            <YAxis domain={["auto", "auto"]} tickFormatter={(value: number) => formatValue(value)} />
+            <YAxis
+              domain={["auto", "auto"]}
+              tickFormatter={(value: number) => formatValue(value)}
+            />
             <Tooltip
               formatter={(value) => [
                 typeof value === "number" ? formatValue(value) : String(value ?? ""),
@@ -319,9 +322,7 @@ export function CompanyReportScreen({
       scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
     });
   const periodLabel = (periodEnd: string): string =>
-    periodEnd
-      ? t("figures.periodEnded", { date: formatIsoDate(periodEnd, i18n.language) })
-      : "";
+    periodEnd ? t("figures.periodEnded", { date: formatIsoDate(periodEnd, i18n.language) }) : "";
 
   const keyFigures: {
     label: string;
@@ -566,15 +567,21 @@ export function CompanyReportScreen({
           <div className="card-grid">
             <div className="field">
               <span>{t("company.fairValueCautious")}</span>
-              <span className="number">{formatFigure(detail.fairValue.cautious, "currency", { language: i18n.language })}</span>
+              <span className="number">
+                {formatFigure(detail.fairValue.cautious, "currency", { language: i18n.language })}
+              </span>
             </div>
             <div className="field">
               <span>{t("company.fairValueBase")}</span>
-              <span className="number">{formatFigure(detail.fairValue.base, "currency", { language: i18n.language })}</span>
+              <span className="number">
+                {formatFigure(detail.fairValue.base, "currency", { language: i18n.language })}
+              </span>
             </div>
             <div className="field">
               <span>{t("company.fairValueOptimistic")}</span>
-              <span className="number">{formatFigure(detail.fairValue.optimistic, "currency", { language: i18n.language })}</span>
+              <span className="number">
+                {formatFigure(detail.fairValue.optimistic, "currency", { language: i18n.language })}
+              </span>
             </div>
           </div>
           <FigureGuide
@@ -837,7 +844,11 @@ export function CompanyReportScreen({
                         aria-describedby="company-chart-text"
                       >
                         <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-                          <CompanyTrailChart data={chartData} label={chartLabel} formatValue={chartFormat} />
+                          <CompanyTrailChart
+                            data={chartData}
+                            label={chartLabel}
+                            formatValue={chartFormat}
+                          />
                         </Suspense>
                       </div>
                       <p id="company-chart-text" className="small muted">

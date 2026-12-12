@@ -363,9 +363,7 @@ function summarizeReport(report: BackendCompanyReport): {
       const prev = latest.get(result.metric_id);
       if (!prev || result.period_end > prev.period_end) latest.set(result.metric_id, result);
     }
-    const ordered = [...latest.values()].sort((a, b) =>
-      b.period_end.localeCompare(a.period_end),
-    );
+    const ordered = [...latest.values()].sort((a, b) => b.period_end.localeCompare(a.period_end));
     for (const result of ordered) {
       const slug = metricSlug(result.metric_id);
       const name = slug

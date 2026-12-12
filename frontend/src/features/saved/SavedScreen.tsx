@@ -113,7 +113,9 @@ export function SavedScreen({
                   <span>{t("saved.immutableBadge")}</span>
                 </p>
                 <p className="muted small">
-                  {t("saved.snapshotBanner", { date: formatIsoDate(item.snapshotDate, i18n.language) })}
+                  {t("saved.snapshotBanner", {
+                    date: formatIsoDate(item.snapshotDate, i18n.language),
+                  })}
                 </p>
                 <button
                   type="button"

@@ -421,9 +421,15 @@ export function PeersScreen({
                                 </p>
                               ) : null}
                             </th>
-                            <td className="number"><bdi>{cell(found?.median)}</bdi></td>
-                            <td className="number"><bdi>{cell(found?.min)}</bdi></td>
-                            <td className="number"><bdi>{cell(found?.max)}</bdi></td>
+                            <td className="number">
+                              <bdi>{cell(found?.median)}</bdi>
+                            </td>
+                            <td className="number">
+                              <bdi>{cell(found?.min)}</bdi>
+                            </td>
+                            <td className="number">
+                              <bdi>{cell(found?.max)}</bdi>
+                            </td>
                           </tr>
                         );
                       })}

@@ -25,13 +25,7 @@ export function useMetricGuide(metricId: string): {
 
 /** Meaning + how-to-read lines under a figure. Renders nothing when
  * neither line is known (unknown metric: name/value still show). */
-export function FigureGuide({
-  meaning,
-  read,
-}: {
-  meaning?: string | null;
-  read?: string | null;
-}) {
+export function FigureGuide({ meaning, read }: { meaning?: string | null; read?: string | null }) {
   const { t } = useTranslation();
   if (!meaning && !read) return null;
   return (

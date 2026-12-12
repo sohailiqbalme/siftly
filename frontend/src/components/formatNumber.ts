@@ -172,7 +172,8 @@ export function formatFigure(
 export function formatMacroValue(value: number): string {
   if (!Number.isFinite(value)) return "—";
   const rounded = Math.round(value * 100) / 100;
-  return Number.isInteger(Math.round(rounded * 10)) && Math.abs(rounded * 10 - Math.round(rounded * 10)) < 1e-9
+  return Number.isInteger(Math.round(rounded * 10)) &&
+    Math.abs(rounded * 10 - Math.round(rounded * 10)) < 1e-9
     ? oneDecimal.format(rounded)
     : twoDecimals.format(rounded);
 }

@@ -116,9 +116,7 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
                 <div className="card-grid" data-group={groupIndex + 1}>
                   {group.map((formula) => (
                     <article key={formula.id} id={`formula-${formula.id}`} className="panel">
-                      <h4>
-                        {formula.name}
-                      </h4>
+                      <h4>{formula.name}</h4>
                       <dl>
                         <dt>{t("docs.whatItMeasures")}</dt>
                         <dd>{formula.measures}</dd>
@@ -146,9 +144,7 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
             <div className="card-grid">
               {riskRules.map((rule) => (
                 <article key={rule.id} id={`rule-${rule.id}`} className="panel">
-                  <h3>
-                    {rule.name}
-                  </h3>
+                  <h3>{rule.name}</h3>
                   <dl>
                     <dt>{t("docs.whatItChecks")}</dt>
                     <dd>{rule.checks}</dd>

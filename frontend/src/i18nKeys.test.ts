@@ -114,4 +114,31 @@ describe("v3 i18n keys", () => {
     expect(Array.isArray(enCards) && enCards.length).toBe(8);
     expect(Array.isArray(urCards) && urCards.length).toBe(8);
   });
+  it("figure guide has exact EN/UR parity for every metric, key and macro figure", () => {
+    const flatten = (value: unknown, prefix = ""): string[] => {
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+        return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+          flatten(child, prefix ? `${prefix}.${key}` : key),
+        );
+      }
+      return [prefix];
+    };
+    const enFigures = lookup(en, "figures");
+    const urFigures = lookup(ur, "figures");
+    expect(flatten(urFigures).sort()).toEqual(flatten(enFigures).sort());
+    // All 26 catalogue metrics carry name + meaning + how-to-read.
+    const metrics = lookup(en, "figures.metrics") as Record<string, unknown>;
+    expect(Object.keys(metrics)).toHaveLength(26);
+    for (const slug of Object.keys(metrics)) {
+      for (const field of ["name", "meaning", "read"]) {
+        expect(lookup(en, `figures.metrics.${slug}.${field}`)).toBeTruthy();
+        expect(lookup(ur, `figures.metrics.${slug}.${field}`)).toBeTruthy();
+      }
+    }
+    // No internal code or raw-decimal wording in either bundle.
+    for (const bundle of [en, ur]) {
+      const text = JSON.stringify(bundle);
+      expect(text).not.toMatch(/MET-\d{3}|RULE-\d{3}|price_bars|missing input/);
+    }
+  });
 });

@@ -25,7 +25,11 @@ export const LESSON_STRUCTURE: LessonStructure[] = [
     formulaIds: ["return_on_equity", "return_on_assets", "return_on_invested_capital"],
     riskRuleIds: [],
   },
-  { id: "liquidity", formulaIds: ["current_ratio", "quick_ratio"], riskRuleIds: ["liquidity-risk"] },
+  {
+    id: "liquidity",
+    formulaIds: ["current_ratio", "quick_ratio"],
+    riskRuleIds: ["liquidity-risk"],
+  },
   {
     id: "leverage",
     formulaIds: ["debt_to_equity", "debt_to_assets", "interest_coverage"],

@@ -133,7 +133,10 @@ export function NumberLine({
 
   // The tooltip names the source and filing date, as the brief requires.
   const tooltipDetails = (name: string, value: number): string => {
-    const filed = filedDate === null ? "" : ` · ${t("evidence.filed", { date: formatIsoDate(filedDate, i18n.language) })}`;
+    const filed =
+      filedDate === null
+        ? ""
+        : ` · ${t("evidence.filed", { date: formatIsoDate(filedDate, i18n.language) })}`;
     return `${name}: ${formatValue(value)} · ${source}${filed}`;
   };
 
