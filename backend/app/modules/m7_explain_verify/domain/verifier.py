@@ -4,15 +4,19 @@ Plain code, never a model. Every statement in a generated draft is
 checked against the Evidence (and, for evaluative statements, the
 findings) it is given — including the displayed text itself:
 
-- A `number` statement's text must contain the exact verified value
-  and no other numeric token. A schema-valid draft whose text was
-  tampered with (a different figure in the words than in the value
-  field, or an extra unverified figure alongside) is blocked.
+- A `number` statement's text must contain the verified value — exact,
+  or exactly a canonical plain display form of it (``67.8%``,
+  ``$19.3 billion``, ``1.22×``, ``8 of 9``; see
+  ``app.core.plain_format``) — and no other figure. A schema-valid
+  draft whose text was tampered with (a different figure in the words
+  than in the value field, a wrong percent or compact amount, or an
+  extra unverified figure alongside) is blocked.
 - `plain`, `evaluative` and `causal` statements no longer pass
-  unchecked: every numeric token in their text must be evidence-linked
-  (it appears in the given Evidence results, inputs or provenance, or
-  in the linked finding's reason), and causal connectives are blocked
-  outside a flagged hypothesis.
+  unchecked: every figure in their text must be evidence-linked (it
+  appears in the given Evidence results, inputs or provenance, or in
+  the linked finding's reason, or it is a canonical plain form of an
+  evidence result), and causal connectives are blocked outside a
+  flagged hypothesis.
 - Every kind passes the advice/prediction/personal-advice output
   guard on its text (English and Urdu patterns).
 
@@ -26,12 +30,14 @@ from app.contracts.assistant import ClaimCheckResult, ExplanationStatement
 from app.contracts.evidence import Evidence
 from app.contracts.risk import RiskFinding
 from app.modules.m7_explain_verify.domain.number_match import (
+    canonical_forms_for_results,
+    displayed_form_traces,
     values_match_at_stored_precision,
 )
 from app.modules.m7_explain_verify.domain.text_guard import (
     advice_or_prediction_in,
     causal_claim_in,
-    normalize_digits,
+    displayed_number_spans,
     numeric_tokens,
 )
 
@@ -94,14 +100,26 @@ def _evidence_linked_tokens(evidence: list[Evidence], findings: list[RiskFinding
     return linked
 
 
-def _unlinked_token(text: str, linked: set[str]) -> str | None:
-    """The first numeric token in `text` with no evidence link, if any."""
-    for token in numeric_tokens(text):
-        if token in linked:
+def _unlinked_span(text: str, linked: set[str], forms: frozenset[str]) -> str | None:
+    """The first displayed figure in `text` with no evidence link, if any.
+
+    A bare figure is linked when its token appears in the evidence (or
+    matches a linked token at stored precision). A figure with a plain
+    display affix (``%``, ``×``, a currency symbol, a scale word, an
+    ``of 9`` score tail) is linked only as a whole: it must be a
+    canonical plain form of an evidence result, so stripping the affix
+    can never turn an unverified conversion into a linked token.
+    """
+    for span in displayed_number_spans(text):
+        if span in forms:
             continue
-        if any(values_match_at_stored_precision(token, known) for known in linked):
+        if any(affix in span for affix in ("%", "×", "$", "€", "£", " ")):
+            return span
+        if span in linked:
             continue
-        return token
+        if any(values_match_at_stored_precision(span, known) for known in linked):
+            continue
+        return span
     return None
 
 
@@ -114,36 +132,41 @@ def _supporting_index_for_text(text: str, evidence: list[Evidence]) -> int | Non
     most shared numeric tokens wins; ties go to the first.
     """
     tokens = set(numeric_tokens(text))
-    if not tokens:
+    spans = set(displayed_number_spans(text))
+    if not tokens and not spans:
         return None
     best_index: int | None = None
     best_shared = 0
     for index, record in enumerate(evidence):
         shared = len(tokens & _record_tokens(record))
+        shared += len(spans & canonical_forms_for_results([record.result]))
         if shared > best_shared:
             best_shared = shared
             best_index = index
     return best_index
 
 
-def _text_guard_failure(statement: ExplanationStatement, linked: set[str]) -> str | None:
+def _text_guard_failure(
+    statement: ExplanationStatement, linked: set[str], forms: frozenset[str]
+) -> str | None:
     """Advice/prediction and unlinked-number failure reason for the text."""
     if advice_or_prediction_in(statement.text):
         return "statement text contains advice, a price prediction, or personal advice"
-    token = _unlinked_token(statement.text, linked)
-    if token is not None:
-        return f"statement text contains an unverified number ({token})"
+    span = _unlinked_span(statement.text, linked, forms)
+    if span is not None:
+        return f"statement text contains an unverified number ({span})"
     return None
 
 
 def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> ClaimCheckResult:
     """A number claim needs a matching Evidence result and clean text.
 
-    The displayed text must contain the exact verified value (the
-    statement's value string, which the prompt requires to be copied
-    character-for-character from the Evidence result) and no other
-    numeric token — tampered text is blocked even when the structured
-    value field is honest.
+    The statement's value field must match the Evidence result at
+    stored precision, and every figure in the displayed text must
+    trace to that same result: the exact value, or exactly a canonical
+    plain form of it (percent, compact currency, ratio, score). A
+    wrong percent, a wrong compact amount, or an extra invented figure
+    is blocked even when the structured value field is honest.
     """
     index = statement.evidence_index
     if index is None or statement.value is None:
@@ -164,15 +187,14 @@ def _check_number(statement: ExplanationStatement, evidence: list[Evidence]) -> 
         )
     if causal_claim_in(statement.text):
         return _blocked(statement, "number statement text makes an unchecked causal claim", index)
-    exact_value = normalize_digits(statement.value).replace(",", "")
-    tokens = numeric_tokens(statement.text)
-    if exact_value not in tokens:
+    spans = displayed_number_spans(statement.text)
+    if not spans:
         return _blocked(
             statement,
-            "statement text does not contain the exact verified value",
+            "statement text does not contain the verified value",
             index,
         )
-    if any(token != exact_value for token in tokens):
+    if any(not displayed_form_traces(span, record.result) for span in spans):
         return _blocked(
             statement,
             "statement text contains a number other than the verified value",
@@ -190,6 +212,7 @@ def _check_evaluative(
     evidence: list[Evidence],
     findings: list[RiskFinding],
     linked: set[str],
+    forms: frozenset[str],
 ) -> ClaimCheckResult:
     """An evaluative claim needs a finding with the claimed id and label.
 
@@ -207,7 +230,7 @@ def _check_evaluative(
         if finding.finding_id == statement.finding_id:
             if finding.label != statement.label:
                 return _blocked(statement, "finding label does not match the claim")
-            failure = _text_guard_failure(statement, linked)
+            failure = _text_guard_failure(statement, linked, forms)
             if failure is None and causal_claim_in(statement.text):
                 failure = "evaluative statement text makes an unchecked causal claim"
             if failure is not None:
@@ -225,7 +248,10 @@ def _check_evaluative(
 
 
 def _check_causal(
-    statement: ExplanationStatement, evidence: list[Evidence], linked: set[str]
+    statement: ExplanationStatement,
+    evidence: list[Evidence],
+    linked: set[str],
+    forms: frozenset[str],
 ) -> ClaimCheckResult:
     """A causal claim is supported only when flagged as a hypothesis.
 
@@ -238,7 +264,7 @@ def _check_causal(
             statement,
             "causal claim beyond the evidence is not marked as a hypothesis",
         )
-    failure = _text_guard_failure(statement, linked)
+    failure = _text_guard_failure(statement, linked, forms)
     if failure is not None:
         return _blocked(statement, failure)
     return ClaimCheckResult(
@@ -249,14 +275,17 @@ def _check_causal(
 
 
 def _check_plain(
-    statement: ExplanationStatement, evidence: list[Evidence], linked: set[str]
+    statement: ExplanationStatement,
+    evidence: list[Evidence],
+    linked: set[str],
+    forms: frozenset[str],
 ) -> ClaimCheckResult:
     """A plain statement is checked, never auto-passed.
 
     It may carry no advice/prediction, no causal claim, and no number
     that is not evidence-linked.
     """
-    failure = _text_guard_failure(statement, linked)
+    failure = _text_guard_failure(statement, linked, forms)
     if failure is None and causal_claim_in(statement.text):
         failure = "plain statement text makes an unchecked causal claim"
     if failure is not None:
@@ -276,16 +305,20 @@ def verify_statements(
     """Verify every statement in a draft, in order, one result each."""
     chosen_findings = list(findings) if findings is not None else []
     linked = _evidence_linked_tokens(evidence, chosen_findings)
+    forms = canonical_forms_for_results(
+        [record.result for record in evidence]
+        + [finding.evidence.result for finding in chosen_findings]
+    )
     checks: list[ClaimCheckResult] = []
     for statement in statements:
         if statement.kind == "number":
             checks.append(_check_number(statement, evidence))
         elif statement.kind == "evaluative":
-            checks.append(_check_evaluative(statement, evidence, chosen_findings, linked))
+            checks.append(_check_evaluative(statement, evidence, chosen_findings, linked, forms))
         elif statement.kind == "causal":
-            checks.append(_check_causal(statement, evidence, linked))
+            checks.append(_check_causal(statement, evidence, linked, forms))
         elif statement.kind == "plain":
-            checks.append(_check_plain(statement, evidence, linked))
+            checks.append(_check_plain(statement, evidence, linked, forms))
         else:
             checks.append(_blocked(statement, f"unknown statement kind {statement.kind!r}"))
     return checks

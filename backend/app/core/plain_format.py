@@ -190,4 +190,12 @@ def canonical_display_forms(value: Decimal) -> frozenset[str]:
     if value == value.to_integral_value() and 0 <= value <= 9:
         forms.add(format_score(value, 9, "en"))
         forms.add(format_score(value, 9, "ur"))
-    return frozenset(normalize_display_form(form) for form in forms)
+    normalized = {normalize_display_form(form) for form in forms}
+    # A compact amount also traces without its currency symbol, so a
+    # code-prefixed form ("PKR 19.3 billion") traces by its amount; the
+    # scale word is still required, so "19.3" alone never traces to a
+    # billions figure.
+    normalized.update(
+        form.replace("$", "", 1) for form in list(normalized) if " " in form and "$" in form
+    )
+    return frozenset(normalized)

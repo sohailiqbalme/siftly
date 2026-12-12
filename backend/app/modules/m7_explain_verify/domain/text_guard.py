@@ -7,10 +7,14 @@ plain code only, never a model:
 1. Numeric tokens: every standalone quantity in the text (ASCII or
    Urdu/Arabic-Indic digits, decimals, thousands separators, percents,
    signed values) is extracted so the verifier can require each one to
-   be the verified value or evidence-linked. Dates, version strings,
-   accession-style identifiers, and identifier tokens that contain a
-   letter (``MET-005``, ``RULE-001``, ``10-K``) are references, not
-   quantity claims, and are masked before scanning.
+   be the verified value or evidence-linked. Dates (ISO or plain
+   "30 September 2025"), version strings, accession-style identifiers,
+   and identifier tokens that contain a letter (``MET-005``,
+   ``RULE-001``, ``10-K``) are references, not quantity claims, and are
+   masked before scanning. Displayed-number spans keep the plain
+   display affixes (``%``, ``×``, ``$``, scale words, ``8 of 9``) so
+   the verifier can require each span to be a canonical plain form of
+   an evidence value (see ``app.core.plain_format``).
 2. Advice / prediction / personal-advice output guard: buy/sell/hold
    recommendations, price targets, future-price claims and
    personalised advice are blocked in the generated text itself
@@ -29,24 +33,30 @@ to the deterministic fallback.
 
 import re
 
-# Urdu/Arabic-Indic digits and separators -> ASCII, so a quantity written
-# in Urdu digits is scanned (and compared) exactly like an ASCII one.
-_DIGIT_TRANSLATION = str.maketrans(
-    {
-        **{chr(0x660 + offset): str(offset) for offset in range(10)},  # ٠-٩
-        **{chr(0x6F0 + offset): str(offset) for offset in range(10)},  # ۰-۹
-        "٫": ".",  # Arabic decimal separator
-        "٬": ",",  # Arabic thousands separator
-        "−": "-",  # unicode minus
-        "٪": "%",  # Arabic percent sign
-    }
-)
+from app.core.plain_format import normalize_digits, normalize_display_form
 
-# Reference spans masked before the quantity scan: ISO dates, slash
-# dates, version strings (1.0.0), accession numbers (0000320193-24-000123)
-# and any token mixing letters with digits (MET-005, RULE-001, 10-K, X1).
+__all__ = [
+    "advice_or_prediction_in",
+    "causal_claim_in",
+    "displayed_number_spans",
+    "normalize_digits",
+    "numeric_tokens",
+]
+
+_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+_URDU_MONTHS = "جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر"
+
+# Reference spans masked before the quantity scan: ISO dates, plain
+# dates ("30 September 2025", "September 30, 2025", Urdu month names),
+# slash dates, version strings (1.0.0), accession numbers
+# (0000320193-24-000123) and any token mixing letters with digits
+# (MET-005, RULE-001, 10-K, X1). A period label is a reference, not a
+# quantity claim — the same rule ISO dates have always had.
 _MASK_PATTERNS = (
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
+    re.compile(rf"\b\d{{1,2}}\s+(?:{_MONTHS})\s+\d{{4}}\b", re.IGNORECASE),
+    re.compile(rf"\b(?:{_MONTHS})\s+\d{{1,2}},\s*\d{{4}}\b", re.IGNORECASE),
+    re.compile(rf"\b\d{{1,2}}\s+(?:{_URDU_MONTHS})\s+\d{{4}}\b"),
     re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b"),
     re.compile(r"\b\d+(?:\.\d+){2,}\b"),
     re.compile(r"\b\d{6,}-\d{2}-\d{4,}\b"),
@@ -130,9 +140,12 @@ _ADVICE_RE = tuple(
 _CAUSAL_RE = tuple(re.compile(pattern, re.IGNORECASE) for pattern in _CAUSAL_PATTERNS)
 
 
-def normalize_digits(text: str) -> str:
-    """Return `text` with Urdu/Arabic-Indic digits mapped to ASCII."""
-    return text.translate(_DIGIT_TRANSLATION)
+def _masked(text: str) -> str:
+    """`text` with Urdu digits normalized and reference spans masked."""
+    masked = normalize_digits(text)
+    for pattern in _MASK_PATTERNS:
+        masked = pattern.sub(" ", masked)
+    return masked
 
 
 def numeric_tokens(text: str) -> list[str]:
@@ -144,10 +157,34 @@ def numeric_tokens(text: str) -> list[str]:
     docstring); a percent sign stays part of the token, so ``12%``
     never silently equals a verified ``0.12`` ratio.
     """
-    masked = normalize_digits(text)
-    for pattern in _MASK_PATTERNS:
-        masked = pattern.sub(" ", masked)
-    return [token.replace(",", "") for token in _QUANTITY_PATTERN.findall(masked)]
+    return [token.replace(",", "") for token in _QUANTITY_PATTERN.findall(_masked(text))]
+
+
+# One displayed figure with its plain-form affixes: an optional sign and
+# currency symbol, the quantity, and an optional percent sign, ratio
+# mark, scale word ("billion", "ارب") or score tail ("of 9"). The Urdu
+# score form ("9 میں سے 8") is tried first so its leading 9 is not
+# scanned as a figure of its own.
+_SPAN_PATTERN = re.compile(
+    r"\b9\s+میں\s+سے\s+[-+]?\d+(?:\.\d+)?(?![\w])"
+    r"|(?<![\w.])[-+]?[$€£]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\.\d+|\d+)"
+    r"(?:[eE][-+]?\d+)?"
+    r"(?:%|×|\s+(?:thousand|million|billion|trillion|ہزار|ملین|ارب|کھرب)\b|\s+of\s+9\b)?"
+    r"(?![\w])"
+)
+
+
+def displayed_number_spans(text: str) -> list[str]:
+    """Return every displayed figure in `text`, affixes kept, normalized.
+
+    ``Revenue grew +17.8% to $19.3 billion, a current ratio of 1.22×
+    and a score of 8 of 9`` yields ``["+17.8%", "$19.3 billion",
+    "1.22×", "8 of 9"]``. Dates and identifiers are masked first, as
+    in `numeric_tokens`. Spans are normalized with
+    ``normalize_display_form`` so they compare directly against
+    ``canonical_display_forms`` of an evidence value.
+    """
+    return [normalize_display_form(span) for span in _SPAN_PATTERN.findall(_masked(text))]
 
 
 def advice_or_prediction_in(text: str) -> bool:
