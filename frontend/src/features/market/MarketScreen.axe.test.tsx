@@ -3,22 +3,21 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
 import i18n from "../../i18n";
-import { getMarket } from "../../api/client";
-import type { MarketData } from "../../api/types";
+import { getMacro } from "../../api/client";
+import type { MacroData } from "../../api/client";
 import { MarketScreen } from "./MarketScreen";
 
-// The mock wraps the real client: the default behaviour is the real
-// getMarket() (throws not_available — no market backend exists), and this
-// test overrides it for one call.
+// The mock wraps the real client; this test overrides getMacro for one
+// call with the synthetic macro fixture below.
 vi.mock("../../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api/client")>();
   return {
     ...actual,
-    getMarket: vi.fn(() => actual.getMarket()),
+    getMacro: vi.fn(() => actual.getMacro()),
   };
 });
 
-const mockedGetMarket = vi.mocked(getMarket);
+const mockedGetMacro = vi.mocked(getMacro);
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -29,34 +28,45 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  mockedGetMarket.mockClear();
+  mockedGetMacro.mockClear();
   vi.unstubAllGlobals();
   await i18n.changeLanguage("en");
 });
 
-/** Clearly synthetic fixture: never a real market figure. */
-const SYNTHETIC_MARKET: MarketData = {
-  sectorMoves: [{ sector: "Test Sector", changePct1m: 9.9 }],
-  riskMeter: [
+/** Clearly synthetic fixture: never a real macro figure. */
+const SYNTHETIC_MACRO: MacroData = {
+  indicators: [
     {
-      name: "Test Dial",
-      value: 1,
-      median: 2,
-      note: "Synthetic test note.",
-      source: "Test source",
+      id: "treasury_10y",
+      source: "US Treasury",
+      value: "4.321",
+      unit: "%",
+      period: "2026-12-11",
+      observedOn: "2026-12-11",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      derived: false,
+    },
+    {
+      id: "cpi_yoy",
+      source: "BLS",
+      value: "2.345",
+      unit: "%",
+      period: "2026-11",
+      observedOn: "2026-11-30",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      derived: true,
     },
   ],
-  fred: [{ name: "Test Rate", value: "1.1", source: "Test source" }],
-  watchlistReturns: [{ period: "Test 1M", basket: 1.1, index: 2.2 }],
+  unavailable: [{ id: "real_gdp_growth", source: "BEA", reason: "Synthetic reason." }],
 };
 
 describe("MarketScreen axe smoke test", () => {
   // axe.run takes several seconds; the default 5s test timeout flakes under
   // load, so allow 15s. The assertions are unchanged.
   test("market screen with sections loaded has no axe violations", async () => {
-    mockedGetMarket.mockResolvedValueOnce(SYNTHETIC_MARKET);
+    mockedGetMacro.mockResolvedValueOnce(SYNTHETIC_MACRO);
     render(<MarketScreen />);
-    expect(await screen.findByText("Sector moves, 1 month")).toBeDefined();
+    expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
 
     // jsdom cannot compute rendered colours, so colour contrast is checked
     // in a real browser, not here.

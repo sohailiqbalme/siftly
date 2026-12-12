@@ -121,6 +121,15 @@ describe("CompanyReportScreen axe smoke test", () => {
           new Response(JSON.stringify({ companies: [SYN_COMPANY] }), { status: 200 }),
         );
       }
+      if (url.endsWith("/price")) {
+        // No stored price bar: standard 404, price note stays.
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ code: "not_available", message: "No stored bar.", request_id: "r" }),
+            { status: 404 },
+          ),
+        );
+      }
       if (url.includes("/peers/companies/")) {
         return Promise.resolve(new Response(JSON.stringify(PEERS_FIXTURE), { status: 200 }));
       }

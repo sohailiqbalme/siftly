@@ -6,9 +6,15 @@ import { ErrorState, EmptyState, LoadingSkeleton } from "../../components/Screen
 
 /**
  * Data sources: one card per source from getSources(), plus the card of
- * things Siftly never does. Only SEC EDGAR is live today; the rest are
- * delayed until their backend source exists (D67). All card copy lives in
- * i18n (sources.cards.*), so this screen holds no source wording of its own.
+ * things Siftly never does. SEC EDGAR, the free end-of-day price
+ * providers (Twelve Data / Massive, chosen in configuration), macro
+ * (BLS / BEA / Treasury), the free explanation providers (Gemini /
+ * Groq, with the free-tier disclosure) and voice (Groq Whisper plus
+ * browser read-aloud, with the audio disclosure) are connected; each
+ * card states the configuration it still needs and what shows until
+ * then. 13F, Form 4 and headline tone stay planned (D67, D81). All
+ * card copy lives in i18n (sources.cards.*), so this screen holds no
+ * source wording of its own.
  */
 export function SourcesScreen() {
   const { t, i18n } = useTranslation();

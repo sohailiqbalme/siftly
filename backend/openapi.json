@@ -203,6 +203,71 @@
         }
       }
     },
+    "/api/v1/acquisition/macro": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "Get Macro Endpoint",
+        "description": "Macro indicators from Treasury/BLS/BEA, per-indicator fail-closed.",
+        "operationId": "get_macro_endpoint_api_v1_acquisition_macro_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MacroSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/acquisition/companies/{company_id}/price": {
+      "get": {
+        "tags": [
+          "acquisition"
+        ],
+        "summary": "Get Company Price Endpoint",
+        "description": "Latest stored close with source + as-of date, or standard 404.",
+        "operationId": "get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestPriceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/validation/companies/{company_id}": {
       "post": {
         "tags": [
@@ -1350,6 +1415,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         }
       }
@@ -3029,6 +3104,53 @@
         "title": "Instrument",
         "description": "Tradable equity instrument linked to a canonical company and exchange (FR-3)."
       },
+      "LatestPriceResponse": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "title": "Company Id"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "close": {
+            "type": "string",
+            "title": "Close"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "ticker",
+          "close",
+          "trade_date",
+          "provider",
+          "currency"
+        ],
+        "title": "LatestPriceResponse",
+        "description": "Latest stored close for a company, with source and as-of date.\n\n``close`` is a Decimal-safe string. The endpoint 404s with the standard\nerror shape when no real bar is stored \u2014 never sample data."
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -3052,6 +3174,135 @@
         ],
         "title": "LoginRequest",
         "description": "Login payload (FR-19.2)."
+      },
+      "MacroIndicator": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id",
+            "description": "Canonical id, e.g. cpi_yoy."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source",
+            "description": "Publishing agency, e.g. BLS."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Value",
+            "description": "Decimal value as a string."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Unit",
+            "description": "e.g. percent, percentage_points."
+          },
+          "period": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Period",
+            "description": "Reference period, e.g. 2026-10, 2026Q3."
+          },
+          "observed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Observed On",
+            "description": "End of the reference period."
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived",
+            "description": "True when computed by us (spread, YoY)."
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "value",
+          "unit",
+          "period",
+          "observed_on",
+          "retrieved_at",
+          "derived"
+        ],
+        "title": "MacroIndicator",
+        "description": "One macroeconomic figure with full provenance (source + dates)."
+      },
+      "MacroSnapshot": {
+        "properties": {
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/MacroIndicator"
+            },
+            "type": "array",
+            "title": "Indicators"
+          },
+          "unavailable": {
+            "items": {
+              "$ref": "#/components/schemas/MacroUnavailable"
+            },
+            "type": "array",
+            "title": "Unavailable"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "title": "MacroSnapshot",
+        "description": "All macro indicators: fetched ones plus per-indicator unavailable ones."
+      },
+      "MacroUnavailable": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "reason"
+        ],
+        "title": "MacroUnavailable",
+        "description": "One indicator that could not be fetched, with the honest reason."
       },
       "MetricCalculationResponse": {
         "properties": {

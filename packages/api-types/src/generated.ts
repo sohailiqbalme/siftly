@@ -124,6 +124,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acquisition/macro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Macro Endpoint
+         * @description Macro indicators from Treasury/BLS/BEA, per-indicator fail-closed.
+         */
+        get: operations["get_macro_endpoint_api_v1_acquisition_macro_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acquisition/companies/{company_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Price Endpoint
+         * @description Latest stored close with source + as-of date, or standard 404.
+         */
+        get: operations["get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/validation/companies/{company_id}": {
         parameters: {
             query?: never;
@@ -1249,6 +1289,30 @@ export interface components {
             contract_version: string;
         };
         /**
+         * LatestPriceResponse
+         * @description Latest stored close for a company, with source and as-of date.
+         *
+         *     ``close`` is a Decimal-safe string. The endpoint 404s with the standard
+         *     error shape when no real bar is stored — never sample data.
+         */
+        LatestPriceResponse: {
+            /** Company Id */
+            company_id: string;
+            /** Ticker */
+            ticker: string | null;
+            /** Close */
+            close: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Provider */
+            provider: string;
+            /** Currency */
+            currency: string;
+        };
+        /**
          * LoginRequest
          * @description Login payload (FR-19.2).
          */
@@ -1260,6 +1324,90 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MacroIndicator
+         * @description One macroeconomic figure with full provenance (source + dates).
+         */
+        MacroIndicator: {
+            /**
+             * Id
+             * @description Canonical id, e.g. cpi_yoy.
+             */
+            id: string;
+            /**
+             * Source
+             * @description Publishing agency, e.g. BLS.
+             */
+            source: string;
+            /**
+             * Value
+             * @description Decimal value as a string.
+             */
+            value: string;
+            /**
+             * Unit
+             * @description e.g. percent, percentage_points.
+             */
+            unit: string;
+            /**
+             * Period
+             * @description Reference period, e.g. 2026-10, 2026Q3.
+             */
+            period: string;
+            /**
+             * Observed On
+             * Format: date
+             * @description End of the reference period.
+             */
+            observed_on: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /**
+             * Derived
+             * @description True when computed by us (spread, YoY).
+             */
+            derived: boolean;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * MacroSnapshot
+         * @description All macro indicators: fetched ones plus per-indicator unavailable ones.
+         */
+        MacroSnapshot: {
+            /** Indicators */
+            indicators?: components["schemas"]["MacroIndicator"][];
+            /** Unavailable */
+            unavailable?: components["schemas"]["MacroUnavailable"][];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * MacroUnavailable
+         * @description One indicator that could not be fetched, with the honest reason.
+         */
+        MacroUnavailable: {
+            /** Id */
+            id: string;
+            /** Source */
+            source: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * MetricCalculationResponse
@@ -1916,6 +2064,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyStatementsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_macro_endpoint_api_v1_acquisition_macro_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroSnapshot"];
+                };
+            };
+        };
+    };
+    get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LatestPriceResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2736,6 +2935,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

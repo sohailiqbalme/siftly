@@ -1,6 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getCompany, getFigureEvidence, getPeers, saveAnalysis } from "../../api/client";
+import {
+  ApiError,
+  getCompany,
+  getFigureEvidence,
+  getLatestPrice,
+  getPeers,
+  saveAnalysis,
+} from "../../api/client";
+import type { LatestPrice } from "../../api/client";
 import type {
   CompanyDetail,
   ComputedMetric,
@@ -25,10 +33,14 @@ import {
  * Valuation / Ownership / Filings / Evidence) and a right rail. Every
  * figure comes from the real backend through getCompany / getPeers; a
  * figure the backend does not have renders "Not available" naming its
- * missing source, never a guessed number. Price, day/52-week ranges,
- * candlesticks, fair value and Value/Quality/Growth scores (D69), 13F
- * ownership, analyst counts and insider filings have no connected
- * source. The summary is the deterministic line set built from the
+ * missing source, never a guessed number. The price header and key
+ * figure show the latest stored end-of-day close (getLatestPrice:
+ * close, currency, trade date, provider chip, labelled delayed EOD)
+ * only when a real bar is stored; otherwise the Not available price
+ * note stands. Day/52-week ranges, candlesticks, fair value and
+ * Value/Quality/Growth scores (D69), 13F ownership, analyst counts
+ * and insider filings have no connected source. The summary is the
+ * deterministic line set built from the
  * fetched report (D79) — no /explain POST on mount.
  */
 
@@ -66,16 +78,22 @@ function KeyFigure({
   label,
   figure,
   format,
+  display,
 }: {
   label: string;
   figure: Figure;
   format: (value: number) => string;
+  /** Verbatim display text (e.g. a Decimal-safe close plus currency);
+   * wins over the numeric format when present. */
+  display?: string;
 }) {
   const { t } = useTranslation();
   return (
     <div className="field">
       <span>{label}</span>
-      {figure.value === null ? (
+      {display !== undefined ? (
+        <span className="number mono">{display}</span>
+      ) : figure.value === null ? (
         <span className="muted">{t("analysis.notAvailable")}</span>
       ) : (
         <span className="number">{format(figure.value)}</span>
@@ -110,6 +128,7 @@ export function CompanyReportScreen({
 }) {
   const { t, i18n } = useTranslation();
   const [detail, setDetail] = useState<CompanyDetail | null>(null);
+  const [latestPrice, setLatestPrice] = useState<LatestPrice | null>(null);
   const [peers, setPeers] = useState<PeerMetric[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<{ message: string; requestId: string } | null>(null);
@@ -133,6 +152,7 @@ export function CompanyReportScreen({
     // subscription, so the effect-setState rule is disabled for these lines.
     /* eslint-disable react-hooks/set-state-in-effect */
     setDetail(null);
+    setLatestPrice(null);
     setPeers([]);
     setLoadError(null);
     setLoading(true);
@@ -168,6 +188,27 @@ export function CompanyReportScreen({
     // t and i18n.language are stable for the load; reloadNonce re-runs it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticker, reloadNonce]);
+
+  // Latest stored end-of-day close, fetched once the company id is
+  // known. Null (no stored bar, or any failure) keeps the Not
+  // available price note — fail closed, never a guessed price, and a
+  // price failure never breaks the rest of the report.
+  const companyId = detail?.companyId;
+  useEffect(() => {
+    if (!companyId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const price = await getLatestPrice(companyId);
+        if (active) setLatestPrice(price);
+      } catch {
+        if (active) setLatestPrice(null);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [companyId, reloadNonce]);
 
   const handleRetry = () => {
     setLoading(true);
@@ -215,8 +256,25 @@ export function CompanyReportScreen({
     );
   }
 
-  const keyFigures: { label: string; figure: Figure; format: (value: number) => string }[] = [
-    { label: t("company.priceLabel"), figure: detail.price, format: formatPrice },
+  const keyFigures: {
+    label: string;
+    figure: Figure;
+    format: (value: number) => string;
+    display?: string;
+  }[] = [
+    {
+      label: t("company.priceLabel"),
+      figure:
+        latestPrice === null
+          ? detail.price
+          : {
+              value: Number(latestPrice.close),
+              source: `${latestPrice.provider} · ${latestPrice.tradeDate}`,
+              filedDate: null,
+            },
+      format: formatPrice,
+      display: latestPrice === null ? undefined : `${latestPrice.close} ${latestPrice.currency}`,
+    },
     {
       label: t("company.marketCapLabel"),
       figure: detail.marketCap,
@@ -465,14 +523,31 @@ export function CompanyReportScreen({
                 <span className="ticker number">{detail.ticker}</span>
               </h2>
               <p>{detail.name}</p>
-              <p role="status" className="muted">
-                {t("company.priceNote")}{" "}
-                <EvidenceChip
-                  source={detail.price.source}
-                  filedDate={detail.price.filedDate}
-                  figureName={t("company.priceLabel")}
-                />
-              </p>
+              {latestPrice === null ? (
+                <p role="status" className="muted">
+                  {t("company.priceNote")}{" "}
+                  <EvidenceChip
+                    source={detail.price.source}
+                    filedDate={detail.price.filedDate}
+                    figureName={t("company.priceLabel")}
+                  />
+                </p>
+              ) : (
+                <p role="status" className="muted">
+                  <span className="number mono">
+                    {t("company.priceAsOf", {
+                      close: latestPrice.close,
+                      currency: latestPrice.currency,
+                      date: latestPrice.tradeDate,
+                    })}
+                  </span>{" "}
+                  <EvidenceChip
+                    source={`${latestPrice.provider} · ${latestPrice.tradeDate}`}
+                    filedDate={null}
+                    figureName={t("company.priceLabel")}
+                  />
+                </p>
+              )}
               <p className="muted small">
                 {t("company.rangeDay")}: {t("analysis.notAvailable")} · {t("company.range52Week")}:{" "}
                 {t("analysis.notAvailable")} — {t("company.rangeNote")}
@@ -532,6 +607,7 @@ export function CompanyReportScreen({
                         label={figure.label}
                         figure={figure.figure}
                         format={figure.format}
+                        display={figure.display}
                       />
                     ))}
                   </div>

@@ -121,11 +121,34 @@ function mockFetch(handler: RouteHandler) {
   return vi.fn(async (url: string, init?: RequestInit) => {
     const body = handler(url, init);
     if (body instanceof Error) throw body;
+    // A handler may return routeError(...) to fail that one route.
+    if (
+      body !== null &&
+      typeof body === "object" &&
+      (body as { __routeError?: unknown }).__routeError === true
+    ) {
+      return body as ReturnType<typeof errorResponse>;
+    }
     return {
       ok: true,
       status: 200,
       json: async () => body,
     };
+  });
+}
+
+/** Fail one route with an HTTP error response (see mockFetch). */
+function routeError(status: number, body: unknown) {
+  return { ...errorResponse(status, body), __routeError: true };
+}
+
+/** No stored price bar: the price endpoint answers the standard 404. */
+function noStoredPrice() {
+  return routeError(404, {
+    code: "not_available",
+    message: "No stored price bar for this company.",
+    message_ur: "اس کمپنی کی محفوظ قیمت نہیں ہے۔",
+    request_id: "req-syn",
   });
 }
 
@@ -137,11 +160,13 @@ function errorResponse(status: number, body: unknown) {
   };
 }
 
-/** Success routes: the real client calls search, evidence, peers — the
- * summary is built from the fetched report, never from an /explain call. */
+/** Success routes: the real client calls search, evidence, peers and
+ * the latest-price endpoint (404: no stored bar) — the summary is built
+ * from the fetched report, never from an /explain call. */
 function successHandler() {
   return (url: string) => {
     if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
+    if (url.endsWith("/price")) return noStoredPrice();
     if (url.includes("/peers/companies/")) return PEERS_FIXTURE;
     if (url.includes("/evidence/companies/")) {
       return reportFixture(["10.0", "11.0", "12.0"]);
@@ -169,7 +194,7 @@ describe("CompanyReportScreen", () => {
     // Not available, each with its source chip.
     expect(screen.getByText("Key figures")).toBeDefined();
     expect(screen.getAllByText("Not available")).toHaveLength(4);
-    expect(screen.getAllByText("Licensed price provider")).toHaveLength(4); // 3 key figures + header price chip
+    expect(screen.getAllByText("Free EOD price provider")).toHaveLength(4); // 3 key figures + header price chip
     // One chip on the EPS-growth figure (number line is on Peers tab).
     expect(screen.getAllByText("SEC EDGAR")).toHaveLength(1);
 
@@ -206,7 +231,7 @@ describe("CompanyReportScreen", () => {
     // The chart's text alternative is linked from the chart.
     expect(document.querySelector("[aria-describedby='company-chart-text']")).not.toBeNull();
     // No price-history note under a rendered chart.
-    expect(screen.queryByText(/no licensed price history is connected/)).toBeNull();
+    expect(screen.queryByText(/no price-history chart is connected/)).toBeNull();
 
     // Verified summary with the verifier badge: one line per computed
     // figure in the fetched report, quoted verbatim.
@@ -254,6 +279,7 @@ describe("CompanyReportScreen", () => {
         if (url.includes("/acquisition/companies/search")) return { companies: [SYN_COMPANY] };
         if (url.includes("/peers/companies/")) return PEERS_FIXTURE;
         if (url.includes("/evidence/companies/")) return emptyReportFixture();
+        if (url.endsWith("/price")) return noStoredPrice();
         return {};
       }),
     );
@@ -274,15 +300,14 @@ describe("CompanyReportScreen", () => {
         if (url.includes("/evidence/companies/")) {
           return reportFixture([null, null, null]);
         }
+        if (url.endsWith("/price")) return noStoredPrice();
         return {};
       }),
     );
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("5-year trail")).toBeDefined();
-    expect(
-      screen.getByText(/no licensed price history is connected \(decision B2\)/),
-    ).toBeDefined();
+    expect(screen.getByText(/no price-history chart is connected/)).toBeDefined();
     expect(screen.queryByRole("img", { name: "Debt-to-equity, 5-year trail" })).toBeNull();
   });
 
@@ -328,6 +353,7 @@ describe("CompanyReportScreen", () => {
         if (url.includes("/evidence/companies/")) {
           return reportFixture(["10.0", "11.0", "12.0"]);
         }
+        if (url.endsWith("/price")) return noStoredPrice();
         return {};
       }),
     );
@@ -460,7 +486,7 @@ describe("CompanyReportScreen", () => {
     vi.stubGlobal("fetch", mockFetch(successHandler()));
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
     expect(await screen.findByText("SYN")).toBeDefined();
-    // Header price and ranges name the missing licensed provider.
+    // Header price and ranges name the missing stored close.
     expect(screen.getByText(/Price: not available/)).toBeDefined();
     expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Financials" }));
@@ -469,5 +495,62 @@ describe("CompanyReportScreen", () => {
     expect(screen.getByText("Filings behind these figures")).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Evidence" }));
     expect(screen.getByText("Every figure, with its trace")).toBeDefined();
+  });
+
+  test("shows the real stored close with currency, date and provider chip when a bar exists", async () => {
+    const baseHandler = successHandler();
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url: string) => {
+        if (url.endsWith("/price")) {
+          return {
+            close: "123.456",
+            trade_date: "2026-12-11",
+            provider: "twelve_data",
+            currency: "USD",
+          };
+        }
+        return baseHandler(url);
+      }),
+    );
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+
+    // Header: close + currency + as-of trade date, labelled delayed EOD.
+    expect(
+      await screen.findByText(
+        "Price: 123.456 USD as of 2026-12-11 (end-of-day close, delayed — not a live price).",
+      ),
+    ).toBeDefined();
+    // Provider source chip in the header and on the price key figure.
+    expect(screen.getAllByText("twelve_data · 2026-12-11")).toHaveLength(2);
+    // Key figure shows the close verbatim with its currency.
+    expect(screen.getByText("123.456 USD")).toBeDefined();
+    expect(screen.queryByText(/Price: not available/)).toBeNull();
+    // Ranges and fair value stay Not available (no invented history, D69).
+    expect(screen.getByText(/52-week range: Not available/)).toBeDefined();
+    expect(screen.getByText(/Day and 52-week ranges are not available/)).toBeDefined();
+    expect(
+      screen.getByText(
+        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+      ),
+    ).toBeDefined();
+  });
+
+  test("a failed price lookup keeps the Not available note and the report intact", async () => {
+    const baseHandler = successHandler();
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url: string) => {
+        if (url.endsWith("/price")) {
+          return routeError(500, { error: "server_error", message: "Price failed." });
+        }
+        return baseHandler(url);
+      }),
+    );
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+
+    expect(await screen.findByText("SYN")).toBeDefined();
+    expect(screen.getByText(/Price: not available — no stored end-of-day close/)).toBeDefined();
+    expect(screen.getByText("Key figures")).toBeDefined();
   });
 });

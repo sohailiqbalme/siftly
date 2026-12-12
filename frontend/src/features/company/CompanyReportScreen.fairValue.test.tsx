@@ -16,6 +16,8 @@ vi.mock("../../api/client", () => ({
   },
   getCompany: vi.fn(),
   getPeers: vi.fn(),
+  getLatestPrice: vi.fn(async () => null),
+  getFigureEvidence: vi.fn(),
   saveAnalysis: vi.fn(),
 }));
 

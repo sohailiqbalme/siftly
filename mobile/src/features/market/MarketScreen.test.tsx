@@ -23,7 +23,7 @@ describe("MarketScreen", () => {
     }
     expect(
       screen.getByText(
-        "Not available yet — the BLS / BEA / Treasury macro adapter is not built yet.",
+        "Not available — macro numbers from BLS, BEA and the Treasury could not be loaded.",
       ),
     ).toBeDefined();
     expect(screen.queryByText(/FRED/)).toBeNull();

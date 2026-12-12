@@ -685,18 +685,32 @@
         "neverDoes": "Limits: EDGAR never provides market prices, and filings describe a past period."
       },
       {
-        "name": "Licensed price provider",
-        "provides": "Market prices, ranges and index/sector feeds — planned (decision B2).",
-        "freshness": "No live source connected yet.",
-        "does": "Licence basis: a paid licence is still to be chosen; nothing is shown until then.",
-        "neverDoes": "Never provides filings. Prices say Not available rather than guessing."
+        "name": "Twelve Data / Massive",
+        "provides": "End-of-day market prices (daily close) from a free provider, chosen in configuration: Twelve Data Basic or Massive Stocks Basic.",
+        "freshness": "Delayed end-of-day prices only, always labelled with the provider and the trade date — never a live quote.",
+        "does": "Licence basis: free tier for personal and internal educational use; raw prices are not redistributed. Until a provider and its free key are configured, prices say Not available rather than guessing.",
+        "neverDoes": "Never provides filings, live quotes, or index and sector feeds."
       },
       {
         "name": "BLS / BEA / Treasury",
-        "provides": "Macroeconomic data (rates, CPI, unemployment) — planned.",
-        "freshness": "As published by BLS, BEA and the Treasury, once the adapter is built.",
-        "does": "Licence basis: public statistics from the three agencies; the adapter is not built yet.",
+        "provides": "Macroeconomic data: Treasury yields, CPI and core CPI, unemployment, real GDP growth, PCE and core PCE inflation.",
+        "freshness": "As published by the US Treasury, BLS and BEA; every figure carries its source and observed date, and derived values are labelled derived.",
+        "does": "Licence basis: public statistics from the three agencies. BEA needs a free key; until it is set, BEA figures say Not available and name BEA as the missing source.",
         "neverDoes": "Never provides company figures."
+      },
+      {
+        "name": "Gemini / Groq",
+        "provides": "Plain-language explanations of already-verified figures: Gemini free tier first, Groq free tier as backup.",
+        "freshness": "Only when a free key is configured; with no key, or when both providers are down, deterministic wording built from the verified figures is shown instead.",
+        "does": "Disclosure: on Gemini's free tier, content sent to Gemini may be used by Google to improve its products. No personal data is sent — only verified figures and your question.",
+        "neverDoes": "Never calculates or invents numbers and never gives advice; every statement passes the claim verifier before display."
+      },
+      {
+        "name": "Groq Whisper / browser voice",
+        "provides": "Voice input transcribed by Groq Whisper, and answers read aloud by your browser's own voice.",
+        "freshness": "Voice input works only when a free Groq key is configured; otherwise typing stays available. Read-aloud needs a matching browser voice — Urdu is read only by an Urdu voice, never a Hindi or Arabic one.",
+        "does": "Disclosure: when you record a question, the audio is sent to Groq for transcription. Read-aloud stays in your browser. The transcript stays editable before you send it.",
+        "neverDoes": "Never records without your tap, and never sends a transcript you have not seen."
       },
       {
         "name": "13F filings (EDGAR)",
@@ -750,7 +764,11 @@
     "discardRecording": "Discard recording",
     "recordingTooLong": "That recording ran past the limit. Try a shorter one.",
     "reviewRecording": "Review your recording before sending.",
-    "sendRecording": "Send recording"
+    "sendRecording": "Send recording",
+    "unavailable": "Voice input is not available right now. You can type your question instead.",
+    "noUrduVoice": "No Urdu voice is available on this device, so the answer will not be read aloud. You can still read it on screen.",
+    "noEnglishVoice": "No English voice is available on this device, so the answer will not be read aloud. You can still read it on screen.",
+    "audioDisclosure": "Your recorded audio is sent to Groq to turn it into text. Groq does not train on it; logs may be kept for up to 30 days unless zero-retention is on."
   },
   "peers": {
     "heading": "Where each company sits, not who's ahead.",
@@ -778,7 +796,7 @@
     "watchlistColumn": "Watchlist",
     "sortBy": "Sort by {{column}}",
     "summaryHeading": "Median and range summary",
-    "priceNote": "Prices: not available — no licensed price provider is connected yet (decision B2).",
+    "priceNote": "Prices: not available here — a stored end-of-day close from the configured free provider (Twelve Data or Massive) shows on the company page.",
     "starAdd": "Add {{ticker}} to watchlist",
     "starRemove": "Remove {{ticker}} from watchlist",
     "openCompany": "Open {{ticker}}"
@@ -839,8 +857,10 @@
     "filingsEmpty": "Not available yet — the report carries no filing references and no filings-list endpoint is connected.",
     "evidenceTabHeading": "Every figure, with its trace",
     "evidenceEmpty": "No figures with evidence traces are stored for this company yet.",
-    "priceNote": "Price: not available — no licensed price provider is connected yet (decision B2).",
-    "rangeNote": "Ranges need a licensed price provider (decision B2)."
+    "priceNote": "Price: not available — no stored end-of-day close for this company yet. A free end-of-day price provider (Twelve Data or Massive) must be configured and a bar stored first.",
+    "rangeNote": "Day and 52-week ranges are not available — only the latest stored end-of-day close is shown.",
+    "priceAsOf": "Price: {{close}} {{currency}} as of {{date}} (end-of-day close, delayed — not a live price).",
+    "priceDelayedNote": "End-of-day close, delayed — not a live price."
   },
   "coverHighlights": {
     "pipelineTitle": "From SEC Filing to Verified Insight",
@@ -861,7 +881,27 @@
     "indexHeading": "Index cards",
     "breadthHeading": "Market breadth",
     "earningsHeading": "Earnings calendar",
-    "deskWireHeading": "Desk wire"
+    "deskWireHeading": "Desk wire",
+    "macro": {
+      "treasury_2y": "Treasury 2-year yield",
+      "treasury_10y": "Treasury 10-year yield",
+      "treasury_10y_2y_spread": "Treasury 10-year minus 2-year spread",
+      "cpi_yoy": "CPI inflation, year on year",
+      "core_cpi_yoy": "Core CPI inflation, year on year",
+      "unemployment_rate": "Unemployment rate",
+      "real_gdp_growth": "Real GDP growth",
+      "pce_yoy": "PCE inflation, year on year",
+      "core_pce_yoy": "Core PCE inflation, year on year"
+    },
+    "macroIndicatorColumn": "Indicator",
+    "macroValueColumn": "Value",
+    "macroSourceColumn": "Source and date",
+    "macroDerived": "Derived",
+    "macroDerivedNote": "Derived means calculated from the source series (a spread or a year-on-year change), not published as a single figure.",
+    "macroUnavailableHeading": "Not available from their source right now",
+    "macroUnavailable": "{{label}} ({{source}}): not available — {{reason}}",
+    "macroUnavailableNoReason": "{{label}} ({{source}}): not available.",
+    "macroEmpty": "Not available — no macro numbers were returned by BLS, BEA or the Treasury."
   },
   "saved": {
     "heading": "Saved analyses",
@@ -882,10 +922,10 @@
     "insiders": "Not available yet — no Form 4 insider-filings source is connected.",
     "scores": "Not available yet — Value, Quality and Growth scores are not defined in the backend (decision D69).",
     "saved": "Not available yet — saved analyses are not stored by the backend (decision D67).",
-    "price": "Not available yet — no licensed price provider is connected (decision B2).",
-    "chart": "Not available yet — no licensed price history is connected (decision B2); the trail below uses reported metric values only.",
+    "price": "Not available yet — no stored end-of-day close for this company. Prices come from a free end-of-day provider (Twelve Data or Massive) once one is configured.",
+    "chart": "Not available yet — no price-history chart is connected; the trail below uses reported metric values only.",
     "riskMeter": "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
-    "fred": "Not available yet — the BLS / BEA / Treasury macro adapter is not built yet.",
+    "fred": "Not available — macro numbers from BLS, BEA and the Treasury could not be loaded.",
     "sectorMoves": "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
     "watchlist": "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
     "indexCards": "Not available yet — no licensed index and sector price feed is connected (decision B2).",

@@ -1,22 +1,21 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import "../../i18n";
-import { getMarket } from "../../api/client";
-import type { MarketData } from "../../api/types";
+import { ApiError, getMacro } from "../../api/client";
+import type { MacroData } from "../../api/client";
 import { MarketScreen } from "./MarketScreen";
 
-// The mock wraps the real client: the default behaviour is the real
-// getMarket() (throws not_available — no market backend exists), and
-// individual tests override it for one call.
+// The mock wraps the real client; the default behaviour is the synthetic
+// macro fixture below, and individual tests override it for one call.
 vi.mock("../../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api/client")>();
   return {
     ...actual,
-    getMarket: vi.fn(() => actual.getMarket()),
+    getMacro: vi.fn(async (): Promise<MacroData> => SYNTHETIC_MACRO),
   };
 });
 
-const mockedGetMarket = vi.mocked(getMarket);
+const mockedGetMacro = vi.mocked(getMacro);
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -27,75 +26,142 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  mockedGetMarket.mockClear();
+  mockedGetMacro.mockClear();
   vi.unstubAllGlobals();
 });
 
-/** Clearly synthetic fixture: never a real market figure. */
-const SYNTHETIC_MARKET: MarketData = {
-  sectorMoves: [{ sector: "Test Sector", changePct1m: 9.9 }],
-  riskMeter: [
+/** Clearly synthetic fixture: never a real macro figure. */
+const SYNTHETIC_MACRO: MacroData = {
+  indicators: [
     {
-      name: "Test Dial",
-      value: 1,
-      median: 2,
-      note: "Synthetic test note.",
-      source: "Test source",
+      id: "treasury_10y",
+      source: "US Treasury",
+      value: "4.321",
+      unit: "%",
+      period: "2026-12-11",
+      observedOn: "2026-12-11",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      derived: false,
+    },
+    {
+      id: "treasury_10y_2y_spread",
+      source: "US Treasury",
+      value: "-0.123",
+      unit: "pp",
+      period: "2026-12-11",
+      observedOn: "2026-12-11",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      derived: true,
+    },
+    {
+      id: "cpi_yoy",
+      source: "BLS",
+      value: "2.345",
+      unit: "%",
+      period: "2026-11",
+      observedOn: "2026-11-30",
+      retrievedAt: "2026-12-12T00:00:00Z",
+      derived: true,
     },
   ],
-  fred: [{ name: "Test Rate", value: "1.1", source: "Test source" }],
-  watchlistReturns: [{ period: "Test 1M", basket: 1.1, index: 2.2 }],
+  unavailable: [
+    {
+      id: "real_gdp_growth",
+      source: "BEA",
+      reason: "BEA key not configured (synthetic).",
+    },
+    { id: "pce_yoy", source: "BEA", reason: "" },
+  ],
 };
 
 describe("MarketScreen", () => {
-  test("shows a loading skeleton first", async () => {
+  test("shows a loading skeleton in the macro section first", async () => {
     render(<MarketScreen />);
     expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
-    // Let the rejected load settle inside act so no update leaks past the test.
-    await screen.findByText(
-      "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
-    );
+    expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
+    // Let the load settle inside act so no update leaks past the test.
+    expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
   });
 
-  test("names the eight v6 sections, each with its own plain Not available note naming the missing source", async () => {
+  test("renders real macro indicators with value, unit, source, date and derived labels", async () => {
     render(<MarketScreen />);
     expect(screen.getByText("Is risk building up?")).toBeDefined();
-    // The sections render once the load settles.
+    expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
+    expect(screen.getByText("4.321 %")).toBeDefined();
+    expect(screen.getAllByText("US Treasury · 2026-12-11 · 2026-12-11")).toHaveLength(2);
+    expect(screen.getByText("Treasury 10-year minus 2-year spread")).toBeDefined();
+    expect(screen.getByText("-0.123 pp")).toBeDefined();
+    expect(screen.getByText("CPI inflation, year on year")).toBeDefined();
+    expect(screen.getByText("2.345 %")).toBeDefined();
+    expect(screen.getByText("BLS · 2026-11 · 2026-11-30")).toBeDefined();
+    // Both derived values are labelled, with the plain explanation.
+    expect(screen.getAllByText("Derived")).toHaveLength(2);
+    expect(screen.getByText(/Derived means calculated from the source series/)).toBeDefined();
+    expect(mockedGetMacro).toHaveBeenCalledTimes(1);
+  });
+
+  test("lists unavailable indicators honestly with source and reason", async () => {
+    render(<MarketScreen />);
+    expect(await screen.findByText("Not available from their source right now")).toBeDefined();
     expect(
-      await screen.findByText(
-        "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
+      screen.getByText(
+        "Real GDP growth (BEA): not available — BEA key not configured (synthetic).",
       ),
     ).toBeDefined();
-    expect(screen.getByText("Sector moves, 1 month")).toBeDefined();
-    expect(screen.getByText("Risk meter")).toBeDefined();
-    expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
-    expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
-    // One plain status note per section naming its missing source —
-    // never an alert; each card carries a Retry that re-runs the load.
-    expect(screen.queryByRole("alert")).toBeNull();
-    for (const heading of ["Index cards", "Market breadth", "Earnings calendar", "Desk wire"]) {
+    expect(screen.getByText("PCE inflation, year on year (BEA): not available.")).toBeDefined();
+  });
+
+  test("the other seven sections stay Not available, naming their missing source", async () => {
+    render(<MarketScreen />);
+    expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
+    for (const heading of [
+      "Index cards",
+      "Sector moves, 1 month",
+      "Market breadth",
+      "Risk meter",
+      "Earnings calendar",
+      "Desk wire",
+      "Watchlist vs S&P 500",
+    ]) {
       expect(screen.getByText(heading)).toBeDefined();
     }
     for (const note of [
       "Not available yet — no licensed index and sector price feed is connected (decision B2).",
+      "Not available yet — the sector heatmap needs a licensed index and sector price feed (decision B2).",
+      "Not available yet — advancer and decliner counts need a licensed index and sector price feed (decision B2).",
       "Not available yet — the risk dials need a licensed index and sector price feed (decision B2).",
-      "Not available yet — the BLS / BEA / Treasury macro adapter is not built yet.",
+      "Not available yet — no earnings-calendar source is connected.",
+      "Not available yet — no dated events feed is connected.",
       "Not available yet — index comparison needs a licensed index and sector price feed (decision B2).",
     ]) {
       expect(screen.getByText(note)).toBeDefined();
     }
-    expect(screen.getAllByRole("button", { name: /^Retry:/ })).toHaveLength(8);
-    expect(mockedGetMarket).toHaveBeenCalledTimes(1);
+    // One Retry per unavailable section; the macro section loaded, so
+    // it carries no Retry of its own.
+    expect(screen.getAllByRole("button", { name: /^Retry:/ })).toHaveLength(7);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  test("a successful load shows the sections with no notes and no error state", async () => {
-    mockedGetMarket.mockResolvedValueOnce(SYNTHETIC_MARKET);
+  test("a whole-section macro failure shows the error with Retry, and Retry reloads", async () => {
+    mockedGetMacro.mockRejectedValueOnce(new ApiError({ code: "network_error", message: "" }, 0));
     render(<MarketScreen />);
-    expect(await screen.findByText("Sector moves, 1 month")).toBeDefined();
-    expect(screen.getByText("Risk meter")).toBeDefined();
-    expect(screen.getByText("Macro numbers (BLS / BEA / Treasury)")).toBeDefined();
-    expect(screen.getByText("Watchlist vs S&P 500")).toBeDefined();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText(/Not available yet/)).toBeNull();
+    expect(await screen.findByRole("alert")).toBeDefined();
+    expect(screen.getByText("The server could not be reached. Please try again.")).toBeDefined();
+    // The other sections still render their honest notes.
+    expect(screen.getByText("Sector moves, 1 month")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Treasury 10-year yield")).toBeDefined();
+    expect(mockedGetMacro).toHaveBeenCalledTimes(2);
+  });
+
+  test("an empty macro response says so plainly, with no invented figure", async () => {
+    mockedGetMacro.mockResolvedValueOnce({ indicators: [], unavailable: [] });
+    render(<MarketScreen />);
+    expect(
+      await screen.findByText(
+        "Not available — no macro numbers were returned by BLS, BEA or the Treasury.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import "../../i18n";
+import i18n from "../../i18n";
 import { AssistantChatScreen } from "./AssistantChatScreen";
 
 /**
@@ -200,6 +200,7 @@ class MockMediaRecorder {
 class MockUtterance {
   text: string;
   lang = "";
+  voice: { lang: string } | null = null;
   onend: (() => void) | null = null;
   onerror: (() => void) | null = null;
 
@@ -347,6 +348,7 @@ describe("AssistantChatScreen", () => {
     const recognition = MockSpeechRecognition.last;
     expect(recognition).not.toBeNull();
     expect(recognition?.start).toHaveBeenCalledTimes(1);
+    expect(recognition?.lang).toBe("en-US");
     act(() => {
       recognition?.onresult?.({ results: [[{ transcript: "What is the Altman Z-Score?" }]] });
     });
@@ -492,7 +494,7 @@ describe("AssistantChatScreen", () => {
     const cancel = vi.fn();
     vi.stubGlobal("fetch", createFetch());
     vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
-    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal("speechSynthesis", { speak, cancel, getVoices: () => [{ lang: "en-US" }] });
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
     fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
@@ -517,7 +519,7 @@ describe("AssistantChatScreen", () => {
     const cancel = vi.fn();
     vi.stubGlobal("fetch", createFetch());
     vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
-    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal("speechSynthesis", { speak, cancel, getVoices: () => [{ lang: "en-US" }] });
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
     fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
@@ -533,7 +535,7 @@ describe("AssistantChatScreen", () => {
     const cancel = vi.fn();
     vi.stubGlobal("fetch", createFetch());
     vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
-    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal("speechSynthesis", { speak, cancel, getVoices: () => [{ lang: "en-US" }] });
     renderScreen();
     fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
     expect(screen.getByRole("button", { name: "Voice output on" })).toBeTruthy();
@@ -541,5 +543,128 @@ describe("AssistantChatScreen", () => {
     await screen.findByText("Synthetic answer text.");
     expect(speak).toHaveBeenCalledTimes(1);
     expect((speak.mock.calls[0][0] as MockUtterance).text).toBe("Synthetic answer text.");
+  });
+
+  test("with no matching voice it shows the honest notice and speaks nothing", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    // Hindi/Arabic voices must never be passed off as the answer language.
+    vi.stubGlobal("speechSynthesis", {
+      speak,
+      cancel,
+      getVoices: () => [{ lang: "hi-IN" }, { lang: "ar-SA" }],
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(
+      screen.getByText(
+        "No English voice is available on this device, so the answer will not be read aloud. You can still read it on screen.",
+      ),
+    ).toBeDefined();
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  test("Urdu answers are not read aloud without an Urdu voice", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", {
+      speak,
+      cancel,
+      getVoices: () => [{ lang: "en-US" }, { lang: "hi-IN" }],
+    });
+    await i18n.changeLanguage("ur");
+    try {
+      renderScreen();
+      fireEvent.click(screen.getByRole("button", { name: "آواز والا جواب آف" }));
+      fireEvent.click(screen.getByRole("button", { name: "آلٹمین زیڈ اسکور کیا ہے؟" }));
+      await screen.findByText("Synthetic answer text.");
+      expect(
+        screen.getByText(
+          "اس ڈیوائس پر اردو آواز دستیاب نہیں ہے، اس لیے جواب سنایا نہیں جائے گا۔ آپ جواب اسکرین پر پڑھ سکتے ہیں۔",
+        ),
+      ).toBeDefined();
+      expect(speak).not.toHaveBeenCalled();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  test("long answers are spoken in sentence chunks with the matched voice", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    const sentence = "This synthetic sentence explains one verified figure in plain words.";
+    const longAnswer = Array.from({ length: 10 }, () => sentence).join(" ");
+    vi.stubGlobal("fetch", createFetch({ answerText: longAnswer }));
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", {
+      speak,
+      cancel,
+      getVoices: () => [{ lang: "en-GB" }],
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText(longAnswer);
+    expect(speak.mock.calls.length).toBeGreaterThan(1);
+    const utterances = speak.mock.calls.map(([utterance]) => utterance as MockUtterance);
+    for (const utterance of utterances) {
+      expect(utterance.text.length).toBeLessThanOrEqual(180);
+      expect(utterance.lang).toBe("en-US");
+      expect(utterance.voice?.lang).toBe("en-GB");
+    }
+    expect(utterances.map((utterance) => utterance.text).join(" ")).toBe(longAnswer);
+  });
+
+  test("voices arriving via voiceschanged are used for read-aloud", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    let voices: { lang: string }[] = [];
+    const holder: { listener: (() => void) | null } = { listener: null };
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal("speechSynthesis", {
+      speak,
+      cancel,
+      getVoices: () => voices,
+      addEventListener: (_type: string, fn: () => void) => {
+        holder.listener = fn;
+      },
+      removeEventListener: vi.fn(),
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Voice output off" }));
+    fireEvent.click(screen.getByRole("button", { name: "What is the Altman Z-Score?" }));
+    await screen.findByText("Synthetic answer text.");
+    expect(speak).not.toHaveBeenCalled();
+    voices = [{ lang: "en-US" }];
+    await act(async () => {
+      holder.listener?.();
+    });
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect((speak.mock.calls[0][0] as MockUtterance).text).toBe("Synthetic answer text.");
+  });
+
+  test("recording review shows the audio disclosure before sending", async () => {
+    vi.stubGlobal("fetch", createFetch());
+    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+    const getUserMedia = vi.fn(
+      async () => ({ getTracks: () => [{ stop: vi.fn() }] }) as unknown as MediaStream,
+    );
+    Object.defineProperty(window.navigator, "mediaDevices", {
+      value: { getUserMedia },
+      configurable: true,
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole("button", { name: "Record question" }));
+    await screen.findByRole("button", { name: "Recording…" });
+    fireEvent.click(screen.getByRole("button", { name: "Recording…" }));
+    expect(await screen.findByText("Review your recording before sending.")).toBeDefined();
+    expect(screen.getByText(/sent to Groq to turn it into text/)).toBeDefined();
   });
 });

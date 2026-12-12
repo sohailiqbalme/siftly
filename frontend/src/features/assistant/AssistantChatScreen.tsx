@@ -14,6 +14,7 @@ import { EvidenceChip } from "../../components/EvidenceChip";
 import { formatNumber } from "../../components/formatNumber";
 import { Icon } from "../../components/Icon";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { chunkTextForSpeech, pickVoice, resolveVoice } from "./speechOutput";
 
 type ChatStatus = "loading" | "done" | "error";
 
@@ -167,6 +168,9 @@ export function AssistantChatScreen({
   const [transcript, setTranscript] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<ApiError | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  // Honest read-aloud notice (e.g. no Urdu voice on this device): shown
+  // instead of speaking with a wrong-language voice.
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
   // A recorded clip waiting for the user to review it before sending.
   // The recorder path has no client-side transcript, so the review is
   // the recording itself: send or discard, never sent unseen.
@@ -181,6 +185,9 @@ export function AssistantChatScreen({
   const audioChunksRef = useRef<Blob[]>([]);
   const peersFetchedRef = useRef(false);
   const voiceOnRef = useRef(false);
+  // Bumped on every speak/stop so a late voiceschanged resolution from
+  // an earlier answer never starts speaking after the user moved on.
+  const speakTokenRef = useRef(0);
   const initialSentRef = useRef<string | null>(null);
 
   const loadHistory = (showLoading: boolean) => {
@@ -214,17 +221,49 @@ export function AssistantChatScreen({
   const speak = (text: string) => {
     if (!voiceOnRef.current) return;
     const synth = window.speechSynthesis;
-    if (!synth) return;
+    if (!synth || typeof synth.getVoices !== "function") {
+      setSpeechNotice(t("voice.unavailable"));
+      return;
+    }
+    speakTokenRef.current += 1;
+    const token = speakTokenRef.current;
+    setSpeechNotice(null);
     synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === "ur" ? "ur-PK" : "en-US";
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    synth.speak(utterance);
+    const speakWithVoice = (voice: SpeechSynthesisVoice | null) => {
+      if (token !== speakTokenRef.current || !voiceOnRef.current) return;
+      if (voice === null) {
+        // Honest detection: never read Urdu with a Hindi/Arabic/English
+        // voice (or English with a non-English one) and call it support.
+        setSpeaking(false);
+        setSpeechNotice(t(language === "ur" ? "voice.noUrduVoice" : "voice.noEnglishVoice"));
+        return;
+      }
+      const chunks = chunkTextForSpeech(text);
+      if (chunks.length === 0) return;
+      setSpeaking(true);
+      chunks.forEach((chunk, index) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.voice = voice;
+        utterance.lang = language === "ur" ? "ur-PK" : "en-US";
+        if (index === chunks.length - 1) {
+          utterance.onend = () => setSpeaking(false);
+        }
+        utterance.onerror = () => setSpeaking(false);
+        synth.speak(utterance);
+      });
+    };
+    const voices = synth.getVoices();
+    if (voices.length > 0) {
+      speakWithVoice(pickVoice(voices, language));
+    } else {
+      // Voice list not populated yet: wait for voiceschanged, then
+      // decide from the real list instead of guessing.
+      void resolveVoice(synth, language).then(speakWithVoice);
+    }
   };
 
   const stopSpeaking = () => {
+    speakTokenRef.current += 1;
     window.speechSynthesis?.cancel();
     setSpeaking(false);
   };
@@ -440,6 +479,7 @@ export function AssistantChatScreen({
     voiceOnRef.current = next;
     if (!next) {
       stopSpeaking();
+      setSpeechNotice(null);
       return;
     }
     const latest = [...entries]
@@ -595,9 +635,15 @@ export function AssistantChatScreen({
               </button>
             </div>
           ) : null}
+          {speechNotice ? (
+            <div className="panel">
+              <p role="status">{speechNotice}</p>
+            </div>
+          ) : null}
           {pendingVoiceBlob !== null ? (
             <div className="panel">
               <p role="status">{t("voice.reviewRecording")}</p>
+              <p className="muted">{t("voice.audioDisclosure")}</p>
               <div className="row">
                 <button
                   type="button"

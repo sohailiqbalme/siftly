@@ -452,13 +452,16 @@ function mapReportToDetail(
     ticker,
     name: company.name,
     sector: company.sector,
-    // No price data exists yet (no price provider, D67/B2): price, market
-    // cap and P/E (MET-020) are Not available, never a guessed number.
-    // EPS growth (1Y) is not one of the 26 registered metrics, so it is
-    // Not available too.
-    price: noFigure("Licensed price provider"),
-    marketCap: noFigure("Licensed price provider"),
-    pe: noFigure("Licensed price provider"),
+    // The report itself carries no price figure: the company screen
+    // fetches the latest stored end-of-day close separately
+    // (getLatestPrice) and only then shows a price. Market cap and the
+    // P/E key figure stay Not available here — price metrics computed
+    // from stored bars appear in the computed-metrics list, never as a
+    // guessed key figure. EPS growth (1Y) is not one of the 26
+    // registered metrics, so it is Not available too.
+    price: noFigure("Free EOD price provider"),
+    marketCap: noFigure("Free EOD price provider"),
+    pe: noFigure("Free EOD price provider"),
     epsGrowth1y: noFigure("SEC EDGAR"),
     nextEarningsDate: null,
     scores: {
@@ -547,8 +550,9 @@ export async function getCompany(ticker: string): Promise<CompanyDetail> {
   // on a 404 (ingest → validate → analyze → risk → peers → report), so
   // the number-line data exists when the peers screen asks for it. The
   // detail carries the report's computed metrics, risk findings, data
-  // quality and chart series; price and score figures are Not available
-  // (D67). The summary is built from the fetched (or just built) report,
+  // quality and chart series; the price figure is filled by the screen
+  // from getLatestPrice, and score figures stay Not available (D69).
+  // The summary is built from the fetched (or just built) report,
   // never from a second /explain rebuild POST.
   const resolvedReport = report ?? (await ensureBackendReport(company, ticker));
   const detail = mapReportToDetail(company, ticker, resolvedReport);
@@ -632,20 +636,165 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
 }
 
 export async function getMarket(): Promise<MarketData> {
-  // No market backend exists (D67): sector moves, risk meter, macro and
-  // watchlist-vs-index have no endpoint yet.
+  // Index cards, sector moves, breadth, risk meter, earnings calendar,
+  // desk wire and watchlist-vs-index still have no backend source (they
+  // need a licensed index/sector feed), so this stays not_available.
+  // Macro numbers are real now: the market screen reads them through
+  // getMacro() below, not through this call.
   return notAvailable();
 }
 
+/** One macro indicator id the backend can return (free-providers spec). */
+export type MacroIndicatorId =
+  | "treasury_2y"
+  | "treasury_10y"
+  | "treasury_10y_2y_spread"
+  | "cpi_yoy"
+  | "core_cpi_yoy"
+  | "unemployment_rate"
+  | "real_gdp_growth"
+  | "pce_yoy"
+  | "core_pce_yoy";
+
+/** One real macro figure: value stays the backend's Decimal-safe string,
+ * shown verbatim with its unit, source and observed date. `derived`
+ * marks a value calculated from source series (spread, year-on-year). */
+export interface MacroIndicator {
+  id: MacroIndicatorId;
+  source: string;
+  value: string;
+  unit: string;
+  period: string;
+  observedOn: string;
+  retrievedAt: string;
+  derived: boolean;
+}
+
+/** One indicator the backend could not supply, with its source and the
+ * plain reason — shown honestly, never replaced by a guessed number. */
+export interface MacroUnavailable {
+  id: MacroIndicatorId;
+  source: string;
+  reason: string;
+}
+
+export interface MacroData {
+  indicators: MacroIndicator[];
+  unavailable: MacroUnavailable[];
+}
+
+interface BackendMacroIndicator {
+  id: MacroIndicatorId;
+  source: string;
+  value: string;
+  unit: string;
+  period: string;
+  observed_on: string;
+  retrieved_at: string;
+  derived: boolean;
+}
+
+interface BackendMacroUnavailable {
+  id: MacroIndicatorId;
+  source: string;
+  reason: string;
+}
+
+/**
+ * Real macro numbers (US Treasury / BLS / BEA through the backend macro
+ * adapter): GET /api/v1/acquisition/macro. Per-indicator failures come
+ * back in `unavailable`; only a whole-request failure throws.
+ */
+export async function getMacro(): Promise<MacroData> {
+  const res = await requestJson<{
+    indicators?: BackendMacroIndicator[];
+    unavailable?: BackendMacroUnavailable[];
+  }>("/api/v1/acquisition/macro", { method: "GET" });
+  return {
+    indicators: (res.indicators ?? []).map((item) => ({
+      id: item.id,
+      source: item.source,
+      value: String(item.value),
+      unit: item.unit ?? "",
+      period: item.period ?? "",
+      observedOn: item.observed_on ?? "",
+      retrievedAt: item.retrieved_at ?? "",
+      derived: item.derived === true,
+    })),
+    unavailable: (res.unavailable ?? []).map((item) => ({
+      id: item.id,
+      source: item.source,
+      reason: item.reason ?? "",
+    })),
+  };
+}
+
+/** The latest stored end-of-day close for a company. `close` stays the
+ * backend's Decimal-safe string; `provider` names the free EOD source
+ * the bar came from, `tradeDate` is the bar's own date (delayed EOD,
+ * never a live quote). */
+export interface LatestPrice {
+  close: string;
+  tradeDate: string;
+  provider: string;
+  currency: string;
+}
+
+/**
+ * Latest stored price bar: GET /api/v1/acquisition/companies/{id}/price.
+ * No stored bar (provider unconfigured, no key, or nothing ingested yet)
+ * is a 404 and returns null — the screen shows its Not available price
+ * note. Any other failure throws so it fails closed the same way.
+ */
+export async function getLatestPrice(companyId: string): Promise<LatestPrice | null> {
+  try {
+    const res = await requestJson<{
+      close: string;
+      trade_date: string;
+      provider: string;
+      currency: string;
+    }>(`/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/price`, {
+      method: "GET",
+    });
+    return {
+      close: String(res.close),
+      tradeDate: res.trade_date,
+      provider: res.provider,
+      currency: res.currency,
+    };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/** Source cards whose adapter is built and connected. "Live" means the
+ * source is wired in; the card copy itself states the configuration
+ * each one still needs (a chosen free price provider and key, a BEA
+ * key, free LLM/voice keys) and what shows until then. Card names are
+ * provider names, identical in English and Urdu, so matching by name
+ * is language-safe. */
+const LIVE_SOURCE_NAMES = new Set([
+  "SEC EDGAR",
+  "Twelve Data / Massive",
+  "BLS / BEA / Treasury",
+  "Gemini / Groq",
+  "Groq Whisper / browser voice",
+]);
+
 export async function getSources(): Promise<SourceInfo[]> {
-  // Card copy lives in i18n (sources.cards.*). Only EDGAR is live today;
-  // the rest wait for their backend source (D67).
+  // Card copy lives in i18n (sources.cards.*). EDGAR, the free EOD
+  // price providers, macro, the free LLM explainers and voice are
+  // connected; 13F, Form 4 and headline tone wait for approval (D67,
+  // D81).
   const copy = i18n.getResourceBundle(i18n.language, "translation") as
     { sources?: { cards?: Omit<SourceInfo, "status">[] } } | undefined;
   const cards = copy?.sources?.cards ?? [];
   return cards.map((card) => ({
     ...card,
-    status: (card.name === "SEC EDGAR" ? "live" : "planned") as SourceInfo["status"],
+    status: (LIVE_SOURCE_NAMES.has(card.name) ? "live" : "planned") as SourceInfo["status"],
   }));
 }
 

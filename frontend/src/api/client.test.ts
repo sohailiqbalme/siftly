@@ -11,6 +11,8 @@ import {
   getAssistantHistory,
   getCompany,
   getInsiders,
+  getLatestPrice,
+  getMacro,
   getMarket,
   getOwnership,
   getPeers,
@@ -634,12 +636,128 @@ describe("client", () => {
     await expect(getMarket()).rejects.toMatchObject({ code: "not_available" });
   });
 
-  test("getSources lists EDGAR live and the rest planned in production", async () => {
+  test("getSources lists the connected free sources live and the rest planned", async () => {
     const sources = await getSources();
-    expect(sources).toHaveLength(6);
-    expect(sources[0].name).toBe("SEC EDGAR");
-    expect(sources[0].status).toBe("live");
-    expect(sources.slice(1).every((source) => source.status === "planned")).toBe(true);
+    expect(sources).toHaveLength(8);
+    expect(sources.map((source) => source.name)).toEqual([
+      "SEC EDGAR",
+      "Twelve Data / Massive",
+      "BLS / BEA / Treasury",
+      "Gemini / Groq",
+      "Groq Whisper / browser voice",
+      "13F filings (EDGAR)",
+      "Form 4 insider filings (EDGAR)",
+      "News headline tone",
+    ]);
+    expect(sources.slice(0, 5).every((source) => source.status === "live")).toBe(true);
+    expect(sources.slice(5).every((source) => source.status === "planned")).toBe(true);
+  });
+
+  test("getMacro maps indicators and unavailable entries from the backend shape", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        seen.push(url);
+        return {
+          indicators: [
+            {
+              id: "treasury_10y_2y_spread",
+              source: "US Treasury",
+              value: "-0.123",
+              unit: "pp",
+              period: "2026-12-11",
+              observed_on: "2026-12-11",
+              retrieved_at: "2026-12-12T00:00:00Z",
+              derived: true,
+            },
+          ],
+          unavailable: [
+            { id: "real_gdp_growth", source: "BEA", reason: "BEA key not configured." },
+          ],
+        };
+      }),
+    );
+    const macro = await getMacro();
+    expect(seen).toEqual(["/api/v1/acquisition/macro"]);
+    expect(macro).toEqual({
+      indicators: [
+        {
+          id: "treasury_10y_2y_spread",
+          source: "US Treasury",
+          value: "-0.123",
+          unit: "pp",
+          period: "2026-12-11",
+          observedOn: "2026-12-11",
+          retrievedAt: "2026-12-12T00:00:00Z",
+          derived: true,
+        },
+      ],
+      unavailable: [{ id: "real_gdp_growth", source: "BEA", reason: "BEA key not configured." }],
+    });
+  });
+
+  test("getMacro defaults missing arrays to empty and lets failures throw", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(() => ({})),
+    );
+    await expect(getMacro()).resolves.toEqual({ indicators: [], unavailable: [] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        errorResponse(500, { code: "server_error", message: "Macro failed.", request_id: "r-1" }),
+      ),
+    );
+    await expect(getMacro()).rejects.toMatchObject({ code: "server_error", status: 500 });
+  });
+
+  test("getLatestPrice maps the stored close and encodes the company id", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        seen.push(url);
+        return {
+          close: "123.456",
+          trade_date: "2026-12-11",
+          provider: "massive",
+          currency: "USD",
+        };
+      }),
+    );
+    await expect(getLatestPrice("c syn/1")).resolves.toEqual({
+      close: "123.456",
+      tradeDate: "2026-12-11",
+      provider: "massive",
+      currency: "USD",
+    });
+    expect(seen).toEqual(["/api/v1/acquisition/companies/c%20syn%2F1/price"]);
+  });
+
+  test("getLatestPrice returns null on the no-stored-bar 404, throws otherwise", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        errorResponse(404, {
+          code: "not_available",
+          message: "No stored price bar for this company.",
+          message_ur: "اس کمپنی کی محفوظ قیمت نہیں ہے۔",
+          request_id: "r-2",
+        }),
+      ),
+    );
+    await expect(getLatestPrice("c-syn")).resolves.toBeNull();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        errorResponse(500, { code: "server_error", message: "Price failed.", request_id: "r-3" }),
+      ),
+    );
+    await expect(getLatestPrice("c-syn")).rejects.toMatchObject({
+      code: "server_error",
+      status: 500,
+    });
   });
 
   test("search returns real companies with no figure line", async () => {
