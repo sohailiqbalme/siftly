@@ -153,3 +153,29 @@ example evidence `0.1111111111...` vs stored figure `0.111111`). M6
 compares them as values at the stored precision (§3). Whether M3/M5 should
 quantize evidence results to the stored precision at build time so the
 strings match exactly is recorded as D29 for the end of the project.
+
+## 11. Evidence bundle export (night run T7, FR-9, FR-10, FR-22)
+
+One persisted report snapshot is the saved analysis (per-user saved
+lists remain D67 scope; snapshots are company-level). It exports as a
+portable evidence bundle, contract `EvidenceBundle`
+(`backend/app/contracts/export_bundle.py`, bundle version `1.0.0`,
+Decimals as strings): figures with formula id/version, inputs with
+source filing, period and filed date (frozen Evidence values win;
+validated statements enrich provenance and supply prior2 inputs),
+rule findings with threshold version, validation results, the
+data-quality report, peer median/range, and machine-readable notices
+(educational only; raw close withheld). Endpoints (login required —
+the saved-analysis rule; no user data in the file, so no other user's
+data can be exported): `GET .../reports/{report_id}/export.json` and
+`.../export.csv` (flat, one row per figure input) under
+`/api/v1/evidence/companies/{company_id}`. The report screen carries
+both download buttons in English and Urdu. D99: price metrics export
+the calculated figure plus provider/as-of labelling only; the
+`share_price` input is the withheld marker, enforced in the contract.
+`scripts/recompute_from_bundle.py` recomputes every non-price metric
+from the bundle inputs with the M3 formula code and flags mismatches
+(tampered value/input included); price metrics are reported
+not-recomputable-withheld-close, never guessed. Reproduction guide:
+`docs/benchmark/REPRODUCTION.md`; citation: `CITATION.cff`; licence
+options for Sohail (not chosen): `docs/benchmark/LICENCE-OPTIONS.md`.

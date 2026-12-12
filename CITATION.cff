@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software or its benchmark, please cite it as below."
+title: "AI-Based Investment Analysis and Decision Support System"
+abstract: >-
+  Evidence-grounded investment analysis support for companies in any
+  market: deterministic validation, metrics, risk rules and peer
+  comparison, with an evidence record for every figure and a claim
+  verifier on every explanation. Educational only; no investment
+  advice. University final year project (IIUI), F-23-020.
+type: software
+authors:
+  - family-names: "Iqbal"
+    given-names: "Sohail"
+  - family-names: "Hassan"
+    given-names: "Umar"
+  - family-names: "Abid"
+    given-names: "Farhan"
+  - family-names: "Azam"
+    given-names: "Ubaid"
+# Licence: NOT chosen yet. Options and trade-offs for the team are
+# listed in docs/benchmark/LICENCE-OPTIONS.md; add the chosen SPDX
+# identifier here (and a LICENSE file) only on Sohail's decision.
+# version and date-released are set at the first tagged release.
+keywords:
+  - financial analysis
+  - evidence provenance
+  - claim verification
+  - benchmark
+  - urdu

@@ -1115,6 +1115,49 @@ export async function getAssistantHistory(): Promise<HistoryEntry[]> {
   }));
 }
 
+/**
+ * Download the evidence bundle for one saved report snapshot (T7).
+ * The endpoint requires login (saved-analysis rule); the file carries
+ * figures, formulas, inputs and provenance — never the raw close and
+ * never user data. A non-OK response throws the standard ApiError so
+ * the screen can show the backend's own bilingual message.
+ */
+export async function downloadEvidenceBundle(
+  companyId: string,
+  reportId: string,
+  format: "json" | "csv",
+): Promise<void> {
+  const path =
+    `/api/v1/evidence/companies/${encodeURIComponent(companyId)}` +
+    `/reports/${encodeURIComponent(reportId)}/export.${format}`;
+  let response: Response;
+  try {
+    response = await fetch(path, { method: "GET", credentials: "include" });
+  } catch {
+    throw new ApiError(NETWORK_ERROR, 0);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      unauthorizedHandler?.();
+    }
+    throw new ApiError((await parseJsonBody(response)) as ApiErrorShape, response.status);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `evidence-bundle.${format}`;
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function listSavedAnalyses(): Promise<SavedAnalysis[]> {
   // No saved-analyses list endpoint exists yet (D68 scope).
   return notAvailable();

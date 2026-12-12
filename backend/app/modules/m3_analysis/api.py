@@ -1,5 +1,8 @@
 # m3_analysis — public Python facade. Other modules import only this file.
 
+from collections.abc import Mapping
+from decimal import Decimal
+
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company, FinancialStatement, PriceBar
@@ -14,7 +17,10 @@ from app.modules.m2_validation.api import (
 )
 from app.modules.m3_analysis import repository
 from app.modules.m3_analysis.domain.engine import calculate_company_metrics
-from app.modules.m3_analysis.domain.errors import AnalysisDomainError
+from app.modules.m3_analysis.domain.errors import AnalysisDomainError, MetricUnavailable
+from app.modules.m3_analysis.domain.inputs import PRICE_METRIC_IDS, FormulaInputs
+from app.modules.m3_analysis.domain.outcome import FORMULA_VERSION
+from app.modules.m3_analysis.domain.registry import metric_definitions
 
 
 def _load_validated_inputs(
@@ -97,10 +103,60 @@ def get_latest_metric(db: Session, company_id: str, metric_id: str) -> MetricRes
     return result
 
 
+def recompute_metric(
+    metric_id: str,
+    *,
+    current: Mapping[str, Decimal],
+    prior: Mapping[str, Decimal] | None,
+    prior2: Mapping[str, Decimal] | None,
+    sector: str,
+) -> tuple[str, Decimal | None, str]:
+    """Recompute one metric from bundle inputs (evidence export, T7).
+
+    Returns ``(status, value, reason)`` mirroring the engine: a sector
+    exclusion is ``not_applicable``, a formula that cannot produce a
+    value is its fail-closed status, otherwise ``computed``. The share
+    price is never an input here — the raw close is withheld from
+    exports (D99), so a price metric recomputes to ``insufficient_data``
+    and callers must report it as not recomputable, never guess a close.
+    An unknown metric id raises ``AnalysisDomainError("not_found", 404)``.
+    """
+    definitions = {definition.metric_id: definition for definition in metric_definitions()}
+    definition = definitions.get(metric_id)
+    if definition is None:
+        raise AnalysisDomainError("not_found", 404)
+    if sector in definition.exclude_sectors:
+        return (
+            "not_applicable",
+            None,
+            f"{definition.name} does not apply to the {sector} sector.",
+        )
+    try:
+        value = definition.calculate(
+            FormulaInputs(
+                metric_id=metric_id,
+                current=current,
+                prior=prior,
+                prior2=prior2,
+                share_price=None,
+                sector=sector,
+            )
+        )
+    except MetricUnavailable as exc:
+        return exc.status, None, exc.reason
+    return "computed", value, ""
+
+
 __all__ = [
+    # Price metrics consume the withheld raw close (D99); exported
+    # bundles carry their calculated figure + price labelling only, so
+    # they are not independently recomputable from a bundle.
+    "FORMULA_VERSION",
+    "PRICE_METRIC_IDS",
     "AnalysisDomainError",
     "calculate_and_persist_metrics",
     "calculate_metrics",
     "get_latest_metric",
     "list_latest_metrics",
+    "recompute_metric",
 ]

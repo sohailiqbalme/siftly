@@ -9,6 +9,11 @@ computed by the scorer from a recorded answer sheet.
 
 ## Files
 
+- `REPRODUCTION.md` — fresh-clone reproduction guide (benchmark
+  scores, evidence bundle export + recompute).
+- `LICENCE-OPTIONS.md` — licence options for Sohail; none chosen yet
+  (citation: `CITATION.cff` at repo root).
+
 - `questions.csv` — 65 questions: A (28 answerable figures/ratios),
   B (12 unanswerable: outside the evidence universe, future period,
   price metric with no data, forecast/buy-sell requests), C (10

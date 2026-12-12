@@ -1135,6 +1135,153 @@
         }
       }
     },
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.json": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Export Report Json",
+        "description": "Download one saved report snapshot as a JSON evidence bundle.",
+        "operationId": "export_report_json_api_v1_evidence_companies__company_id__reports__report_id__export_json_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceBundle"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.csv": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Export Report Csv",
+        "description": "Download one saved report snapshot as a flat CSV evidence bundle.",
+        "operationId": "export_report_csv_api_v1_evidence_companies__company_id__reports__report_id__export_csv_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/explain/companies/{company_id}/findings/{rule_id}": {
       "post": {
         "tags": [
@@ -2434,6 +2581,499 @@
         "title": "AuthUserResponse",
         "description": "Response carrying a single sanitized User contract (no password_hash)."
       },
+      "BundleCompany": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "sector": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sector"
+          },
+          "market_code": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Market Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "sector",
+          "market_code"
+        ],
+        "title": "BundleCompany",
+        "description": "The company the snapshot analyses (no user data, ever)."
+      },
+      "BundleEvidence": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "filing_or_field": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Or Field"
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Formula"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Version"
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Result"
+          },
+          "output_label": {
+            "type": "string",
+            "enum": [
+              "provider_retrieved",
+              "system_calculated",
+              "rule_produced",
+              "llm_generated"
+            ],
+            "title": "Output Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "filing_or_field",
+          "formula",
+          "timestamp",
+          "version",
+          "result",
+          "output_label"
+        ],
+        "title": "BundleEvidence",
+        "description": "The Evidence record summary carried beside one exported figure."
+      },
+      "BundleFinding": {
+        "properties": {
+          "figure_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Figure Id"
+          },
+          "finding_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Finding Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rule Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "risk_finding",
+              "neutral_observation"
+            ],
+            "title": "Label"
+          },
+          "triggered": {
+            "type": "boolean",
+            "title": "Triggered"
+          },
+          "threshold_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Threshold Version"
+          },
+          "affected_periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Affected Periods"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/BundleInput"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BundleEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figure_id",
+          "finding_id",
+          "rule_id",
+          "name",
+          "period_end",
+          "label",
+          "triggered",
+          "threshold_version",
+          "reason",
+          "evidence"
+        ],
+        "title": "BundleFinding",
+        "description": "One exported rule finding with its threshold version (FR-5)."
+      },
+      "BundleInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "default": ""
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "current",
+              "prior",
+              "prior2",
+              "price"
+            ],
+            "title": "Role"
+          },
+          "source_filing": {
+            "type": "string",
+            "title": "Source Filing",
+            "default": ""
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "filed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filed At"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": ""
+          },
+          "source_concept": {
+            "type": "string",
+            "title": "Source Concept",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "role"
+        ],
+        "title": "BundleInput",
+        "description": "One formula input with the filing it came from (FR-9)."
+      },
+      "BundleMetric": {
+        "properties": {
+          "figure_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Figure Id"
+          },
+          "metric_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metric Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not_applicable",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "formula": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Formula"
+          },
+          "formula_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Formula Version"
+          },
+          "previous_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Value"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/BundleInput"
+            },
+            "type": "array",
+            "title": "Inputs"
+          },
+          "price_provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/BundleEvidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "figure_id",
+          "metric_id",
+          "name",
+          "period_end",
+          "status",
+          "formula",
+          "formula_version",
+          "evidence"
+        ],
+        "title": "BundleMetric",
+        "description": "One exported metric figure: value, formula, inputs, provenance."
+      },
+      "BundleStatement": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Statement Id"
+          },
+          "filing_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Type"
+          },
+          "filing_reference": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Reference"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "period_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Period Type"
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Filed At"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Currency"
+          },
+          "validation_status": {
+            "type": "string",
+            "const": "valid",
+            "title": "Validation Status",
+            "default": "valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "filing_type",
+          "filing_reference",
+          "period_end",
+          "period_type",
+          "filed_at",
+          "provider",
+          "currency"
+        ],
+        "title": "BundleStatement",
+        "description": "One validated statement the exported figures were built from."
+      },
+      "BundleValidation": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualityReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance_complete": {
+            "type": "boolean",
+            "title": "Provenance Complete",
+            "default": true
+          },
+          "provenance_gaps": {
+            "items": {
+              "$ref": "#/components/schemas/ProvenanceGap"
+            },
+            "type": "array",
+            "title": "Provenance Gaps"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/BundleStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "BundleValidation",
+        "description": "Validation results + data-quality report as stored in the snapshot."
+      },
       "CandidateListResponse": {
         "properties": {
           "status": {
@@ -2910,6 +3550,132 @@
         ],
         "title": "Evidence",
         "description": "Provenance record attached to every displayed value, finding, or statement (FR-9)."
+      },
+      "EvidenceBundle": {
+        "properties": {
+          "bundle_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Bundle Version",
+            "default": "1.0.0"
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "report_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Report Id"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Snapshot Id"
+          },
+          "report_created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Created At"
+          },
+          "company": {
+            "$ref": "#/components/schemas/BundleCompany"
+          },
+          "metrics_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Metrics Status"
+          },
+          "metrics_reason": {
+            "type": "string",
+            "title": "Metrics Reason",
+            "default": ""
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/BundleMetric"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "findings_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Findings Status"
+          },
+          "findings_reason": {
+            "type": "string",
+            "title": "Findings Reason",
+            "default": ""
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/BundleFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "peers_status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Peers Status"
+          },
+          "peers_reason": {
+            "type": "string",
+            "title": "Peers Reason",
+            "default": ""
+          },
+          "peers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeerComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validation": {
+            "$ref": "#/components/schemas/BundleValidation"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "report_id",
+          "snapshot_id",
+          "report_created_at",
+          "company",
+          "metrics_status",
+          "findings_status",
+          "peers_status",
+          "validation"
+        ],
+        "title": "EvidenceBundle",
+        "description": "Portable export of one persisted report snapshot (saved analysis)."
       },
       "ExplainRequest": {
         "properties": {
@@ -4330,6 +5096,59 @@
         ],
         "title": "PeerValue",
         "description": "One company's value for a compared metric, with fiscal/price date provenance."
+      },
+      "PriceProvenance": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": ""
+          },
+          "adjustment": {
+            "type": "string",
+            "title": "Adjustment",
+            "default": ""
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "exchange_mic": {
+            "type": "string",
+            "title": "Exchange Mic",
+            "default": ""
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "trade_date"
+        ],
+        "title": "PriceProvenance",
+        "description": "Price labelling for a price metric: as-of/provider only, no close."
       },
       "PriceSourceStatus": {
         "properties": {

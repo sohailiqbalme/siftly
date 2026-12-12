@@ -214,3 +214,15 @@ fixtures.
   strings match exactly. `TODO(supervisor)`.
 - See `docs/01-requirements/srs.md` section 5 and
   `docs/00-charter/understanding.md`.
+
+## Addendum (night run T7): evidence bundle export
+Export one persisted report snapshot (the saved analysis) as JSON +
+CSV: figures, formula ids/versions, inputs with source
+filing/period/filed date, findings with threshold version, validation
+results, data-quality report. Login required (saved-analysis rule);
+no user data in the bundle; raw close never exported (D99,
+calculated metrics + as-of/provider only). `scripts/recompute_from_bundle.py`
+recomputes every non-price metric from bundle inputs and flags
+mismatches including tampering. Report-screen download buttons EN/UR.
+Benchmark reproduction guide + CITATION; licence options listed, not
+chosen. Detail: `docs/04-specs/report.md` §11.

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company, DataQualityReport
 from app.contracts.evidence import Evidence
+from app.contracts.export_bundle import EvidenceBundle
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import CompanyReport
@@ -23,6 +24,8 @@ from app.modules.m5_peers.api import PeerDomainError, list_latest_comparison
 from app.modules.m6_evidence import repository
 from app.modules.m6_evidence.domain.errors import ReportDomainError
 from app.modules.m6_evidence.domain.evidence_view import find_figure_evidence
+from app.modules.m6_evidence.domain.export_bundle import build_evidence_bundle
+from app.modules.m6_evidence.domain.export_csv import bundle_to_csv
 from app.modules.m6_evidence.domain.report_builder import build_report as assemble_report
 from app.modules.m6_evidence.models import ReportImmutabilityError
 
@@ -153,11 +156,43 @@ def get_figure_evidence(db: Session, company_id: str, report_id: str, figure_id:
     return evidence
 
 
+def export_report_bundle(db: Session, company_id: str, report_id: str) -> EvidenceBundle:
+    """Export one persisted report snapshot as a portable evidence bundle.
+
+    The snapshot is the saved analysis: figures and frozen Evidence
+    inputs come from the stored report, provenance (filing, period,
+    filed date) is enriched from validated statements read through the
+    M2 public API. Unknown company or report raises `not_found` (404);
+    a report belonging to another company is indistinguishable from a
+    missing one. The bundle carries no user data and never the raw
+    close (D99); the HTTP layer requires login (saved-analysis rule).
+    """
+    try:
+        company = get_company(db, company_id)
+    except ValidationDomainError as exc:
+        raise ReportDomainError(exc.code, exc.status_code) from exc
+    report = repository.get_report(db, company_id, report_id)
+    if report is None:
+        raise ReportDomainError("not_found", 404)
+    try:
+        statements = list_valid_statements(db, company_id)
+    except ValidationDomainError as exc:
+        raise ReportDomainError(exc.code, exc.status_code) from exc
+    return build_evidence_bundle(report, company, statements, exported_at=datetime.now(UTC))
+
+
+def export_report_csv(db: Session, company_id: str, report_id: str) -> str:
+    """Export one persisted report snapshot as flat CSV (see bundle)."""
+    return bundle_to_csv(export_report_bundle(db, company_id, report_id))
+
+
 __all__ = [
     "ReportDomainError",
     "ReportImmutabilityError",
     "build_and_persist_report",
     "build_report",
+    "export_report_bundle",
+    "export_report_csv",
     "get_figure_evidence",
     "list_latest_report",
 ]
