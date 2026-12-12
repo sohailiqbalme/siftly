@@ -1,7 +1,7 @@
 """Deterministic fake speech adapter for tests (FR-16, M8-05).
 
-The only speech implementation in this step. `transcribe` ignores the
-audio bytes and returns a fixed canned transcript for the test fixture;
+Tests only — never the runtime default. `transcribe` ignores the audio
+bytes and returns a fixed canned transcript for the test fixture;
 `speak` returns the verified text unchanged, marked for speech, with no
 audio bytes. No provider, no SDK, no network call.
 """

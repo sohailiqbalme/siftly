@@ -18,6 +18,7 @@ from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
+from app.core.config import load_domain_config, settings
 from app.modules.m2_validation.api import ValidationDomainError, list_valid_statements
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
@@ -35,8 +36,11 @@ from app.modules.m7_explain_verify.api import (
     verify_statements,
 )
 from app.modules.m8_assistant import repository
-from app.modules.m8_assistant.adapters.fake_speech_adapter import FakeSpeechAdapter
-from app.modules.m8_assistant.adapters.speech_adapter import SpeechAdapter
+from app.modules.m8_assistant.adapters.groq_speech_adapter import GroqWhisperSpeechAdapter
+from app.modules.m8_assistant.adapters.speech_adapter import (
+    SpeechAdapter,
+    SpeechProviderError,
+)
 from app.modules.m8_assistant.domain import draft_builder, templates
 from app.modules.m8_assistant.domain.classifier import (
     QuestionClassification,
@@ -53,6 +57,34 @@ _MAX_HISTORY_LIMIT = 100
 # Peers compared when the request names none: the first suggested peers.
 # TODO(supervisor): confirm 3 (matches M5 MIN_PEERS, D22; D39).
 _SUGGESTED_PEER_COUNT = 3
+# Voice clip cap (D75, provisional): 120 seconds / 5 MB. The frontend
+# recorder enforces both; the backend enforces the byte cap here because
+# clip duration cannot be verified from bare audio bytes without decoding.
+_MAX_VOICE_AUDIO_BYTES = 5 * 1024 * 1024
+
+
+def _default_speech_adapter() -> SpeechAdapter:
+    """Build the configured speech adapter, or fail closed as unavailable.
+
+    Free-providers spec §4: Groq Whisper when ``GROQ_API_KEY`` is set.
+    No key (or a non-Groq ``voice.stt_provider`` in config/providers.yaml,
+    which has no adapter yet) raises the standard bilingual
+    ``provider_unavailable`` error — voice is honestly unavailable and
+    typing remains the fallback; a fake transcript is never returned.
+    """
+    try:
+        providers = load_domain_config("providers.yaml")
+    except (OSError, ValueError):
+        providers = {}
+    voice = providers.get("voice")
+    stt_provider = voice.get("stt_provider") if isinstance(voice, dict) else None
+    if stt_provider != "groq" or not settings.groq_api_key.strip():
+        raise AssistantDomainError("provider_unavailable", 503)
+    try:
+        return GroqWhisperSpeechAdapter()
+    except SpeechProviderError as exc:
+        logger.warning("Voice transcription unavailable: %s", exc)
+        raise AssistantDomainError("provider_unavailable", 503) from exc
 
 
 def _resolve_language(requested_language: str | None, user: User) -> AssistantLanguage:
@@ -550,11 +582,22 @@ def ask_question_by_voice(
     claim verification and scope guard as a typed question. The spoken
     answer is the same verified text by construction: `speak_text` is
     taken from the verified answer, never from the adapter — the adapter
-    only supplies audio bytes (none from the fake).
+    only supplies audio bytes (none from the browser-TTS adapter).
+
+    Without an injected adapter the configured provider is used; when
+    voice is unconfigured or the provider fails, the standard bilingual
+    ``provider_unavailable`` error (503) is raised and nothing is asked
+    or saved. Explicit injection remains for tests.
     """
-    adapter = speech_adapter if speech_adapter is not None else FakeSpeechAdapter()
+    if not audio or len(audio) > _MAX_VOICE_AUDIO_BYTES:
+        raise AssistantDomainError("validation_error", 422)
+    adapter = speech_adapter if speech_adapter is not None else _default_speech_adapter()
     resolved_language = _resolve_language(language, user)
-    transcript = adapter.transcribe(audio, resolved_language)
+    try:
+        transcript = adapter.transcribe(audio, resolved_language)
+    except SpeechProviderError as exc:
+        logger.warning("Voice transcription failed: %s", exc)
+        raise AssistantDomainError("provider_unavailable", 503) from exc
     answer = ask_question(
         db,
         user,

@@ -22,10 +22,14 @@ Inputs: a user question and validated results. Outputs: a cited answer, or a ref
 - **History** (`models.py`, `repository.py`, `domain/history.py`): one immutable,
   append-only `assistant_history` row per ask (migration `0005_m8_assistant_history`),
   readable only by its owner, login required. Rows are keyed by user, not by snapshot.
-- **Voice** (`adapters/speech_adapter.py`, `adapters/fake_speech_adapter.py`): speech
-  behind an adapter interface; the fake adapter returns a fixed canned transcript and
-  speaks the verified text unchanged, with no audio bytes. No provider chosen. The
-  spoken answer is the verified answer by construction.
+- **Voice** (`adapters/speech_adapter.py`, `adapters/groq_speech_adapter.py`,
+  `adapters/README.md`): speech behind an adapter interface. Transcription is Groq
+  Whisper (model/timeout in `config/providers.yaml`, key in `GROQ_API_KEY`, language
+  pinned en/ur); no key = honest bilingual `provider_unavailable`, never a fake
+  transcript. Read-aloud is browser `speechSynthesis` with honest voice detection
+  (Urdu only with a real Urdu voice), so backend `speak()` returns the verified text
+  unchanged with no audio bytes. The fake adapter is tests-only, injected explicitly.
+  The spoken answer is the verified answer by construction.
 - **API** (`api.py`, `router.py`, `schemas.py`): `ask_question`,
   `ask_question_by_voice`, `list_history`, `get_history_entry`; four endpoints under
   `/api/v1/assistant` (ask, voice, history list, history entry), login gate on all four.

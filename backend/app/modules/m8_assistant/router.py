@@ -24,6 +24,13 @@ _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse},
 }
 
+# Voice also fails closed with 503 provider_unavailable when speech
+# transcription is unconfigured or the provider fails (FR-16, FR-24).
+_VOICE_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    **_ERROR_RESPONSES,
+    503: {"model": ErrorResponse},
+}
+
 
 @router.post(
     "/companies/{company_id}/ask",
@@ -51,7 +58,7 @@ def ask_company_question(
 @router.post(
     "/companies/{company_id}/voice",
     response_model=AssistantAnswer,
-    responses=_ERROR_RESPONSES,
+    responses=_VOICE_ERROR_RESPONSES,
 )
 def ask_company_question_by_voice(
     company_id: str,

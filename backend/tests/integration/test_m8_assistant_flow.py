@@ -29,6 +29,8 @@ from app.modules.m2_validation.models import (
 )
 from app.modules.m3_analysis.api import calculate_and_persist_metrics
 from app.modules.m4_risk.api import evaluate_and_persist_rules
+from app.modules.m8_assistant import api as m8_api
+from app.modules.m8_assistant.adapters.fake_speech_adapter import FakeSpeechAdapter
 from app.modules.m11_accounts.api import get_auth_rate_limiter
 from app.modules.m11_accounts.domain.rate_limiter import AuthLimitsConfig, AuthRateLimiter
 from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT, EXAMPLE_PRIOR
@@ -276,8 +278,14 @@ def test_ask_out_of_scope_question_is_declined(
 
 def test_ask_spoken_question_end_to_end(
     m8_env: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A spoken question is answered with the same verified text (FR-16)."""
+    """A spoken question is answered with the same verified text (FR-16).
+
+    The fake speech adapter is injected at the default-adapter seam:
+    the runtime default is Groq Whisper, which tests never call.
+    """
+    monkeypatch.setattr(m8_api, "_default_speech_adapter", lambda: FakeSpeechAdapter())
     client, testing_session = m8_env
     with testing_session() as db:
         _seed_all(db)
@@ -383,3 +391,26 @@ def test_voice_endpoint_with_invalid_base64_audio_is_422(
     )
     assert response.status_code == 422
     assert response.json()["error"] == "validation_error"
+
+
+def test_voice_endpoint_without_groq_key_is_503_bilingual(
+    m8_env: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No GROQ_API_KEY: voice fails closed, never a fake transcript (FR-16)."""
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    client, testing_session = m8_env
+    with testing_session() as db:
+        _seed_all(db)
+    _register_and_login(client, email="user-voice@example.com")
+    audio = base64.b64encode(b"TEST-AUDIO").decode("ascii")
+    response = client.post(
+        f"/api/v1/assistant/companies/{TARGET_ID}/voice",
+        json={"audio_base64": audio},
+    )
+    assert response.status_code == 503, response.text
+    body = response.json()
+    assert body["error"] == "provider_unavailable"
+    assert body["message"]
+    assert body["message_ur"]
+    assert body["request_id"]

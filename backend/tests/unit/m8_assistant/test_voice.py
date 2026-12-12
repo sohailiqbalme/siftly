@@ -94,7 +94,9 @@ def test_spoken_question_follows_the_typed_path() -> None:
         _scope_passing(),
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
-        answer = m8_api.ask_question_by_voice(db, USER, COMPANY_ID, FAKE_AUDIO)
+        answer = m8_api.ask_question_by_voice(
+            db, USER, COMPANY_ID, FAKE_AUDIO, speech_adapter=FakeSpeechAdapter()
+        )
     assert answer.answer.mode == "llm_verified"
     assert "0.120000" in answer.answer.answer_text
     assert answer.input_method == "spoken"
@@ -110,7 +112,9 @@ def test_spoken_answer_is_the_same_verified_text_in_urdu() -> None:
         _scope_passing(),
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
-        answer = m8_api.ask_question_by_voice(db, USER, COMPANY_ID, FAKE_AUDIO, language="ur")
+        answer = m8_api.ask_question_by_voice(
+            db, USER, COMPANY_ID, FAKE_AUDIO, language="ur", speech_adapter=FakeSpeechAdapter()
+        )
     assert answer.answer.language == "ur"
     assert "برائے" in answer.answer.answer_text
     assert answer.speak_text == answer.answer.answer_text
