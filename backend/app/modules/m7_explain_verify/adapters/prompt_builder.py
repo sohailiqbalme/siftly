@@ -170,15 +170,18 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
         '{"statements": [{"kind": "plain|number|evaluative|causal", '
         '"text": "...", "value": "...", "evidence_index": 0, '
         '"finding_id": "...", "label": "...", "hypothesis": false}]}\n'
-        "- A number statement states one figure: copy the evidence result "
-        "string EXACTLY, character for character, into both the text and "
-        "the value field (value is a string), and set evidence_index to "
-        "that evidence item. The text must contain that exact value and "
-        "no other number. Never round, reformat, convert, or compute a "
-        "new number.\n"
-        "- An evaluative statement repeats one finding: set finding_id and "
-        "label exactly as given in the fact pack. Its text must contain "
-        "no number that is not in that finding's evidence.\n"
+        "- A number statement states one figure in a short plain sentence: "
+        'you MUST set kind="number", copy the evidence result string '
+        "EXACTLY, character for character, into value, set evidence_index "
+        "to that evidence item's integer index, and write a sentence in "
+        "text that contains that exact value string and no other number "
+        '(for example, "Net margin is 0.2760351186423687540984976004."). '
+        "Never omit evidence_index or value, and never round, reformat, "
+        "convert, or compute a new number.\n"
+        "- An evaluative statement repeats one finding: you MUST set "
+        'kind="evaluative", set finding_id and label exactly as given in '
+        "the fact pack. Its text must contain no number that is not in that "
+        "finding's evidence.\n"
         "- A causal statement is allowed only as a clearly marked "
         'hypothesis: set "hypothesis": true. Prefer plain statements.\n'
         "- Plain statements carry no numbers and no claims beyond the fact "

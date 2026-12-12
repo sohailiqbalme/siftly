@@ -55,11 +55,20 @@ _MONTH_RE = re.compile(r"^(\d{4})M(\d{1,2})$")
 _MIN_YEAR = 1900
 
 # Exact normalized LineDescription per indicator (substring matches are how
-# a neighbouring series silently becomes the wrong figure).
-_EXACT_DESCRIPTIONS: dict[str, str] = {
-    "real_gdp_growth": "gross domestic product",
-    "pce_yoy": "personal consumption expenditures",
-    "core_pce_yoy": "personal consumption expenditures excluding food and energy",
+# a neighbouring series silently becomes the wrong figure). BEA's live
+# T20804 table uses "Personal consumption expenditures (PCE)" and
+# "PCE excluding food and energy".
+_EXACT_DESCRIPTIONS: dict[str, frozenset[str]] = {
+    "real_gdp_growth": frozenset({"gross domestic product"}),
+    "pce_yoy": frozenset(
+        {"personal consumption expenditures (pce)", "personal consumption expenditures"}
+    ),
+    "core_pce_yoy": frozenset(
+        {
+            "pce excluding food and energy",
+            "personal consumption expenditures excluding food and energy",
+        }
+    ),
 }
 
 
@@ -239,7 +248,7 @@ class BeaMacroSource:
         values: dict[tuple[int, int], Decimal] = {}
         series_codes: set[str] = set()
         for row in rows:
-            if _normalize_description(row.get("LineDescription")) != exact:
+            if _normalize_description(row.get("LineDescription")) not in exact:
                 continue
             match = period_pattern.match(str(row.get("TimePeriod", "")).strip())
             value = BeaMacroSource._row_value(row)
