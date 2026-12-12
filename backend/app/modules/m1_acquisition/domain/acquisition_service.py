@@ -1,5 +1,6 @@
 """M1 acquisition orchestration: company search, SEC EDGAR + price ingestion, quality report."""
 
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -29,6 +30,8 @@ from app.modules.m1_acquisition.domain.edgar_parser import (
     search_directory_index,
 )
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
+
+logger = logging.getLogger(__name__)
 
 _CIK_PATTERN = re.compile(r"^\d{1,10}$")
 
@@ -201,23 +204,13 @@ def ingest_company(
     )
 
     ref_date = reference_date if reference_date is not None else date.today()
-    price_bars: list[PriceBar] = []
-    if price_source.health_check():
-        price_bars = price_source.fetch_daily_prices(
-            symbol=clean_ticker,
-            market_code=market_code,
-            start_date=ref_date - timedelta(days=365 * 5),
-            end_date=ref_date,
-        )
-    else:
-        parser_flags.append(
-            QualityFlag(
-                code="PRICE_PROVIDER_UNAVAILABLE",
-                severity="warning",
-                field="price_bars",
-                reason=f"Price adapter {price_source.provider_name} reported unhealthy.",
-            )
-        )
+    price_bars = _fetch_price_bars_fail_closed(
+        price_source,
+        ticker=clean_ticker,
+        market_code=market_code,
+        reference_date=ref_date,
+        flags=parser_flags,
+    )
 
     repository.ensure_market_and_exchange(
         db,
@@ -229,6 +222,20 @@ def ingest_company(
     )
     repository.upsert_company(db, company)
     persisted_instrument_id = repository.upsert_instrument(db, instrument)
+
+    # Adapters stamp placeholder ids (they do not know our canonical ids);
+    # rewrite instrument/company/currency from the persisted instrument so
+    # placeholders never reach price_bars.
+    price_bars = [
+        bar.model_copy(
+            update={
+                "instrument_id": persisted_instrument_id,
+                "company_id": company.company_id,
+                "currency": instrument.currency,
+            }
+        )
+        for bar in price_bars
+    ]
 
     repository.prune_empty_8k_statements(db, company.company_id)
     stmts_added, stmts_skipped = repository.insert_statements_if_absent(db, statements)
@@ -255,3 +262,64 @@ def ingest_company(
         price_bars_skipped_duplicate=bars_skipped,
         data_quality=dq_report,
     )
+
+
+def _fetch_price_bars_fail_closed(
+    price_source: MarketDataSource,
+    *,
+    ticker: str,
+    market_code: str,
+    reference_date: date,
+    flags: list[QualityFlag],
+) -> list[PriceBar]:
+    """Fetch price bars; a provider failure flags and yields [], never crashes.
+
+    Statements still ingest when the price provider is down, unconfigured,
+    rate-limited, or returns garbage (FR-24: one dead provider never kills
+    the whole system). Only the provider name and error class are logged /
+    flagged — provider error text can contain request URLs with API keys.
+    """
+    try:
+        healthy = price_source.health_check()
+    except Exception as exc:  # a broken adapter must not kill ingestion
+        logger.warning(
+            "price provider %s health check failed (%s)",
+            price_source.provider_name,
+            type(exc).__name__,
+        )
+        healthy = False
+    if not healthy:
+        flags.append(
+            QualityFlag(
+                code="PRICE_PROVIDER_UNAVAILABLE",
+                severity="warning",
+                field="price_bars",
+                reason=f"Price adapter {price_source.provider_name} reported unhealthy.",
+            )
+        )
+        return []
+    try:
+        return price_source.fetch_daily_prices(
+            symbol=ticker,
+            market_code=market_code,
+            start_date=reference_date - timedelta(days=365 * 5),
+            end_date=reference_date,
+        )
+    except Exception as exc:  # provider failure: statements still ingest
+        logger.warning(
+            "price provider %s fetch failed (%s)",
+            price_source.provider_name,
+            type(exc).__name__,
+        )
+        flags.append(
+            QualityFlag(
+                code="PRICE_PROVIDER_UNAVAILABLE",
+                severity="warning",
+                field="price_bars",
+                reason=(
+                    f"Price adapter {price_source.provider_name} could not be "
+                    f"fetched ({type(exc).__name__})."
+                ),
+            )
+        )
+        return []

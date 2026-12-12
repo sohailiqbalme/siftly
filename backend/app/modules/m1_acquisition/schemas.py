@@ -1,5 +1,7 @@
 """M1 acquisition HTTP request and response Pydantic schemas."""
 
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.contracts.canonical import Company, DataQualityReport, FinancialStatement, Instrument
@@ -50,3 +52,18 @@ class CompanyStatementsResponse(BaseModel):
 
     company_id: str
     statements: list[FinancialStatement]
+
+
+class LatestPriceResponse(BaseModel):
+    """Latest stored close for a company, with source and as-of date.
+
+    ``close`` is a Decimal-safe string. The endpoint 404s with the standard
+    error shape when no real bar is stored — never sample data.
+    """
+
+    company_id: str
+    ticker: str | None
+    close: str
+    trade_date: date
+    provider: str
+    currency: str

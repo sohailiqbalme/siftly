@@ -4,6 +4,7 @@ Reflecting the canonical tables avoids duplicating Step 1 ORM models and respect
 import-linter direction (m1 never imports m2_validation).
 """
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -413,3 +414,54 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
             )
         )
     return results
+
+
+@dataclass(frozen=True)
+class LatestPriceBar:
+    """Latest stored price bar for a company, with its instrument ticker."""
+
+    bar: PriceBar
+    ticker: str | None
+
+
+def get_latest_price_bar(db: Session, company_id: str) -> LatestPriceBar | None:
+    """Return the most recent stored PriceBar for `company_id`, or None.
+
+    Ordered by trade_date (then insertion time) descending so the latest
+    completed close wins even when several providers stored the same date.
+    """
+    tables = _get_tables(db)
+    price_bars = tables["price_bars"]
+    instruments = tables["instruments"]
+    row = (
+        db.execute(
+            sa.select(price_bars, instruments.c.ticker.label("instrument_ticker"))
+            .outerjoin(instruments, instruments.c.id == price_bars.c.instrument_id)
+            .where(price_bars.c.company_id == company_id)
+            .order_by(price_bars.c.trade_date.desc(), price_bars.c.created_at.desc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        return None
+    trade_date_val = row["trade_date"]
+    bar = PriceBar(
+        instrument_id=str(row["instrument_id"]),
+        company_id=str(row["company_id"]),
+        trade_date=(
+            trade_date_val
+            if isinstance(trade_date_val, date)
+            else date.fromisoformat(str(trade_date_val))
+        ),
+        currency=str(row["currency"]),
+        open=Decimal(str(row["open"])),
+        high=Decimal(str(row["high"])),
+        low=Decimal(str(row["low"])),
+        close=Decimal(str(row["close"])),
+        volume=int(row["volume"]),
+        provider=str(row["provider"]),
+    )
+    ticker = row["instrument_ticker"]
+    return LatestPriceBar(bar=bar, ticker=str(ticker) if ticker is not None else None)

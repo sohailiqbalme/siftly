@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     sec_rate_limit_per_second: int = 10
     # Free providers (Sohail 2026-12-12): keys optional; missing key =
     # fail closed / deterministic fallback, never invented data.
-    price_provider: str = "none"  # none | twelve_data | massive
+    price_provider: str = ""  # "" = use config/providers.yaml; none | twelve_data | massive
     twelve_data_api_key: str = ""
     massive_api_key: str = ""
     bls_api_key: str = ""

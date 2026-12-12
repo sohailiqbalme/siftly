@@ -170,12 +170,23 @@ def test_override_edgar_client_is_returned_until_cleared(
         mock_client.close()
 
 
-def test_get_market_data_source_returns_the_configured_fake_adapter() -> None:
-    """M28: the price adapter is the configured FakeMarketDataSource (provider TBD)."""
+def test_get_market_data_source_fails_closed_without_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Free providers: no PRICE_PROVIDER/key = UnavailablePriceSource, never fake."""
+    from app.modules.m1_acquisition.adapters.unavailable_price_source import (
+        UnavailablePriceSource,
+    )
+
+    monkeypatch.setattr(settings, "price_provider", "none")
+    monkeypatch.setattr(settings, "twelve_data_api_key", "")
+    monkeypatch.setattr(settings, "massive_api_key", "")
     first = get_market_data_source()
     second = get_market_data_source()
     assert first is second
-    assert isinstance(first, FakeMarketDataSource)
+    assert isinstance(first, UnavailablePriceSource)
+    assert first.provider_name == "none-configured"
+    assert first.health_check() is False
 
 
 # --- m-T06: CIK validation and directory dedup --------------------------------

@@ -19,7 +19,7 @@ macro:
   cache_ttl_seconds: 21600 # 6h; macro series move daily at most
   timeout_seconds: 10
   treasury:
-    yield_curve_url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/dailyTextView?type=daily_treasury_yield_curve&field_tdr_date_value_month={month}"
+    yield_curve_url: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month={month}"
   bls:
     base_url: "https://api.bls.gov/publicAPI"
     series:
