@@ -50,6 +50,7 @@ which is the fuller record — the two copies are reconciled after each push).
 | B12 | FR-21–FR-24 wording confirmation. | Built as worded in the SRS. | Open |
 | B13 | Rate-limit / lockout numbers (FR-23.7) and backup schedule (FR-24.4). | Provisional numbers from B1 used; backup schedule `TODO(supervisor)`. | Open |
 | B14 | Exact API endpoint paths (proposed in each step's spec). | Built as proposed per step; confirm at the end. | Open |
+| B15 | Thesis structure: official 6-chapter template vs provisional 8-chapter outline. | Decided by Sohail 2026-12-12: 8-chapter form; Drive 8-chapter thesis is the rewrite base. | Open — supervisor confirmation still to be sought |
 
 ## 4. Step 5 decisions (D0–D5) — settled in the build, open for confirmation
 
