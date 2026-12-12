@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { normalizeLanguage } from "@siftly/i18n";
 import { formatIsoDate } from "./formatDate";
 
@@ -376,7 +377,10 @@ export function formatExactNumber(
  * pass `plainTextLabels(t)` so replacement wording follows the screen
  * language instead of staying English inside Urdu prose. */
 export function plainTextLabels(
-  t: (key: string, options?: Record<string, string>) => string,
+  // i18next 27's TFunction is no longer assignable to a plain
+  // (key, options?) => string signature, so accept it by name; the
+  // plain signature stays for simple stubs in tests.
+  t: TFunction | ((key: string, options?: Record<string, string>) => string),
 ): PlainTextLabels {
   return {
     priceData: t("figures.plainText.priceData"),

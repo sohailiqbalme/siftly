@@ -49,7 +49,7 @@ The LLM only explains validated results. A claim verifier checks every statement
 | Frontend build / UI | Vite / React | 7.3.8 / 19.3.1 |
 | Frontend lint/format | ESLint / Prettier | 10.16.0 / 3.10.2 |
 | Frontend tests | Vitest / jsdom / Testing Library | 4.1.12 / 27.4.0 / 16.3.3 |
-| Frontend i18n | react-i18next / i18next | 16.6.6 / 25.10.10 |
+| Frontend i18n | react-i18next / i18next | 18.0.3 / 27.2.12 |
 | Frontend API types | openapi-typescript | 7.13.0 |
 | Mobile | React Native (proposed) | 0.88.1 |
 | Database | PostgreSQL | 18 |
