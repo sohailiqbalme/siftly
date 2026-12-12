@@ -1,0 +1,13 @@
+participant_code,group,company_ticker,task1_without_help,task2_without_help,task3_without_help,task4_without_help,task5_without_help,task6_without_help,system_seconds,byhand_seconds,pre_score,post_score,q1,q2,q3,q4,q5
+SYNTHETIC-01,system,AAPL,1,1,1,1,1,1,240,900,5,7,5,4,5,5,5
+SYNTHETIC-02,system,MSFT,1,1,1,1,1,0,300,1020,6,9,4,4,5,4,4
+SYNTHETIC-03,system,NVDA,1,1,0,1,1,1,360,840,4,5,5,5,4,5,5
+SYNTHETIC-04,system,CAT,1,1,1,1,0,1,420,,5,9,4,3,4,4,4
+SYNTHETIC-05,system,JNJ,1,1,1,1,1,0,270,960,6,8,5,4,5,5,4
+SYNTHETIC-06,system,AMZN,1,1,1,1,1,1,330,1080,3,6,4,4,4,4,5
+SYNTHETIC-07,comparison,AAPL,1,1,0,1,0,1,600,900,5,5,3,3,2,3,3
+SYNTHETIC-08,comparison,MSFT,1,0,1,1,1,0,540,1020,6,7,4,3,3,3,4
+SYNTHETIC-09,comparison,NVDA,1,1,0,0,1,1,660,840,4,4,3,2,2,2,3
+SYNTHETIC-10,comparison,CAT,1,1,1,1,0,0,480,,5,6,4,4,3,3,3
+SYNTHETIC-11,comparison,JNJ,1,0,0,1,1,1,720,960,6,5,2,3,2,3,2
+SYNTHETIC-12,comparison,AMZN,1,1,1,0,0,0,570,1080,3,4,3,3,3,2,3
