@@ -102,9 +102,6 @@ export function AssistantChatScreen({
 
   // A new company or a language switch clears every speech artefact of
   // the old context: recording, transcript, notices, read-aloud. The
-
-  // A new company or a language switch clears every speech artefact of
-  // the old context: recording, transcript, notices, read-aloud. The
   // chat itself is only cleared by the ticker effect above.
   useEffect(() => {
     resetVoiceInput();
