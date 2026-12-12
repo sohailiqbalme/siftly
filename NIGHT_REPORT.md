@@ -842,3 +842,115 @@ overview. Nothing pushed.
 - No live SEC call was made in T5 (tests are synthetic); the first
   live ingest on Sohail's machine is the real-feed verification, same
   as the D98 pattern for other sources.
+
+## T8 — User-study kit (NFR-6): DONE (kit only — no study has run)
+
+Status: **done** as a ready-to-run kit. **No study has run**: no
+participants recruited, no tasks attempted, no times recorded, no pass
+rate exists. NFR-6 stays BLOCKED on recruitment (supervisor decision
+D61); Sohail runs the study later from this kit. Nothing pushed.
+
+### What was built
+
+- `docs/05-quality/user-study-kit/` (11 files): `README.md` (session
+  order, facilitator checks, honesty rules), `01-consent.md`
+  (voluntary, withdraw any time, codes only, **no names in results**,
+  no email/audio/video; signed-form separation note if the institution
+  requires one), `02-task-sheet.md` (facilitator script for the
+  protocol's six tasks, help = not finished without help, tasks 1-3
+  stopwatch, by-hand run after, missing time stays missing),
+  `03-pre-test.md` + `04-post-test.md` (10 questions each, same ten
+  constructs in the same order at equal difficulty — net margin, gross
+  margin, current ratio, debt-to-equity, ROE, revenue-growth sign, FCF
+  margin, asset turnover, evidence/provenance, "not available" means
+  missing — different company/figure and correct-option position, no
+  trick questions, formula stated in every stem, no advice/score/
+  ranking), `05-answer-key.md` (facilitator only; every printed figure
+  traced to the system's own golden fixture cell with exact value,
+  metric id, period and source 10-K accession; CAT/AMZN gross margin
+  `insufficient_data` under D9(b)), `06-questionnaire.md` (the
+  protocol's five 1-5 ease/trust items q1-q5 + two open questions),
+  `07-google-form-layout.md` (three forms, no email collection, no name
+  field, no quiz mode, exact question/type/required table, merge-by-code
+  into the analysis sheet), `08-comparison-group-protocol.md` (optional
+  second group, same tasks/goals on one free public finance website
+  chosen in advance, **random assignment where possible** with the
+  method recorded and non-random fallback stated honestly, wording
+  changes for tasks 1-6, fairness limits incl. prior familiarity),
+  `09-thesis-notes.md` (sentences writable now vs only after real
+  results, with blanks; never-write list), `timing-sheet.csv`
+  (header only — no invented participant rows).
+- `analysis/user_study_analysis.py` (stdlib only): reads the filled
+  sheet (codes only; extra form columns ignored; invalid group/task/
+  score/Likert/duplicate rows refused, blanks stay out of denominators
+  with missing counts shown) and reports completion without help per
+  task and overall with the NFR-6 80% bar for the system group, median
+  task/by-hand/paired-difference times, pre/post medians and gain
+  (median, mean, exact Wilcoxon signed-rank), Likert medians with
+  distributions, and — when both groups exist — two-group comparison:
+  **Mann-Whitney U** (independent groups; ordinal/skewed outcomes and
+  small n make a t-test indefensible; exact by enumeration where
+  feasible, tie-corrected normal approximation otherwise) with
+  rank-biserial effect sizes for completion proportion, gain and task
+  time, plus Fisher's exact test on pooled task counts with the
+  clustered-tasks caveat. Test choice and reasons are in the script
+  header and printed in every report.
+- `analysis/synthetic_user_study_TEST_ONLY.csv` + `analysis/README.md`:
+  the only filled sheet in the repo is invented test rows (12
+  SYNTHETIC codes, 6 system + 6 comparison), labelled synthetic in the
+  filename, the README and the codes; the script prints a TEST ONLY
+  banner at the top and bottom whenever the input filename contains
+  "synthetic". No participant data was generated anywhere else.
+- `docs/05-quality/user-study-protocol.md` gained a kit pointer; its
+  "no study has run yet" status is unchanged.
+
+### Verification (synthetic only, labelled)
+
+- Log `docs/05-quality/night-t8-user-study-kit-2026-12-13.txt`
+  (HEAD `72598a7`, sha256
+  `b45b302672dbe2fb9916ebf0c1c0a4f493fbb75d5dd4c9b9af2633f0ec24aa68`):
+  targeted tests 7 passed (6 new + the existing NFR-6 protocol test);
+  synthetic-sheet analysis run exit 0 with the TEST ONLY banner —
+  its numbers (for example system 32/36, comparison 23/36 on invented
+  rows) verify arithmetic only and are **not study results**.
+- 6 new backend tests
+  (`backend/tests/evaluation/test_user_study_analysis.py`): banner on
+  synthetic / no banner on a real-named sheet, hand-counted synthetic
+  medians and completion, hand-checked Mann-Whitney/Fisher/Wilcoxon
+  values, invalid rows refused, missing cells out of denominators,
+  kit files present with header-only timing sheet and no answer key in
+  participant tests. No test weakened or skipped.
+- Answer-key figures were re-derived from
+  `backend/tests/fixtures/m3_golden/*.json` by script before writing
+  (exact values in `05-answer-key.md`); printed stems are those values
+  rounded as the system displays them.
+- Gate: `make check` exit 0 before the feature commit — backend 1238
+  passed (1232 + 6 new), frontend 343 passed, mobile 97 passed,
+  OpenAPI/types drift green; re-run before the docs commit.
+  `backend/uv.lock` untouched. Nothing pushed.
+
+### Files changed
+
+- Feature commit `72598a7`: `docs/05-quality/user-study-kit/` (11
+  files), `analysis/` (script, synthetic TEST ONLY sheet, README),
+  `backend/tests/evaluation/test_user_study_analysis.py`,
+  `docs/05-quality/user-study-protocol.md` (kit pointer).
+- Docs commit: this report, `STATUS.md`, `CHANGELOG.md`, the T8 log.
+
+### Assumptions / decisions for Sohail
+
+- Pre/post questions print the figure in the stem, so the tests measure
+  interpretation gain, not search skill (the six tasks measure search).
+  Questions 3 and 6 change direction pre→post (below/above 1,
+  negative/positive growth) — same reading skill, flagged in the
+  answer key; changing that means changing both tests together.
+- The questionnaire keeps the protocol's exact five Likert items
+  rather than inventing new ones; q1-q2 ease, q3-q4 trust through
+  evidence, q5 reuse.
+- `system_seconds` holds the website task time for comparison-group
+  rows (one sheet, one script); the report labels it "task time on the
+  assigned tool".
+- Still supervisor-owned (D61): whether/when the study runs, the
+  recruitment pool, whether the comparison group is used, and any
+  institution consent-form requirement. The kit is ready either way;
+  NFR-6 remains BLOCKED until real participants complete it.

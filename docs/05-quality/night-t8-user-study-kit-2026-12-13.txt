@@ -1,0 +1,81 @@
+Night run T8 user-study kit log
+Date: 2026-12-13 (PKT)
+Branch: night-run-1
+HEAD: 72598a7
+
+IMPORTANT: no user study has run. The only filled sheet analysed below is
+analysis/synthetic_user_study_TEST_ONLY.csv - invented TEST ONLY rows used
+to verify the analysis script. Its numbers are NOT study results.
+
+$ cd backend && ~/.local/bin/uv run pytest -q tests/evaluation/test_user_study_analysis.py tests/evaluation/test_nfr6_protocol.py
+.......                                                                  [100%]
+7 passed in 0.07s
+exit=0
+
+$ python3 analysis/user_study_analysis.py analysis/synthetic_user_study_TEST_ONLY.csv
+TEST ONLY - SYNTHETIC DATA: this file contains invented test rows. These numbers are NOT study results and must never be reported as such.
+
+# User-study analysis (NFR-6)
+
+Input file: synthetic_user_study_TEST_ONLY.csv; participants recorded: 12 (codes only, no names). Blank cells are missing/not attempted and stay out of denominators; missing counts are shown.
+
+## Group: system (n=6 participants)
+
+- Tasks finished without help: 32/36 (88.9% of attempted tasks)
+- NFR-6 bar (>=80% of set tasks finished with no help): meets the bar on these recorded tasks
+  - Task 1 (task1_without_help): 6/6 without help
+  - Task 2 (task2_without_help): 6/6 without help
+  - Task 3 (task3_without_help): 5/6 without help
+  - Task 4 (task4_without_help): 6/6 without help
+  - Task 5 (task5_without_help): 5/6 without help
+  - Task 6 (task6_without_help): 4/6 without help
+- Median task time (tasks 1-3, on the assigned tool): 315.0 s (n=6, missing=0)
+- Median by-hand time (same figures from the filing): 960.0 s (n=5, missing=1)
+- Median paired difference (by-hand minus system): 690.0 s (n=5 pairs; positive = assigned tool faster on the median pair)
+- Pre-test median: 5.0/10 (n=6); post-test median: 7.5/10 (n=6)
+- Pre/post gain (post minus pre): median 2.5, mean 2.50 (n=6 paired); Wilcoxon signed-rank W+=21, p=0.031 (6 non-zero pairs, exact)
+- Questionnaire (1 = strongly disagree, 5 = strongly agree):
+  - q1: median 4.5 (n=6, missing=0; distribution 1:0, 2:0, 3:0, 4:3, 5:3)
+  - q2: median 4.0 (n=6, missing=0; distribution 1:0, 2:0, 3:1, 4:4, 5:1)
+  - q3: median 4.5 (n=6, missing=0; distribution 1:0, 2:0, 3:0, 4:3, 5:3)
+  - q4: median 4.5 (n=6, missing=0; distribution 1:0, 2:0, 3:0, 4:3, 5:3)
+  - q5: median 4.5 (n=6, missing=0; distribution 1:0, 2:0, 3:0, 4:3, 5:3)
+
+## Group: comparison (n=6 participants)
+
+- Tasks finished without help: 23/36 (63.9% of attempted tasks)
+  - Task 1 (task1_without_help): 6/6 without help
+  - Task 2 (task2_without_help): 4/6 without help
+  - Task 3 (task3_without_help): 3/6 without help
+  - Task 4 (task4_without_help): 4/6 without help
+  - Task 5 (task5_without_help): 3/6 without help
+  - Task 6 (task6_without_help): 3/6 without help
+- Median task time (tasks 1-3, on the assigned tool): 585.0 s (n=6, missing=0)
+- Median by-hand time (same figures from the filing): 960.0 s (n=5, missing=1)
+- Median paired difference (by-hand minus system): 300.0 s (n=5 pairs; positive = assigned tool faster on the median pair)
+- Pre-test median: 5.0/10 (n=6); post-test median: 5.0/10 (n=6)
+- Pre/post gain (post minus pre): median 0.5, mean 0.33 (n=6 paired); Wilcoxon signed-rank W+=7.5, p=0.625 (4 non-zero pairs, exact)
+- Questionnaire (1 = strongly disagree, 5 = strongly agree):
+  - q1: median 3.0 (n=6, missing=0; distribution 1:0, 2:1, 3:3, 4:2, 5:0)
+  - q2: median 3.0 (n=6, missing=0; distribution 1:0, 2:1, 3:4, 4:1, 5:0)
+  - q3: median 2.5 (n=6, missing=0; distribution 1:0, 2:3, 3:3, 4:0, 5:0)
+  - q4: median 3.0 (n=6, missing=0; distribution 1:0, 2:2, 3:4, 4:0, 5:0)
+  - q5: median 3.0 (n=6, missing=0; distribution 1:0, 2:1, 3:4, 4:1, 5:0)
+
+## Two-group comparison (system vs comparison website)
+
+Test choice: Mann-Whitney U (independent groups; completion proportion, gain and time are ordinal/skewed and n is small, so a t-test's normality assumption is not defensible). Exact p-values by enumeration where feasible. Rank-biserial r is the effect size (positive favours the system group). Fisher's exact test on pooled task counts is shown second because tasks are clustered within participants.
+
+- per-participant completion proportion: system median 0.83 (n=6), comparison median 0.67 (n=6); Mann-Whitney U=36, p=0.002 (exact), rank-biserial r=1.00
+- pre/post gain: system median 2.50 (n=6), comparison median 0.50 (n=6); Mann-Whitney U=34.5, p=0.009 (exact), rank-biserial r=0.92
+- task time in seconds (lower is faster): system median 315.00 (n=6), comparison median 585.00 (n=6); Mann-Whitney U=0, p=0.002 (exact), rank-biserial r=1.00
+- Pooled task completion: system 32/36, comparison 23/36; Fisher exact p=0.025 (clustered tasks - quote the per-participant result above)
+- With 10-15 participants in total, treat p-values as descriptive: report medians, denominators and effect sizes, and do not claim a proven difference from a non-significant result.
+
+TEST ONLY - SYNTHETIC DATA: this file contains invented test rows. These numbers are NOT study results and must never be reported as such.
+
+exit=0
+
+Gate (run before the feature commit, on the same tree):
+make check exit 0; backend 1238 collected/passed (1232 + 6 new), frontend 343 passed, mobile 97 passed, OpenAPI/types drift green.
+backend/uv.lock untouched. Nothing pushed.
