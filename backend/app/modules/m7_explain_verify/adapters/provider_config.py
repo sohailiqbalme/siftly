@@ -7,6 +7,15 @@ timeout or budget, out-of-range temperature, negative shadow price) is
 a configuration error and raises `ValueError` — malformed config fails
 closed and the caller uses the deterministic fallback.
 
+The optional `local` provider is the one exception to where settings
+live: providers.yaml only selects it (`llm.primary` / `llm.backup` may
+name `local`), while its URL, model, timeouts, and token limit come
+from the `local` section of config/llm.yaml (local_llm_config.py),
+with loopback-only locality enforced there. Naming `local` while it
+is disabled or unconfigured in llm.yaml is a configuration error —
+fail closed, never silently use a different provider. Its shadow
+price is 0: the model runs on the user's own machine.
+
 Shadow prices are dated estimates, not live prices: the config table
 carries a version string (for example ``2026-12-12-estimate``) naming
 when the paid-tier list prices were recorded. They exist only for
@@ -20,6 +29,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.config import load_domain_config
+from app.modules.m7_explain_verify.adapters.local_llm_config import (
+    LocalLlmSettings,
+    parse_local_llm_settings,
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +64,9 @@ class LlmSettings:
     # llm.max_concurrent_calls); defaults keep older config files valid.
     daily_call_quota: int = 500
     max_concurrent_calls: int = 4
+    # Parsed config/llm.yaml `local` section, set only when providers.yaml
+    # names `local` as primary or backup; None otherwise.
+    local: LocalLlmSettings | None = None
 
     def provider(self, name: str) -> LlmProviderSettings:
         """Return one provider's settings or raise a config error."""
@@ -101,16 +117,43 @@ def _guard_int(value: Any, where: str, default: int, minimum: int) -> int:
     return value
 
 
-def parse_llm_settings(raw_config: dict[str, Any]) -> LlmSettings:
-    """Parse the whole providers.yaml mapping into `LlmSettings`."""
+def parse_llm_settings(
+    raw_config: dict[str, Any], local_raw_config: dict[str, Any] | None = None
+) -> LlmSettings:
+    """Parse the whole providers.yaml mapping into `LlmSettings`.
+
+    `local_raw_config` is the parsed config/llm.yaml mapping, needed
+    only when providers.yaml names `local`; when omitted it is loaded
+    from disk in that case. Tests inject it so no file is read.
+    """
     llm = _mapping(raw_config.get("llm"), "llm")
     shadow = _mapping(llm.get("shadow_price_usd_per_1m_tokens"), "llm.shadow_price")
     breaker = _mapping(llm.get("circuit_breaker"), "llm.circuit_breaker")
     primary = str(llm.get("primary", ""))
     backup = str(llm.get("backup", ""))
+    local: LocalLlmSettings | None = None
+    if "local" in {primary, backup}:
+        local = parse_local_llm_settings(
+            local_raw_config if local_raw_config is not None else load_domain_config("llm.yaml")
+        )
+        if local is None or not local.enabled:
+            raise ValueError(
+                "providers.yaml names local as an LLM provider but "
+                "config/llm.yaml does not enable it (local.enabled)"
+            )
     providers: dict[str, LlmProviderSettings] = {}
     for name in {primary, backup}:
         if not name:
+            continue
+        if name == "local" and local is not None:
+            providers[name] = LlmProviderSettings(
+                provider="local",
+                model=local.model,
+                base_url=local.base_url,
+                timeout_seconds=local.timeout_seconds,
+                shadow_input_usd_per_1m=Decimal("0"),
+                shadow_output_usd_per_1m=Decimal("0"),
+            )
             continue
         section = _mapping(llm.get(name), f"llm.{name}")
         prices = _mapping(shadow.get(name), f"llm.shadow_price.{name}")
@@ -154,12 +197,17 @@ def parse_llm_settings(raw_config: dict[str, Any]) -> LlmSettings:
     cooldown = float(breaker["cooldown_seconds"])
     if cooldown != cooldown or cooldown < 0:
         raise ValueError("providers.yaml llm.circuit_breaker.cooldown_seconds must be >= 0")
+    total_budget = _positive_float(llm["total_budget_seconds"], "llm.total_budget_seconds")
+    if local is not None:
+        # A local model on CPU can be far slower than the free tiers;
+        # its own total budget from config/llm.yaml widens the shared
+        # failover budget so the local attempt is not cut off by the
+        # free-tier number. Without local, the budget is unchanged.
+        total_budget = max(total_budget, local.total_budget_seconds)
     return LlmSettings(
         primary=primary,
         backup=backup,
-        total_budget_seconds=_positive_float(
-            llm["total_budget_seconds"], "llm.total_budget_seconds"
-        ),
+        total_budget_seconds=total_budget,
         max_output_tokens=max_output_tokens,
         temperature=temperature,
         circuit_failure_threshold=failure_threshold,
@@ -170,11 +218,16 @@ def parse_llm_settings(raw_config: dict[str, Any]) -> LlmSettings:
             llm.get("max_concurrent_calls"), "llm.max_concurrent_calls", 4, 1
         ),
         providers=providers,
+        local=local,
     )
 
 
 def load_llm_settings() -> LlmSettings:
-    """Load and parse config/providers.yaml (cached by the config loader)."""
+    """Load and parse config/providers.yaml (cached by the config loader).
+
+    config/llm.yaml is read only when providers.yaml names `local`, so
+    a missing or malformed local section can never break Gemini/Groq.
+    """
     try:
         return parse_llm_settings(load_domain_config("providers.yaml"))
     except KeyError as exc:
