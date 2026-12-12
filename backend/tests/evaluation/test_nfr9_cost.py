@@ -20,6 +20,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
 from app.modules.m7_explain_verify.api import explain_report
 from app.modules.m7_explain_verify.domain.call_log import logger as call_log_logger
 from app.modules.m8_assistant.api import ask_question
@@ -61,7 +62,9 @@ def test_nfr9_call_log_records_model_tokens_time_and_cost(
     monkeypatch.setattr(call_log_logger, "disabled", False)
     with eval_env.session_factory() as db:
         with caplog.at_level(logging.INFO, logger=_CALL_LOG):
-            explain_report(db, eval_env.company_id("aapl"))
+            # Explicit fake: with no provider keys the default path is the
+            # deterministic fallback and makes no LLM call to log.
+            explain_report(db, eval_env.company_id("aapl"), adapter=FakeLlmAdapter())
         analysis_calls = _call_records(caplog.text)
         assert len(analysis_calls) == 1, analysis_calls
         caplog.clear()

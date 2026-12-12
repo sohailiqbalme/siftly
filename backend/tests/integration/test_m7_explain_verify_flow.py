@@ -49,6 +49,10 @@ def m7_env(
     db_file = tmp_path / "m7_explain_verify_integration.db"
     db_url = f"sqlite:///{db_file}"
     monkeypatch.setattr(settings, "database_url", db_url)
+    # No LLM keys: the HTTP path must answer with the deterministic
+    # fallback, never a fake draft and never a real provider call.
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", "")
 
     alembic_cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     command.upgrade(alembic_cfg, "head")
@@ -159,11 +163,12 @@ def test_explain_finding_end_to_end(
     assert response.status_code == 200, response.text
     assert response.headers["X-Request-Id"]
     body = response.json()
-    assert body["mode"] == "llm_verified"
+    # No provider keys configured: honest deterministic fallback.
+    assert body["mode"] == "deterministic_fallback"
     assert "RULE-001" in body["answer_text"]
     assert body["notice_key"] == "app.educationalNotice"
     assert body["cited_evidence"]
-    assert all(check["supported"] for check in body["claims"])
+    assert body["claims"] == []
 
 
 def test_explain_report_end_to_end(
@@ -176,11 +181,12 @@ def test_explain_report_end_to_end(
     response = client.post(f"/api/v1/explain/companies/{TARGET_ID}/reports")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["mode"] == "llm_verified"
-    # Target net margin: 120 / 1000 = 0.12; the fake adapter copies the
-    # Evidence result string verbatim, so the text carries "0.12".
+    # No provider keys configured: honest deterministic fallback.
+    assert body["mode"] == "deterministic_fallback"
+    # Target net margin: 120 / 1000 = 0.12, shown by the fallback
+    # template from the computed metric value.
     assert "0.12" in body["answer_text"]
-    assert all(check["supported"] for check in body["claims"])
+    assert body["claims"] == []
 
 
 def test_tampered_explanation_falls_back(

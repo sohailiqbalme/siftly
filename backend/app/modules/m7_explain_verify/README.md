@@ -10,11 +10,17 @@ Outputs: a `VerifiedExplanation` (mode `llm_verified` /
 
 ## How it works
 
-- The LLM sits behind the `LlmAdapter` protocol (`adapters/`). The only
-  implementation is the deterministic fake adapter: it builds its draft
-  from the Evidence in the prompt, copying evidence result strings
-  verbatim — it calculates nothing, invents nothing, and never calls a
-  network. The provider is TBD (ADR-0006); BYOK is deferred (ADR-0009).
+- The LLM sits behind the `LlmAdapter` protocol (`adapters/`). Real
+  providers are free tiers behind a failover adapter: Gemini primary,
+  Groq backup (models/timeouts in `config/providers.yaml`, keys in
+  `.env` only). One key = that provider alone; no keys or both down =
+  the deterministic fallback, honestly labelled. The deterministic
+  fake adapter is for tests only (explicit injection). Disclosure:
+  Gemini's free tier uses submitted content to improve Google products
+  with possible human review, so only verified public figures and the
+  question are sent — never personal data. Full detail, including how
+  a paid provider is adopted later (new adapter + config), is in
+  `adapters/README.md`. BYOK remains deferred (ADR-0009).
 - The claim verifier (`domain/verifier.py`) is deterministic code, never
   a model: number statements must match an Evidence result at the stored
   NUMERIC(20,6) precision (Step 8 D29 rule); evaluative statements must
@@ -28,9 +34,10 @@ Outputs: a `VerifiedExplanation` (mode `llm_verified` /
 - The FR-14 notice is the shared translatable string
   `app.educationalNotice` (en + ur in `packages/i18n`); every
   explanation carries the key in `notice_key`.
-- Every LLM call is logged with its NFR-9 record (model, version,
-  tokens, response time, estimated cost) — the fake adapter declares
-  model `fake-llm-adapter`, cost zero.
+- Every LLM attempt is logged with its NFR-9 record (provider, model,
+  version, input/output tokens, response time, estimated cost 0 on the
+  free tiers, plus shadow cost from the config price table). The test
+  fake declares model `fake-llm-adapter`, cost zero.
 - Explanations are generated on demand, not stored: no migration, no
   table, no M7 persistence.
 

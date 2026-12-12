@@ -35,7 +35,9 @@ def test_explain_finding_happy_path_is_verified() -> None:
     patches = _patched_company(db)
     patches.append(patch.object(m7_api, "list_latest_findings", return_value=[finding]))
     with patches[0], patches[1], patches[2]:
-        explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001")
+        # No provider keys in tests: inject the fake explicitly, since
+        # the default path is now the honest deterministic fallback.
+        explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001", adapter=FakeLlmAdapter())
     assert explanation.mode == "llm_verified"
     assert "RULE-001" in explanation.answer_text
     assert explanation.cited_evidence == [finding.evidence]
@@ -153,7 +155,7 @@ def test_explain_report_happy_path_verifies_metric_numbers() -> None:
     patches = _patched_company(db)
     patches.append(patch.object(m7_api, "build_report", return_value=report))
     with patches[0], patches[1], patches[2]:
-        explanation = m7_api.explain_report(db, COMPANY_ID)
+        explanation = m7_api.explain_report(db, COMPANY_ID, adapter=FakeLlmAdapter())
     assert explanation.mode == "llm_verified"
     assert "0.120000" in explanation.answer_text
     assert all(check.supported for check in explanation.claims)

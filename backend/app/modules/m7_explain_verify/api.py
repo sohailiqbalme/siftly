@@ -1,11 +1,24 @@
-"""M7 explain-verify public Python facade. Other modules import only this file."""
+"""M7 explain-verify public Python facade. Other modules import only this file.
 
+Provider selection: an explicit `adapter` argument wins (tests inject
+the fake). Otherwise the default adapter is built from the configured
+keys — Gemini free primary, Groq free backup, failover between them.
+No keys, or every provider failing, means the deterministic fallback
+answers; a fake draft is never presented as an LLM explanation.
+"""
+
+import logging
 import time
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.contracts.assistant import ExplanationStatement, VerifiedExplanation
+from app.contracts.assistant import (
+    ExplanationStatement,
+    LlmCallRecord,
+    VerifiedExplanation,
+)
 from app.contracts.evidence import Evidence
 from app.contracts.risk import RiskFinding
 from app.modules.m2_validation.api import (
@@ -15,8 +28,16 @@ from app.modules.m2_validation.api import (
 )
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
 from app.modules.m6_evidence.api import ReportDomainError, build_report
-from app.modules.m7_explain_verify.adapters.fake_llm_adapter import FakeLlmAdapter
-from app.modules.m7_explain_verify.adapters.llm_adapter import LlmAdapter, LlmPrompt
+from app.modules.m7_explain_verify.adapters.adapter_factory import (
+    build_default_llm_adapter,
+)
+from app.modules.m7_explain_verify.adapters.llm_adapter import (
+    LlmAdapter,
+    LlmCallDetail,
+    LlmDraft,
+    LlmPrompt,
+    LlmProviderError,
+)
 from app.modules.m7_explain_verify.domain.call_log import log_llm_call
 from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
 from app.modules.m7_explain_verify.domain.explanation import assemble_explanation
@@ -31,6 +52,8 @@ from app.modules.m7_explain_verify.domain.scope_guard import (
 )
 from app.modules.m7_explain_verify.domain.verifier import verify_statements as _verify
 
+logger = logging.getLogger(__name__)
+
 
 def _declined_explanation() -> VerifiedExplanation:
     """The scope-declined answer (FR-13): decline and say what is possible."""
@@ -43,6 +66,58 @@ def _declined_explanation() -> VerifiedExplanation:
     )
 
 
+def _default_adapter() -> LlmAdapter | None:
+    """The configured provider adapter, or None for honest fallback.
+
+    A broken provider config must not break explanations (fault
+    isolation, FR-24): log it and fall back to the deterministic text.
+    """
+    try:
+        return build_default_llm_adapter()
+    except Exception:
+        logger.exception("llm adapter configuration failed; using fallback")
+        return None
+
+
+def _log_attempts(
+    adapter: LlmAdapter,
+    prompt: LlmPrompt,
+    draft: LlmDraft | None,
+    response_ms: float,
+) -> None:
+    """Write the NFR-9 log: one line per provider attempt when known.
+
+    Real adapters expose per-attempt detail (provider, tokens, shadow
+    cost, failure category). Adapters without it (the test fake) log
+    their single `describe_call` record, as before.
+    """
+    details = getattr(adapter, "last_call_details", None)
+    attempts = (
+        [detail for detail in details if isinstance(detail, LlmCallDetail)]
+        if isinstance(details, list)
+        else []
+    )
+    if attempts:
+        for detail in attempts:
+            log_llm_call(
+                LlmCallRecord(
+                    model_name=detail.model_name,
+                    model_version=detail.model_version,
+                    tokens_used=detail.tokens_used,
+                    response_ms=detail.latency_ms,
+                    estimated_cost=Decimal("0"),
+                ),
+                provider=detail.provider,
+                input_tokens=detail.input_tokens,
+                output_tokens=detail.output_tokens,
+                shadow_cost_usd=detail.shadow_cost_usd,
+                shadow_price_version=detail.shadow_price_version,
+                error=detail.error,
+            )
+    elif draft is not None:
+        log_llm_call(adapter.describe_call(prompt, draft, response_ms))
+
+
 def _generate_explanation(
     prompt: LlmPrompt,
     fallback_text: str,
@@ -51,13 +126,27 @@ def _generate_explanation(
     """Run one adapter call, verify the draft, assemble the answer.
 
     The adapter receives only the prompt (verified numbers and the
-    question). Every call is logged with its NFR-9 record.
+    question). Every attempt is logged with its NFR-9 record. No
+    configured provider, or every provider failing, returns the
+    deterministic fallback — never an unverified or fake draft.
     """
-    chosen_adapter = adapter if adapter is not None else FakeLlmAdapter()
+    chosen_adapter = adapter if adapter is not None else _default_adapter()
+    if chosen_adapter is None:
+        return assemble_explanation([], [], prompt.evidence, fallback_text)
     started = time.perf_counter()
-    draft = chosen_adapter.explain(prompt)
+    try:
+        draft = chosen_adapter.explain(prompt)
+    except LlmProviderError:
+        response_ms = (time.perf_counter() - started) * 1000
+        _log_attempts(chosen_adapter, prompt, None, response_ms)
+        return assemble_explanation([], [], prompt.evidence, fallback_text)
+    except Exception:
+        # Fault isolation: a broken adapter must not kill the answer
+        # when a verified deterministic fallback exists (FR-24).
+        logger.exception("llm adapter failed unexpectedly; using fallback")
+        return assemble_explanation([], [], prompt.evidence, fallback_text)
     response_ms = (time.perf_counter() - started) * 1000
-    log_llm_call(chosen_adapter.describe_call(prompt, draft, response_ms))
+    _log_attempts(chosen_adapter, prompt, draft, response_ms)
     checks = _verify(draft.statements, prompt.evidence, prompt.findings)
     return assemble_explanation(draft.statements, checks, prompt.evidence, fallback_text)
 
