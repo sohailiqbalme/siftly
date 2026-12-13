@@ -1,0 +1,56 @@
+Thesis alignment gate re-run: frontend-build, 2026-12-13
+HEAD: 29eb59ba8a31d3cfb8769cd96908afe565bad568 (29eb59b), branch: night-run-1
+Command: npm run build --workspace=frontend
+Started: 2026-12-13T09:18:11+00:00
+---
+
+> fyp-frontend@0.1.0 build
+> tsc -b && node scripts/check-no-sample.mjs && vite build
+
+check-no-sample: OK — no sample data in app source.
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 761 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/SystemPages.tsx is dynamically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts, /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/shell/lazyScreens.ts but also statically imported by /home/hatch/workspace/fyp-ai-investment-analysis/frontend/src/features/system/ErrorBoundary.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                0.98 kB │ gzip:   0.52 kB
+dist/assets/index-BNqEE3Gw.css                34.02 kB │ gzip:   6.90 kB
+dist/assets/EvidenceChip-Dh73p_wR.js           0.44 kB │ gzip:   0.31 kB
+dist/assets/NotAvailableCard-C1CjFscm.js       0.54 kB │ gzip:   0.36 kB
+dist/assets/FigureGuide-BdMjFMql.js            0.64 kB │ gzip:   0.35 kB
+dist/assets/GlossaryList-BaDubPgt.js           0.92 kB │ gzip:   0.46 kB
+dist/assets/LegalScreen-CYgqEYjM.js            1.46 kB │ gzip:   0.64 kB
+dist/assets/AboutScreen-Dv9WcL_q.js            2.12 kB │ gzip:   0.64 kB
+dist/assets/SourcesScreen-D2cT0TiD.js          2.28 kB │ gzip:   0.93 kB
+dist/assets/SavedScreen-C-0wvMUm.js            2.32 kB │ gzip:   0.99 kB
+dist/assets/CompaniesScreen-DqnumybZ.js        2.60 kB │ gzip:   1.10 kB
+dist/assets/SettingsScreen-CgNbet1b.js         2.73 kB │ gzip:   1.07 kB
+dist/assets/AdminScreen-7XAAjw_y.js            2.84 kB │ gzip:   1.07 kB
+dist/assets/AuthWorkspace-DfvDqMby.js          3.33 kB │ gzip:   1.40 kB
+dist/assets/OnboardingScreen-DEUNfIWz.js       3.79 kB │ gzip:   1.31 kB
+dist/assets/NumberLine-C2J3M7oC.js             3.84 kB │ gzip:   1.40 kB
+dist/assets/DocsScreen-7z81MGL_.js             4.04 kB │ gzip:   1.17 kB
+dist/assets/ProfilePanel-DOQmDwuH.js           4.40 kB │ gzip:   1.47 kB
+dist/assets/SearchScreen-BktKbAkq.js           4.78 kB │ gzip:   1.75 kB
+dist/assets/MarketScreen-Cb5bFqm4.js           5.50 kB │ gzip:   1.79 kB
+dist/assets/AuthSplitScreen-btnfBLlN.js        5.92 kB │ gzip:   1.63 kB
+dist/assets/PeersScreen-CX0nA2Co.js            7.72 kB │ gzip:   2.52 kB
+dist/assets/LearnScreen-CK2GW_Br.js            8.08 kB │ gzip:   2.39 kB
+dist/assets/VerifyEmailForm-Dn4uxQy1.js        9.36 kB │ gzip:   2.73 kB
+dist/assets/LandingPage-C6nIyF6p.js           10.23 kB │ gzip:   2.64 kB
+dist/assets/AssistantChatScreen-BCQ2e13O.js   13.55 kB │ gzip:   4.73 kB
+dist/assets/CompanyReportScreen-CYvtJHLz.js   32.25 kB │ gzip:   7.79 kB
+dist/assets/index-C5sXnDAt.js                588.54 kB │ gzip: 172.08 kB
+dist/assets/recharts-Czz9jrv2.js             698.03 kB │ gzip: 193.39 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.92s
+---
+Finished: 2026-12-13T09:18:29+00:00
+exit=0

@@ -1,0 +1,656 @@
+Thesis alignment gate re-run: make-check, 2026-12-13
+HEAD: 29eb59ba8a31d3cfb8769cd96908afe565bad568 (29eb59b), branch: night-run-1
+Command: make check
+Started: 2026-12-13T09:09:02+00:00
+---
+cd backend && uv run ruff format --check app tests
+405 files already formatted
+npm run fmt:check --workspace=frontend --workspace=mobile --workspace=@siftly/i18n --workspace=@siftly/api-types --workspace=@siftly/shared
+
+> fyp-frontend@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> fyp-mobile@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/i18n@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/api-types@0.1.0 fmt:check
+> prettier --check src/index.ts
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> @siftly/shared@0.1.0 fmt:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+cd backend && uv run ruff check app tests
+All checks passed!
+npm run lint --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 lint
+> eslint .
+
+
+> fyp-mobile@0.1.0 lint
+> eslint .
+
+
+/home/hatch/workspace/fyp-ai-investment-analysis/mobile/src/features/shell/TickerTape.tsx
+  86:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+
+# mypy covers app + the typed test dirs. tests/golden and
+# tests/evaluation are included since Round 3 (M38: their 194 errors
+# were fixed by annotating the test helpers); tests/integration is
+# still excluded (untyped; owned by the test owner) — see
+# .github/workflows/ci.yml.
+cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures tests/golden tests/evaluation
+Success: no issues found in 370 source files
+npm run typecheck --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 typecheck
+> tsc -b --noEmit
+
+
+> fyp-mobile@0.1.0 typecheck
+> tsc --noEmit
+
+cd backend && uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+[?25l∙∙∙ 🧱 Building graph...
+[?25h[1A[2K[?25l[2K🧐 Checking contracts                                          0/3
+[2K[1A[2K🧐 Checking contracts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3/3
+[2mChecking m11-never-imports-feature-modules[0m[2K[1A[2K🧐 Checking contracts ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3/3
+[?25h[1A[2K[1m---------[0m
+[1mContracts[0m
+[1m---------[0m
+
+[1mAnalyzed 233 files, 624 dependencies.[0m
+[1m-------------------------------------[0m
+
+feature-flow KEPT
+m4-m5-independence KEPT
+m11-never-imports-feature-modules KEPT
+
+Contracts: 3 kept, 0 broken.
+cd backend && (uv run pytest -q; rc=$?; if [ $rc -eq 5 ]; then echo "no backend tests yet (added in Phase 7)"; exit 0; fi; exit $rc)
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 23%]
+........................................................................ [ 28%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 92%]
+........................................................................ [ 98%]
+........................                                                 [100%]
+1248 passed in 104.69s (0:01:44)
+npm test --workspace=frontend --workspace=mobile
+
+> fyp-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /home/hatch/workspace/fyp-ai-investment-analysis/frontend
+
+stderr | src/features/search/SearchScreen.test.tsx > SearchScreen > overlapping searches show only the latest results
+An update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/features/search/SearchScreen.test.tsx > SearchScreen > overlapping searches show only the latest results
+An update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/features/search/SearchScreen.test.tsx > SearchScreen > the Search button is disabled on an empty query
+An update to SearchScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/company/CompanyReportScreen.test.tsx (16 tests) 6344ms
+     ✓ renders the header, key figures and scores as Not available with evidence chips  3024ms
+     ✓ renders number lines, the chart, and the grouped summary  705ms
+     ✓ renders the not-available sections for fair value, analysts, ownership and insiders  396ms
+     ✓ fair-value section shows a plain note naming D69, with no Retry that cannot help  387ms
+     ✓ Evidence bundle buttons download the saved report export (JSON and CSV)  310ms
+     ✓ degrades gracefully on a 404 peers response and shows SEC EDGAR fundamentals + evidence modal  371ms
+ ✓ src/features/search/SearchScreen.test.tsx (13 tests) 7946ms
+     ✓ waits 300ms after typing before searching  710ms
+     ✓ sector pills filter the results  1328ms
+     ✓ verified-only keeps only companies with a built report  978ms
+     ✓ empty results show the empty state and Clear resets the search  475ms
+     ✓ clicking a result selects its ticker  396ms
+     ✓ overlapping searches show only the latest results  929ms
+     ✓ clearing the query clears the results  789ms
+     ✓ candidates failing still allows search, with a note and no pills  493ms
+     ✓ a 429 shows the rate-limited state with the backend message  326ms
+     ✓ result rows say figures are not available for the result  462ms
+     ✓ an API error shows Retry and retrying loads the results  622ms
+     ✓ grouped results: formulas from the catalogue, lessons and filings not available  337ms
+stderr | src/features/assistant/AssistantChatScreen.test.tsx > AssistantChatScreen > Urdu answers are not read aloud without an Urdu voice
+An update to AssistantHistoryPanel inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantComposer inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to EvidenceChip inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantAnswerBlock inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/features/assistant/AssistantChatScreen.test.tsx > AssistantChatScreen > browser speech recognition disclosure is shown before recording
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/peers/PeersScreen.test.tsx (14 tests) 7104ms
+     ✓ renders the five number lines in fixed order from the backend  1691ms
+     ✓ a metric missing from the comparison still renders as Not available  320ms
+     ✓ a sector pill changes the viewed company and loads its peers  595ms
+     ✓ changing the company select loads that company's peers  405ms
+     ✓ watchlist button toggles the viewed company  489ms
+     ✓ watchlist button offers removal when the company is watched  691ms
+     ✓ watchlist-only with an empty watchlist shows the empty state  305ms
+     ✓ watchlist-only limits the company select to watched companies  318ms
+     ✓ the question bar calls onAskQuestion with the typed question  591ms
+     ✓ getPeers failing after candidates succeed shows ErrorState and Retry reloads  386ms
+     ✓ company rows are alphabetical by default, user-sortable, starred, price not available, no rank column  811ms
+stderr | src/features/assistant/AssistantChatScreen.test.tsx > AssistantChatScreen > speech notice lives in a persistent live region
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to AssistantChatScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/assistant/AssistantChatScreen.test.tsx (27 tests) 7018ms
+     ✓ without a company it asks the user to choose one  695ms
+     ✓ history loads and clicking an item fills the question  301ms
+     ✓ SpeechRecognition transcript is editable before sending  383ms
+     ✓ without SpeechRecognition: disclosure first, transcribe, editable transcript, then ask  700ms
+     ✓ a transcript can be discarded without asking  388ms
+     ✓ speech recognition ending stops recording, and an error shows the voice error  410ms
+     ✓ speaking shows a status and Stop ends it; onend clears it too  477ms
+     ✓ turning voice output off cancels speech  306ms
+ ✓ src/App.test.tsx (22 tests) 19721ms
+     ✓ shows the landing page by default with the tape and footer  1631ms
+     ✓ hydrates the signed-in user on startup and the cover offers search  587ms
+     ✓ switches to Urdu with rtl direction and universal subtitle  366ms
+     ✓ opens the account view and checks the session when asked  512ms
+     ✓ shows the login gate when a signed-out visitor opens search  708ms
+     ✓ a signed-in user opens search and a company without the gate  2512ms
+     ✓ Market, Peers, Sources and Docs stay public without a login  1671ms
+     ✓ the bottom bar renders the five destinations and navigates  832ms
+     ✓ the Peers screen stays visible and only notes the company it shows  1172ms
+     ✓ opens the public documentation from the navigation  482ms
+     ✓ a Peers question opens the assistant and sends it  1404ms
+     ✓ the Company screen Assistant button opens the assistant for the company  1626ms
+     ✓ the Peers watchlist button toggles the viewed company  1889ms
+     ✓ sign-out from the More menu returns to the landing signed out  716ms
+     ✓ a signed-in user opening Companies sees the candidate list  815ms
+     ✓ the landing Create account button opens the register screen  480ms
+     ✓ an expired session routes to the account view with the gate  1220ms
+     ✓ switches between light and dark themes cleanly  492ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ✓ src/features/peers/PeersScreen.axe.test.tsx (1 test) 3809ms
+     ✓ peers screen with values has no axe violations  3803ms
+ ✓ src/features/landing/LandingPage.test.tsx (5 tests) 4503ms
+     ✓ shows the serif headline, stat band, live fragment and sections, no project identity  2181ms
+     ✓ shows the signed-in state and offers search instead of sign-in  885ms
+     ✓ Retry reloads the live number line once the backend has a value  785ms
+     ✓ tries later candidates when the first has no valued metric  430ms
+ ✓ src/features/docs/DocsScreen.axe.test.tsx (1 test) 4114ms
+     ✓ docs screen has no axe violations  4109ms
+ ✓ src/features/learn/LearnScreen.test.tsx (5 tests) 3204ms
+     ✓ path shows all 14 lessons, honest device-only progress, and the glossary  1685ms
+     ✓ a lesson renders catalogue content unchanged, checks the answer, and saves progress on this device  1108ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | src/features/auth/AuthWorkspace.a11y.test.tsx > AuthWorkspace axe smoke test > auth workspace has no axe violations
+An update to TickerTape inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/auth/AuthWorkspace.a11y.test.tsx (1 test) 2701ms
+     ✓ auth workspace has no axe violations  2694ms
+stderr | src/features/company/CompanyReportScreen.axe.test.tsx > CompanyReportScreen axe smoke test > company report screen has no axe violations
+A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/company/CompanyReportScreen.axe.test.tsx (1 test) 4283ms
+     ✓ company report screen has no axe violations  4277ms
+ ✓ src/features/docs/DocsScreen.test.tsx (1 test) 2905ms
+     ✓ shows the six-section left nav, all 26 formulas in 8 groups, all 8 risk rules, limits, references and glossary  2900ms
+ ✓ src/features/landing/LandingPage.axe.test.tsx (1 test) 2701ms
+     ✓ landing page with a live number line has no axe violations  2697ms
+ ✓ src/features/learn/LearnScreen.axe.test.tsx (1 test) 2427ms
+     ✓ learn path has no axe violations  2422ms
+ ✓ src/features/shell/shell.test.tsx (4 tests) 2271ms
+     ✓ sidebar shows DESK/LEARN nav and honest watchlist prices  1398ms
+     ✓ command palette jumps to a page and asks the assistant  767ms
+ ✓ src/features/auth/ProfilePanel.test.tsx (5 tests) 2010ms
+     ✓ change password with a wrong current password shows the API error  1011ms
+ ✓ src/features/auth/PasswordResetPanel.test.tsx (4 tests) 2311ms
+     ✓ requesting a reset posts the email and shows the success message  1027ms
+     ✓ confirming a reset posts the token and new password and shows the success message  560ms
+     ✓ a failed reset request shows the API error message  328ms
+     ✓ a failed reset confirmation shows the API error message  389ms
+ ✓ src/features/auth/AuthSplitScreen.test.tsx (4 tests) 2299ms
+     ✓ register validates confirm + terms, then shows the honest check-email state  1707ms
+ ✓ src/features/auth/AuthWorkspace.test.tsx (3 tests) 2200ms
+     ✓ registers, verifies, logs in, updates profile, and logs out  1800ms
+ ✓ src/features/market/MarketScreen.test.tsx (7 tests) 2074ms
+     ✓ shows a loading skeleton in the macro section first  814ms
+     ✓ renders real macro indicators with value, unit, source, date and derived labels  311ms
+ ✓ src/features/market/MarketScreen.axe.test.tsx (1 test) 2199ms
+     ✓ market screen with sections loaded has no axe violations  2195ms
+ ✓ src/features/sources/SourcesScreen.axe.test.tsx (1 test) 1520ms
+     ✓ sources screen with cards has no axe violations  1516ms
+stderr | src/features/onboarding/OnboardingScreen.test.tsx > OnboardingScreen > skip finishes immediately
+An update to OnboardingScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/onboarding/OnboardingScreen.test.tsx (2 tests) 1391ms
+     ✓ three skippable steps record honest device state  1281ms
+ ✓ src/components/NumberLine.test.tsx (11 tests) 1292ms
+     ✓ shows the company value, the peer median and one dot per peer  768ms
+ ✓ src/features/search/SearchScreen.axe.test.tsx (1 test) 1820ms
+     ✓ search screen with results has no axe violations  1814ms
+ ✓ src/features/system/SystemPages.axe.test.tsx (2 tests) 1180ms
+     ✓ about page has no axe violations  891ms
+ ✓ src/features/assistant/AssistantChatScreen.axe.test.tsx (1 test) 1471ms
+     ✓ assistant screen with empty history has no axe violations  1467ms
+ ✓ src/features/legal/LegalScreen.test.tsx (4 tests) 1329ms
+     ✓ privacy page: left nav with active pill, last-updated date, truthful behaviour sections  1000ms
+ ✓ src/features/settings/SettingsScreen.test.tsx (1 test) 907ms
+     ✓ theme, voice language and watchlist management are honest device state  904ms
+ ✓ src/features/system/SystemPages.test.tsx (6 tests) 1094ms
+     ✓ 404: plain message with search and home links  711ms
+ ✓ src/features/sources/SourcesScreen.test.tsx (6 tests) 1314ms
+     ✓ shows a loading skeleton first  709ms
+ ✓ src/features/legal/LegalScreen.axe.test.tsx (1 test) 1129ms
+     ✓ privacy page has no axe violations  1125ms
+ ✓ src/features/company/CompanyFilingEventsSection.test.tsx (6 tests) 1190ms
+     ✓ events render with plain meaning, filing date and filing link  918ms
+ ✓ src/features/admin/AdminScreen.test.tsx (2 tests) 1185ms
+     ✓ lists users and disables one through the real endpoint  1107ms
+ ✓ src/features/companies/CompaniesScreen.test.tsx (1 test) 1012ms
+     ✓ search and sector filter narrow the real candidate list  1009ms
+ ✓ src/components/ScreenStates.test.tsx (9 tests) 1118ms
+     ✓ with an opener the chip is a button that opens the passage  502ms
+ ✓ src/features/saved/SavedScreen.items.test.tsx (2 tests) 1326ms
+     ✓ each item shows the immutable badge and named open, export and delete actions  1199ms
+stderr | src/features/shell/TickerTape.test.tsx > TickerTape > fails closed with a Not-available strip and Retry when nothing loads
+An update to TickerTape inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/shell/TickerTape.test.tsx (2 tests) 806ms
+     ✓ fails closed with a Not-available strip and Retry when nothing loads  571ms
+ ✓ src/features/shell/AppFooter.test.tsx (2 tests) 1075ms
+     ✓ footer carries the educational notice, sign-off and legal links  1002ms
+ ✓ src/features/saved/SavedScreen.axe.test.tsx (1 test) 998ms
+     ✓ saved screen with the not-available error has no axe violations  989ms
+ ✓ src/features/saved/SavedScreen.test.tsx (2 tests) 896ms
+     ✓ shows the heading and the not-available error with Retry  709ms
+ ✓ src/components/NotAvailableCard.test.tsx (2 tests) 713ms
+     ✓ names the missing source as a status and Retry re-runs the load  701ms
+ ✓ src/features/about/AboutScreen.test.tsx (3 tests) 927ms
+     ✓ product, method, labelled targets and limits — no team or project identity  906ms
+ ✓ src/components/EvidenceChip.test.tsx (3 tests) 774ms
+     ✓ renders a button naming the figure when an opener is supplied  492ms
+ ✓ src/features/company/CompanyReportScreen.fairValue.test.tsx (1 test) 490ms
+     ✓ renders the three scenarios and assumptions when the backend provides a fair value  486ms
+ ✓ src/components/Icon.test.tsx (2 tests) 700ms
+     ✓ renders every allowed icon hidden from assistive technology  521ms
+ ✓ src/i18nKeys.test.ts (4 tests) 291ms
+ ✓ src/api/client.test.ts (52 tests) 133ms
+ ✓ src/features/company/CompanyThresholdDistance.test.tsx (4 tests) 231ms
+ ✓ src/components/formatNumber.test.ts (15 tests) 22ms
+ ✓ src/components/formatDate.test.ts (4 tests) 27ms
+ ✓ src/api/auth.test.ts (9 tests) 21ms
+ ✓ src/theme/tokens.test.ts (5 tests) 104ms
+ ✓ src/features/company/companyMetrics.test.ts (6 tests) 19ms
+ ✓ src/api/macroPayload.test.ts (5 tests) 9ms
+ ✓ src/features/assistant/speechOutput.test.ts (15 tests) 17ms
+ ✓ src/api/pricePayload.test.ts (4 tests) 9ms
+ ✓ src/components/numberLineMath.test.ts (7 tests) 11ms
+ ✓ src/api/sourceStatus.test.ts (6 tests) 6ms
+
+ Test Files  59 passed (59)
+      Tests  347 passed (347)
+   Start at  09:11:56
+   Duration  96.96s (transform 6.21s, setup 1.10s, import 34.61s, tests 122.70s, environment 92.98s)
+
+
+> fyp-mobile@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 /home/hatch/workspace/fyp-ai-investment-analysis/mobile
+
+ ✓ src/features/search/SearchScreen.test.tsx (4 tests) 1080ms
+     ✓ shows results and opens the selected company  770ms
+ ✓ src/features/analysis/AnalysisScreen.test.tsx (3 tests) 1791ms
+     ✓ renders metrics, findings, peers, data quality and the trend chart  680ms
+     ✓ explain report shows the verified text and the educational notice  1000ms
+ ✓ src/features/assistant/VoicePanel.test.tsx (3 tests) 1699ms
+     ✓ says recording is not available and asks a typed question with a spoken answer  1218ms
+ ✓ src/App.test.tsx (8 tests) 5474ms
+     ✓ renders the cover page by default with universal English subtitle  1488ms
+     ✓ switches to Urdu RTL  513ms
+     ✓ a signed-in user opens company search without the gate  615ms
+     ✓ a signed-in user can sign out and sees the confirmation  695ms
+     ✓ opens the public documentation from the More tab  1498ms
+ ✓ src/features/market/MarketScreen.test.tsx (2 tests) 1703ms
+     ✓ names the eight v6 sections and wires real macro numbers  1421ms
+stderr | src/features/sources/SourcesScreen.test.tsx > SourcesScreen > shows truthful source cards, adapter explainer and never list
+An update to SourcesScreen inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/features/sources/SourcesScreen.test.tsx (1 test) 1123ms
+     ✓ shows truthful source cards, adapter explainer and never list  1119ms
+ ✓ src/features/more/MoreScreen.test.tsx (1 test) 1400ms
+     ✓ lists Saved, Learn, Docs, Sources, Settings and Legal entries  1395ms
+ ✓ src/features/assistant/AssistantScreen.test.tsx (2 tests) 1412ms
+     ✓ asks a question and shows the verified answer with citations and the notice  1220ms
+ ✓ src/features/evidence/ReportScreen.test.tsx (2 tests) 937ms
+     ✓ shows the four sections in fixed order, with the notice and evidence buttons  913ms
+ ✓ src/features/auth/LoginScreen.test.tsx (3 tests) 1117ms
+     ✓ signs in and reports the user  829ms
+ ✓ src/features/legal/LegalScreen.test.tsx (2 tests) 1106ms
+     ✓ renders the full privacy text with its last-updated date  873ms
+ ✓ src/features/learn/LearnScreen.test.tsx (1 test) 818ms
+     ✓ lists all 14 lessons with number, title and aim  815ms
+ ✓ src/features/docs/DocsScreen.test.tsx (1 test) 897ms
+     ✓ shows all 26 formulas, all 8 risk rules, limits and references  893ms
+ ✓ src/features/shell/TickerTape.test.tsx (2 tests) 979ms
+     ✓ shows a real reported figure with its source, never a price  302ms
+     ✓ fails closed with Not available and Retry when no report loads  672ms
+ ✓ src/features/peers/PeersScreen.test.tsx (1 test) 679ms
+     ✓ without a company it says so and offers company choice  675ms
+ ✓ src/theme/ThemeContext.test.tsx (2 tests) 506ms
+     ✓ defaults to light cream and toggles to dark forest  497ms
+ ✓ src/features/settings/SettingsScreen.test.tsx (1 test) 1080ms
+     ✓ theme choices switch the app theme and sign out is offered when signed in  1075ms
+ ✓ src/features/evidence/EvidenceScreen.test.tsx (2 tests) 480ms
+     ✓ shows the full Evidence record for the figure  384ms
+ ✓ src/features/saved/SavedScreen.test.tsx (1 test) 603ms
+     ✓ fails closed naming the missing saved-list backend  599ms
+ ✓ src/features/cover/CoverPage.test.tsx (1 test) 622ms
+     ✓ shows what it does, how it works, limits and the login call to action  619ms
+ ✓ src/components/Icon.test.tsx (2 tests) 301ms
+ ✓ src/api/apiClient.test.ts (15 tests) 82ms
+ ✓ src/features/analysis/TrendChart.test.tsx (2 tests) 317ms
+     ✓ draws one bar per non-null value and an empty slot at the gap  302ms
+ ✓ src/components/formatFigure.test.ts (26 tests) 105ms
+ ✓ src/features/auth/authClient.test.ts (3 tests) 75ms
+ ✓ src/api/sourceStatus.test.ts (3 tests) 7ms
+ ✓ src/theme/tokens.test.ts (3 tests) 6ms
+
+ Test Files  27 passed (27)
+      Tests  97 passed (97)
+   Start at  09:13:34
+   Duration  32.50s (transform 2.78s, setup 0ms, import 13.65s, tests 26.40s, environment 39.21s)
+
+cd backend && uv run python scripts/write_openapi.py
+Wrote /home/hatch/workspace/fyp-ai-investment-analysis/backend/openapi.json
+npx openapi-typescript backend/openapi.json -o packages/api-types/src/generated.ts
+✨ openapi-typescript 7.13.0
+🚀 backend/openapi.json → packages/api-types/src/generated.ts [270.2ms]
+git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
+---
+Finished: 2026-12-13T09:14:12+00:00
+exit=0
