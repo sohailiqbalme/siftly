@@ -206,3 +206,108 @@ long gap list was removed from the abstract; it now lives in Table 7.2.
   the unchanged Table 2.1 (decision flagged above).
 - Original file untouched (md5 unchanged from before the copy); only
   `FYP_Thesis_v2.docx` was edited. Nothing uploaded, nothing pushed.
+
+---
+
+# Changes to thesis v3 (alignment run, 2026-12-13)
+
+Edited copy: `~/workspace/your_files/fyp-thesis/FYP_Thesis_v3.docx`
+(copied from v2, edited paragraph by paragraph with python-docx;
+v2 untouched). 168 pages rendered (LibreOffice PDF; v2: 161),
+58,718 words (v2: 57,346), 32 tables (v2: 31), 38 `[PLACEHOLDER`
+markers (same as v2) + 12 `[TO FILL AFTER RUN: path]` (v2: 9).
+Gate evidence: `docs/05-quality/thesis-fix-*-2026-12-13.txt` at
+commit `29eb59b`. Branch `night-run-1`, not pushed. No app code changed.
+
+## B — Proposal consistency
+- Location §1.4. Before: aim reworded ("build and test", market data
+  conditional). After: approved aim verbatim + labelled paragraph
+  "Approved objectives and panel additions" (O1–O9 approved, FR-15–18
+  panel). Reason: proposal is the approved record. Evidence: proposal aim.
+- O2: before "partly met" with scale implied. After: not demonstrated
+  at 30 companies/5 sectors/price history; candidate list proposed not
+  approved; no loaded count recorded. Evidence: config/companies.yaml.
+- RQ1–RQ6 restored in §1.4 with status each (RQ5/RQ6 not answered).
+  Before: absent. Evidence: proposal RQ text.
+- Contributions: before 12 unmapped (§8.4). After: proposal 3 in
+  §1.4, §2.8, §8.3, §8.4 with evidence / not measured.
+
+## C1 — Contribution 3 method and results
+- §6.12.4 method rewritten as the RQ5 instrument: groups A28/B12/C10/D15,
+  3 manual rows excluded (denominator 62), scorer checks, fairness
+  conditions for a baseline run, `[TO FILL AFTER RUN: docs/benchmark/…]`.
+- §7.5 results: deterministic only — 50/62 (80.6%), unsupported 0,
+  abstention 14/14, false-premise 2/10, Urdu 13/13, refusal 5/51,
+  A 25/28 B 12/12 C 1/7+3 manual D 12/15. No model comparison claimed.
+  Evidence: benchmark log + docs/benchmark/results/.
+
+## C2 — Panel FR-15–18
+- New Table 7.2 (status/evidence/gap per FR-15–18); gap list renumbered
+  Table 7.3. Referenced from §1.4 and §8.4. Evidence: mobile 97 tests
+  (27 files), editable transcript on web, no Groq key, i18n 1027=1027
+  parity test, no-AI-icons invariant test.
+
+## C3 — Progress tone consolidated
+- §7.8 renamed "Limitations and Open Items"; Table 7.3 is the one
+  open-item list. Elsewhere past tense at the recorded commit plus
+  cross-reference. "key-blocked" 94 → 3 (Table 7.3 ×2 + one §1.5.3
+  cross-reference). Each gap detailed in at most two places
+  (its objective/requirement statement + Table 7.3).
+
+## C4 — Abstract
+- Before: 299 words, HEAD c287c48, stale gate. After: 292 words,
+  no HEAD, gate 1248/347/97 + Playwright 11, verifier and benchmark
+  headline numbers, one Table 7.3 cross-ref. Keywords kept.
+
+## C5 — Verifier numbers
+- 104/104 backed, 20/20 planted caught, 9/10 displayed-text caught,
+  miss stated plainly: a correct figure with a wrong period label.
+  Stale 243/243 removed (Table 2.1). Evidence: evaluation log.
+
+## C6 — Chapter 8
+- §8.3 no longer ends with bold "what remains"; ends on results and
+  the three contributions. §8.5 heading fixed (was a sentence).
+  §8.6 reordered as priorities linked to Table 7.3 (measurement gaps
+  first). §8.4 = proposal 3 contributions.
+
+## C7 — FR-19–24 condensed
+- Long detail bullets shortened, repeated status bullets removed.
+  IDs, statements, use cases (UC-1..UC-12) and traceability kept;
+  no renumbering. FR-19–24 stated as post-proposal team additions.
+
+## C8 — Chapter 2
+- FinanceBench kept scoped (16 settings, 150-question sample,
+  GPT-4-Turbo + shared retrieval 81%, other settings better) in
+  §1.3, §2.3, §2.7 and Table 2.1. Added 2023-era paragraph in §2.4:
+  2023 scores are not a prediction for current models.
+- Table 2.1 "This project" row updated from logs only (1248/347/97/11,
+  29eb59b, CI not run, verifier/benchmark numbers). Other rows
+  unchanged — not re-verified live in this run.
+
+## C9 — Overclaims sweep
+- Absolute wording softened where not literally scoped
+  (every/never/100%); 100% kept only for seeded/reference sets.
+  No beats/outperforms/expert-level claim added.
+
+## C10 — Scope guardrails
+- No advice/prediction/trading/personalised advice, no ranking,
+  no sample data, raw close not displayed, FinBERT/PSX decide-later
+  only — checked consistent across §1.5, §2.7, Ch7, §8.6.
+
+## C11 — Plain style, one term per concept
+- "evidence trace" everywhere (was trace ×6 / receipt ×5), defined
+  once in §2.2.1. Duplications fixed: fair-value list (§1.5.1),
+  reset-token sentence, "cannot be checked" ×2, "in exact parity
+  in exact parity", stray ", .", "and and TC-SEC".
+- i18n: 1027 = 1027 keys with parity test; key parity distinguished
+  from full parity.
+
+## C12 — Apparatus
+- TOC/LOF/LOT page numbers recalculated from the LibreOffice-rendered
+  PDF (168 pages). Abbreviations sorted alphabetically, CSV added.
+  Table 7.2/7.3 LOT entries correct. References [39]/[47] updated to
+  commit 29eb59b logs; all [1]–[47] cited, none missing; no new
+  published reference added. Title/approval/dedication untouched.
+- Visual check (LibreOffice PDF): first page, abstract, TOC,
+  terminology/Table 2.1 area, panel Table 7.2 — rendered cleanly;
+  panel caption bullet style and column widths fixed after first render.
