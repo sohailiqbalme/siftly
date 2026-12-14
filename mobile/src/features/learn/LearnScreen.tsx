@@ -26,7 +26,7 @@ export function LearnScreen() {
       marginTop: 12,
       padding: 16,
     },
-    lessonNumber: { color: palette.olive, fontFamily: fonts.mono, fontSize: 12 },
+    lessonNumber: { color: palette.olive, fontFamily: fonts.mono, fontSize: 13 },
     pathHeading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold", marginTop: 20 },
     title: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 4 },
   });

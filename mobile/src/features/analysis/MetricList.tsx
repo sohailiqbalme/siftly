@@ -6,6 +6,7 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { Company, MetricResult } from "../../api/apiClient";
 import { FigureMeaning, usePlainMetricName } from "../../components/FigureMeaning";
+import { pressedStyle } from "../../components/pressedStyle";
 import { formatIsoDate } from "@siftly/shared";
 import {
   formatMetricValue,
@@ -82,7 +83,9 @@ export function MetricList({
           <FigureMeaning metricId={metric.metric_id} />
           <Text style={styles.small}>
             {t("figures.periodEnded", { date: formatIsoDate(metric.period_end, i18n.language) })}
-            {metric.direction ? ` — ${t(DIRECTION_KEYS[metric.direction] ?? "")}` : ""}
+            {metric.direction && DIRECTION_KEYS[metric.direction]
+              ? ` — ${t(DIRECTION_KEYS[metric.direction] as string)}`
+              : ""}
           </Text>
           <Text style={styles.small}>
             {metric.evidence.source} —{" "}
@@ -93,7 +96,7 @@ export function MetricList({
               accessibilityRole="button"
               accessibilityLabel={`${t("analysis.viewEvidence")} ${plainName(metric.metric_id, metric.name)}`}
               onPress={() => onOpenEvidence(company, reportId, metricFigureId(metric))}
-              style={styles.button}
+              style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
             >
               <Text style={styles.buttonText}>{t("analysis.viewEvidence")}</Text>
             </Pressable>

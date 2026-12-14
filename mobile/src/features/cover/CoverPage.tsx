@@ -5,6 +5,7 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
+import { pressedStyle } from "../../components/pressedStyle";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -65,7 +66,7 @@ export function CoverPage({ onGoToLogin }: { onGoToLogin: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t("auth.signIn")}
         onPress={onGoToLogin}
-        style={styles.button}
+        style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
       >
         <View style={styles.buttonContent}>
           <Icon name="user" />

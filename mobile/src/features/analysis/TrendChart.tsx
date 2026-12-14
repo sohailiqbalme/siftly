@@ -22,8 +22,8 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
     column: { alignItems: "center", minWidth: 56, paddingHorizontal: 2 },
     container: { marginTop: 8 },
     gap: { height: MAX_BAR_HEIGHT, width: 28 },
-    periodLabel: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 12, marginTop: 4 },
-    valueLabel: { fontFamily: fonts.mono, fontSize: 12, marginBottom: 4 },
+    periodLabel: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 13, marginTop: 4 },
+    valueLabel: { fontFamily: fonts.mono, fontSize: 13, marginBottom: 4 },
   });
 }
 

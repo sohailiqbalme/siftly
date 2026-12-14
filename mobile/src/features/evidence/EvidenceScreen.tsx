@@ -5,7 +5,10 @@ import { useTheme } from "../../theme/ThemeContext";
 import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
-import { ApiError, fetchFigureEvidence, type Company, type Evidence } from "../../api/apiClient";
+import { fetchFigureEvidence, type Company, type Evidence } from "../../api/apiClient";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 import { Icon } from "../../components/Icon";
 import { formatIsoDate } from "@siftly/shared";
 import {
@@ -51,7 +54,7 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
     fieldLabel: {
       color: palette.olive,
       fontFamily: fonts.mono,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: "700",
       marginTop: 14,
     },
@@ -94,8 +97,15 @@ export function EvidenceScreen({
   const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [evidence, setEvidence] = useState<Evidence | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setError("");
+    setAttempt((count) => count + 1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -108,7 +118,7 @@ export function EvidenceScreen({
       },
       (err: unknown) => {
         if (active) {
-          if (err instanceof ApiError) setError(err);
+          setError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
           setLoading(false);
         }
       },
@@ -116,7 +126,9 @@ export function EvidenceScreen({
     return () => {
       active = false;
     };
-  }, [company.company_id, reportId, figureId]);
+    // t/i18n.language only localise error text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company.company_id, reportId, figureId, attempt]);
 
   return (
     <View accessibilityLabel={t("evidence.heading")}>
@@ -124,7 +136,7 @@ export function EvidenceScreen({
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         onPress={onBack}
-        style={styles.backButton}
+        style={({ pressed }: { pressed: boolean }) => [styles.backButton, pressedStyle(pressed)]}
       >
         <View style={styles.buttonContent}>
           <Icon name="back" />
@@ -142,9 +154,7 @@ export function EvidenceScreen({
 
       {loading ? <Text accessibilityLiveRegion="polite">{t("evidence.loading")}</Text> : null}
       {error ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {error.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={error} onRetry={retryLoad} retryDisabled={loading} />
       ) : null}
       {evidence === null && !error && !loading ? <Text>{t("evidence.notAvailable")}</Text> : null}
 
@@ -188,7 +198,11 @@ export function EvidenceScreen({
           <Text style={styles.fieldLabel}>{t("evidence.version")}</Text>
           <Text style={styles.fieldValue}>{evidence.version}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.outputLabel")}</Text>
-          <Text>{t(OUTPUT_LABEL_KEYS[evidence.output_label] ?? "")}</Text>
+          <Text>
+            {OUTPUT_LABEL_KEYS[evidence.output_label]
+              ? t(OUTPUT_LABEL_KEYS[evidence.output_label] as string)
+              : evidence.output_label}
+          </Text>
         </View>
       ) : null}
     </View>

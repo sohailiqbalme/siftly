@@ -5,7 +5,10 @@ import { useTheme } from "../../theme/ThemeContext";
 import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
-import { ApiError, fetchReport, type Company, type CompanyReport } from "../../api/apiClient";
+import { fetchReport, type Company, type CompanyReport } from "../../api/apiClient";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 import { FindingsList } from "../analysis/FindingsList";
 import { MetricList } from "../analysis/MetricList";
 import { PeerList } from "../analysis/PeerList";
@@ -50,8 +53,15 @@ export function ReportScreen({
   const styles = makeStyles(palette, fonts);
   const { t, i18n } = useTranslation();
   const [report, setReport] = useState<CompanyReport | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setError("");
+    setAttempt((count) => count + 1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -64,7 +74,7 @@ export function ReportScreen({
       },
       (err: unknown) => {
         if (active) {
-          if (err instanceof ApiError) setError(err);
+          setError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
           setLoading(false);
         }
       },
@@ -72,7 +82,9 @@ export function ReportScreen({
     return () => {
       active = false;
     };
-  }, [company.company_id]);
+    // t/i18n.language only localise error text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company.company_id, attempt]);
 
   return (
     <View accessibilityLabel={t("report.heading")}>
@@ -80,7 +92,7 @@ export function ReportScreen({
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         onPress={onBack}
-        style={styles.backButton}
+        style={({ pressed }: { pressed: boolean }) => [styles.backButton, pressedStyle(pressed)]}
       >
         <View style={styles.buttonContent}>
           <Icon name="back" />
@@ -94,9 +106,7 @@ export function ReportScreen({
 
       {loading ? <Text accessibilityLiveRegion="polite">{t("report.loading")}</Text> : null}
       {error ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {error.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={error} onRetry={retryLoad} retryDisabled={loading} />
       ) : null}
       {report === null && !error && !loading ? <Text>{t("report.notAvailable")}</Text> : null}
 
@@ -128,12 +138,16 @@ export function ReportScreen({
             {t("report.findingsSection")}
           </Text>
           {report.findings.status === "available" ? (
-            <FindingsList
-              findings={report.findings.findings ?? []}
-              reportId={report.report_id}
-              company={company}
-              onOpenEvidence={onOpenEvidence}
-            />
+            (report.findings.findings ?? []).length === 0 ? (
+              <Text>{t("analysis.noFindings")}</Text>
+            ) : (
+              <FindingsList
+                findings={report.findings.findings ?? []}
+                reportId={report.report_id}
+                company={company}
+                onOpenEvidence={onOpenEvidence}
+              />
+            )
           ) : (
             <Text>{plainBackendText(report.findings.reason, plainTextLabels(t))}</Text>
           )}

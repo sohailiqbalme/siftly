@@ -7,7 +7,6 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import {
-  ApiError,
   askQuestion,
   fetchHistory,
   type AssistantAnswer,
@@ -16,6 +15,9 @@ import {
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 import { formatIsoDate } from "@siftly/shared";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
@@ -59,9 +61,11 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       borderWidth: 1,
       marginTop: 4,
       minHeight: 44,
+      fontSize: 16,
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
+    hint: { color: palette.textMuted, fontSize: 14, marginTop: 4 },
     label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
     sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
   });
@@ -84,10 +88,11 @@ export function AssistantScreen({
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
   const [asking, setAsking] = useState(false);
-  const [askError, setAskError] = useState<ApiError | null>(null);
+  const [askError, setAskError] = useState("");
   const [history, setHistory] = useState<AssistantHistoryEntry[] | null>(null);
-  const [historyError, setHistoryError] = useState<ApiError | null>(null);
+  const [historyError, setHistoryError] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -100,7 +105,7 @@ export function AssistantScreen({
       },
       (err: unknown) => {
         if (active) {
-          if (err instanceof ApiError) setHistoryError(err);
+          setHistoryError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
           setHistoryLoading(false);
         }
       },
@@ -108,14 +113,23 @@ export function AssistantScreen({
     return () => {
       active = false;
     };
-  }, [company.company_id]);
+    // t/i18n.language only localise error text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company.company_id, historyAttempt]);
+
+  const retryHistory = () => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    setHistoryAttempt((count) => count + 1);
+  };
 
   const submit = () => {
     const text = question.trim();
     if (text === "" || asking) return;
     setAsking(true);
-    setAskError(null);
-    setAnswer(null);
+    setAskError("");
+    // Keep the previous answer until the new one arrives; a failed
+    // re-ask must not blank it.
     void askQuestion(company.company_id, {
       question: text,
       language: i18n.language === "ur" ? "ur" : "en",
@@ -127,11 +141,12 @@ export function AssistantScreen({
         void fetchHistory().then(
           (entries) =>
             setHistory(entries.filter((entry) => entry.company_id === company.company_id)),
-          () => undefined,
+          (err: unknown) =>
+            setHistoryError(loadErrorMessage(err, i18n.language, t("auth.genericError"))),
         );
       },
       (err: unknown) => {
-        if (err instanceof ApiError) setAskError(err);
+        setAskError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         setAsking(false);
       },
     );
@@ -143,7 +158,7 @@ export function AssistantScreen({
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         onPress={onBack}
-        style={styles.backButton}
+        style={({ pressed }: { pressed: boolean }) => [styles.backButton, pressedStyle(pressed)]}
       >
         <View style={styles.buttonContent}>
           <Icon name="back" />
@@ -159,7 +174,7 @@ export function AssistantScreen({
           accessibilityRole="button"
           accessibilityLabel={t("voice.heading")}
           onPress={() => onOpenVoice(company)}
-          style={styles.button}
+          style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
         >
           <View style={styles.buttonContent}>
             <Icon name="microphone" />
@@ -174,18 +189,26 @@ export function AssistantScreen({
         value={question}
         onChangeText={setQuestion}
         placeholder={t("assistant.questionPlaceholder")}
+        placeholderTextColor={palette.textMuted}
+        autoComplete="off"
+        autoCapitalize="sentences"
+        returnKeyType="send"
+        onSubmitEditing={submit}
         style={styles.input}
       />
+      {question.trim() === "" ? (
+        <Text style={styles.hint}>{t("assistant.typeQuestionFirst")}</Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("assistant.askButton")}
-        accessibilityState={{ disabled: asking }}
+        accessibilityState={{ disabled: asking || question.trim() === "" }}
         onPress={submit}
-        disabled={asking}
+        disabled={asking || question.trim() === ""}
         style={({ pressed }: { pressed: boolean }) => [
           styles.button,
           pressed ? styles.buttonPressed : null,
-          asking ? styles.buttonDisabled : null,
+          asking || question.trim() === "" ? styles.buttonDisabled : null,
         ]}
       >
         <View style={styles.buttonContent}>
@@ -196,9 +219,7 @@ export function AssistantScreen({
 
       {asking ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {askError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {askError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={askError} onRetry={submit} retryDisabled={asking} />
       ) : null}
       {answer !== null ? <ExplainPanel explanation={answer.answer} /> : null}
 
@@ -209,9 +230,11 @@ export function AssistantScreen({
         <Text accessibilityLiveRegion="polite">{t("assistant.loadingHistory")}</Text>
       ) : null}
       {historyError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {historyError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry
+          message={historyError}
+          onRetry={retryHistory}
+          retryDisabled={historyLoading}
+        />
       ) : null}
       {history !== null ? (
         history.length === 0 ? (

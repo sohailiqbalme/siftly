@@ -8,6 +8,7 @@ import type { Company, RiskFinding } from "../../api/apiClient";
 import { formatIsoDate } from "@siftly/shared";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
 import { ThresholdDistanceLines } from "./ThresholdDistanceLines";
+import { pressedStyle } from "../../components/pressedStyle";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -21,11 +22,12 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
+    buttonDisabled: { backgroundColor: palette.beige, borderColor: palette.sage },
     buttonText: { fontSize: 16, fontWeight: "600" },
     row: { marginTop: 8 },
     small: { color: palette.textMuted, fontFamily: fonts.mono, fontSize: 13 },
     triggeredLabel: { fontWeight: "bold" },
-    triggeredRow: { borderLeftColor: palette.olive, borderLeftWidth: 4, paddingLeft: 8 },
+    triggeredRow: { borderStartColor: palette.olive, borderStartWidth: 4, paddingStart: 8 },
   });
 }
 
@@ -40,12 +42,14 @@ export function FindingsList({
   company,
   onOpenEvidence,
   onExplainFinding,
+  explaining = false,
 }: {
   findings: RiskFinding[];
   reportId: string | null;
   company: Company;
   onOpenEvidence: (company: Company, reportId: string, figureId: string) => void;
   onExplainFinding?: (ruleId: string) => void;
+  explaining?: boolean;
 }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
@@ -93,7 +97,7 @@ export function FindingsList({
               accessibilityRole="button"
               accessibilityLabel={`${t("analysis.viewEvidence")} ${finding.name}`}
               onPress={() => onOpenEvidence(company, reportId, findingFigureId(finding))}
-              style={styles.button}
+              style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
             >
               <Text style={styles.buttonText}>{t("analysis.viewEvidence")}</Text>
             </Pressable>
@@ -102,8 +106,14 @@ export function FindingsList({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t("analysis.explainFinding")} ${finding.name}`}
+              accessibilityState={{ disabled: explaining }}
               onPress={() => onExplainFinding(finding.rule_id)}
-              style={styles.button}
+              disabled={explaining}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.button,
+                pressedStyle(pressed),
+                explaining ? styles.buttonDisabled : null,
+              ]}
             >
               <Text style={styles.buttonText}>{t("analysis.explainFinding")}</Text>
             </Pressable>

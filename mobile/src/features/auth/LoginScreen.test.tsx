@@ -79,8 +79,20 @@ describe("LoginScreen", () => {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "sohail@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Wrong email or password.")).toBeDefined();
+  });
+
+  test("shows an inline error for a bad email format and does not call the API", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    render(<LoginScreen onSignedIn={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "not-an-email" } });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "long-enough-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Enter a valid email address.")).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

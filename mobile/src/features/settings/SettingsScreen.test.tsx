@@ -31,4 +31,23 @@ describe("SettingsScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalled();
   });
+
+  test("sign out is disabled while signing out", () => {
+    const onSignOut = vi.fn();
+    render(
+      <ThemeProvider>
+        <SettingsScreen
+          signedIn
+          signingOut
+          onSwitchLanguage={vi.fn()}
+          onOpenAccount={vi.fn()}
+          onSignOut={onSignOut}
+        />
+      </ThemeProvider>,
+    );
+    const row = screen.getByRole("button", { name: "Please wait…" }) as HTMLButtonElement;
+    expect(row.disabled).toBe(true);
+    fireEvent.click(row);
+    expect(onSignOut).not.toHaveBeenCalled();
+  });
 });

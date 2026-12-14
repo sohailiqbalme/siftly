@@ -7,7 +7,6 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import {
-  ApiError,
   askQuestion,
   fetchHistoryEntry,
   type AssistantAnswer,
@@ -15,6 +14,9 @@ import {
 } from "../../api/apiClient";
 import { ExplainPanel } from "../analysis/ExplainPanel";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -57,9 +59,11 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       borderWidth: 1,
       marginTop: 4,
       minHeight: 44,
+      fontSize: 16,
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
+    hint: { color: palette.textMuted, fontSize: 14, marginTop: 4 },
     label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
     sectionHeading: { fontFamily: fonts.display, fontSize: 18, fontWeight: "bold", marginTop: 16 },
   });
@@ -77,16 +81,16 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
-  const [askError, setAskError] = useState<ApiError | null>(null);
+  const [askError, setAskError] = useState("");
   const [asking, setAsking] = useState(false);
 
   const submit = () => {
     const text = question.trim();
     if (text === "" || asking) return;
     setAsking(true);
-    setAskError(null);
-    setAnswer(null);
-    setTranscript(null);
+    setAskError("");
+    // Keep the previous answer and transcript until the new answer
+    // arrives; a failed re-ask must not blank them.
     void askQuestion(company.company_id, {
       question: text,
       language: i18n.language === "ur" ? "ur" : "en",
@@ -97,11 +101,13 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         setAsking(false);
         void fetchHistoryEntry(data.history_id).then(
           (entry) => setTranscript(entry.question),
-          () => undefined,
+          // The typed question is the transcript the user sent; show
+          // that rather than leaving a stale earlier transcript.
+          () => setTranscript(text),
         );
       },
       (err: unknown) => {
-        if (err instanceof ApiError) setAskError(err);
+        setAskError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         setAsking(false);
       },
     );
@@ -113,7 +119,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         accessibilityRole="button"
         accessibilityLabel={t("common.back")}
         onPress={onBack}
-        style={styles.backButton}
+        style={({ pressed }: { pressed: boolean }) => [styles.backButton, pressedStyle(pressed)]}
       >
         <View style={styles.buttonContent}>
           <Icon name="back" />
@@ -132,18 +138,26 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         value={question}
         onChangeText={setQuestion}
         placeholder={t("assistant.questionPlaceholder")}
+        placeholderTextColor={palette.textMuted}
+        autoComplete="off"
+        autoCapitalize="sentences"
+        returnKeyType="send"
+        onSubmitEditing={submit}
         style={styles.input}
       />
+      {question.trim() === "" ? (
+        <Text style={styles.hint}>{t("assistant.typeQuestionFirst")}</Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("assistant.askButton")}
-        accessibilityState={{ disabled: asking }}
+        accessibilityState={{ disabled: asking || question.trim() === "" }}
         onPress={submit}
-        disabled={asking}
+        disabled={asking || question.trim() === ""}
         style={({ pressed }: { pressed: boolean }) => [
           styles.button,
           pressed ? styles.buttonPressed : null,
-          asking ? styles.buttonDisabled : null,
+          asking || question.trim() === "" ? styles.buttonDisabled : null,
         ]}
       >
         <View style={styles.buttonContent}>
@@ -154,9 +168,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
 
       {asking ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {askError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {askError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={askError} onRetry={submit} retryDisabled={asking} />
       ) : null}
 
       {transcript !== null ? (

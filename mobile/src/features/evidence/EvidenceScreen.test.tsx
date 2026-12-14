@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Company } from "../../api/apiClient";
 import { initI18n } from "@siftly/shared";
@@ -87,5 +87,48 @@ describe("EvidenceScreen", () => {
       />,
     );
     expect(await screen.findByText("Figure not in report.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
+  });
+
+  test("an unknown output label shows the raw label, never a blank row", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ...testEvidence, output_label: "future_label" }), {
+        status: 200,
+      }),
+    );
+    render(
+      <EvidenceScreen
+        company={testCompany}
+        reportId="r-1"
+        figureId="metric:gross_margin:2025-12-31"
+        onBack={() => undefined}
+      />,
+    );
+    expect(await screen.findByText("future_label")).toBeDefined();
+  });
+
+  test("Retry re-runs the load and recovers", async () => {
+    let calls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+      calls += 1;
+      return Promise.resolve(
+        calls === 1
+          ? new Response(JSON.stringify({ error: "x", message: "Figure not in report." }), {
+              status: 404,
+            })
+          : new Response(JSON.stringify(testEvidence), { status: 200 }),
+      );
+    });
+    render(
+      <EvidenceScreen
+        company={testCompany}
+        reportId="r-1"
+        figureId="metric:gross_margin:2025-12-31"
+        onBack={() => undefined}
+      />,
+    );
+    expect(await screen.findByText("Figure not in report.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("TEST filing")).toBeDefined();
   });
 });

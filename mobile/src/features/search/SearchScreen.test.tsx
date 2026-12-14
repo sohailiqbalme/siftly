@@ -54,7 +54,10 @@ describe("SearchScreen", () => {
     );
     render(<SearchScreen onSelect={() => undefined} />);
     searchFor("ZZZZ");
-    expect(await screen.findByText("No companies found.")).toBeDefined();
+    expect(await screen.findByText('No companies found for "ZZZZ".')).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect((screen.getByLabelText("Company name or ticker") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByText('No companies found for "ZZZZ".')).toBeNull();
   });
 
   test("shows the API error message and the request ID when search fails", async () => {

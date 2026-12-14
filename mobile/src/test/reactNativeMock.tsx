@@ -160,24 +160,41 @@ export function Pressable({
 export function TextInput({
   value,
   onChangeText,
+  onSubmitEditing,
   placeholder,
   accessibilityLabel,
+  secureTextEntry,
+  autoComplete,
+  returnKeyType,
   style,
 }: {
   value?: string;
   onChangeText?: (text: string) => void;
+  onSubmitEditing?: () => void;
   placeholder?: string;
   accessibilityLabel?: string;
+  secureTextEntry?: boolean;
+  autoComplete?: string;
+  returnKeyType?: string;
   style?: Record<string, unknown>;
+  // Accepted and ignored, like the real props the mock does not model:
+  // placeholderTextColor, autoCapitalize, autoCorrect, keyboardType,
+  // textContentType, ref.
+  [key: string]: unknown;
 }) {
   return (
     <input
-      type="text"
+      type={secureTextEntry ? "password" : "text"}
       aria-label={accessibilityLabel ?? placeholder}
       placeholder={placeholder}
       value={value ?? ""}
       style={style}
+      autoComplete={autoComplete}
+      data-return-key-type={returnKeyType}
       onChange={(event) => onChangeText?.(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") onSubmitEditing?.();
+      }}
     />
   );
 }

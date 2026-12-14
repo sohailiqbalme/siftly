@@ -63,8 +63,13 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
         return (
           <View key={peer.metric_id} style={styles.row}>
             <Text>
-              {plainName(peer.metric_id, peer.name)} — {t(PEER_STATUS_KEYS[peer.status] ?? "")}
-              {peer.target_position ? ` — ${t(POSITION_KEYS[peer.target_position] ?? "")}` : ""}
+              {plainName(peer.metric_id, peer.name)}
+              {PEER_STATUS_KEYS[peer.status]
+                ? ` — ${t(PEER_STATUS_KEYS[peer.status] as string)}`
+                : ""}
+              {peer.target_position && POSITION_KEYS[peer.target_position]
+                ? ` — ${t(POSITION_KEYS[peer.target_position] as string)}`
+                : ""}
               {peer.reason ? ` — ${plainBackendText(peer.reason, plainTextLabels(t))}` : ""}
             </Text>
             <FigureMeaning metricId={peer.metric_id} />
