@@ -171,7 +171,7 @@ describe("LandingPage", () => {
   test("shows the serif headline, stat band, live fragment and sections, no project identity", async () => {
     const { onNavigate } = renderLanding();
     expect(
-      screen.getByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+      screen.getByRole("heading", { level: 1, name: "Every figure, with its evidence trace." }),
     ).toBeDefined();
     expect(screen.getByText(/Official SEC filings · 26 published formulas/)).toBeDefined();
     for (const stat of ["30", "26", "8", "0"]) {

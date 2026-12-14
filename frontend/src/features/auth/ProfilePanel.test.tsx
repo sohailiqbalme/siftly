@@ -120,6 +120,26 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
     );
   });
 
+  test("delete dialog focuses Cancel, traps Tab, and Escape restores the opener", async () => {
+    await renderSignedIn(200, { message: "Password updated." });
+    const opener = screen.getByRole("button", { name: "Delete account" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog", { name: "Delete your account?" });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const checkbox = within(dialog).getByLabelText("I confirm deleting my account permanently");
+    expect(document.activeElement).toBe(cancel);
+    // The disabled delete button is skipped: Tab wraps Cancel -> checkbox
+    // and Shift+Tab wraps checkbox -> Cancel.
+    fireEvent.keyDown(cancel, { key: "Tab" });
+    expect(document.activeElement).toBe(checkbox);
+    fireEvent.keyDown(checkbox, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   test("saving the profile shows a confirmation that clears on the next edit", async () => {
     const fetchMock = mockFetch(async (input, init) => {
       const url = String(input);

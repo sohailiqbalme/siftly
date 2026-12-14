@@ -135,7 +135,10 @@ describe("App", () => {
 
     render(<App />);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Every figure, with its evidence trace.",
+      }),
     ).toBeDefined();
     expect(screen.getByRole("region", { name: "Latest reported figures" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Open search" })).toBeDefined();
@@ -163,7 +166,7 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     const hero = screen.getByRole("region", {
-      name: "Evidence-grounded fundamentals for every market",
+      name: "Company figures from official filings, for every market",
     });
     fireEvent.click(within(hero).getByRole("button", { name: "Search companies" }));
     expect(await screen.findByText("Search companies")).toBeDefined();
@@ -216,7 +219,7 @@ describe("App", () => {
   test("shows the login gate when a signed-out visitor opens search", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Search/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /Search/ }));
     expect(await screen.findByText("Sign in required")).toBeDefined();
     expect(screen.getByText(/Deep analysis needs a login/)).toBeDefined();
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
@@ -239,7 +242,7 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Your profile" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: /^Search/ }),
+      within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
     );
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
@@ -345,7 +348,7 @@ describe("App", () => {
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: /^Search/ }),
+      within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
     );
     expect(await screen.findByText("Search companies")).toBeDefined();
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
@@ -387,7 +390,10 @@ describe("App", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/logout", expect.any(Object));
     });
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Every figure, with its evidence trace.",
+      }),
     ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeNull();
   });
@@ -471,7 +477,7 @@ describe("App", () => {
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
     fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: /^Search/ }),
+      within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
     );
     expect(await screen.findByText("Search companies")).toBeDefined();
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
@@ -495,6 +501,31 @@ describe("App", () => {
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("light");
     });
+  });
+
+  test("? opens the keyboard shortcuts sheet, Esc closes it, typing does not", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Open search" });
+
+    fireEvent.keyDown(document.body, { key: "?" });
+    const sheet = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(sheet).getByText("Open the quick search box")).toBeDefined();
+    expect(within(sheet).getByText(/Ctrl/)).toBeDefined();
+    expect(within(sheet).getByText("Esc")).toBeDefined();
+    expect(within(sheet).getByText("Show this list")).toBeDefined();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull();
+    });
+
+    // While typing in a field, "?" is just a character.
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    fireEvent.keyDown(field, { key: "?" });
+    expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).toBeNull();
+    field.remove();
   });
 
   test("en and ur translation bundles have identical keys", () => {

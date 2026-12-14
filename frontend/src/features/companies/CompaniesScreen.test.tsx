@@ -44,4 +44,29 @@ describe("CompaniesScreen", () => {
     expect(screen.getByRole("button", { name: "Open SYN2" })).toBeDefined();
     expect(screen.getByText(/Prices not shown here/)).toBeDefined();
   });
+
+  test("shows the result count and clearing filters restores every company", async () => {
+    render(<CompaniesScreen onSelectCompany={() => undefined} />);
+    expect(await screen.findByText("Showing 3 companies.")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Search candidate companies"), {
+      target: { value: "syn1" },
+    });
+    expect(screen.getByText("Showing 1 company.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search and sector" }));
+    expect(screen.getByText("Showing 3 companies.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Open SYN3" })).toBeDefined();
+  });
+
+  test("a no-match search offers to clear the filters", async () => {
+    render(<CompaniesScreen onSelectCompany={() => undefined} />);
+    expect(await screen.findByRole("button", { name: "Open SYN1" })).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Search candidate companies"), {
+      target: { value: "no-such-company" },
+    });
+    expect(screen.getByText("No candidate company matches that search and sector.")).toBeDefined();
+    expect(screen.getByText("Showing 0 companies.")).toBeDefined();
+    const clearButtons = screen.getAllByRole("button", { name: "Clear search and sector" });
+    fireEvent.click(clearButtons[clearButtons.length - 1]);
+    expect(screen.getByRole("button", { name: "Open SYN1" })).toBeDefined();
+  });
 });

@@ -55,6 +55,37 @@ describe("OnboardingScreen", () => {
     expect(window.localStorage.getItem("siftly-onboarding-done")).toBe("true");
   });
 
+  test("a company-load failure offers Retry and then shows the picks", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            prototype_test_set: ["TEST"],
+            sectors: { "TEST sector": ["TEST"] },
+          }),
+          { status: 200 },
+        ),
+      );
+    render(<Harness onFinish={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText(/Candidate companies could not be loaded/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: "TEST" })).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  test("an empty company list says so instead of a blank step", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ prototype_test_set: [], sectors: {} }), { status: 200 }),
+    );
+    render(<Harness onFinish={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText(/No companies to pick yet/)).toBeDefined();
+  });
+
   test("skip finishes immediately", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ prototype_test_set: [], sectors: {} }), { status: 200 }),

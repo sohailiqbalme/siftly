@@ -9,7 +9,7 @@ import { formatFigure, type FigureKind } from "./formatNumber";
  * (docs/04-specs/formulas.md); this table only decides presentation.
  *
  * Metric ids are internal keys for matching backend rows. They are
- * never rendered outside the evidence receipt.
+ * never rendered outside the evidence trace.
  */
 
 interface MetricDisplay {

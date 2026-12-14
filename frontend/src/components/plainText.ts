@@ -3,12 +3,12 @@
  * reasons, explanations, assistant answers). The backend wording is
  * being made plain at the source; this is defence in depth so an
  * internal code or a raw stored decimal can never reach a screen
- * outside the evidence receipt, whatever payload arrives.
+ * outside the evidence trace, whatever payload arrives.
  *
  * - Metric/rule codes (MET-001, RULE-003) and internal table/field
  *   names are removed.
  * - A decimal with more than two places is rounded to two — the
- *   exact value stays in the evidence receipt.
+ *   exact value stays in the evidence trace.
  * - A bare ISO date is left for the caller, which formats dates
  *   through formatIsoDate; dates inside prose keep their digits.
  */

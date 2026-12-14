@@ -241,6 +241,8 @@ describe("AssistantChatScreen", () => {
       <AssistantChatScreen ticker={null} companyName={null} onSelectCompany={onSelectCompany} />,
     );
     expect(screen.getByText("Choose a company first to ask the assistant.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Assistant/ })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(onSelectCompany).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();

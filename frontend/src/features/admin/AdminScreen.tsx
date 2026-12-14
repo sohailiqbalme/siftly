@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, adminDisableUser, adminListUsers, type UserProfile } from "../../api/client";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { useDialogFocus } from "../../components/useDialogFocus";
 
 /** Admin (brief section 8.10): user list + disable only, against the
  * real M11 admin endpoints. Non-admins get the backend's refusal as a
@@ -14,6 +15,9 @@ export function AdminScreen() {
   const [confirming, setConfirming] = useState<UserProfile | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [disabling, setDisabling] = useState(false);
+  const dialogRef = useDialogFocus<HTMLDivElement>(() => setConfirming(null), {
+    open: confirming !== null,
+  });
 
   useEffect(() => {
     let active = true;
@@ -117,6 +121,8 @@ export function AdminScreen() {
       {confirming ? (
         <div className="command-backdrop">
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             className="modal-glass stack"
             role="dialog"
             aria-modal="true"

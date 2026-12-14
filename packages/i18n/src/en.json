@@ -52,13 +52,17 @@
     "rate_limited": "Too many tries. Wait a minute and try again."
   },
   "app": {
-    "brandTagline": "Evidence-grounded fundamentals",
+    "shortcutsHeading": "Keyboard shortcuts",
+    "shortcutQuickSearch": "Open the quick search box",
+    "shortcutClose": "Close the open box or menu",
+    "shortcutHelp": "Show this list",
+    "shortcutsClose": "Close",
     "closeMenu": "Close navigation menu",
     "educationalNotice": "Educational decision-support tool only — not regulated investment advice.",
     "openMenu": "Open navigation menu",
     "restartNotice": "Restart the app to apply the new language direction.",
     "skipToContent": "Skip to content",
-    "subtitle": "Evidence-grounded fundamental analysis for companies in any market.",
+    "subtitle": "Company figures from official filings, checked and explained, for companies in any market.",
     "switchLanguage": "Switch to Urdu",
     "switchThemeToDark": "Dark theme",
     "switchThemeToLight": "Light theme",
@@ -91,9 +95,11 @@
     "starter2": "How does the debt compare with peers?",
     "starter3": "What did the latest filing show?",
     "speaking": "Reading the answer aloud…",
-    "subheading": "Ask about verified figures only. Answers carry their evidence and a verifier badge; advice questions get a plain refusal."
+    "subheading": "Ask about verified figures only. Answers carry their evidence and a verifier badge; advice questions get a plain refusal.",
+    "typeQuestionFirst": "Type a question first."
   },
   "auth": {
+    "errorPasswordRequired": "Enter your password.",
     "accountAccess": "Account access",
     "authenticationNavigation": "Authentication navigation",
     "bio": "Bio",
@@ -193,6 +199,10 @@
     "backHome": "Back to home"
   },
   "common": {
+    "rateLimitedWait_one": "Too many tries. Please wait 1 second, then try again.",
+    "rateLimitedWait_other": "Too many tries. Please wait {{count}} seconds, then try again.",
+    "retryIn_one": "Retry in 1 second",
+    "retryIn_other": "Retry in {{count}} seconds",
     "back": "Back",
     "loading": "Loading…",
     "offline": "You're offline. Saved snapshots still open; live figures need a connection.",
@@ -216,9 +226,8 @@
     "loginText": "The cover page and the documentation are open to everyone. To search companies and view analysis, reports and the assistant, sign in or create a free account.",
     "signedInText": "You are signed in as {{name}}.",
     "whatHeading": "What it does",
-    "whatText": "This system gives evidence-grounded fundamental analysis for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number.",
+    "whatText": "This system gives checked company figures for companies in any market. It reads company filings, checks the data, calculates financial metrics, applies risk rules, compares peers, and explains the results with citations for every number.",
     "v3heading": "See what the numbers actually say.",
-    "v3subheading": "Evidence-grounded analysis of listed companies, from official filings — no advice, no predictions.",
     "liveNumberLine": "Live from the latest filings",
     "v3steps": [
       "Pick a company",
@@ -641,6 +650,7 @@
     "viewEvidence": "View evidence"
   },
   "search": {
+    "emptyQueryHint": "Type a company name or ticker first, then press Search.",
     "button": "Search",
     "candidatesEmpty": "No candidate companies found.",
     "candidatesError": "Candidate companies could not be loaded.",
@@ -657,6 +667,7 @@
     "label": "Company name or ticker",
     "loading": "Searching…",
     "noResults": "No companies found.",
+    "noResultsFor": "No companies found for \"{{query}}\".",
     "placeholder": "Type a company name",
     "resultsCount_one": "Found 1 company.",
     "resultsCount_other": "Found {{count}} companies.",
@@ -782,6 +793,9 @@
     "transcriptError": "Your recording could not be turned into text. You can record again or type your question."
   },
   "peers": {
+    "clearFilters": "Show all companies",
+    "emptyFiltered": "No company matches this choice. Clear the filters to see all companies.",
+    "empty": "No companies to show yet.",
     "heading": "Where each company sits, not who's ahead.",
     "questionLabel": "Ask one question across all companies",
     "questionPlaceholder": "Ask about these companies…",
@@ -987,15 +1001,6 @@
       "rule008": "A data-quality finding was raised: some input data was missing or out of date."
     }
   },
-  "coverHighlights": {
-    "pipelineTitle": "From SEC Filing to Verified Insight",
-    "metricsTitle": "26 Audited Formulas",
-    "metricsBody": "Gross margin, ROE, ROIC, Debt/Equity, Free Cash Flow, and Piotroski F-Score computed deterministically.",
-    "rulesTitle": "8 Risk Findings",
-    "rulesBody": "Threshold and directional checks flag leverage, margin compression, and cash-flow gaps automatically.",
-    "provenanceTitle": "Exact Figure Provenance",
-    "provenanceBody": "Every calculated ratio links back to filing dates, units, and raw source statements — fail-closed when missing."
-  },
   "market": {
     "heading": "Is risk building up?",
     "sectorMovesHeading": "Sector moves, 1 month",
@@ -1062,6 +1067,11 @@
     }
   },
   "saved": {
+    "deleteConfirm": "Delete the saved analysis for {{company}} ({{ticker}})? This saved copy will be gone for good. The live report will not change.",
+    "deleteConfirmButton": "Yes, delete it",
+    "deleteKeep": "Keep it",
+    "deleted": "Deleted the saved analysis for {{company}} ({{ticker}}).",
+    "deleteFailed": "That saved analysis could not be deleted. It is still in your list.",
     "heading": "Saved analyses",
     "empty": "You have no saved analyses yet.",
     "browseCompanies": "Browse companies",
@@ -1093,8 +1103,8 @@
   },
   "brand": {
     "name": "Siftly",
-    "tagline": "Evidence · Clarity · Trust",
-    "motto": "Every figure, with its receipt.",
+    "tagline": "Company figures you can check",
+    "motto": "Every figure, with its evidence trace.",
     "signOff": "Read the filing · Trust the evidence"
   },
   "tape": {
@@ -1146,6 +1156,7 @@
     "askAssistant": "Ask the assistant: {{question}}",
     "noResults": "No matching company or page.",
     "searching": "Searching companies…",
+    "searchError": "Companies could not be searched. Please try again.",
     "close": "Close command palette",
     "hint": "Use arrow keys and Enter. Esc closes."
   },
@@ -1170,6 +1181,9 @@
     "settingsMissing": "Missing source: a signed-in session."
   },
   "companies": {
+    "clearFilters": "Clear search and sector",
+    "resultsCount_one": "Showing 1 company.",
+    "resultsCount_other": "Showing {{count}} companies.",
     "heading": "Companies",
     "subheading": "Candidate companies from the backend, grouped by sector. Open one to see its verified figures.",
     "loading": "Loading companies…",
@@ -1189,7 +1203,7 @@
     "search": "Search companies"
   },
   "landing": {
-    "kicker": "Evidence-grounded fundamentals for every market",
+    "kicker": "Company figures from official filings, for every market",
     "sub": "Siftly reads official company filings, checks every figure, and explains what the numbers say in plain English and Urdu — with the source next to every number.",
     "createAccount": "Create account",
     "howItWorks": "See how it works",
@@ -1201,7 +1215,7 @@
     "statRules": "risk rules",
     "statAdvice": "advice or predictions",
     "howHeading": "How it works",
-    "howSub": "Four fixed steps. The same pipeline runs for every company, in every market added through a data adapter.",
+    "howSub": "Four fixed steps. The same steps run for every company, in every market that is added.",
     "step1Title": "Official filing",
     "step1Body": "Figures come from official filings — SEC EDGAR for the first dataset — never from a screenshot or a guess.",
     "step2Title": "Fixed formulas",
@@ -1209,15 +1223,15 @@
     "step3Title": "Peer position",
     "step3Body": "Each figure sits on a number line against peer median and range. Position only — never a ranking.",
     "step4Title": "Plain explanation",
-    "step4Body": "The assistant explains only verified figures. A claim verifier drops any statement that does not match its filing passage.",
+    "step4Body": "The assistant explains only verified figures. Every sentence is checked against the figures, and any sentence that does not match its filing passage is dropped.",
     "principlesHeading": "The principles",
     "principlesSub": "Four rules the product does not break.",
     "principle1Title": "Evidence first",
-    "principle1Body": "Every figure carries its source, filing date and formula. No receipt, no figure.",
-    "principle2Title": "Fail closed",
+    "principle1Body": "Every figure carries its source, filing date and formula. No evidence trace, no figure.",
+    "principle2Title": "Missing data stays missing",
     "principle2Body": "When a source is missing, the screen says Not available and names the missing source. Unknown stays unknown.",
     "principle3Title": "No advice",
-    "principle3Body": "No buy, sell or hold calls, no predictions, no composite score, no ranking. Description only.",
+    "principle3Body": "No buy, sell or hold calls, no predictions, no single score, no ranking. Description only.",
     "principle4Title": "Plain words, two languages",
     "principle4Body": "English and Urdu, right-to-left where it belongs, written for students and non-expert readers.",
     "targetVerifier": "target — verified-claim match in evaluation",
@@ -1227,7 +1241,7 @@
     "learnHeading": "Learn the numbers",
     "learnSub": "Short lessons built from the same formula catalogue the analysis uses, in plain words and Urdu.",
     "learnViewAll": "View the learn path",
-    "assistantHeading": "Ask, and see the receipt",
+    "assistantHeading": "Ask, and see the evidence trace",
     "assistantSub": "The assistant explains verified figures and refuses advice questions. Here is the refusal pattern, exactly as the product gives it:",
     "assistantQuestion": "Should I buy it?",
     "assistantUrduLine": "میں خریدنے یا بیچنے کا مشورہ نہیں دے سکتا۔ میں صرف تصدیق شدہ اعداد سمجھاتا ہوں۔",
@@ -1252,11 +1266,12 @@
     "faq3A": "The interface, explanations and learn content are written in English and Urdu, with right-to-left layout for Urdu. Figures keep Western digits inside numbers.",
     "faq4Q": "What does it cost?",
     "faq4A": "Creating an account is free. There is no payment, billing or trading feature in the product.",
-    "finalHeading": "Every figure, with its receipt.",
+    "finalHeading": "Every figure, with its evidence trace.",
     "finalBody": "Create a free account to search companies, read verified figures and ask the assistant.",
     "signedInSearch": "Search companies"
   },
   "onboarding": {
+    "step2Empty": "No companies to pick yet. You can skip this step and add companies later.",
     "heading": "Getting started",
     "stepOf": "Step {{step}} of 3",
     "skip": "Skip for now",
@@ -1278,7 +1293,7 @@
     "levelNonExpert": "Non-expert investor",
     "levelNonExpertBody": "I invest or save, but filings are new to me.",
     "levelIntermediate": "Intermediate",
-    "levelIntermediateBody": "I read ratios and filings already; I want the evidence trail.",
+    "levelIntermediateBody": "I read ratios and filings already; I want the evidence trace.",
     "savedNote": "Onboarding choices are saved on this device only — there is no preference endpoint yet, so nothing here pretends to sync.",
     "welcomeHeading": "Welcome to Siftly",
     "welcomeBody": "Your watchlist and language choices are saved on this device. Start with the market overview or search a company."
@@ -1654,7 +1669,7 @@
   "figures": {
     "scoreOf": "{{value}} of {{max}}",
     "periodEnded": "Period ended {{date}}",
-    "approxNote": "Rounded for reading; the exact value is in the evidence receipt.",
+    "approxNote": "Rounded for reading; the exact value is in the evidence trace.",
     "howToRead": "How to read",
     "medianRange": "Peer median {{median}}; peer range {{min}} to {{max}}.",
     "reference": "Reference",

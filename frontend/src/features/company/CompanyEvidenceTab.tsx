@@ -5,7 +5,7 @@ import type { OpenFigureEvidence } from "./useCompanyReport";
 import { useMetricDisplay } from "./useMetricDisplay";
 
 /** Evidence tab: every metric and risk finding with a button into
- * its evidence receipt. */
+ * its evidence trace. */
 export function CompanyEvidenceTab({
   allMetrics,
   latestAllMetrics,

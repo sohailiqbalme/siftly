@@ -8,6 +8,14 @@ import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 import { LeafMark } from "../shell/LeafMark";
+import {
+  ADVICE_COUNT,
+  CANDIDATE_COMPANY_COUNT,
+  RISK_RULE_COUNT,
+  TARGET_EVIDENCE_PERCENT,
+  TARGET_QUESTION_COUNT,
+  TARGET_VERIFIER_PERCENT,
+} from "./productCounts";
 import type { View } from "../shell/views";
 
 interface LiveMetric {
@@ -20,8 +28,9 @@ interface LiveMetric {
  * Landing page (brief section 6, standing rules applied): no project
  * identity, no staged figures. The hero fragment is a real company
  * number line from the backend or a fail-closed Not available with
- * Retry. Stat band counts are the documented product counts
- * (30 candidate companies, 26 formulas, 8 risk rules, 0 advice).
+ * Retry. Stat band counts are the documented product counts in
+ * productCounts.ts, with the formula count derived from the i18n
+ * docs.formulas catalogue so it cannot drift from what is published.
  */
 export function LandingPage({
   user,
@@ -150,20 +159,13 @@ export function LandingPage({
               </button>
             </div>
           )}
-          <p className="hero-trust" style={{ marginTop: 18 }}>
-            {t("landing.trustLine")}
-          </p>
+          <p className="hero-trust mt-18">{t("landing.trustLine")}</p>
         </div>
 
         <div className="hero-frame">
-          <div className="hero-frame-bar" aria-hidden="true">
-            <span className="hero-frame-dot" />
-            <span className="hero-frame-dot" />
-            <span className="hero-frame-dot" />
-          </div>
           <div className="hero-frame-body stack">
             <div className="row-between">
-              <h2 style={{ fontSize: 20, margin: 0 }}>{t("landing.liveHeading")}</h2>
+              <h2 className="hero-live-heading">{t("landing.liveHeading")}</h2>
               {live ? <span className="badge badge-mint">{live.ticker}</span> : null}
             </div>
             {loading ? (
@@ -224,19 +226,19 @@ export function LandingPage({
 
       <section className="stat-band" aria-label={t("landing.statFormulas")}>
         <div>
-          <span className="stat-number">30</span>
+          <span className="stat-number">{CANDIDATE_COMPANY_COUNT}</span>
           <span className="stat-label">{t("landing.statCompanies")}</span>
         </div>
         <div>
-          <span className="stat-number">26</span>
+          <span className="stat-number">{formulas.length}</span>
           <span className="stat-label">{t("landing.statFormulas")}</span>
         </div>
         <div>
-          <span className="stat-number">8</span>
+          <span className="stat-number">{RISK_RULE_COUNT}</span>
           <span className="stat-label">{t("landing.statRules")}</span>
         </div>
         <div>
-          <span className="stat-number">0</span>
+          <span className="stat-number">{ADVICE_COUNT}</span>
           <span className="stat-label">{t("landing.statAdvice")}</span>
         </div>
       </section>
@@ -277,36 +279,41 @@ export function LandingPage({
         <div className="principles-grid">
           {principles.map((item) => (
             <article key={item} className="principle">
-              <p className="principle-number">(00{item})</p>
-              <h3 style={{ color: "inherit" }}>{t(`landing.principle${item}Title`)}</h3>
+              <h3 className="inherit-color">{t(`landing.principle${item}Title`)}</h3>
               <p>{t(`landing.principle${item}Body`)}</p>
             </article>
           ))}
         </div>
         <div className="principle-stats">
-          <span>30 / 26 / 8</span>
-          <span>50 {t("landing.targetQuestions")}</span>
-          <span>≥95% {t("landing.targetVerifier")}</span>
-          <span>≥90% {t("landing.targetEvidence")}</span>
+          <span>
+            {CANDIDATE_COMPANY_COUNT} / {formulas.length} / {RISK_RULE_COUNT}
+          </span>
+          <span>
+            {TARGET_QUESTION_COUNT} {t("landing.targetQuestions")}
+          </span>
+          <span>
+            ≥{TARGET_VERIFIER_PERCENT}% {t("landing.targetVerifier")}
+          </span>
+          <span>
+            ≥{TARGET_EVIDENCE_PERCENT}% {t("landing.targetEvidence")}
+          </span>
           <span>EN + اردو</span>
         </div>
-        <p className="small" style={{ marginTop: 12 }}>
-          {t("landing.targetLabel")}
-        </p>
+        <p className="small mt-12">{t("landing.targetLabel")}</p>
       </section>
 
       <section className="landing-section" aria-label={t("landing.learnHeading")}>
         <h2>{t("landing.learnHeading")}</h2>
         <p className="muted">{t("landing.learnSub")}</p>
-        <div className="learn-grid">
+        <ul className="learn-list">
           {formulas.slice(0, 4).map((formula) => (
-            <article key={formula.name} className="step-card">
-              <h3>{formula.name}</h3>
-              <p className="muted">{formula.measures}</p>
-            </article>
+            <li key={formula.name} className="row-between">
+              <span>{formula.name}</span>
+              <span className="muted">{formula.measures}</span>
+            </li>
           ))}
-        </div>
-        <p style={{ marginTop: 18 }}>
+        </ul>
+        <p className="mt-18">
           <button type="button" className="btn-ghost" onClick={() => onNavigate("learn")}>
             {t("landing.learnViewAll")} <Icon name="arrow-right" size={16} />
           </button>

@@ -70,9 +70,16 @@ export function SourcesScreen() {
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
           retryFocusKey="sources"
+          error={error}
+          waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+          retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
         />
       ) : sources !== null && sources.length === 0 ? (
-        <EmptyState message={t("sources.empty")} />
+        <EmptyState
+          message={t("sources.empty")}
+          actionLabel={t("common.retry")}
+          onAction={handleRetry}
+        />
       ) : (
         <div className="stack">
           <div className="card-grid-wide">

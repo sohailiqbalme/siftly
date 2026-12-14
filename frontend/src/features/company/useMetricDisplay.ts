@@ -7,7 +7,7 @@ import { plainDisplayText } from "../../components/plainText";
  * Plain display helpers for company figures: registered metrics take
  * their i18n plain name; values go through the shared formatting
  * layer; periods are human dates. Codes never render outside the
- * evidence receipt.
+ * evidence trace.
  */
 export function useMetricDisplay() {
   const { t, i18n } = useTranslation();

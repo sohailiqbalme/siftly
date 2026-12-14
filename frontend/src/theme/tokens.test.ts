@@ -74,6 +74,7 @@ describe("design tokens", () => {
       expect(contrastRatio(palette.tapeGreen, palette.sidebarTo)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.tapeRed, palette.sidebarTo)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.error, palette.panel)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.dangerText, palette.dangerBg)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

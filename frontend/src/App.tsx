@@ -81,10 +81,13 @@ export default function App() {
   const [gateShown, setGateShown] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [welcomeShown, setWelcomeShown] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
   const mainRef = useRef<HTMLElement>(null);
+  const shortcutsCloseRef = useRef<HTMLButtonElement>(null);
+  const shortcutsReturnFocusRef = useRef<HTMLElement | null>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const firstViewRef = useRef(true);
   const pendingViewRef = useRef<View | null>(null);
@@ -143,19 +146,48 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Command palette shortcut + Escape closes the BottomNav overflow menu.
+  // Command palette shortcut, "?" opens the shortcuts sheet (never
+  // while typing in a field), Escape closes the sheet and the
+  // BottomNav overflow menu.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setShortcutsOpen(false);
         setPaletteOpen((open) => !open);
       } else if (event.key === "Escape") {
         setMoreOpen(false);
+        setShortcutsOpen(false);
+      } else if (event.key === "?" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const target = event.target as HTMLElement | null;
+        const typing =
+          target !== null &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable);
+        if (typing) return;
+        event.preventDefault();
+        shortcutsReturnFocusRef.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setPaletteOpen(false);
+        setShortcutsOpen(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // The shortcuts sheet takes focus when it opens and gives it back
+  // to where the user was when it closes.
+  useEffect(() => {
+    if (shortcutsOpen) {
+      shortcutsCloseRef.current?.focus();
+    } else if (shortcutsReturnFocusRef.current?.isConnected) {
+      shortcutsReturnFocusRef.current.focus();
+      shortcutsReturnFocusRef.current = null;
+    }
+  }, [shortcutsOpen]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -467,6 +499,41 @@ export default function App() {
         onToggleMore={() => setMoreOpen((open) => !open)}
         handleSignOut={handleSignOut}
       />
+
+      {shortcutsOpen ? (
+        <div className="command-backdrop">
+          <div
+            className="command-palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("app.shortcutsHeading")}
+          >
+            <h2 className="screen-heading">{t("app.shortcutsHeading")}</h2>
+            <ul className="stack">
+              <li className="row-between">
+                <span>{t("app.shortcutQuickSearch")}</span>
+                <kbd>Ctrl/⌘ + K</kbd>
+              </li>
+              <li className="row-between">
+                <span>{t("app.shortcutClose")}</span>
+                <kbd>Esc</kbd>
+              </li>
+              <li className="row-between">
+                <span>{t("app.shortcutHelp")}</span>
+                <kbd>?</kbd>
+              </li>
+            </ul>
+            <button
+              type="button"
+              className="btn-accent"
+              ref={shortcutsCloseRef}
+              onClick={() => setShortcutsOpen(false)}
+            >
+              {t("app.shortcutsClose")}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {paletteOpen ? (
         <CommandPalette

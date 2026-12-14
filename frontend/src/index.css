@@ -20,6 +20,8 @@
   --color-focus: #43573a;
   --color-skeleton: #eae2cb;
   --color-error: #b02a1e;
+  --color-danger-bg: #c0392b;
+  --color-on-danger: #fffdf6;
   --color-accent-btn-bg: #22382a;
   --color-accent-btn-text: #fffdf6;
   --color-sidebar-from: #22382a;
@@ -48,6 +50,10 @@
   --sidebar-width: 232px;
   --shadow-card: 0 3px 14px rgba(90, 80, 50, 0.06);
   --shadow-menu: 0 12px 32px rgba(21, 38, 27, 0.18);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-enter: 500ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root[data-theme="dark"] {
@@ -67,7 +73,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -110,6 +116,15 @@ button {
   border: none;
   cursor: pointer;
   min-height: 44px;
+  white-space: nowrap;
+}
+
+/* Long-label buttons (lesson answers, palette rows, footer links)
+   must still wrap instead of overflowing their column. */
+.learn-option,
+.command-item,
+.footer-col button {
+  white-space: normal;
 }
 
 input,
@@ -180,8 +195,26 @@ label textarea {
   border-radius: 4px;
 }
 
+/* Forest surfaces: the light-theme focus colour (#43573a) is only
+   ~2:1 on the sidebar gradient. Gold is >= 4.1:1 on every forest
+   surface here (sidebar panel is the lightest), above the 3:1
+   non-text minimum. The bottom-nav "more" menu is a light panel,
+   so it keeps the standard ring. */
+.sidebar :focus-visible,
+.bottom-nav :focus-visible,
+.auth-forest :focus-visible,
+.principle-band :focus-visible,
+.ticker-tape :focus-visible {
+  outline-color: var(--color-gold);
+}
+
+.bottom-nav-more-menu :focus-visible {
+  outline-color: var(--color-focus);
+}
+
 ::selection {
   background: var(--color-beige);
+  color: var(--color-text);
 }
 
 .visually-hidden {
@@ -202,7 +235,7 @@ label textarea {
   color: var(--color-accent-btn-text);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  transition: top 120ms ease;
+  transition: top var(--dur-fast) var(--ease-out);
 }
 
 .skip-link:focus {
@@ -217,10 +250,40 @@ label textarea {
   font-size: 13px;
 }
 
+/* Utilities replacing landing inline styles. */
+.learn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.learn-list li {
+  border-top: 1px solid var(--color-border);
+  padding-block: 12px;
+  gap: 16px;
+}
+
+.mt-18 {
+  margin-top: 18px;
+}
+
+.mt-12 {
+  margin-top: 12px;
+}
+
+.hero-live-heading {
+  font-size: 20px;
+  margin: 0;
+}
+
+.inherit-color {
+  color: inherit;
+}
+
 .label-caps {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -228,7 +291,7 @@ label textarea {
 .number,
 .mono {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 /* Urdu text must never be set in the mono Latin face: it breaks
@@ -263,7 +326,7 @@ html[lang="ur"] .stat-card-value {
 }
 
 .screen {
-  animation: page-rise 220ms ease both;
+  animation: page-rise var(--dur-base) var(--ease-out) both;
   min-width: 0;
   max-width: 100%;
 }
@@ -287,10 +350,6 @@ html[lang="ur"] .stat-card-value {
   font-size: 28px;
 }
 
-.section-heading {
-  font-size: 22px;
-}
-
 /* ---------- Buttons, pills, badges ---------- */
 
 .btn-accent,
@@ -305,15 +364,19 @@ html[lang="ur"] .stat-card-value {
   font-weight: 600;
   box-shadow: 0 3px 10px rgba(21, 38, 27, 0.22);
   transition:
-    transform 120ms ease,
-    background 120ms ease;
+    transform var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 
 .btn-accent:hover,
 .btn-primary:hover {
-  transform: translateY(-1px);
   background: var(--color-sidebar-panel);
   color: var(--color-sidebar-text);
+}
+
+.btn-accent:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn-accent:disabled,
@@ -335,14 +398,18 @@ html[lang="ur"] .stat-card-value {
   padding: 9px 18px;
   font-weight: 600;
   transition:
-    background 120ms ease,
-    transform 120ms ease;
+    background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .btn-ghost:hover,
 .pill:hover {
   background: var(--color-soft-fill);
-  transform: translateY(-1px);
+}
+
+.btn-ghost:active:not(:disabled),
+.pill:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .pill[aria-pressed="true"],
@@ -396,8 +463,7 @@ html[lang="ur"] .stat-card-value {
 .badge-amber {
   color: var(--color-peer-median);
 }
-.badge-indigo,
-.badge-cyan {
+.badge-indigo {
   color: var(--color-company-dot);
 }
 
@@ -406,13 +472,15 @@ html[lang="ur"] .stat-card-value {
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-size: 12px;
   background: var(--color-soft-fill);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  padding: 3px 10px;
+  padding: 6px 12px;
   color: var(--color-text-muted);
-  min-height: 24px;
+  /* 36px target: 44px would inflate every inline evidence row. */
+  min-height: 36px;
 }
 
 .verifier-badge {
@@ -443,12 +511,20 @@ html[lang="ur"] .stat-card-value {
   max-width: 100%;
 }
 
+/* Legacy aliases stay flat: border only, no shadow. Shadow is
+   reserved for .panel/.card and floating surfaces (menus, modals,
+   hero frame). */
+.clay-card,
+.glass-panel {
+  box-shadow: none;
+}
+
 .clay-card-interactive {
-  transition: transform 120ms ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .clay-card-interactive:hover {
-  transform: translateY(-2px);
+  background: var(--color-soft-fill);
 }
 
 .panel-heading {
@@ -474,8 +550,7 @@ html[lang="ur"] .stat-card-value {
   gap: 16px;
 }
 
-.metric-clay-tile,
-.stat-card {
+.metric-clay-tile {
   background: var(--color-soft-fill);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
@@ -533,7 +608,7 @@ html[lang="ur"] .stat-card-value {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 .data-table th,
@@ -603,7 +678,7 @@ html[lang="ur"] .brand-wordmark {
 }
 
 .brand-tagline {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -645,26 +720,9 @@ html[lang="ur"] .brand-wordmark {
   font-size: 19px;
 }
 
-.brand-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-align: start;
-}
-
-.brand-cluster {
-  display: flex;
-  align-items: center;
-}
-
-.brand-mark {
-  display: inline-flex;
-  color: var(--color-olive);
-}
-
 .sign-off {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -695,15 +753,23 @@ html[lang="ur"] .brand-wordmark {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 18px,
-    #000 calc(100% - 18px),
+    rgba(0, 0, 0, 0.35) 8px,
+    rgba(0, 0, 0, 0.75) 16px,
+    #000 28px,
+    #000 calc(100% - 28px),
+    rgba(0, 0, 0, 0.75) calc(100% - 16px),
+    rgba(0, 0, 0, 0.35) calc(100% - 8px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to right,
     transparent 0,
-    #000 18px,
-    #000 calc(100% - 18px),
+    rgba(0, 0, 0, 0.35) 8px,
+    rgba(0, 0, 0, 0.75) 16px,
+    #000 28px,
+    #000 calc(100% - 28px),
+    rgba(0, 0, 0, 0.75) calc(100% - 16px),
+    rgba(0, 0, 0, 0.35) calc(100% - 8px),
     transparent 100%
   );
 }
@@ -788,6 +854,7 @@ html[dir="rtl"] .tape-track {
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -811,6 +878,7 @@ html[dir="rtl"] .tape-track {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   overflow-y: auto;
 }
 
@@ -825,7 +893,7 @@ html[dir="rtl"] .tape-track {
 }
 
 .nav-section-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -844,7 +912,7 @@ html[dir="rtl"] .tape-track {
   color: var(--color-sidebar-text);
   font-weight: 600;
   border-inline-start: 3px solid transparent;
-  transition: background 120ms ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .nav-item:hover {
@@ -854,13 +922,6 @@ html[dir="rtl"] .tape-track {
 .nav-item[aria-current="page"] {
   background: var(--color-sidebar-panel);
   border-inline-start-color: var(--color-gold);
-}
-
-.nav-item .nav-count {
-  margin-inline-start: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-sidebar-muted);
 }
 
 .sidebar-watchlist {
@@ -893,7 +954,7 @@ html[dir="rtl"] .tape-track {
 
 .watch-row .watch-price {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-sidebar-muted);
   text-align: end;
 }
@@ -1042,12 +1103,12 @@ html[lang="ur"] .sidebar-motto {
   flex: 1;
   width: 100%;
   padding: 20px 34px 36px;
-  outline: none;
 }
 
-.app-main-narrow {
-  max-width: 1180px;
-  margin: 0 auto;
+/* Programmatic focus target (skip link / route change): suppress the
+   ring only when focus is not keyboard-visible. */
+.app-main:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .app-footer {
@@ -1115,6 +1176,7 @@ html[lang="ur"] .sidebar-motto {
   align-items: flex-start;
   justify-content: center;
   padding: 9vh 16px 16px;
+  overflow-y: auto;
 }
 
 .command-palette,
@@ -1125,8 +1187,11 @@ html[lang="ur"] .sidebar-motto {
   box-shadow: var(--shadow-menu);
   width: 100%;
   max-width: 600px;
+  max-height: calc(100vh - 9vh - 32px);
+  max-height: calc(100svh - 9vh - 32px);
+  overflow-y: auto;
   padding: 14px;
-  animation: page-rise 160ms ease both;
+  animation: page-rise var(--dur-base) var(--ease-out) both;
 }
 
 .command-palette input {
@@ -1167,17 +1232,6 @@ html[lang="ur"] .sidebar-motto {
 
 /* ---------- Landing ---------- */
 
-.landing-header {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 16px 34px;
-  max-width: 1240px;
-  margin: 0 auto;
-  width: 100%;
-  flex-wrap: wrap;
-}
-
 .landing-nav {
   display: flex;
   gap: 6px;
@@ -1217,10 +1271,6 @@ html[lang="ur"] .sidebar-motto {
   margin-bottom: 18px;
 }
 
-.hero-accent {
-  color: var(--color-company-dot);
-}
-
 .hero-sub {
   font-size: 17px;
   color: var(--color-text-muted);
@@ -1238,22 +1288,6 @@ html[lang="ur"] .sidebar-motto {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-menu);
   overflow: hidden;
-}
-
-.hero-frame-bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-soft-fill);
-}
-
-.hero-frame-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-sage);
 }
 
 .hero-frame-body {
@@ -1347,16 +1381,24 @@ html[lang="ur"] .stat-band .stat-label {
 }
 
 .principles-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  display: flex;
+  flex-direction: column;
   margin-top: 24px;
 }
 
-.principle .principle-number {
-  font-family: var(--font-mono);
-  color: var(--color-gold);
-  font-weight: 600;
+.principle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 24px;
+  align-items: start;
+  border-top: 1px solid var(--color-sidebar-panel);
+  padding-block: 18px;
+  text-align: start;
+}
+
+.principle h3,
+.principle p {
+  margin: 0;
 }
 
 .principle p {
@@ -1372,13 +1414,6 @@ html[lang="ur"] .stat-band .stat-label {
   padding-top: 20px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.learn-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-top: 20px;
 }
 
 .assistant-fragment {
@@ -1463,6 +1498,7 @@ html[lang="ur"] .faq-list summary {
   display: grid;
   grid-template-columns: 44% 56%;
   min-height: calc(100vh - 38px);
+  min-height: calc(100svh - 38px);
 }
 
 .auth-forest {
@@ -1542,18 +1578,6 @@ html[lang="ur"] .auth-forest .auth-motto {
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 18px;
-}
-
-.auth-form-grid {
-  display: grid;
-  gap: 4px;
-}
-
-.field-error {
-  color: var(--color-error);
-  font-weight: 600;
-  font-size: 13px;
-  margin-top: -6px;
 }
 
 .field-hint {
@@ -1707,7 +1731,7 @@ html[lang="ur"] .auth-forest .auth-motto {
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -1720,8 +1744,8 @@ html[lang="ur"] .auth-forest .auth-motto {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--color-below-median);
-  color: #fffdf6;
+  background: var(--color-danger-bg);
+  color: var(--color-on-danger);
   border-radius: var(--radius-pill);
   padding: 10px 22px;
   font-weight: 700;
@@ -1730,12 +1754,6 @@ html[lang="ur"] .auth-forest .auth-motto {
 .btn-danger:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.placeholder-page {
-  max-width: 720px;
-  margin: 30px auto;
-  text-align: start;
 }
 
 .legal-page {
@@ -1800,23 +1818,38 @@ html[lang="ur"] .auth-forest .auth-motto {
   background: var(--color-peer-median);
 }
 
+/* Dots are buttons: the box is the hit area (35px peer / 43px
+   company), transparent padding + background-clip keeps the visual
+   dot at 11px. min-height overrides the global 44px button floor,
+   which otherwise stretched the dot into a tall ellipse. */
 .number-line-dot {
   position: absolute;
-  top: 17px;
-  width: 11px;
-  height: 11px;
+  top: 5px;
+  width: 35px;
+  height: 35px;
+  min-height: 35px;
+  padding: 12px;
   border-radius: 50%;
   background: var(--color-sage);
+  background-clip: content-box;
   transform: translateX(-50%);
 }
 
+/* Company dot keeps its 19px face + 3px panel ring, drawn as a
+   radial gradient because a border would ring the whole 43px box. */
 .number-line-dot-company {
-  top: 13px;
-  width: 19px;
-  height: 19px;
-  background: var(--color-company-dot);
-  border: 3px solid var(--color-panel);
-  box-shadow: 0 1px 5px rgba(21, 38, 27, 0.3);
+  top: 1px;
+  width: 43px;
+  height: 43px;
+  min-height: 43px;
+  padding: 0;
+  background: radial-gradient(
+    circle,
+    var(--color-company-dot) 0 9.5px,
+    var(--color-panel) 9.5px 12.5px,
+    transparent 12.5px
+  );
+  filter: drop-shadow(0 1px 3px rgba(21, 38, 27, 0.3));
   z-index: 2;
 }
 
@@ -1868,8 +1901,7 @@ html[lang="ur"] .auth-forest .auth-motto {
   fill: var(--color-company-dot);
 }
 
-.ticker,
-.display-ticker {
+.ticker {
   font-family: var(--font-body);
   font-weight: 800;
   font-size: 52px;
@@ -1918,7 +1950,6 @@ html[lang="ur"] .auth-forest .auth-motto {
   .sidebar .brand-rule,
   .sidebar .nav-section-label,
   .sidebar .nav-item .nav-label,
-  .sidebar .nav-item .nav-count,
   .sidebar-watchlist,
   .sidebar-motto,
   .sidebar-user .user-meta {
@@ -1933,10 +1964,6 @@ html[lang="ur"] .auth-forest .auth-motto {
     padding: 10px;
   }
   .steps-grid,
-  .principles-grid,
-  .learn-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1999,24 +2026,22 @@ html[lang="ur"] .auth-forest .auth-motto {
   }
   .topbar .btn-accent {
     padding: 6px 12px;
-    min-height: 36px;
+    min-height: 44px;
     font-size: 13px;
   }
-  .landing,
-  .landing-header {
+  .landing {
     padding-inline: 20px;
   }
   .app-footer {
     padding: 24px 20px 110px;
   }
-  .ticker,
-  .display-ticker {
+  .ticker {
     font-size: 40px;
   }
   .steps-grid,
-  .principles-grid,
-  .learn-grid {
-    grid-template-columns: 1fr;
+  .principle {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
   .bottom-nav {
     display: flex;
@@ -2037,7 +2062,7 @@ html[lang="ur"] .auth-forest .auth-motto {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--color-sidebar-muted);
     border-radius: var(--radius-tile);
@@ -2190,12 +2215,15 @@ html[lang="ur"] .auth-forest .auth-motto {
   background: var(--color-skeleton);
   overflow: hidden;
 }
+/* Width is set inline as a % in LearnScreen.tsx, so a transform
+   scaleX transition cannot animate it from CSS alone; the width
+   transition stays until the markup passes a scale factor. */
 .learn-progress > span {
   display: block;
   height: 100%;
   background: var(--color-olive);
   border-radius: var(--radius-pill);
-  transition: width 220ms ease;
+  transition: width var(--dur-base) var(--ease-out);
 }
 .learn-path {
   list-style: none;
@@ -2342,12 +2370,6 @@ html[lang="ur"] .auth-forest .auth-motto {
 }
 
 @media (max-width: 700px) {
-  .landing-header {
-    padding: 12px 16px;
-    gap: 10px;
-    flex-wrap: nowrap;
-  }
-
   .landing-nav {
     display: none;
   }
@@ -2369,4 +2391,16 @@ html[lang="ur"] .auth-forest .auth-motto {
   .topbar .lang-toggle {
     margin-inline-start: auto;
   }
+}
+
+/* Urdu: letter-spacing breaks Nastaliq joining and uppercase does
+   not exist, so caps labels reset to normal tracking/case. */
+html[lang="ur"] .label-caps,
+html[lang="ur"] .nav-section-label,
+html[lang="ur"] .brand-tagline,
+html[lang="ur"] .sign-off,
+html[lang="ur"] .footer-col h2,
+html[lang="ur"] .footer-col h3 {
+  letter-spacing: normal;
+  text-transform: none;
 }

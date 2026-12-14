@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@siftly/i18n";
-import { listCompanies } from "../../api/client";
+import { ApiError, listCompanies } from "../../api/client";
 import type { CompanyListItem } from "../../api/types";
-import { LoadingSkeleton } from "../../components/ScreenStates";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 import {
   getExperienceLevel,
   getVoiceLanguage,
@@ -45,7 +45,8 @@ export function OnboardingScreen({
   const [voiceLanguage, setVoice] = useState<"en" | "ur">(getVoiceLanguage);
   const [level, setLevel] = useState<ExperienceLevel | null>(getExperienceLevel);
   const [companies, setCompanies] = useState<CompanyListItem[] | null>(null);
-  const [companiesError, setCompaniesError] = useState(false);
+  const [companiesError, setCompaniesError] = useState<ApiError | null>(null);
+  const [companiesAttempt, setCompaniesAttempt] = useState(0);
   const interfaceLanguage = normalizeLanguage(i18n.language);
 
   useEffect(() => {
@@ -54,13 +55,23 @@ export function OnboardingScreen({
       .then((items) => {
         if (active) setCompanies(items);
       })
-      .catch(() => {
-        if (active) setCompaniesError(true);
+      .catch((err: unknown) => {
+        if (active) {
+          setCompaniesError(
+            err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
+          );
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [companiesAttempt]);
+
+  const retryCompanies = () => {
+    setCompaniesError(null);
+    setCompanies(null);
+    setCompaniesAttempt((count) => count + 1);
+  };
 
   const sectors = useMemo(() => {
     const groups = new Map<string, CompanyListItem[]>();
@@ -128,11 +139,23 @@ export function OnboardingScreen({
           <h2>{t("onboarding.step2Title")}</h2>
           <p className="muted">{t("onboarding.step2Body")}</p>
           {companiesError ? (
-            <p role="status" className="honest-note">
-              {t("onboarding.step2Error")}
-            </p>
+            <ErrorState
+              message={t("onboarding.step2Error")}
+              requestId={companiesError.requestId !== "-" ? companiesError.requestId : undefined}
+              retryLabel={t("common.retry")}
+              onRetry={retryCompanies}
+              error={companiesError}
+              waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+              retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
+            />
           ) : companies === null ? (
             <LoadingSkeleton lines={3} label={t("onboarding.step2Loading")} />
+          ) : companies.length === 0 ? (
+            <EmptyState
+              message={t("onboarding.step2Empty")}
+              actionLabel={t("common.retry")}
+              onAction={retryCompanies}
+            />
           ) : (
             sectors.map(([sector, items]) => (
               <div key={sector}>

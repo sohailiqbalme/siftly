@@ -62,6 +62,32 @@ describe("AuthSplitScreen", () => {
     expect(document.body.textContent).not.toMatch(/IIUI|F-23-020/);
   });
 
+  test("every auth view has exactly one h1, before the forest panel heading", () => {
+    const views = [
+      ["login", "Sign in"],
+      ["register", "Create account"],
+      ["forgot-password", "Forgot password"],
+      ["reset-password", "Confirm password reset"],
+      ["verify-email", "Verify email"],
+    ] as const;
+    for (const [view, heading] of views) {
+      render(
+        <AuthSplitScreen view={view} gateShown={false} onNavigate={vi.fn()} onSignedIn={vi.fn()} />,
+      );
+      const h1s = screen.getAllByRole("heading", { level: 1 });
+      expect(h1s).toHaveLength(1);
+      expect(h1s[0].textContent).toBe(heading);
+      const forest = screen.getByRole("heading", {
+        level: 2,
+        name: "Read the filing. Trust the evidence.",
+      });
+      expect(
+        h1s[0].compareDocumentPosition(forest) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      cleanup();
+    }
+  });
+
   test("login lockout message comes from the backend", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(

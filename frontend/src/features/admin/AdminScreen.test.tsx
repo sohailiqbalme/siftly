@@ -56,6 +56,30 @@ describe("AdminScreen", () => {
     );
   });
 
+  test("disable dialog takes focus, traps Tab, and Escape restores the opener", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ users: [ADMIN, MEMBER] }), { status: 200 }),
+    );
+    render(<AdminScreen />);
+    expect(await screen.findByText("Member User")).toBeDefined();
+    const rows = screen.getAllByRole("row");
+    const opener = within(rows[2]).getByRole("button", { name: "Disable" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const confirm = within(dialog).getByRole("button", { name: "Yes, disable" });
+    expect(document.activeElement).toBe(cancel);
+    confirm.focus();
+    fireEvent.keyDown(confirm, { key: "Tab" });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(cancel, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(confirm);
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   test("non-admin refusal fails closed with Retry", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(

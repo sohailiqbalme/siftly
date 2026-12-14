@@ -80,7 +80,7 @@ export function AuthSplitScreen({
     if (local.kind === "check-email") {
       return (
         <div className="stack">
-          <h2 className="screen-heading">{t("auth.checkEmailHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.checkEmailHeading")}</h1>
           <p>{t("auth.checkEmailBody", { email: local.email })}</p>
           <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
           <p className="muted small">{t("auth.spamHint")}</p>
@@ -98,7 +98,7 @@ export function AuthSplitScreen({
     if (local.kind === "forgot-sent") {
       return (
         <div className="stack">
-          <h2 className="screen-heading">{t("auth.forgotSentHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.forgotSentHeading")}</h1>
           <p>{t("auth.forgotSentBody")}</p>
           <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
           <div className="row">
@@ -119,7 +119,7 @@ export function AuthSplitScreen({
     if (local.kind === "verify-success") {
       return (
         <div className="stack">
-          <h2 className="screen-heading">{t("auth.verifySuccessHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.verifySuccessHeading")}</h1>
           <p>{t("auth.verifySuccessBody")}</p>
           <button type="button" className="btn-accent" onClick={() => onNavigate("login")}>
             {t("auth.continueToLogin")}
@@ -130,7 +130,7 @@ export function AuthSplitScreen({
     if (local.kind === "reset-success") {
       return (
         <div className="stack">
-          <h2 className="screen-heading">{t("auth.resetSuccessHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.resetSuccessHeading")}</h1>
           <p>{t("auth.resetSuccessBody")}</p>
           <button type="button" className="btn-accent" onClick={() => onNavigate("login")}>
             {t("auth.continueToLogin")}
@@ -141,7 +141,7 @@ export function AuthSplitScreen({
     if (local.kind === "unverified") {
       return (
         <div className="stack">
-          <h2 className="screen-heading">{t("auth.unverifiedHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.unverifiedHeading")}</h1>
           <p>{t("auth.unverifiedBody")}</p>
           <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
           <div className="row">
@@ -255,31 +255,7 @@ export function AuthSplitScreen({
 
   return (
     <div className="auth-split">
-      <aside className="auth-forest">
-        <BrandLockup onHome={() => onNavigate("landing")} />
-        <h2>{t("auth.authHeadline")}</h2>
-        <p className="auth-motto">“{t("brand.motto")}”</p>
-        <ul className="trust-bullets">
-          {[1, 2, 3].map((item) => (
-            <li key={item}>
-              <span className="gold-diamond" aria-hidden="true" />
-              <span>{t(`auth.authTrust${item}`)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="small" style={{ marginTop: "auto", color: "var(--color-sidebar-muted)" }}>
-          {t("app.educationalNotice")}
-        </p>
-        <button
-          type="button"
-          className="nav-item"
-          style={{ width: "fit-content" }}
-          onClick={() => onNavigate("landing")}
-        >
-          {t("auth.backHome")}
-        </button>
-      </aside>
-      <div className="auth-form-side">
+      <div className="auth-form-side" style={{ order: 2 }}>
         <section className="auth-card" aria-label={t("auth.accountAccess")}>
           {gateShown ? (
             <p role="alert" className="honest-note">
@@ -305,6 +281,32 @@ export function AuthSplitScreen({
           </p>
         </section>
       </div>
+      {/* Visual order only (grid order): the form side is first in the
+          DOM so the page h1 comes before this panel heading. */}
+      <aside className="auth-forest" style={{ order: 1 }}>
+        <BrandLockup onHome={() => onNavigate("landing")} />
+        <h2>{t("auth.authHeadline")}</h2>
+        <p className="auth-motto">“{t("brand.motto")}”</p>
+        <ul className="trust-bullets">
+          {[1, 2, 3].map((item) => (
+            <li key={item}>
+              <span className="gold-diamond" aria-hidden="true" />
+              <span>{t(`auth.authTrust${item}`)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="small" style={{ marginTop: "auto", color: "var(--color-sidebar-muted)" }}>
+          {t("app.educationalNotice")}
+        </p>
+        <button
+          type="button"
+          className="nav-item"
+          style={{ width: "fit-content" }}
+          onClick={() => onNavigate("landing")}
+        >
+          {t("auth.backHome")}
+        </button>
+      </aside>
     </div>
   );
 }

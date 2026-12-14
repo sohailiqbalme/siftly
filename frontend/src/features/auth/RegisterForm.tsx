@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MIN_PASSWORD_LENGTH, registerAccount, type UserProfile } from "../../api/client";
 import { PasswordField, StrengthMeter } from "./PasswordField";
@@ -30,16 +30,13 @@ export function RegisterForm({
   );
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [submittedOnce, setSubmittedOnce] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (submitting) {
-      return;
-    }
+  const validate = (): FieldErrors => {
     const nextErrors: FieldErrors = {};
     if (!name.trim()) {
       nextErrors.name = t("auth.errorNameRequired");
@@ -56,6 +53,35 @@ export function RegisterForm({
     if (!termsAccepted) {
       nextErrors.terms = t("auth.errorTermsRequired");
     }
+    return nextErrors;
+  };
+
+  // After the first submit attempt, each field re-checks itself when
+  // the user leaves it, so a fixed field clears (and a still-wrong one
+  // says so) without waiting for another submit.
+  const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (!submittedOnce) return;
+    const fieldName = (event.target as HTMLElement).getAttribute?.("name");
+    if (!fieldName) return;
+    const all = validate();
+    const key = (fieldName === "confirm-password" ? "confirm" : fieldName) as keyof FieldErrors;
+    if (!(key in all) && !["name", "email", "password", "confirm", "terms"].includes(key)) return;
+    setErrors((prev) => ({
+      ...prev,
+      [key]: all[key],
+      // The confirm check depends on the password, so leaving the
+      // password field re-checks the match too.
+      ...(key === "password" ? { confirm: all.confirm } : {}),
+    }));
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    setSubmittedOnce(true);
+    const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       // Announced via role="alert" below; move focus to the first field
@@ -85,8 +111,8 @@ export function RegisterForm({
     : "register-password-hint";
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
-      <h2 className="screen-heading">{t("auth.registerHeading")}</h2>
+    <form noValidate onSubmit={(e) => void handleSubmit(e)} onBlur={handleBlur}>
+      <h1 className="screen-heading">{t("auth.registerHeading")}</h1>
       <label>
         {t("auth.name")}
         <input
