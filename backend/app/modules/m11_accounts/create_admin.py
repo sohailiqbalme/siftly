@@ -10,6 +10,7 @@ import sys
 
 from app.core.db import SessionLocal
 from app.modules.m11_accounts import repository
+from app.modules.m11_accounts.domain.email_address import normalize_email
 from app.modules.m11_accounts.domain.password_hasher import (
     hash_password,
     validate_password_policy,
@@ -18,7 +19,7 @@ from app.modules.m11_accounts.domain.password_hasher import (
 
 def create_admin_account(*, name: str, email: str, password: str) -> str:
     """Create a single Admin account when no automatic seed exists. Returns user ID."""
-    normalized_email = email.strip().lower()
+    normalized_email = normalize_email(email)
     clean_name = name.strip()
     if not clean_name or "@" not in normalized_email:
         raise ValueError("Valid name and email are required.")

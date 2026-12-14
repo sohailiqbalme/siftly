@@ -1,0 +1,18 @@
+# Weekly dependency update PRs (FR-23 dependency scanning).
+# pip covers backend/pyproject.toml + uv.lock; npm covers the root
+# workspace package.json + package-lock.json (frontend, mobile,
+# packages/*); github-actions covers .github/workflows.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

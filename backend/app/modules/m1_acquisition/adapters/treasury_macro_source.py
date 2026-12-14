@@ -70,7 +70,16 @@ def _local_name(tag: str) -> str:
 
 
 def _parse_xml_entries(content: bytes) -> list[tuple[date, Decimal, Decimal]]:
-    """Parse (date, 2y, 10y) entries from the Treasury XML feed."""
+    """Parse (date, 2y, 10y) entries from the Treasury XML feed.
+
+    Any DOCTYPE/ENTITY declaration is rejected before parsing: the
+    official feed never carries one, and entity declarations are the
+    XXE / entity-expansion vector. NUL bytes are stripped for the
+    check so a UTF-16-encoded declaration cannot slip past it.
+    """
+    probe = content.replace(b"\x00", b"").upper()
+    if b"<!DOCTYPE" in probe or b"<!ENTITY" in probe:
+        return []
     try:
         root = ElementTree.fromstring(content)
     except ElementTree.ParseError:

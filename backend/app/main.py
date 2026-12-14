@@ -1,17 +1,22 @@
 """FastAPI app factory, request ID + security middleware, standard error handlers, and /api/v1."""
 
+import logging
+
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.core.config import load_domain_config, settings
+from app.core.config import load_domain_config, request_body_limits_from_config, settings
 from app.core.errors import standard_error_for_code
 from app.core.logging import configure_logging, new_request_id, request_id_var
 from app.core.security import (
+    RateLimitExceededError,
+    RequestBodyLimitMiddleware,
     build_security_headers,
     cacheable_headers_for_body,
+    is_cross_site_cookie_request,
     is_immutable_read_path,
     matches_if_none_match,
 )
@@ -34,6 +39,8 @@ from app.modules.m8_assistant.api import AssistantDomainError
 from app.modules.m8_assistant.router import router as assistant_router
 from app.modules.m11_accounts.api import AuthDomainError
 from app.modules.m11_accounts.router import router as auth_router
+
+logger = logging.getLogger(__name__)
 
 
 def _resolve_request_id(request: Request) -> str:
@@ -76,6 +83,19 @@ def create_app() -> FastAPI:
         """
         rid = new_request_id()
         request.state.request_id = rid
+        if is_cross_site_cookie_request(
+            method=request.method,
+            origin=request.headers.get("origin"),
+            host=request.headers.get("host"),
+            has_session_cookie=settings.auth_cookie_name in request.cookies,
+            allowed_origin=settings.frontend_url,
+        ):
+            csrf_body = standard_error_for_code("forbidden", request_id=rid)
+            return JSONResponse(
+                status_code=403,
+                content=csrf_body.model_dump(),
+                headers={"X-Request-Id": rid, **build_security_headers()},
+            )
         response = await call_next(request)
         response.headers["X-Request-Id"] = rid
         for header_name, header_value in build_security_headers().items():
@@ -124,6 +144,13 @@ def create_app() -> FastAPI:
                 media_type=response.media_type,
             )
         return response
+
+    _body_max_bytes, _voice_body_max_bytes = request_body_limits_from_config()
+    application.add_middleware(
+        RequestBodyLimitMiddleware,
+        max_bytes=_body_max_bytes,
+        voice_max_bytes=_voice_body_max_bytes,
+    )
 
     def _health() -> HealthResponse:
         """App status plus configured sources (booleans only, no keys)."""
@@ -200,6 +227,20 @@ def create_app() -> FastAPI:
             headers={"X-Request-Id": rid, **build_security_headers()},
         )
 
+    @application.exception_handler(RateLimitExceededError)
+    async def rate_limit_error_handler(
+        request: Request,
+        exc: RateLimitExceededError,
+    ) -> JSONResponse:
+        """Per-IP compute rate limit (FR-23.7) in the standard bilingual shape."""
+        rid = _resolve_request_id(request)
+        body = standard_error_for_code(exc.code, request_id=rid)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(),
+            headers={"X-Request-Id": rid, **build_security_headers()},
+        )
+
     @application.exception_handler(StarletteHTTPException)
     async def http_error_handler(
         request: Request,
@@ -234,8 +275,13 @@ def create_app() -> FastAPI:
         request: Request,
         exc: Exception,
     ) -> JSONResponse:
-        """Any unhandled error becomes the standard bilingual error shape, never a stack trace."""
+        """Any unhandled error becomes the standard bilingual error shape, never a stack trace.
+
+        The exception itself is logged server-side with the request ID
+        so a 500 can be traced; the client response stays generic.
+        """
         rid = _resolve_request_id(request)
+        logger.error("unhandled exception request_id=%s", rid, exc_info=exc)
         body = standard_error_for_code("internal_error", request_id=rid)
         return JSONResponse(
             status_code=500,
