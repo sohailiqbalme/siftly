@@ -33,7 +33,7 @@ export function VerifyEmailForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
-      <h2 className="screen-heading">{t("auth.verifyHeading")}</h2>
+      <h1 className="screen-heading">{t("auth.verifyHeading")}</h1>
       <p>{t("auth.verificationNotice")}</p>
       <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
       <label>

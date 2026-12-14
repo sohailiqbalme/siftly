@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { searchCompaniesV3 } from "../../api/client";
 import type { SearchResult } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import type { View } from "./views";
 
 const PAGES: { view: View; icon: IconName; labelKey: string }[] = [
@@ -24,8 +25,20 @@ type Item =
   | { kind: "page"; view: View; icon: IconName; labelKey: string }
   | { kind: "ask"; question: string };
 
+function itemKey(item: Item): string {
+  return item.kind === "company"
+    ? `company-${item.result.ticker}`
+    : item.kind === "page"
+      ? `page-${item.view}`
+      : "ask";
+}
+
 /** Command palette (brief section 5): real company search, page jumps,
- * ask the assistant. Keyboard navigable; Esc closes. */
+ * ask the assistant. A modal dialog whose search box is a combobox:
+ * focus stays in the box, arrow keys move the active option
+ * (aria-activedescendant), Enter chooses it, Esc closes. A failed
+ * company search is its own error state with Retry, never shown as
+ * "no results". */
 export function CommandPalette({
   onClose,
   onNavigate,
@@ -44,12 +57,11 @@ export function CommandPalette({
     results: [],
   });
   const [searching, setSearching] = useState(false);
+  const [searchErrorQuery, setSearchErrorQuery] = useState<string | null>(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose, { initialFocusRef: inputRef });
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -61,10 +73,14 @@ export function CommandPalette({
       setSearching(true);
       void searchCompaniesV3(trimmed, null)
         .then((results) => {
-          if (live) setCompanyResults({ query: trimmed, results: results.slice(0, 6) });
+          if (!live) return;
+          setCompanyResults({ query: trimmed, results: results.slice(0, 6) });
+          setSearchErrorQuery(null);
         })
         .catch(() => {
-          if (live) setCompanyResults({ query: trimmed, results: [] });
+          if (!live) return;
+          setCompanyResults({ query: trimmed, results: [] });
+          setSearchErrorQuery(trimmed);
         })
         .finally(() => {
           if (live) setSearching(false);
@@ -74,7 +90,7 @@ export function CommandPalette({
       live = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, searchAttempt]);
 
   const items = useMemo<Item[]>(() => {
     const trimmed = query.trim().toLowerCase();
@@ -87,6 +103,11 @@ export function CommandPalette({
     return [...companyItems, ...pages, ...ask];
   }, [companyResults, query, t]);
 
+  // Company results arrive after the query changes, so the stored index
+  // can point past the current list; always read it clamped.
+  const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
+  const searchFailed = searchErrorQuery !== null && searchErrorQuery === query.trim();
+
   const choose = (item: Item) => {
     onClose();
     if (item.kind === "company") onSelectCompany(item.result.ticker);
@@ -95,24 +116,24 @@ export function CommandPalette({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
+    // Escape is handled by useDialogFocus (close + focus restore).
+    if (event.key === "ArrowDown") {
       event.preventDefault();
-      onClose();
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActive((index) => Math.min(index + 1, items.length - 1));
+      setActive(Math.min(activeIndex + 1, items.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter" && items[active]) {
+      setActive(Math.max(activeIndex - 1, 0));
+    } else if (event.key === "Enter" && items[activeIndex]) {
       event.preventDefault();
-      choose(items[active]);
+      choose(items[activeIndex]);
     }
   };
 
   return (
     <div className="command-backdrop">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="command-palette"
         role="dialog"
         aria-modal="true"
@@ -125,6 +146,13 @@ export function CommandPalette({
           id="command-input"
           ref={inputRef}
           type="search"
+          role="combobox"
+          aria-expanded={items.length > 0}
+          aria-controls="command-listbox"
+          aria-activedescendant={
+            items.length > 0 ? `command-option-${itemKey(items[activeIndex])}` : undefined
+          }
+          aria-autocomplete="list"
           value={query}
           placeholder={t("command.placeholder")}
           onChange={(event) => {
@@ -139,49 +167,70 @@ export function CommandPalette({
             {t("command.searching")}
           </p>
         ) : null}
-        <ul className="command-list">
-          {items.map((item, index) => {
-            const key =
-              item.kind === "company"
-                ? `company-${item.result.ticker}`
-                : item.kind === "page"
-                  ? `page-${item.view}`
-                  : "ask";
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  className="command-item"
-                  data-active={index === active}
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => choose(item)}
-                >
-                  {item.kind === "company" ? (
-                    <>
-                      <Icon name="building" size={18} />
-                      <span>
-                        <strong>{item.result.ticker}</strong> {item.result.name}
-                      </span>
-                      <span className="command-hint">{item.result.sector}</span>
-                    </>
-                  ) : item.kind === "page" ? (
-                    <>
-                      <Icon name={item.icon} size={18} />
-                      <span>{t(item.labelKey)}</span>
-                      <span className="command-hint">{t("command.pages")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="message" size={18} />
-                      <span>{t("command.askAssistant", { question: item.question })}</span>
-                    </>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+        {searchFailed && !searching ? (
+          <div role="alert" className="small" style={{ marginTop: 10 }}>
+            <p className="muted">{t("command.searchError")}</p>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setSearchErrorQuery(null);
+                setSearchAttempt((count) => count + 1);
+                inputRef.current?.focus();
+              }}
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : null}
+        <ul
+          className="command-list"
+          role="listbox"
+          id="command-listbox"
+          aria-label={t("command.label")}
+        >
+          {items.map((item, index) => (
+            <li
+              key={itemKey(item)}
+              id={`command-option-${itemKey(item)}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              className="command-item"
+              data-active={index === activeIndex}
+              style={{ cursor: "pointer" }}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(item)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  choose(item);
+                }
+              }}
+            >
+              {item.kind === "company" ? (
+                <>
+                  <Icon name="building" size={18} />
+                  <span>
+                    <strong>{item.result.ticker}</strong> {item.result.name}
+                  </span>
+                  <span className="command-hint">{item.result.sector}</span>
+                </>
+              ) : item.kind === "page" ? (
+                <>
+                  <Icon name={item.icon} size={18} />
+                  <span>{t(item.labelKey)}</span>
+                  <span className="command-hint">{t("command.pages")}</span>
+                </>
+              ) : (
+                <>
+                  <Icon name="message" size={18} />
+                  <span>{t("command.askAssistant", { question: item.question })}</span>
+                </>
+              )}
+            </li>
+          ))}
         </ul>
-        {items.length === 0 && !searching ? (
+        {items.length === 0 && !searching && !searchFailed ? (
           <p role="status" className="muted small" style={{ marginTop: 10 }}>
             {t("command.noResults")}
           </p>

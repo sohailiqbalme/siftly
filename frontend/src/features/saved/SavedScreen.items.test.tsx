@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { initI18n } from "@siftly/shared";
-import { deleteSavedAnalysis } from "../../api/client";
+import { ApiError, deleteSavedAnalysis } from "../../api/client";
 import { SavedScreen } from "./SavedScreen";
 
 initI18n();
@@ -61,12 +61,41 @@ describe("SavedScreen items", () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
-  test("Delete removes the item from the list", async () => {
+  test("Delete asks first, naming the company, and only then removes the item", async () => {
     render(<SavedScreen onBrowseCompanies={() => undefined} onOpenLive={() => undefined} />);
     expect(await screen.findByText("Synthetic One")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Delete — Synthetic One (SYN1)" }));
-    await screen.findByText("Synthetic Two");
+    expect(
+      screen.getByText(/Delete the saved analysis for Synthetic One \(SYN1\)\?/),
+    ).toBeDefined();
+    expect(screen.getByText(/gone for good/)).toBeDefined();
+    expect(mockedDelete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.getByText("Synthetic One")).toBeDefined();
+    expect(mockedDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete — Synthetic One (SYN1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete it" }));
+    expect(
+      await screen.findByText("Deleted the saved analysis for Synthetic One (SYN1)."),
+    ).toBeDefined();
     expect(screen.queryByText("Synthetic One")).toBeNull();
+    expect(screen.getByText("Synthetic Two")).toBeDefined();
     expect(mockedDelete).toHaveBeenCalledTimes(1);
+  });
+
+  test("a failed delete keeps the list visible with an inline error", async () => {
+    mockedDelete.mockRejectedValueOnce(
+      new ApiError({ code: "server_error", message: "Synthetic failure." }, 500),
+    );
+    render(<SavedScreen onBrowseCompanies={() => undefined} onOpenLive={() => undefined} />);
+    expect(await screen.findByText("Synthetic One")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Delete — Synthetic One (SYN1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete it" }));
+    expect(
+      await screen.findByText(/could not be deleted\. It is still in your list\./),
+    ).toBeDefined();
+    expect(screen.getByText("Synthetic One")).toBeDefined();
+    expect(screen.getByText("Synthetic Two")).toBeDefined();
   });
 });

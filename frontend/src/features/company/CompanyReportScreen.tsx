@@ -126,6 +126,7 @@ export function CompanyReportScreen({
           <div
             className="stack"
             role="tabpanel"
+            tabIndex={0}
             id={`company-panel-${tab}`}
             aria-labelledby={`company-tab-${tab}`}
           >

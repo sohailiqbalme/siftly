@@ -282,13 +282,21 @@ describe("SearchScreen", () => {
     expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
   });
 
-  test("the Search button is disabled on an empty query", async () => {
+  test("submitting an empty query explains what to type instead of a dead button", async () => {
     vi.stubGlobal("fetch", routeFetch());
     render(<SearchScreen onSelectCompany={() => undefined} />);
     const button = screen.getByRole("button", { name: "Search" }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    typeQuery("zz");
     expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    const hint = await screen.findByText("Type a company name or ticker first, then press Search.");
+    expect(hint.id).toBe("search-empty-hint");
+    expect(screen.getByLabelText("Company name or ticker").getAttribute("aria-describedby")).toBe(
+      "search-empty-hint",
+    );
+    typeQuery("zz");
+    expect(
+      screen.queryByText("Type a company name or ticker first, then press Search."),
+    ).toBeNull();
   });
 
   test("a 429 shows the rate-limited state with the backend message", async () => {
@@ -297,6 +305,7 @@ describe("SearchScreen", () => {
         return {
           ok: false,
           status: 429,
+          headers: { get: (name: string) => (name === "Retry-After" ? "30" : null) },
           json: async () => ({
             error: "rate_limited",
             message: "Too many tries. Wait a minute and try again.",
@@ -317,7 +326,11 @@ describe("SearchScreen", () => {
     render(<SearchScreen onSelectCompany={() => undefined} />);
     typeQuery("zeta");
     expect(await screen.findByText("Too many tries. Wait a minute and try again.")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.getByText("Too many tries. Please wait 30 seconds, then try again."),
+    ).toBeDefined();
+    const retry = screen.getByRole("button", { name: "Retry in 30 seconds" }) as HTMLButtonElement;
+    expect(retry.disabled).toBe(true);
   });
 
   test("result rows say figures are not available for the result", async () => {

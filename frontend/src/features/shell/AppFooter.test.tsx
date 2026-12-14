@@ -28,7 +28,7 @@ describe("AppFooter and brand lockup", () => {
   test("lockup shows leaf, wordmark and tagline with no project identity", () => {
     render(<BrandLockup />);
     expect(screen.getByText("Siftly")).toBeDefined();
-    expect(screen.getByText("Evidence · Clarity · Trust")).toBeDefined();
+    expect(screen.getByText("Company figures you can check")).toBeDefined();
     expect(document.body.textContent).not.toMatch(/IIUI|F-23-020/);
   });
 });

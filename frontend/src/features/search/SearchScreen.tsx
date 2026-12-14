@@ -39,6 +39,9 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   const [error, setError] = useState<ApiError | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const requestRef = useRef(0);
+  /** Cancels the search the user has already typed past. */
+  const abortRef = useRef<AbortController | null>(null);
+  const [emptyHint, setEmptyHint] = useState(false);
 
   // Sector pills come from the candidate list (the sectors the backend
   // knows). A failed load only means no pills; search still works.
@@ -70,6 +73,10 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   const runSearch = useCallback(
     async (searchQuery: string, searchSector: string | null, onlyVerified: boolean) => {
       const trimmed = searchQuery.trim();
+      // Whatever was in flight is stale now: cancel it so it cannot
+      // land after (or rate-limit) the newer search.
+      abortRef.current?.abort();
+      abortRef.current = null;
       if (trimmed === "") {
         setResults(null);
         setSearched(false);
@@ -77,6 +84,8 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         setLoading(false);
         return;
       }
+      const controller = new AbortController();
+      abortRef.current = controller;
       const requestId = (requestRef.current += 1);
       setLoading(true);
       setError(null);
@@ -85,12 +94,13 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         // first 10 matches for a built report (decision D74: no batch
         // endpoint exists yet); it never re-searches per row.
         const found = onlyVerified
-          ? await searchVerifiedCompanies(trimmed, searchSector)
-          : await searchCompaniesV3(trimmed, searchSector);
+          ? await searchVerifiedCompanies(trimmed, searchSector, controller.signal)
+          : await searchCompaniesV3(trimmed, searchSector, controller.signal);
         if (requestRef.current !== requestId) return;
         setResults(found);
         setSearched(true);
       } catch (err) {
+        if (controller.signal.aborted) return;
         if (requestRef.current !== requestId) return;
         setResults(null);
         setSearched(true);
@@ -109,6 +119,9 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   // Debounced search: typing, picking a sector or toggling the filter
   // waits 300ms before calling the backend.
   useEffect(() => {
+    // A changed query/filter makes any in-flight search stale at once,
+    // not only when the debounced replacement starts.
+    abortRef.current?.abort();
     timerRef.current = window.setTimeout(() => {
       void runSearch(query, sector, verifiedOnly);
     }, SEARCH_DEBOUNCE_MS);
@@ -117,9 +130,19 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
     };
   }, [query, sector, verifiedOnly, runSearch]);
 
+  // Leaving the screen cancels any search still in flight.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     window.clearTimeout(timerRef.current);
+    if (query.trim() === "") {
+      // Explain instead of a silently disabled button.
+      setEmptyHint(true);
+      document.getElementById("search-query")?.focus();
+      return;
+    }
+    setEmptyHint(false);
     void runSearch(query, sector, verifiedOnly);
   };
 
@@ -131,6 +154,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
     setResults(null);
     setSearched(false);
     setError(null);
+    setEmptyHint(false);
   };
 
   const catalogue = t("docs.formulas", { returnObjects: true }) as unknown as {
@@ -172,11 +196,20 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
             value={query}
             placeholder={t("search.placeholder")}
             maxLength={120}
-            onChange={(event) => setQuery(event.target.value)}
+            aria-describedby={emptyHint ? "search-empty-hint" : undefined}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              if (event.target.value.trim() !== "") setEmptyHint(false);
+            }}
           />
+          {emptyHint ? (
+            <p id="search-empty-hint" role="status" className="muted small">
+              {t("search.emptyQueryHint")}
+            </p>
+          ) : null}
         </div>
         <div className="row">
-          <button type="submit" className="btn-accent" disabled={query.trim() === ""}>
+          <button type="submit" className="btn-accent">
             {t("search.button")}
           </button>
           <label className="checkbox-row">
@@ -224,9 +257,15 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       ) : null}
 
       {error !== null && !loading ? (
-        error.code === "rate_limited" ? (
+        error.isRateLimited ? (
           <RateLimitedState
+            key={`${error.requestId}-${error.retryAfterSeconds ?? "none"}`}
             message={error.displayMessage((key: string) => t(key), i18n.language)}
+            error={error}
+            waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+            retryLabel={t("common.retry")}
+            retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
+            onRetry={handleRetry}
           />
         ) : (
           <ErrorState
@@ -234,6 +273,9 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
             requestId={error.requestId}
             retryLabel={t("common.retry")}
             onRetry={handleRetry}
+            error={error}
+            waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+            retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
           />
         )
       ) : null}

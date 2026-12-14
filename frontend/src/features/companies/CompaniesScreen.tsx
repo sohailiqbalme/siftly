@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, listCompanies } from "../../api/client";
 import type { CompanyListItem } from "../../api/types";
-import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
+import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 
 /** Companies list: real candidate companies from the backend, grouped
  * by sector. Raw prices are not shown (free-provider terms); price
@@ -59,6 +59,12 @@ export function CompaniesScreen({
     }
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [companies, query, sector]);
+  const visibleCount = bySector.reduce((total, [, items]) => total + items.length, 0);
+  const filtersActive = query.trim() !== "" || sector !== null;
+  const clearFilters = () => {
+    setQuery("");
+    setSector(null);
+  };
 
   return (
     <section className="screen stack" aria-label={t("companies.heading")}>
@@ -101,11 +107,26 @@ export function CompaniesScreen({
           ))}
         </div>
       ) : null}
+      {companies !== null && companies.length > 0 && !error ? (
+        <div className="row">
+          <p role="status" className="muted small">
+            {t("companies.resultsCount", { count: visibleCount })}
+          </p>
+          {filtersActive ? (
+            <button type="button" className="pill" onClick={clearFilters}>
+              {t("companies.clearFilters")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {error ? (
         <ErrorState
           message={`${t("companies.error")} ${error.displayMessage((key: string) => t(key), i18n.language)}`}
           requestId={error.requestId !== "-" ? error.requestId : undefined}
           retryLabel={t("common.retry")}
+          error={error}
+          waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+          retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
           onRetry={() => {
             setError(null);
             setCompanies(null);
@@ -115,13 +136,20 @@ export function CompaniesScreen({
       ) : companies === null ? (
         <LoadingSkeleton lines={4} label={t("companies.loading")} />
       ) : companies.length === 0 ? (
-        <p role="status" className="panel">
-          {t("companies.empty")}
-        </p>
+        <EmptyState
+          message={t("companies.empty")}
+          actionLabel={t("common.retry")}
+          onAction={() => {
+            setCompanies(null);
+            setAttempt((count) => count + 1);
+          }}
+        />
       ) : bySector.length === 0 ? (
-        <p role="status" className="panel">
-          {t("companies.noMatch")}
-        </p>
+        <EmptyState
+          message={t("companies.noMatch")}
+          actionLabel={t("companies.clearFilters")}
+          onAction={clearFilters}
+        />
       ) : (
         bySector.map(([sector, items]) => (
           <div key={sector} className="panel stack">

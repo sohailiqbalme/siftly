@@ -30,13 +30,10 @@ export function PeersScreen({
   const { t, i18n } = useTranslation();
   const [companies, setCompanies] = useState<CompanyListItem[] | null>(null);
   const [companiesLoading, setCompaniesLoading] = useState(true);
-  const [companiesError, setCompaniesError] = useState<{
-    message: string;
-    requestId: string;
-  } | null>(null);
+  const [companiesError, setCompaniesError] = useState<PeerErrorState | null>(null);
   const [peers, setPeers] = useState<PeerMetric[] | null>(null);
   const [peersLoading, setPeersLoading] = useState(true);
-  const [peersError, setPeersError] = useState<{ message: string; requestId: string } | null>(null);
+  const [peersError, setPeersError] = useState<PeerErrorState | null>(null);
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [viewedTicker, setViewedTicker] = useState<string | null>(null);
   const [watchlistOnly, setWatchlistOnly] = useState(false);
@@ -182,6 +179,9 @@ export function PeersScreen({
           requestId={companiesError.requestId}
           retryLabel={t("common.retry")}
           onRetry={handleRetry}
+          error={companiesError.error}
+          waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+          retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
         />
       ) : (
         <div className="stack">
@@ -341,9 +341,27 @@ export function PeersScreen({
               requestId={peersError.requestId}
               retryLabel={t("common.retry")}
               onRetry={handleRetry}
+              error={peersError.error}
+              waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+              retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
             />
           ) : effectiveTicker === null ? (
-            <EmptyState message={t("peers.noMetrics")} />
+            (companies ?? []).length === 0 ? (
+              <EmptyState
+                message={t("peers.empty")}
+                actionLabel={t("common.retry")}
+                onAction={handleRetry}
+              />
+            ) : (
+              <EmptyState
+                message={t("peers.emptyFiltered")}
+                actionLabel={t("peers.clearFilters")}
+                onAction={() => {
+                  setSelectedSector(null);
+                  setWatchlistOnly(false);
+                }}
+              />
+            )
           ) : (
             <div className="stack">
               {METRIC_ROWS.map((row) => {
@@ -454,16 +472,24 @@ const METRIC_ROWS = [
   { metric: "MET-011", slug: "debtToEquity" },
 ] as const;
 
+interface PeerErrorState {
+  message: string;
+  requestId: string;
+  /** Kept so a 429 can show its wait and hold Retry back. */
+  error: ApiError | null;
+}
+
 function toErrorState(
   err: unknown,
   translate: (key: string) => string,
   language: string,
-): { message: string; requestId: string } {
+): PeerErrorState {
   if (err instanceof ApiError) {
     return {
       message: err.displayMessage(translate, language),
       requestId: err.requestId !== "-" ? err.requestId : "",
+      error: err,
     };
   }
-  return { message: translate("apiErrors.network_error"), requestId: "" };
+  return { message: translate("apiErrors.network_error"), requestId: "", error: null };
 }

@@ -19,6 +19,7 @@ import {
   hasVerifiedReport,
   listCompanies,
   listSavedAnalyses,
+  parseRetryAfterSeconds,
   searchCompaniesV3,
   setUnauthorizedHandler,
   transcribeVoice,
@@ -40,10 +41,11 @@ function mockFetch(handler: RouteHandler) {
   });
 }
 
-function errorResponse(status: number, body: unknown) {
+function errorResponse(status: number, body: unknown, headers?: Record<string, string>) {
   return {
     ok: false,
     status,
+    headers: { get: (name: string) => headers?.[name] ?? null },
     json: async () => body,
   };
 }
@@ -1320,26 +1322,75 @@ describe("client", () => {
     await expect(listSavedAnalyses()).rejects.toMatchObject({ code: "not_available" });
   });
 
-  test("a 429 keeps the backend's message", async () => {
+  test("a 429 keeps the backend's message and parses Retry-After", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        errorResponse(429, {
-          error: "rate_limited",
-          message: "Too many tries. Wait a minute and try again.",
-          message_ur: "بہت زیادہ کوششیں۔",
-          request_id: "req-9",
-        }),
+        errorResponse(
+          429,
+          {
+            error: "rate_limited",
+            message: "Too many tries. Wait a minute and try again.",
+            message_ur: "بہت زیادہ کوششیں۔",
+            request_id: "req-9",
+          },
+          { "Retry-After": "42" },
+        ),
       ),
     );
     const error = await captureError(listCompanies());
     expect(error).toBeInstanceOf(ApiError);
     expect(error.code).toBe("rate_limited");
     expect(error.status).toBe(429);
+    expect(error.isRateLimited).toBe(true);
+    expect(error.retryAfterSeconds).toBe(42);
     expect(error.requestId).toBe("req-9");
     expect(error.displayMessage((key: string) => key, "en")).toBe(
       "Too many tries. Wait a minute and try again.",
     );
+  });
+
+  test("parseRetryAfterSeconds reads seconds and HTTP dates, rejects junk", () => {
+    expect(parseRetryAfterSeconds("30")).toBe(30);
+    expect(parseRetryAfterSeconds("0")).toBe(1);
+    const now = Date.parse("2026-12-15T00:00:00Z");
+    expect(parseRetryAfterSeconds("Tue, 15 Dec 2026 00:01:30 GMT", now)).toBe(90);
+    expect(parseRetryAfterSeconds("soon")).toBeNull();
+    expect(parseRetryAfterSeconds(null)).toBeNull();
+    expect(parseRetryAfterSeconds(undefined)).toBeNull();
+  });
+
+  test("a 429 without the header falls back to retry_after_seconds in the body", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        errorResponse(429, {
+          error: "rate_limited",
+          message: "Too many tries.",
+          request_id: "req-10",
+          retry_after_seconds: 15,
+        }),
+      ),
+    );
+    const error = await captureError(listCompanies());
+    expect(error.retryAfterSeconds).toBe(15);
+  });
+
+  test("aborting a search cancels the fetch and never retries it", async () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const pending = searchCompaniesV3("zeta", null, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test("a network error falls back to the i18n message", async () => {

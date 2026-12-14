@@ -107,6 +107,8 @@ describe("SourcesScreen", () => {
     render(<SourcesScreen />);
     expect(await screen.findByText("No data sources to show yet.")).toBeDefined();
     expect(screen.queryByText("SEC EDGAR")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("SEC EDGAR")).toBeDefined();
   });
 
   test("an error shows Retry, and retry loads the cards", async () => {

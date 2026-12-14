@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Search Companies Endpoint
-         * @description Search supported companies by name or ticker (FR-1).
+         * @description Search supported companies by name or ticker (FR-1, per-IP rate limited).
          */
         get: operations["search_companies_endpoint_api_v1_acquisition_companies_search_get"];
         put?: never;
@@ -227,7 +227,7 @@ export interface paths {
         put?: never;
         /**
          * Run Validate All
-         * @description Validate every canonical company stored in the database.
+         * @description Validate every canonical company stored in the database (per-IP rate limited).
          */
         post: operations["run_validate_all_api_v1_validation_all_post"];
         delete?: never;
@@ -703,7 +703,7 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Verify current password and update to a new password (FR-19.4).
+         * @description Verify current password and update to a new password (FR-19.4, per-IP rate limited).
          */
         post: operations["change_password_api_v1_auth_password_change_post"];
         delete?: never;
@@ -2188,6 +2188,10 @@ export interface components {
         /**
          * PeerComparisonRequest
          * @description Caller-supplied peer list for one comparison (FR-7).
+         *
+         *     Unknown fields are rejected and the peer list is capped (same cap
+         *     as the assistant ask peer list), so a caller cannot make one
+         *     request compare against an unbounded company set.
          */
         PeerComparisonRequest: {
             /** Peer Company Ids */
@@ -2853,6 +2857,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     list_candidate_companies_endpoint_api_v1_acquisition_companies_candidates_get: {
@@ -3073,6 +3086,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     run_validate_all_api_v1_validation_all_post: {
@@ -3091,6 +3113,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationBatchResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3213,6 +3244,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     fetch_latest_metric_api_v1_analysis_companies__company_id__metrics__metric_id__get: {
@@ -3327,6 +3367,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3499,6 +3548,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     fetch_latest_report_api_v1_evidence_companies__company_id__get: {
@@ -3572,6 +3630,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

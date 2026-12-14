@@ -6,7 +6,7 @@ import type { OpenFigureEvidence } from "./useCompanyReport";
 import { useMetricDisplay } from "./useMetricDisplay";
 
 /** Fundamentals tiles: one latest row per computed metric that is
- * not already compared against peers, with evidence receipts. */
+ * not already compared against peers, with evidence traces. */
 export function CompanyFundamentalsSection({
   computedMetrics,
   openFigureEvidence,

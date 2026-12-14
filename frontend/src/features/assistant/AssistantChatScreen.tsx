@@ -194,6 +194,11 @@ export function AssistantChatScreen({
   if (ticker === null) {
     return (
       <section className="screen" aria-label={t("assistant.heading")}>
+        <div className="page-head">
+          <h1 className="screen-heading">
+            <Icon name="document" /> {t("assistant.heading")}
+          </h1>
+        </div>
         <div className="panel">
           <p>{t("assistant.noCompany")}</p>
           <button type="button" className="btn-accent" onClick={onSelectCompany}>

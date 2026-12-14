@@ -329,8 +329,14 @@ describe("PeersScreen", () => {
     renderPeers({ watchlist: [] });
     await screen.findByRole("heading", { name: "Altman Z-Score" });
     fireEvent.click(screen.getByLabelText("Show my watchlist only"));
-    expect(await screen.findByText("No peer comparison for this company yet.")).toBeDefined();
+    expect(
+      await screen.findByText(
+        "No company matches this choice. Clear the filters to see all companies.",
+      ),
+    ).toBeDefined();
     expect(screen.queryByRole("heading", { name: "Altman Z-Score" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all companies" }));
+    expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
   });
 
   test("watchlist-only limits the company select to watched companies", async () => {
@@ -404,7 +410,8 @@ describe("PeersScreen", () => {
       }),
     );
     renderPeers();
-    expect(await screen.findByText("No peer comparison for this company yet.")).toBeDefined();
+    expect(await screen.findByText("No companies to show yet.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
     expect(screen.queryByText("Not available")).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeLanguage } from "@siftly/i18n";
 import {
@@ -9,6 +9,7 @@ import {
   updateOwnProfile,
   type UserProfile,
 } from "../../api/client";
+import { useDialogFocus } from "../../components/useDialogFocus";
 
 export function ProfilePanel({
   user,
@@ -40,6 +41,12 @@ export function ProfilePanel({
   const [changingPassword, setChangingPassword] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Least destructive choice first: Cancel, not the delete button.
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(() => setDeleteModalOpen(false), {
+    open: deleteModalOpen,
+    initialFocusRef: cancelDeleteRef,
+  });
 
   const handleSaveProfile = async (event: FormEvent) => {
     event.preventDefault();
@@ -236,6 +243,8 @@ export function ProfilePanel({
       {deleteModalOpen ? (
         <div className="command-backdrop">
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             className="modal-glass stack"
             role="dialog"
             aria-modal="true"
@@ -255,6 +264,7 @@ export function ProfilePanel({
               </label>
               <div className="row">
                 <button
+                  ref={cancelDeleteRef}
                   type="button"
                   className="btn-ghost"
                   onClick={() => setDeleteModalOpen(false)}

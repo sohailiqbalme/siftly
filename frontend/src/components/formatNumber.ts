@@ -8,7 +8,7 @@ import { normalizeLanguage } from "@siftly/i18n";
  * render those raw: they call this layer, which rounds for reading —
  * percent to one decimal, multiples to two, money compact with its
  * scale word — and marks compact money with ≈ so rounding is never
- * silent. Exact values live only inside the evidence receipt.
+ * silent. Exact values live only inside the evidence trace.
  *
  * Digits stay Latin (en-US grouping) in both languages so a figure
  * reads the same in English and Urdu; scale words and currency names

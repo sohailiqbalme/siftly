@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { initI18n } from "@siftly/shared";
 import { EvidenceChip } from "./EvidenceChip";
@@ -46,6 +46,49 @@ describe("screen states", () => {
     render(<LoadingSkeleton lines={2} label="Loading…" />);
     expect(screen.getByRole("status", { name: "Loading…" })).toBeDefined();
     expect(document.querySelectorAll(".skeleton").length).toBe(2);
+  });
+
+  test("loading skeleton is aria-busy with decorative bars hidden", () => {
+    render(<LoadingSkeleton lines={2} label="Loading…" />);
+    const status = screen.getByRole("status", { name: "Loading…" });
+    expect(status.getAttribute("aria-busy")).toBe("true");
+    for (const bar of document.querySelectorAll(".skeleton")) {
+      expect(bar.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
+  test("a 429 error state shows the wait and holds Retry until it passes", () => {
+    vi.useFakeTimers();
+    try {
+      const onRetry = vi.fn();
+      render(
+        <ErrorState
+          message="Too many tries."
+          retryLabel="Retry"
+          onRetry={onRetry}
+          error={{ status: 429, code: "rate_limited", retryAfterSeconds: 2 }}
+          waitMessage={(seconds) => `Wait ${seconds} seconds.`}
+          retryInLabel={(seconds) => `Retry in ${seconds} seconds`}
+        />,
+      );
+      expect(screen.getByText("Wait 2 seconds.")).toBeDefined();
+      const retry = screen.getByRole("button", {
+        name: "Retry in 2 seconds",
+      }) as HTMLButtonElement;
+      expect(retry.disabled).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      const ready = screen.getByRole("button", { name: "Retry" }) as HTMLButtonElement;
+      expect(ready.disabled).toBe(false);
+      fireEvent.click(ready);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("empty state shows its message and action", () => {

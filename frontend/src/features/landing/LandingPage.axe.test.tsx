@@ -87,7 +87,10 @@ describe("LandingPage axe smoke test", () => {
     );
     render(<LandingPage user={null} onNavigate={() => undefined} />);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Every figure, with its receipt." }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Every figure, with its evidence trace.",
+      }),
     ).toBeDefined();
     // Let the live number line settle before running axe. The value
     // appears twice: the visible number line and the visually-hidden

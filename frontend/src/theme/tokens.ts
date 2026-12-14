@@ -30,6 +30,8 @@ export interface ThemePalette {
   focus: string;
   skeleton: string;
   error: string;
+  dangerBg: string;
+  dangerText: string;
   accentButtonBg: string;
   accentButtonText: string;
   sidebarFrom: string;
@@ -61,6 +63,8 @@ const lightPalette: ThemePalette = {
   focus: "#43573a",
   skeleton: "#eae2cb",
   error: "#b02a1e",
+  dangerBg: "#c0392b",
+  dangerText: "#fffdf6",
   accentButtonBg: "#22382a",
   accentButtonText: "#fffdf6",
   sidebarFrom: "#22382a",
@@ -92,6 +96,8 @@ const darkPalette: ThemePalette = {
   focus: "#c9a45c",
   skeleton: "#2c362b",
   error: "#f87171",
+  dangerBg: "#b02a1e",
+  dangerText: "#fffdf6",
   accentButtonBg: "#2e4a38",
   accentButtonText: "#e9eee0",
   sidebarFrom: "#22382a",
@@ -130,6 +136,8 @@ export const tokens = {
     improving: lightPalette.aboveMedian,
     skeleton: lightPalette.skeleton,
     error: lightPalette.error,
+    danger: lightPalette.dangerBg,
+    onDanger: lightPalette.dangerText,
     gold: lightPalette.gold,
     sage: lightPalette.sage,
     olive: lightPalette.olive,

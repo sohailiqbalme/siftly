@@ -68,11 +68,12 @@ export function PasswordResetPanel({
     }
   };
 
+  const ConfirmHeading = mode === "confirm" ? "h1" : "h2";
   return (
     <div>
       {mode !== "confirm" ? (
         <form onSubmit={(e) => void handleRequest(e)}>
-          <h2 className="screen-heading">{t("auth.resetHeading")}</h2>
+          <h1 className="screen-heading">{t("auth.resetHeading")}</h1>
           <p>{t("auth.resetStep1")}</p>
           <p className="honest-note">{t("auth.emailDeliveryNote")}</p>
           <label>
@@ -94,7 +95,9 @@ export function PasswordResetPanel({
 
       {mode !== "request" ? (
         <form onSubmit={(e) => void handleConfirm(e)}>
-          <h3>{t("auth.resetConfirmHeading")}</h3>
+          <ConfirmHeading className={mode === "confirm" ? "screen-heading" : undefined}>
+            {t("auth.resetConfirmHeading")}
+          </ConfirmHeading>
           <p>{t("auth.resetStep2")}</p>
           <p id="reset-token-hint">{t("auth.resetTokenHint")}</p>
           <label>

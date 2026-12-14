@@ -320,7 +320,7 @@ test("landing loads with the v6 headline, footer notices and no invented figures
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Every figure, with its receipt.", level: 1 }),
+    page.getByRole("heading", { name: "Every figure, with its evidence trace.", level: 1 }),
   ).toBeVisible();
   await expect(
     page

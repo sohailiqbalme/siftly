@@ -67,6 +67,24 @@ export interface ApiErrorShape {
   message: string;
   message_ur?: string;
   request_id?: string;
+  /** Seconds to wait before retrying, when the server says (429). */
+  retry_after_seconds?: number;
+}
+
+/** Parse a Retry-After header: delta-seconds or an HTTP date. Returns
+ * whole seconds to wait (at least 1), or null when absent/unreadable. */
+export function parseRetryAfterSeconds(
+  headerValue: string | null | undefined,
+  now: number = Date.now(),
+): number | null {
+  if (!headerValue) return null;
+  const trimmed = headerValue.trim();
+  if (/^\d+$/.test(trimmed)) {
+    return Math.max(1, Number.parseInt(trimmed, 10));
+  }
+  const retryAt = Date.parse(trimmed);
+  if (Number.isNaN(retryAt)) return null;
+  return Math.max(1, Math.ceil((retryAt - now) / 1000));
 }
 
 /** One error type for every v3 API call. */
@@ -75,13 +93,25 @@ export class ApiError extends Error {
   readonly messageUr: string;
   readonly requestId: string;
   readonly status: number;
+  /** Seconds the server asked us to wait (429 Retry-After), else null. */
+  readonly retryAfterSeconds: number | null;
 
-  constructor(payload: ApiErrorShape, status: number) {
+  constructor(payload: ApiErrorShape, status: number, retryAfterSeconds?: number | null) {
     super(payload.message);
     this.code = payload.code ?? payload.error ?? "unknown_error";
     this.messageUr = payload.message_ur ?? payload.message;
     this.requestId = payload.request_id ?? "-";
     this.status = status;
+    const fromBody =
+      typeof payload.retry_after_seconds === "number" && payload.retry_after_seconds > 0
+        ? Math.ceil(payload.retry_after_seconds)
+        : null;
+    this.retryAfterSeconds = retryAfterSeconds ?? fromBody;
+  }
+
+  /** True when the server rate-limited this request (HTTP 429). */
+  get isRateLimited(): boolean {
+    return this.status === 429 || this.code === "rate_limited";
   }
 
   localizedMessage(language: string | undefined): string {
@@ -143,6 +173,16 @@ interface RequestOptions {
    * cache lock only pile up.
    */
   retry?: boolean;
+  /**
+   * Caller cancellation (e.g. a stale search the user has typed past).
+   * Aborting stops the fetch at once and is never retried; the caller
+   * sees an AbortError and ignores it.
+   */
+  signal?: AbortSignal;
+}
+
+function abortError(): DOMException {
+  return new DOMException("The request was cancelled.", "AbortError");
 }
 
 async function requestJson<T>(
@@ -154,8 +194,12 @@ async function requestJson<T>(
   const attempts = (options.retry ?? (method === "GET" || method === "HEAD")) ? 2 : 1;
   let lastNetworkError: ApiError | null = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (options.signal?.aborted) throw abortError();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    // The caller's signal and the timeout both abort this attempt.
+    const onCallerAbort = () => controller.abort();
+    options.signal?.addEventListener("abort", onCallerAbort, { once: true });
     try {
       const response = await fetch(path, {
         ...init,
@@ -167,7 +211,23 @@ async function requestJson<T>(
           ...(init.headers ?? {}),
         },
       });
-      const body = (await parseJsonBody(response)) as T | ApiErrorShape;
+      const retryAfterSeconds = parseRetryAfterSeconds(response.headers?.get?.("Retry-After"));
+      let body: T | ApiErrorShape;
+      try {
+        body = (await parseJsonBody(response)) as T | ApiErrorShape;
+      } catch (parseErr) {
+        if (response.ok) throw parseErr;
+        // An unreadable error body still keeps its status (and the
+        // 429 wait), so the screen can say "wait N seconds".
+        throw new ApiError(
+          {
+            code: response.status === 429 ? "rate_limited" : "invalid_response",
+            message: "",
+          },
+          response.status,
+          retryAfterSeconds,
+        );
+      }
       if (!response.ok) {
         // A 401 outside the auth endpoints means the session expired:
         // tell the shell to clear the user and show the login gate.
@@ -176,11 +236,16 @@ async function requestJson<T>(
         if (response.status === 401 && !path.startsWith("/api/v1/auth/")) {
           unauthorizedHandler?.();
         }
-        throw new ApiError(body as ApiErrorShape, response.status);
+        throw new ApiError(body as ApiErrorShape, response.status, retryAfterSeconds);
       }
       return body as T;
     } catch (err) {
       if (err instanceof ApiError) throw err;
+      if (options.signal?.aborted) {
+        // Cancelled by the caller (stale request): never retried and
+        // never dressed up as a network error.
+        throw abortError();
+      }
       if (err instanceof DOMException && err.name === "AbortError") {
         // A timeout retries only when this request allows it (see
         // RequestOptions); the 30s cap applies to each attempt.
@@ -190,6 +255,7 @@ async function requestJson<T>(
       lastNetworkError = new ApiError(NETWORK_ERROR, 0);
     } finally {
       clearTimeout(timer);
+      options.signal?.removeEventListener("abort", onCallerAbort);
     }
   }
   throw lastNetworkError ?? new ApiError(NETWORK_ERROR, 0);
@@ -211,10 +277,15 @@ function notAvailable(): never {
 /* Real backend calls (built backend paths, company UUIDs).            */
 /* ------------------------------------------------------------------ */
 
-async function searchBackendCompanies(query: string): Promise<BackendCompany[]> {
+async function searchBackendCompanies(
+  query: string,
+  signal?: AbortSignal,
+): Promise<BackendCompany[]> {
   const res = await requestJson<{ companies: BackendCompany[] }>(
     `/api/v1/acquisition/companies/search?q=${encodeURIComponent(query)}`,
     { method: "GET" },
+    // A stale search must not retry behind the newer one.
+    { signal, retry: signal ? false : undefined },
   );
   return res.companies;
 }
@@ -262,10 +333,14 @@ async function ingestBackendCompany(
   return res.company;
 }
 
-async function fetchBackendReport(companyId: string): Promise<BackendCompanyReport> {
+async function fetchBackendReport(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<BackendCompanyReport> {
   return requestJson<BackendCompanyReport>(
     `/api/v1/evidence/companies/${encodeURIComponent(companyId)}`,
     { method: "GET" },
+    { signal, retry: signal ? false : undefined },
   );
 }
 
@@ -1019,10 +1094,11 @@ function toSearchResult(company: BackendCompany): SearchResult {
 export async function searchCompaniesV3(
   query: string,
   sector: string | null,
+  signal?: AbortSignal,
 ): Promise<SearchResult[]> {
   // No verified-only filter exists on the backend search endpoint: the
   // screen calls searchVerifiedCompanies for the verified-only filter.
-  const found = await searchBackendCompanies(query);
+  const found = await searchBackendCompanies(query, signal);
   return found
     .filter((company) => sector === null || company.sector === sector)
     .map(toSearchResult);
@@ -1037,13 +1113,14 @@ export async function searchCompaniesV3(
 export async function searchVerifiedCompanies(
   query: string,
   sector: string | null,
+  signal?: AbortSignal,
 ): Promise<SearchResult[]> {
-  const found = await searchBackendCompanies(query);
+  const found = await searchBackendCompanies(query, signal);
   const candidates = found
     .filter((company) => sector === null || company.sector === sector)
     .slice(0, 10);
   const checks = await Promise.all(
-    candidates.map((company) => hasVerifiedReportForCompany(company)),
+    candidates.map((company) => hasVerifiedReportForCompany(company, signal)),
   );
   return candidates.filter((_, index) => checks[index]).map(toSearchResult);
 }
@@ -1052,9 +1129,12 @@ export async function searchVerifiedCompanies(
  * Never builds one: the verified-only toggle only filters, it never
  * starts an ingestion. Only a 404 means "no report": any other error
  * propagates so the screen can show its error state. */
-async function hasVerifiedReportForCompany(company: BackendCompany): Promise<boolean> {
+async function hasVerifiedReportForCompany(
+  company: BackendCompany,
+  signal?: AbortSignal,
+): Promise<boolean> {
   try {
-    await fetchBackendReport(company.company_id);
+    await fetchBackendReport(company.company_id, signal);
     return true;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {

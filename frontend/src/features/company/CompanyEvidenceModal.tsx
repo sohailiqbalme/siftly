@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { formatIsoDate } from "@siftly/shared";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import type { EvidenceModalState } from "./useCompanyReport";
 
-/** Evidence receipt modal: source, filing/field, formula and inputs
+/** Evidence trace modal: source, filing/field, formula and inputs
  * for one figure. The raw close is never displayed (D99). */
 export function CompanyEvidenceModal({
   evidenceModal,
@@ -12,8 +13,11 @@ export function CompanyEvidenceModal({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose);
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"

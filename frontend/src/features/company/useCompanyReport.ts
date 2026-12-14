@@ -26,7 +26,7 @@ export interface EvidenceModalState {
   loading: boolean;
   evidence: FigureEvidence;
   /** Internal reference (metric/rule code) — shown only inside the
-   * evidence receipt, labelled as a reference. */
+   * evidence trace, labelled as a reference. */
   reference?: string;
 }
 
@@ -40,7 +40,7 @@ export type OpenFigureEvidence = (
 /**
  * Company report data: loads the report and peers, the price-data
  * labelling, the on-demand plain-words explanation, saving, retry and
- * the evidence receipt. Rendering lives in the section components.
+ * the evidence trace. Rendering lives in the section components.
  */
 export function useCompanyReport(ticker: string) {
   const { t, i18n } = useTranslation();
@@ -69,7 +69,7 @@ export function useCompanyReport(ticker: string) {
     loading: boolean;
     evidence: FigureEvidence;
     /** Internal reference (metric/rule code) — shown only inside this
-     * evidence receipt, labelled as a reference. */
+     * evidence trace, labelled as a reference. */
     reference?: string;
   } | null>(null);
   useEffect(() => {

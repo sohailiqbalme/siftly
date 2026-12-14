@@ -26,6 +26,13 @@ export function SavedScreen({
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  /** Item waiting for delete confirmation (inline, naming the company). */
+  const [confirming, setConfirming] = useState<SavedAnalysis | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  /** Inline delete failure: the list stays on screen with this note. */
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  /** Polite announcement after a delete succeeds. */
+  const [announcement, setAnnouncement] = useState("");
 
   const handleRetry = () => {
     setLoading(true);
@@ -62,14 +69,22 @@ export function SavedScreen({
   };
 
   const handleDelete = (item: SavedAnalysis) => {
+    if (deletingId !== null) return;
+    setDeletingId(item.id);
+    setDeleteError(null);
     void (async () => {
       try {
         await deleteSavedAnalysis();
         setItems((prev) => (prev ?? []).filter((kept) => kept.id !== item.id));
+        setConfirming(null);
+        setAnnouncement(t("saved.deleted", { company: item.companyName, ticker: item.ticker }));
       } catch (err) {
-        setError(
-          err instanceof ApiError ? err : new ApiError({ code: "not_available", message: "" }, 0),
-        );
+        // The list stays visible; only an inline note says it failed.
+        const detail =
+          err instanceof ApiError ? err.displayMessage((key: string) => t(key), i18n.language) : "";
+        setDeleteError(detail ? `${t("saved.deleteFailed")} ${detail}` : t("saved.deleteFailed"));
+      } finally {
+        setDeletingId(null);
       }
     })();
   };
@@ -86,6 +101,14 @@ export function SavedScreen({
           <h1 className="screen-heading">{t("saved.heading")}</h1>
           <p className="muted">{t("saved.subheading")}</p>
         </div>
+        <p aria-live="polite" role="status" className="muted">
+          {announcement}
+        </p>
+        {deleteError && items !== null && items.length > 0 ? (
+          <p role="alert" className="panel">
+            {deleteError}
+          </p>
+        ) : null}
         {loading ? (
           <LoadingSkeleton lines={3} label={t("common.loading")} />
         ) : error ? (
@@ -94,6 +117,9 @@ export function SavedScreen({
             requestId={error.requestId !== "-" ? error.requestId : undefined}
             retryLabel={t("common.retry")}
             onRetry={handleRetry}
+            error={error}
+            waitMessage={(seconds) => t("common.rateLimitedWait", { count: seconds })}
+            retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
           />
         ) : items !== null && items.length === 0 ? (
           <EmptyState
@@ -135,10 +161,43 @@ export function SavedScreen({
                 <button
                   type="button"
                   aria-label={`${t("saved.delete")} — ${item.companyName} (${item.ticker})`}
-                  onClick={() => handleDelete(item)}
+                  aria-expanded={confirming?.id === item.id}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setConfirming(confirming?.id === item.id ? null : item);
+                  }}
                 >
                   {t("saved.delete")}
                 </button>
+                {confirming?.id === item.id ? (
+                  <div className="panel stack" role="group" aria-label={t("saved.delete")}>
+                    <p>
+                      {t("saved.deleteConfirm", {
+                        company: item.companyName,
+                        ticker: item.ticker,
+                      })}
+                    </p>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="btn-accent"
+                        disabled={deletingId === item.id}
+                        onClick={() => handleDelete(item)}
+                      >
+                        {deletingId === item.id
+                          ? t("auth.pleaseWait")
+                          : t("saved.deleteConfirmButton")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === item.id}
+                        onClick={() => setConfirming(null)}
+                      >
+                        {t("saved.deleteKeep")}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

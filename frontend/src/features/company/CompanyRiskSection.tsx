@@ -5,7 +5,7 @@ import { CompanyThresholdDistance } from "./CompanyThresholdDistance";
 import type { OpenFigureEvidence } from "./useCompanyReport";
 import { useMetricDisplay } from "./useMetricDisplay";
 
-/** Risk-rule findings tiles, each with its evidence receipt. */
+/** Risk-rule findings tiles, each with its evidence trace. */
 export function CompanyRiskSection({
   riskFindings,
   openFigureEvidence,

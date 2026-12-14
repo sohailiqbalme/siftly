@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { initI18n } from "@siftly/shared";
 import { CompanyReportScreen } from "./CompanyReportScreen";
@@ -656,5 +656,59 @@ describe("CompanyReportScreen", () => {
     );
     expect(screen.queryByText(/Price figures: not available/)).toBeNull();
     expect(screen.getByText("Key figures")).toBeDefined();
+  });
+
+  test("tabs use roving tabindex with arrow, Home and End keys", async () => {
+    vi.stubGlobal("fetch", mockFetch(successHandler()));
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+    expect(await screen.findByText("SYN")).toBeDefined();
+    const overview = screen.getByRole("tab", { name: "Overview" });
+    const financials = screen.getByRole("tab", { name: "Financials" });
+    const evidence = screen.getByRole("tab", { name: "Evidence" });
+    expect(overview.getAttribute("tabindex")).toBe("0");
+    expect(financials.getAttribute("tabindex")).toBe("-1");
+    // Only the selected tab controls a panel, and that panel exists.
+    expect(overview.getAttribute("aria-controls")).toBe("company-panel-overview");
+    expect(document.getElementById("company-panel-overview")).not.toBeNull();
+    expect(financials.getAttribute("aria-controls")).toBeNull();
+    overview.focus();
+    fireEvent.keyDown(overview, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(financials);
+    expect(financials.getAttribute("aria-selected")).toBe("true");
+    expect(financials.getAttribute("tabindex")).toBe("0");
+    expect(financials.getAttribute("aria-controls")).toBe("company-panel-financials");
+    expect(document.getElementById("company-panel-financials")).not.toBeNull();
+    fireEvent.keyDown(financials, { key: "End" });
+    expect(document.activeElement).toBe(evidence);
+    expect(evidence.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(evidence, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(overview);
+    fireEvent.keyDown(overview, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(evidence);
+    fireEvent.keyDown(evidence, { key: "Home" });
+    expect(document.activeElement).toBe(overview);
+    expect(overview.getAttribute("aria-selected")).toBe("true");
+  });
+
+  test("evidence dialog takes focus, traps Tab, and Escape restores the opener", async () => {
+    vi.stubGlobal("fetch", mockFetch(successHandler()));
+    render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
+    expect(await screen.findByText("SYN")).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: "Evidence" }));
+    const opener = screen.getAllByRole("button", { name: /^View evidence/ })[0];
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Figure Evidence & Provenance",
+    });
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });

@@ -24,6 +24,8 @@ export function applyTheme(mode: ThemeMode = "light"): void {
     "--color-focus": palette.focus,
     "--color-skeleton": palette.skeleton,
     "--color-error": palette.error,
+    "--color-danger-bg": palette.dangerBg,
+    "--color-on-danger": palette.dangerText,
     "--color-accent-btn-bg": palette.accentButtonBg,
     "--color-accent-btn-text": palette.accentButtonText,
     "--color-sidebar-from": palette.sidebarFrom,
