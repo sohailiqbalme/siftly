@@ -1,12 +1,13 @@
 # m5_peers — FastAPI router (/api/v1/peers).
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company
 from app.contracts.peers import PeerComparison
 from app.core.db import get_db
 from app.core.errors import ErrorResponse
+from app.core.security import check_compute_rate_limit, request_client_ip
 from app.modules.m5_peers import api
 from app.modules.m5_peers.schemas import PeerComparisonRequest, PeerComparisonResponse
 
@@ -33,16 +34,23 @@ def fetch_peer_suggestions(
     responses={
         404: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
     },
 )
 def run_peer_comparison(
     company_id: str,
-    request: PeerComparisonRequest,
+    payload: PeerComparisonRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> PeerComparisonResponse:
     """Compare the target with the supplied peers and persist the run (FR-8)."""
+    check_compute_rate_limit(
+        "peers_compute",
+        request_client_ip(request.client.host if request.client else None),
+        default_max_requests=30,
+    )
     snapshot_id, comparison = api.compare_and_persist_peers(
-        db, company_id, request.peer_company_ids
+        db, company_id, payload.peer_company_ids
     )
     return PeerComparisonResponse(snapshot_id=snapshot_id, comparison=comparison)
 

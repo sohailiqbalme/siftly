@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from app.core.config import load_domain_config
 from app.core.security import SlidingWindowRateLimiter
+from app.modules.m11_accounts.domain.email_address import normalize_email
 from app.modules.m11_accounts.domain.token_service import hash_token
 
 
@@ -62,17 +63,17 @@ class AuthRateLimiter:
 
     def allow_login(self, client_ip: str, email: str) -> bool:
         """Return True if login attempt is within rate limit for IP + normalized email."""
-        key = f"login:{client_ip}:{email.strip().lower()}"
+        key = f"login:{client_ip}:{normalize_email(email)}"
         return self._login_limiter.allow(key)
 
     def allow_register(self, client_ip: str, email: str) -> bool:
         """Return True if registration is within rate limit for IP + normalized email."""
-        key = f"register:{client_ip}:{email.strip().lower()}"
+        key = f"register:{client_ip}:{normalize_email(email)}"
         return self._register_limiter.allow(key)
 
     def allow_reset_request(self, email: str, client_ip: str = "unknown") -> bool:
         """Return True if reset request is within limit for normalized email AND client IP."""
-        email_key = f"reset:{email.strip().lower()}"
+        email_key = f"reset:{normalize_email(email)}"
         ip_key = f"reset-ip:{client_ip}"
         return self._reset_ip_limiter.allow(ip_key) and self._reset_limiter.allow(email_key)
 

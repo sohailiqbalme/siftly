@@ -3,7 +3,7 @@
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.contracts.export_bundle import EvidenceBundle
 from app.contracts.report import CompanyReport
 from app.core.db import get_db
 from app.core.errors import ErrorResponse
+from app.core.security import check_compute_rate_limit, request_client_ip
 from app.modules.m6_evidence import api
 from app.modules.m6_evidence.schemas import ReportBuildResponse
 from app.modules.m11_accounts.api import require_current_user
@@ -38,13 +39,20 @@ def _export_filename(company_id: str, report_id: str, extension: str) -> str:
     responses={
         404: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
     },
 )
 def run_company_report(
     company_id: str,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> ReportBuildResponse:
     """Build a structured company analysis report and persist it (FR-10)."""
+    check_compute_rate_limit(
+        "report_build",
+        request_client_ip(request.client.host if request.client else None),
+        default_max_requests=20,
+    )
     snapshot_id, report = api.build_and_persist_report(db, company_id)
     return ReportBuildResponse(snapshot_id=snapshot_id, report=report)
 

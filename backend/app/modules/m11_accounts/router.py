@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.contracts.auth import User
 from app.core.config import settings
 from app.core.db import get_db
+from app.core.security import check_compute_rate_limit, request_client_ip
 from app.modules.m11_accounts.adapters.email_sender import EmailSender
 from app.modules.m11_accounts.api import (
     get_auth_rate_limiter,
@@ -129,7 +130,13 @@ def change_password(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[User, Depends(require_current_user)],
 ) -> AuthMessageResponse:
-    """Verify current password and update to a new password (FR-19.4)."""
+    """Verify current password and update to a new password (FR-19.4, per-IP rate limited)."""
+    check_compute_rate_limit(
+        "password_change",
+        request_client_ip(request.client.host if request.client else None),
+        default_max_requests=10,
+        default_window_seconds=900.0,
+    )
     raw_token = get_session_cookie(request) or ""
     auth_service.change_password(
         db,

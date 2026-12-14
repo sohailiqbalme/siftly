@@ -8,6 +8,7 @@ from app.contracts.auth import LanguagePreference, Role, User
 from app.core.config import settings
 from app.modules.m11_accounts import repository
 from app.modules.m11_accounts.adapters.email_sender import EmailSender
+from app.modules.m11_accounts.domain.email_address import normalize_email
 from app.modules.m11_accounts.domain.password_hasher import (
     hash_password,
     validate_password_policy,
@@ -42,10 +43,6 @@ _DUMMY_PASSWORD_HASH = (
 )
 
 
-def _normalize_email(email: str) -> str:
-    return email.strip().lower()
-
-
 def _to_user_contract(row: UserRow) -> User:
     role: Role = "Admin" if row.role == "Admin" else "User"
     lang: LanguagePreference = "ur" if row.language_preference == "ur" else "en"
@@ -71,13 +68,17 @@ def register_user(
     email_sender: EmailSender,
 ) -> User:
     """Register a new User account and send a single-use email-verification token (FR-19.1)."""
-    normalized_email = _normalize_email(email)
+    normalized_email = normalize_email(email)
     clean_name = name.strip()
     if not clean_name or "@" not in normalized_email:
         raise AuthDomainError("validation_error", 422)
     if not validate_password_policy(password):
         raise AuthDomainError("invalid_password", 422)
     if repository.get_user_by_email(db, normalized_email) is not None:
+        # Dummy hash so the existing-email path costs the same Argon2
+        # work as a real registration; timing must not reveal that the
+        # email is already registered. The result is discarded.
+        hash_password(password)
         raise AuthDomainError("email_exists", 409)
 
     user_row = repository.create_user(
@@ -111,7 +112,7 @@ def login_user(
     previous_session_token: str | None = None,
 ) -> tuple[User, str]:
     """Authenticate credentials, enforce lockout/rate limit, rotate session token (FR-19.2)."""
-    normalized_email = _normalize_email(email)
+    normalized_email = normalize_email(email)
     if not rate_limiter.allow_login(client_ip, normalized_email):
         existing = repository.get_user_by_email(db, normalized_email)
         if existing is not None:
@@ -129,6 +130,9 @@ def login_user(
 
     now = utc_now()
     if not user_row.is_active:
+        # Dummy verify: disabled/locked must cost the same as a real
+        # password check, or timing reveals the account state.
+        verify_password(password, _DUMMY_PASSWORD_HASH)
         repository.record_audit_event(
             db, user_id=user_row.id, event="login_failed", result="disabled"
         )
@@ -136,6 +140,7 @@ def login_user(
         raise AuthDomainError("invalid_credentials", 401)
 
     if user_row.locked_until is not None and ensure_utc(user_row.locked_until) > now:
+        verify_password(password, _DUMMY_PASSWORD_HASH)
         repository.record_audit_event(
             db, user_id=user_row.id, event="login_failed", result="locked"
         )
@@ -240,7 +245,7 @@ def request_password_reset(
     client_ip: str = "unknown",
 ) -> None:
     """Send password-reset link if active account exists; never leak existence (FR-19.5)."""
-    normalized_email = _normalize_email(email)
+    normalized_email = normalize_email(email)
     if not rate_limiter.allow_reset_request(normalized_email, client_ip):
         raise AuthDomainError("rate_limited", 429)
 

@@ -10,6 +10,8 @@ from app.contracts.canonical import MarketDataSource
 from app.contracts.filing_events import FilingEventCheck
 from app.contracts.macro import MacroSnapshot
 from app.core.db import get_db
+from app.core.errors import ErrorResponse
+from app.core.security import check_compute_rate_limit
 from app.modules.m1_acquisition.adapters.sec_edgar_client import SecEdgarClient
 from app.modules.m1_acquisition.api import (
     enforce_ingest_rate_limit,
@@ -42,13 +44,19 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client is not None else "unknown"
 
 
-@router.get("/companies/search", response_model=CompanySearchResponse)
+@router.get(
+    "/companies/search",
+    response_model=CompanySearchResponse,
+    responses={429: {"model": ErrorResponse}},
+)
 def search_companies_endpoint(
     q: Annotated[str, Query(min_length=1, max_length=120)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
     edgar_client: Annotated[SecEdgarClient, Depends(get_edgar_client)],
 ) -> CompanySearchResponse:
-    """Search supported companies by name or ticker (FR-1)."""
+    """Search supported companies by name or ticker (FR-1, per-IP rate limited)."""
+    check_compute_rate_limit("company_search", _client_ip(request), default_max_requests=60)
     return CompanySearchResponse(companies=search_companies(q, db=db, edgar_client=edgar_client))
 
 

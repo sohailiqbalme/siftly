@@ -95,8 +95,8 @@ class Settings(BaseSettings):
 
         Applies in every environment: a SameSite=None cookie without Secure
         is dropped by browsers, so allowing the combination would silently
-        break cookie auth. No Origin/Referer check or CSRF token is added
-        here (recorded as a decision item).
+        break cookie auth. The Origin CSRF guard lives in app.main; no
+        CSRF token is added here.
         """
         if self.auth_cookie_samesite == "none" and not self.auth_cookie_secure:
             raise ValueError(
@@ -227,6 +227,34 @@ def rate_limit_from_config(
     ):
         return default_max_requests, default_window_seconds
     return max_requests, float(window_seconds)
+
+
+def request_body_limits_from_config(
+    *, default_max_bytes: int = 1_048_576, default_voice_max_bytes: int = 8_388_608
+) -> tuple[int, int]:
+    """(max_bytes, voice_max_bytes) from the `request_body` config section.
+
+    Same fail-closed rule as `rate_limit_from_config`: a missing or
+    malformed section falls back to the provisional defaults, never to
+    an unbounded body. The voice cap is higher because voice endpoints
+    carry base64 audio (schema cap ~7 MB, D75).
+    """
+    try:
+        raw = load_domain_config("rate_limits.yaml").get("request_body")
+    except (OSError, ValueError):
+        return default_max_bytes, default_voice_max_bytes
+    if not isinstance(raw, dict):
+        return default_max_bytes, default_voice_max_bytes
+
+    def _positive_int(value: object, default: int) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return default
+        return value
+
+    return (
+        _positive_int(raw.get("max_bytes"), default_max_bytes),
+        _positive_int(raw.get("voice_max_bytes"), default_voice_max_bytes),
+    )
 
 
 settings = Settings()

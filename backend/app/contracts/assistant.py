@@ -32,10 +32,12 @@ class ExplanationStatement(BaseModel):
     model_config = STRICT_FROZEN_CONFIG
 
     kind: StatementKind
-    text: str = Field(min_length=1)
-    value: str | None = None
+    # Generous caps: a statement is one sentence of an explanation, so
+    # these bound nested verify payloads without rejecting real drafts.
+    text: str = Field(min_length=1, max_length=10_000)
+    value: str | None = Field(default=None, max_length=1_000)
     evidence_index: int | None = None
-    finding_id: str | None = None
+    finding_id: str | None = Field(default=None, max_length=256)
     label: FindingLabel | None = None
     hypothesis: bool = False
 
@@ -74,10 +76,10 @@ class ClaimCheckResult(BaseModel):
 
     model_config = STRICT_FROZEN_CONFIG
 
-    claim_text: str = Field(min_length=1)
+    claim_text: str = Field(min_length=1, max_length=10_000)
     supported: bool
     supporting_evidence_index: int | None = None
-    reason: str = ""
+    reason: str = Field(default="", max_length=10_000)
 
 
 class VerifiedExplanation(BaseModel):

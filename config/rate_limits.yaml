@@ -42,3 +42,48 @@ assistant_ask:
 assistant_voice:
   max_requests: 10
   window_seconds: 60
+
+# Expensive compute endpoints, per-IP (FR-23.7). Provisional numbers,
+# TODO(supervisor): confirm before production. These endpoints are
+# unauthenticated today (login policy is a pending decision), so the
+# per-IP limit is the abuse guard; it does not add an auth gate.
+validation_all:
+  max_requests: 10 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+validation_company:
+  max_requests: 30 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+metrics_compute:
+  max_requests: 30 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+risk_compute:
+  max_requests: 30 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+peers_compute:
+  max_requests: 30 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+report_build:
+  max_requests: 20 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+company_search:
+  max_requests: 60 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)
+
+# Password change is cookie-authenticated; per-IP limit slows guessing
+# the current password from a stolen session. TODO(supervisor).
+password_change:
+  max_requests: 10 # TODO(supervisor)
+  window_seconds: 900 # TODO(supervisor)
+
+# Global request body cap. Voice endpoints carry base64 audio (schema
+# cap ~7 MB, D75), so they get the higher voice cap instead.
+# TODO(supervisor): confirm both numbers before production.
+request_body:
+  max_bytes: 1048576 # TODO(supervisor): 1 MiB
+  voice_max_bytes: 8388608 # TODO(supervisor): 8 MiB, above the voice schema cap

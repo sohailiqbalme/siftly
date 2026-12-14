@@ -69,6 +69,10 @@ DEFAULT_MESSAGES: dict[str, tuple[str, str]] = {
         "The external data provider is temporarily unavailable. Please try again later.",
         "بیرونی ڈیٹا فراہم کنندہ عارضی طور پر دستیاب نہیں ہے۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
     ),
+    "payload_too_large": (
+        "The request body is too large.",
+        "درخواست کا حجم بہت بڑا ہے۔",
+    ),
     "acquisition_failed": (
         "Company data could not be loaded cleanly.",
         "کمپنی کا ڈیٹا درست طریقے سے لوڈ نہیں ہو سکا۔",

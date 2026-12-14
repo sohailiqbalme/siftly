@@ -28,15 +28,27 @@ class Evidence(BaseModel):
 
     model_config = STRICT_FROZEN_CONFIG
 
-    source: str = Field(min_length=1, description="Provider or filing source, e.g. SEC EDGAR.")
-    filing_or_field: str = Field(min_length=1, description="Filing ID, table, or field reference.")
-    formula: str = Field(min_length=1, description="Formula expression or 'provider value'.")
+    # Generous caps bound nested verify payloads (caller-supplied
+    # evidence) without rejecting real provenance records.
+    source: str = Field(
+        min_length=1, max_length=1_000, description="Provider or filing source, e.g. SEC EDGAR."
+    )
+    filing_or_field: str = Field(
+        min_length=1, max_length=1_000, description="Filing ID, table, or field reference."
+    )
+    formula: str = Field(
+        min_length=1, max_length=10_000, description="Formula expression or 'provider value'."
+    )
     inputs: dict[str, str] = Field(
         default_factory=dict, description="Input names mapped to stringified Decimal/period values."
     )
     timestamp: UtcDatetime = Field(description="Timezone-aware UTC time when evidence was built.")
-    version: str = Field(min_length=1, description="Formula, rule, or threshold version.")
-    result: str = Field(min_length=1, description="Result value supported by this evidence.")
+    version: str = Field(
+        min_length=1, max_length=256, description="Formula, rule, or threshold version."
+    )
+    result: str = Field(
+        min_length=1, max_length=10_000, description="Result value supported by this evidence."
+    )
     output_label: OutputLabel = Field(
         description="FR-9 classification: provider, calculated, rule, or LLM text."
     )
@@ -50,7 +62,14 @@ class Evidence(BaseModel):
         Provenance keys (``share_price_provider`` and friends) are not
         prices and pass through untouched; only a key that is exactly
         ``share_price`` (optionally period-prefixed) is withheld.
+        Entry count and key/value lengths are capped (generously) so a
+        caller-supplied evidence record cannot carry an unbounded map.
         """
+        if len(value) > 256:
+            raise ValueError("evidence inputs are capped at 256 entries")
+        for key, item in value.items():
+            if len(key) > 256 or len(item) > 10_000:
+                raise ValueError("evidence input keys/values exceed the length cap")
         return {
             key: (
                 WITHHELD_INPUT_VALUE
