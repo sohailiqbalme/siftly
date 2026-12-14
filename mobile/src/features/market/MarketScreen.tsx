@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { ApiError, fetchMacro } from "../../api/apiClient";
+import { fetchMacro } from "../../api/apiClient";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
+import { pressedStyle } from "../../components/pressedStyle";
 import type { MacroData } from "../../api/apiClient";
 import { formatIsoDate } from "@siftly/shared";
 import { NotAvailableCard } from "../../components/NotAvailableCard";
@@ -38,7 +40,7 @@ export function MarketScreen() {
   const { palette, fonts } = useTheme();
   const { t, i18n } = useTranslation();
   const [macro, setMacro] = useState<MacroData | null>(null);
-  const [macroError, setMacroError] = useState<ApiError | null>(null);
+  const [macroError, setMacroError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
@@ -49,12 +51,12 @@ export function MarketScreen() {
         const loaded = await fetchMacro();
         if (active) {
           setMacro(loaded);
-          setMacroError(null);
+          setMacroError("");
         }
       } catch (err) {
-        if (active && err instanceof ApiError) {
+        if (active) {
           setMacro(null);
-          setMacroError(err);
+          setMacroError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         }
       } finally {
         if (active) setLoading(false);
@@ -63,6 +65,8 @@ export function MarketScreen() {
     return () => {
       active = false;
     };
+    // t/i18n.language only localise error text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
   const styles = StyleSheet.create({
@@ -128,20 +132,20 @@ export function MarketScreen() {
           <Text accessibilityLiveRegion="polite" style={styles.muted}>
             {t("common.loading")}
           </Text>
-        ) : macroError !== null || macro === null ? (
+        ) : macroError !== "" || macro === null ? (
           <>
             <Text accessibilityLiveRegion="assertive" style={styles.muted}>
-              {macroError?.localizedMessage(i18n.language) ?? t("notAvailable.macro")}
+              {macroError || t("notAvailable.macro")}
             </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("common.retry")}
               onPress={() => {
                 setLoading(true);
-                setMacroError(null);
+                setMacroError("");
                 setAttempt((count) => count + 1);
               }}
-              style={styles.button}
+              style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
             >
               <Text style={styles.buttonText}>{t("common.retry")}</Text>
             </Pressable>

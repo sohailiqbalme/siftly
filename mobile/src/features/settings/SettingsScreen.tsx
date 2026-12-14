@@ -4,6 +4,7 @@ import { normalizeLanguage } from "@siftly/i18n";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
+import { pressedStyle } from "../../components/pressedStyle";
 
 /**
  * Settings (mirroring web preferences): theme light/dark, language
@@ -40,19 +41,26 @@ export function SettingsScreen({
       minHeight: 44,
       paddingHorizontal: 20,
     },
+    buttonDisabled: { backgroundColor: palette.beige, borderColor: palette.sage },
     buttonSelected: { backgroundColor: palette.accentButtonBg },
     buttonText: { fontSize: 16, fontWeight: "600" },
     buttonTextSelected: { color: palette.accentButtonText },
     heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold", marginTop: 20 },
     label: { color: palette.textMuted, fontSize: 14, marginTop: 12 },
   });
-  const choice = (label: string, selected: boolean, onPress: () => void) => (
+  const choice = (label: string, selected: boolean, onPress: () => void, disabled = false) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
       onPress={onPress}
-      style={[styles.button, selected ? styles.buttonSelected : null]}
+      disabled={disabled}
+      style={({ pressed }: { pressed: boolean }) => [
+        styles.button,
+        selected ? styles.buttonSelected : null,
+        disabled ? styles.buttonDisabled : null,
+        pressedStyle(pressed),
+      ]}
     >
       <Text style={[styles.buttonText, selected ? styles.buttonTextSelected : null]}>{label}</Text>
     </Pressable>
@@ -78,7 +86,12 @@ export function SettingsScreen({
       </Text>
       {choice(t("nav.account"), false, onOpenAccount)}
       {signedIn
-        ? choice(signingOut ? t("auth.pleaseWait") : t("settings.signOut"), false, onSignOut)
+        ? choice(
+            signingOut ? t("auth.pleaseWait") : t("settings.signOut"),
+            false,
+            onSignOut,
+            signingOut,
+          )
         : null}
     </View>
   );

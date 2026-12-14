@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
@@ -7,6 +7,8 @@ import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import { ApiError, searchCompanies, type Company } from "../../api/apiClient";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -31,12 +33,21 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
     error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
     heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
     headingRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+    clearButton: {
+      alignSelf: "flex-start",
+      justifyContent: "center",
+      marginTop: 4,
+      minHeight: 44,
+      paddingHorizontal: 8,
+    },
+    clearText: { color: palette.olive, fontSize: 15, fontWeight: "600" },
     input: {
       backgroundColor: palette.panel,
       color: palette.text,
       borderColor: palette.textMuted,
       borderRadius: 4,
       borderWidth: 1,
+      fontSize: 16,
       marginTop: 8,
       minHeight: 44,
       paddingHorizontal: 12,
@@ -54,6 +65,15 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
+  const [searchedQuery, setSearchedQuery] = useState("");
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const handleSearch = () => {
     const trimmed = query.trim();
@@ -63,10 +83,13 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
     setLoading(true);
     setErrorMessage("");
     setRequestId("");
+    setSearchedQuery(trimmed);
     void (async () => {
       try {
-        setCompanies(await searchCompanies(trimmed));
+        const found = await searchCompanies(trimmed);
+        if (mountedRef.current) setCompanies(found);
       } catch (err) {
+        if (!mountedRef.current) return;
         setCompanies(null);
         if (err instanceof ApiError) {
           setErrorMessage(err.localizedMessage(i18n.language));
@@ -75,7 +98,7 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
           setErrorMessage(t("auth.genericError"));
         }
       } finally {
-        setLoading(false);
+        if (mountedRef.current) setLoading(false);
       }
     })();
   };
@@ -92,10 +115,32 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       <TextInput
         accessibilityLabel={t("search.label")}
         placeholder={t("search.placeholder")}
+        placeholderTextColor={palette.textMuted}
         value={query}
         onChangeText={setQuery}
+        autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        onSubmitEditing={handleSearch}
         style={styles.input}
       />
+      {query !== "" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("search.clear")}
+          onPress={() => {
+            setQuery("");
+            setCompanies(null);
+            setErrorMessage("");
+            setRequestId("");
+            setSearchedQuery("");
+          }}
+          style={({ pressed }: { pressed: boolean }) => [styles.clearButton, pressedStyle(pressed)]}
+        >
+          <Text style={styles.clearText}>{t("search.clear")}</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("search.button")}
@@ -112,14 +157,12 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       </Pressable>
       {loading ? <Text accessibilityLiveRegion="polite">{t("search.loading")}</Text> : null}
       {errorMessage ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {errorMessage}
-        </Text>
+        <ErrorWithRetry message={errorMessage} onRetry={handleSearch} retryDisabled={loading} />
       ) : null}
       {requestId ? <Text>{t("auth.requestId", { id: requestId })}</Text> : null}
       {companies !== null && !loading && !errorMessage ? (
         companies.length === 0 ? (
-          <Text>{t("search.noResults")}</Text>
+          <Text>{t("search.noResultsFor", { query: searchedQuery })}</Text>
         ) : (
           <View>
             <Text accessibilityRole="header">{t("search.resultsHeading")}</Text>
@@ -132,7 +175,10 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
                   accessibilityRole="button"
                   accessibilityLabel={`${t("search.select")} ${company.name}`}
                   onPress={() => onSelect(company)}
-                  style={styles.button}
+                  style={({ pressed }: { pressed: boolean }) => [
+                    styles.button,
+                    pressedStyle(pressed),
+                  ]}
                 >
                   <Text style={styles.buttonText}>{t("search.select")}</Text>
                 </Pressable>

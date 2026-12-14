@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ElementRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
@@ -37,11 +37,13 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       borderColor: palette.sage,
       borderRadius: 12,
       borderWidth: 1,
+      fontSize: 16,
       marginTop: 4,
       minHeight: 44,
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
+    fieldError: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 4 },
     label: { fontSize: 16, fontWeight: "bold", marginTop: 8 },
   });
 }
@@ -55,17 +57,18 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) =>
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const passwordRef = useRef<ElementRef<typeof TextInput>>(null);
 
   const submit = () => {
-    if (email.trim() === "" || password === "" || submitting) {
-      if (email.trim() === "") {
-        setError(t("auth.errorEmailInvalid"));
-      } else if (password === "") {
-        setError(t("auth.errorPasswordTooShort", { min: 8 }));
-      }
-      return;
-    }
+    if (submitting) return;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    const passwordOk = password.length >= 8;
+    setEmailError(emailOk ? "" : t("auth.errorEmailInvalid"));
+    setPasswordError(passwordOk ? "" : t("auth.errorPasswordTooShort", { min: 8 }));
+    if (!emailOk || !passwordOk) return;
     setSubmitting(true);
     setError("");
     void loginAccount({ email: email.trim(), password }).then(
@@ -99,19 +102,48 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) =>
       <TextInput
         accessibilityLabel={t("auth.email")}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(value) => {
+          setEmail(value);
+          if (emailError) setEmailError("");
+        }}
         autoCapitalize="none"
+        autoComplete="email"
+        autoCorrect={false}
         keyboardType="email-address"
+        placeholderTextColor={palette.textMuted}
+        returnKeyType="next"
+        textContentType="emailAddress"
+        onSubmitEditing={() => passwordRef.current?.focus()}
         style={styles.input}
       />
+      {emailError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.fieldError}>
+          {emailError}
+        </Text>
+      ) : null}
       <Text style={styles.label}>{t("auth.password")}</Text>
       <TextInput
+        ref={passwordRef}
         accessibilityLabel={t("auth.password")}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(value) => {
+          setPassword(value);
+          if (passwordError) setPasswordError("");
+        }}
+        autoCapitalize="none"
+        autoComplete="current-password"
+        placeholderTextColor={palette.textMuted}
+        returnKeyType="go"
         secureTextEntry
+        textContentType="password"
+        onSubmitEditing={submit}
         style={styles.input}
       />
+      {passwordError ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.fieldError}>
+          {passwordError}
+        </Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("auth.signIn")}

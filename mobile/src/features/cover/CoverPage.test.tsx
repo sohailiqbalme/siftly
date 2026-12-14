@@ -15,7 +15,9 @@ describe("CoverPage", () => {
     render(<CoverPage onGoToLogin={onGoToLogin} />);
     expect(screen.getByText("Investment Analysis")).toBeDefined();
     expect(
-      screen.getByText("Evidence-grounded fundamental analysis for companies in any market."),
+      screen.getByText(
+        "Company figures from official filings, checked and explained, for companies in any market.",
+      ),
     ).toBeDefined();
     expect(screen.getByText("How it works")).toBeDefined();
     expect(screen.getByText(/26 formulas are calculated/)).toBeDefined();

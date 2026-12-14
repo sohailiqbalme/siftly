@@ -6,7 +6,6 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import {
-  ApiError,
   explainFinding,
   explainReport,
   fetchFindings,
@@ -27,6 +26,9 @@ import { MetricList } from "./MetricList";
 import { PeerList } from "./PeerList";
 import { TrendChart } from "./TrendChart";
 import { plainBackendText, plainTextLabels } from "../../components/formatFigure";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 
 function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   return StyleSheet.create({
@@ -40,6 +42,7 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
+    buttonDisabled: { backgroundColor: palette.beige, borderColor: palette.sage },
     buttonText: { fontSize: 16, fontWeight: "600" },
     error: { color: palette.error, fontSize: 14, fontWeight: "bold", marginTop: 8 },
     heading: { fontFamily: fonts.display, fontSize: 20, fontWeight: "bold" },
@@ -65,17 +68,32 @@ export function AnalysisScreen({
   const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState<MetricResult[] | null>(null);
-  const [metricsError, setMetricsError] = useState<ApiError | null>(null);
+  const [metricsError, setMetricsError] = useState("");
   const [findings, setFindings] = useState<RiskFinding[] | null>(null);
-  const [findingsError, setFindingsError] = useState<ApiError | null>(null);
+  const [findingsError, setFindingsError] = useState("");
   const [comparison, setComparison] = useState<PeerComparison | null>(null);
-  const [comparisonError, setComparisonError] = useState<ApiError | null>(null);
+  const [comparisonError, setComparisonError] = useState("");
   const [suggestions, setSuggestions] = useState<Company[] | null>(null);
+  const [suggestionsError, setSuggestionsError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<CompanyReport | null>(null);
-  const [reportError, setReportError] = useState<ApiError | null>(null);
+  const [reportError, setReportError] = useState("");
   const [explanation, setExplanation] = useState<VerifiedExplanation | null>(null);
   const [explaining, setExplaining] = useState(false);
   const [explainError, setExplainError] = useState("");
+  const [lastExplain, setLastExplain] = useState<{ kind: "report" | "finding"; ruleId?: string }>({
+    kind: "report",
+  });
+
+  const retryLoad = () => {
+    setLoading(true);
+    setMetricsError("");
+    setFindingsError("");
+    setComparisonError("");
+    setSuggestionsError("");
+    setReportError("");
+    setAttempt((count) => count + 1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -86,7 +104,7 @@ export function AnalysisScreen({
           if (active) setMetrics(data);
         },
         (err: unknown) => {
-          if (active && err instanceof ApiError) setMetricsError(err);
+          if (active) setMetricsError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         },
       ),
       fetchFindings(companyId).then(
@@ -94,7 +112,8 @@ export function AnalysisScreen({
           if (active) setFindings(data);
         },
         (err: unknown) => {
-          if (active && err instanceof ApiError) setFindingsError(err);
+          if (active)
+            setFindingsError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         },
       ),
       fetchPeerComparison(companyId).then(
@@ -102,15 +121,18 @@ export function AnalysisScreen({
           if (active) setComparison(data);
         },
         (err: unknown) => {
-          if (active && err instanceof ApiError) setComparisonError(err);
+          if (active)
+            setComparisonError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         },
       ),
       fetchPeerSuggestions(companyId).then(
         (data) => {
           if (active) setSuggestions(data);
         },
-        () => {
-          // Suggestions are a hint only; a failure hides the list, nothing else.
+        (err: unknown) => {
+          if (active) {
+            setSuggestionsError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
+          }
         },
       ),
       fetchReport(companyId).then(
@@ -118,7 +140,7 @@ export function AnalysisScreen({
           if (active) setReport(data);
         },
         (err: unknown) => {
-          if (active && err instanceof ApiError) setReportError(err);
+          if (active) setReportError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         },
       ),
     ]).finally(() => {
@@ -127,12 +149,18 @@ export function AnalysisScreen({
     return () => {
       active = false;
     };
-  }, [company.company_id]);
+    // t/i18n.language only localise error text; a language switch does
+    // not refetch the same backend reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company.company_id, attempt]);
 
   const runExplain = (kind: "report" | "finding", ruleId?: string) => {
+    if (explaining) return;
+    setLastExplain({ kind, ruleId });
     setExplaining(true);
     setExplainError("");
-    setExplanation(null);
+    // The previous explanation stays on screen until the new one
+    // arrives; a failed re-ask must not blank it.
     const call =
       kind === "report"
         ? explainReport(company.company_id)
@@ -143,9 +171,7 @@ export function AnalysisScreen({
         setExplaining(false);
       },
       (err: unknown) => {
-        setExplainError(
-          err instanceof ApiError ? err.localizedMessage(i18n.language) : t("auth.genericError"),
-        );
+        setExplainError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
         setExplaining(false);
       },
     );
@@ -160,7 +186,7 @@ export function AnalysisScreen({
         accessibilityRole="button"
         accessibilityLabel={t("report.heading")}
         onPress={() => onOpenReport(company)}
-        style={styles.button}
+        style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
       >
         <Text style={styles.buttonText}>{t("report.heading")}</Text>
       </Pressable>
@@ -168,7 +194,7 @@ export function AnalysisScreen({
         accessibilityRole="button"
         accessibilityLabel={t("assistant.heading")}
         onPress={() => onOpenAssistant(company)}
-        style={styles.button}
+        style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
       >
         <Text style={styles.buttonText}>{t("assistant.heading")}</Text>
       </Pressable>
@@ -179,12 +205,14 @@ export function AnalysisScreen({
         {t("analysis.metricsHeading")}
       </Text>
       {metricsError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {metricsError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={metricsError} onRetry={retryLoad} retryDisabled={loading} />
       ) : null}
-      {metrics === null && !metricsError && !loading ? (
-        <Text>{t("analysis.notAvailable")}</Text>
+      {metrics === null && !metricsError ? (
+        loading ? (
+          <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text>
+        ) : (
+          <Text>{t("analysis.notAvailable")}</Text>
+        )
       ) : null}
       {metrics !== null ? (
         metrics.length === 0 ? (
@@ -210,9 +238,9 @@ export function AnalysisScreen({
           </View>
         ))
       ) : reportError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {reportError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={reportError} onRetry={retryLoad} retryDisabled={loading} />
+      ) : loading ? (
+        <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text>
       ) : (
         <Text>{t("analysis.notAvailable")}</Text>
       )}
@@ -221,9 +249,14 @@ export function AnalysisScreen({
         {t("analysis.findingsHeading")}
       </Text>
       {findingsError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {findingsError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={findingsError} onRetry={retryLoad} retryDisabled={loading} />
+      ) : null}
+      {findings === null && !findingsError ? (
+        loading ? (
+          <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text>
+        ) : (
+          <Text>{t("analysis.noFindings")}</Text>
+        )
       ) : null}
       {findings !== null ? (
         findings.length === 0 ? (
@@ -235,6 +268,7 @@ export function AnalysisScreen({
             company={company}
             onOpenEvidence={onOpenEvidence}
             onExplainFinding={(ruleId) => runExplain("finding", ruleId)}
+            explaining={explaining}
           />
         )
       ) : null}
@@ -243,11 +277,22 @@ export function AnalysisScreen({
         {t("analysis.peersHeading")}
       </Text>
       {comparisonError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {comparisonError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={comparisonError} onRetry={retryLoad} retryDisabled={loading} />
+      ) : null}
+      {comparison === null && !comparisonError ? (
+        loading ? (
+          <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text>
+        ) : (
+          <Text>{t("analysis.noPeers")}</Text>
+        )
       ) : null}
       {comparison !== null ? <PeerList comparison={comparison} /> : null}
+      {suggestionsError ? (
+        <ErrorWithRetry message={suggestionsError} onRetry={retryLoad} retryDisabled={loading} />
+      ) : null}
+      {!loading && !suggestionsError && suggestions !== null && suggestions.length === 0 ? (
+        <Text>{t("analysis.noSuggestedPeers")}</Text>
+      ) : null}
       {suggestions !== null && suggestions.length > 0 ? (
         <View>
           <Text>{t("analysis.suggestedPeers")}</Text>
@@ -271,9 +316,9 @@ export function AnalysisScreen({
             : plainBackendText(report.data_quality.reason, plainTextLabels(t))}
         </Text>
       ) : reportError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {reportError.localizedMessage(i18n.language)}
-        </Text>
+        <ErrorWithRetry message={reportError} onRetry={retryLoad} retryDisabled={loading} />
+      ) : loading ? (
+        <Text accessibilityLiveRegion="polite">{t("analysis.loading")}</Text>
       ) : (
         <Text>{t("analysis.notAvailable")}</Text>
       )}
@@ -281,17 +326,25 @@ export function AnalysisScreen({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("analysis.explainReport")}
+        accessibilityState={{ disabled: explaining }}
         onPress={() => runExplain("report")}
-        style={styles.button}
+        disabled={explaining}
+        style={({ pressed }: { pressed: boolean }) => [
+          styles.button,
+          pressedStyle(pressed),
+          explaining ? styles.buttonDisabled : null,
+        ]}
       >
         <Text style={styles.buttonText}>{t("analysis.explainReport")}</Text>
       </Pressable>
       <Text>{t("company.explainDisclosure")}</Text>
       {explaining ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {explainError ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.error}>
-          {explainError}
-        </Text>
+        <ErrorWithRetry
+          message={explainError}
+          onRetry={() => runExplain(lastExplain.kind, lastExplain.ruleId)}
+          retryDisabled={explaining}
+        />
       ) : null}
       {explanation ? <ExplainPanel explanation={explanation} /> : null}
     </View>

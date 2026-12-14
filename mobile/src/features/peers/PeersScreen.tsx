@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import {
-  ApiError,
-  fetchPeerComparison,
-  type Company,
-  type PeerComparison,
-} from "../../api/apiClient";
+import { fetchPeerComparison, type Company, type PeerComparison } from "../../api/apiClient";
+import { ErrorWithRetry } from "../../components/ErrorWithRetry";
+import { pressedStyle } from "../../components/pressedStyle";
+import { loadErrorMessage } from "../../api/loadErrorMessage";
 import { ScreenTitle } from "../../components/ScreenTitle";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
@@ -31,6 +29,13 @@ export function PeersScreen({
   const [comparison, setComparison] = useState<PeerComparison | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(company !== null);
+  const [attempt, setAttempt] = useState(0);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setError("");
+    setAttempt((count) => count + 1);
+  };
 
   useEffect(() => {
     if (!company) return;
@@ -44,9 +49,7 @@ export function PeersScreen({
       },
       (err: unknown) => {
         if (active) {
-          setError(
-            err instanceof ApiError ? err.localizedMessage(i18n.language) : t("auth.genericError"),
-          );
+          setError(loadErrorMessage(err, i18n.language, t("auth.genericError")));
           setLoading(false);
         }
       },
@@ -57,7 +60,7 @@ export function PeersScreen({
     // t/i18n.language only localise the error text; refetching on a
     // language switch would repeat the same backend read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [company]);
+  }, [company, attempt]);
 
   const styles = StyleSheet.create({
     button: {
@@ -85,11 +88,10 @@ export function PeersScreen({
           </Text>
           {loading ? <Text accessibilityLiveRegion="polite">{t("peers.loading")}</Text> : null}
           {error ? (
-            <Text accessibilityLiveRegion="assertive" style={styles.error}>
-              {error}
-            </Text>
+            <ErrorWithRetry message={error} onRetry={retryLoad} retryDisabled={loading} />
           ) : null}
           {comparison && !loading ? <PeerList comparison={comparison} /> : null}
+          {!comparison && !loading && !error ? <Text>{t("analysis.noPeers")}</Text> : null}
         </View>
       ) : (
         <View>
@@ -98,7 +100,7 @@ export function PeersScreen({
             accessibilityRole="button"
             accessibilityLabel={t("peers.chooseCompany")}
             onPress={onChooseCompany}
-            style={styles.button}
+            style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
           >
             <Text style={styles.buttonText}>{t("peers.chooseCompany")}</Text>
           </Pressable>

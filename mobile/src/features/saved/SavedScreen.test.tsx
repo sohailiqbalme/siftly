@@ -11,7 +11,8 @@ describe("SavedScreen", () => {
   test("fails closed naming the missing saved-list backend", () => {
     const onBrowse = vi.fn();
     render(<SavedScreen onBrowseCompanies={onBrowse} />);
-    expect(screen.getByText("You have no saved analyses yet.")).toBeDefined();
+    // One empty message only: the card naming the missing backend.
+    expect(screen.queryByText("You have no saved analyses yet.")).toBeNull();
     expect(
       screen.getByText("Not available yet — saved analyses are not stored by the backend."),
     ).toBeDefined();

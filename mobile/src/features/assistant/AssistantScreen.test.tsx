@@ -135,5 +135,50 @@ describe("AssistantScreen", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Company not found.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
+  });
+
+  test("Ask is disabled with a reason while the question is empty", async () => {
+    installFetch();
+    render(<AssistantScreen company={testCompany} onBack={() => undefined} />);
+    expect(screen.getByText("Type a question first.")).toBeDefined();
+    expect((screen.getByRole("button", { name: "Ask" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is the gross margin?" },
+    });
+    expect((screen.getByRole("button", { name: "Ask" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("a failed re-ask keeps the previous answer on screen", async () => {
+    let asks = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/ask")) {
+        asks += 1;
+        return Promise.resolve(
+          asks === 1
+            ? jsonResponse({
+                answer: explanation,
+                history_id: "h-3",
+                input_method: "typed",
+                speak_text: null,
+                audio_base64: null,
+                contract_version: "1.0.0",
+              })
+            : jsonResponse({ error: "not_found", message: "Company not found." }, 404),
+        );
+      }
+      return Promise.resolve(jsonResponse([]));
+    });
+    render(<AssistantScreen company={testCompany} onBack={() => undefined} />);
+    await screen.findByText("No questions yet.");
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is the gross margin?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText("TEST answer with no numbers.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText("Company not found.")).toBeDefined();
+    expect(screen.getByText("TEST answer with no numbers.")).toBeDefined();
   });
 });

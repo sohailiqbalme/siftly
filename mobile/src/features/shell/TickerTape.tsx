@@ -6,6 +6,7 @@ import { ThemedText as Text } from "../../theme/ThemedText";
 import { formatIsoDate } from "@siftly/shared";
 import { formatMetricValue } from "../../components/formatFigure";
 import { useTheme } from "../../theme/ThemeContext";
+import { pressedStyle } from "../../components/pressedStyle";
 
 interface TapeItem {
   ticker: string;
@@ -83,16 +84,18 @@ export function TickerTape() {
     return () => {
       active = false;
     };
+    // t only localises labels for the same backend reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, i18n.language]);
 
   const styles = StyleSheet.create({
-    item: { color: palette.sidebarText, fontFamily: fonts.mono, fontSize: 12 },
-    note: { color: palette.sidebarMuted, fontSize: 12 },
+    item: { color: palette.sidebarText, fontFamily: fonts.mono, fontSize: 13 },
+    note: { color: palette.sidebarMuted, fontSize: 13 },
     retry: { justifyContent: "center", minHeight: 44, paddingHorizontal: 8 },
-    retryText: { color: palette.gold, fontSize: 12, fontWeight: "700" },
+    retryText: { color: palette.gold, fontSize: 13, fontWeight: "700" },
     row: { alignItems: "center", flexDirection: "row", gap: 18, paddingHorizontal: 16 },
     strip: { backgroundColor: palette.sidebarTo, minHeight: 32 },
-    ticker: { color: palette.gold, fontFamily: fonts.mono, fontSize: 12, fontWeight: "700" },
+    ticker: { color: palette.gold, fontFamily: fonts.mono, fontSize: 13, fontWeight: "700" },
   });
 
   return (
@@ -125,7 +128,7 @@ export function TickerTape() {
               setState({ kind: "loading" });
               setAttempt((count) => count + 1);
             }}
-            style={styles.retry}
+            style={({ pressed }: { pressed: boolean }) => [styles.retry, pressedStyle(pressed)]}
           >
             <Text style={styles.retryText}>{t("common.retry")}</Text>
           </Pressable>

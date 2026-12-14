@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { StyleSheet, View } from "react-native";
+import { I18nManager, StyleSheet, View } from "react-native";
 import { useTheme } from "../theme/ThemeContext";
 
 // The only icons in the mobile app (FR-18). Neutral finance and navigation
@@ -85,7 +85,7 @@ function makeStyles(color: string) {
     searchLine: {
       backgroundColor: color,
       height: 2,
-      marginLeft: -3,
+      marginStart: -3,
       marginTop: 12,
       transform: [{ rotate: "45deg" }],
       width: 8,
@@ -117,7 +117,7 @@ function makeStyles(color: string) {
     messageTail: {
       backgroundColor: color,
       height: 6,
-      marginLeft: 4,
+      marginStart: 4,
       transform: [{ rotate: "45deg" }],
       width: 6,
     },
@@ -183,7 +183,7 @@ function BookIcon({ styles }: { styles: IconStyles }) {
   return (
     <View style={styles.row}>
       <View style={styles.bookHalf} />
-      <View style={[styles.bookHalf, { marginLeft: 2 }]} />
+      <View style={[styles.bookHalf, { marginStart: 2 }]} />
     </View>
   );
 }
@@ -198,7 +198,16 @@ function UserIcon({ styles }: { styles: IconStyles }) {
 }
 
 function BackIcon({ styles }: { styles: IconStyles }) {
-  return <View style={[styles.diagonal, { transform: [{ rotate: "-45deg" }] }]} />;
+  // A chevron pointing back: left in a left-to-right layout, flipped
+  // to point right when the layout is right-to-left (Urdu). The flip
+  // follows I18nManager, so it lands with the restart that applies
+  // the new direction (the app shell owns forcing RTL, not this icon).
+  return (
+    <View style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined}>
+      <View style={[styles.diagonal, { transform: [{ rotate: "-45deg" }] }]} />
+      <View style={[styles.diagonal, { marginTop: 5, transform: [{ rotate: "45deg" }] }]} />
+    </View>
+  );
 }
 
 function MicrophoneIcon({ styles }: { styles: IconStyles }) {
