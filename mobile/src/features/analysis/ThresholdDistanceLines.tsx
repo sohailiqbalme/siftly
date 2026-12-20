@@ -41,7 +41,7 @@ export function ThresholdDistanceLines({
   };
 
   const formatDifference = (distance: ThresholdDistance): string => {
-    const parsed = Number(distance.difference ?? "0");
+    const parsed = Number(distance.difference);
     if (!Number.isFinite(parsed)) return "";
     if (distance.value_kind === "percent") {
       return t("company.thresholdDistance.percentagePoints", {
@@ -64,6 +64,15 @@ export function ThresholdDistanceLines({
       case "no_limit_for_this_check":
         return t("company.thresholdDistance.noLimit");
       case "distance_available": {
+        // Fail closed like the web validator: a distance line needs a
+        // real value, limit and difference. Missing pieces show the
+        // not-available line — never a defaulted 0 or blank figure.
+        const complete = [distance.value, distance.threshold, distance.difference].every(
+          (piece) => piece !== null && piece !== undefined && Number.isFinite(Number(piece)),
+        );
+        if (!complete) {
+          return t("company.thresholdDistance.figureNotAvailable", { metric });
+        }
         const values = {
           metric,
           value: formatValue(distance, distance.value),
