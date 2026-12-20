@@ -202,7 +202,8 @@ class RateLimitExceededError(Exception):
 
 # Per-IP limiters for expensive compute endpoints, keyed by
 # (config section, max_requests, window_seconds) like the M1 ingest/macro
-# limiters, so a config change takes effect without a restart.
+# limiters. Note: domain config is cached per process
+# (core/config.py), so a rate_limits.yaml change needs a restart.
 _COMPUTE_RATE_LIMITERS: dict[tuple[str, int, float], SlidingWindowRateLimiter] = {}
 _COMPUTE_LIMITERS_LOCK = threading.Lock()
 

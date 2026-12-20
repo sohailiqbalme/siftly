@@ -46,11 +46,11 @@ import-linter:
 	cd backend && uv run lint-imports
 
 test:
-	cd backend && (uv run pytest -q; rc=$$?; if [ $$rc -eq 5 ]; then echo "no backend tests yet (added in Phase 7)"; exit 0; fi; exit $$rc)
+	cd backend && uv run pytest -q
 	npm test --workspace=frontend --workspace=mobile
 
 test-golden:
-	cd backend && (uv run pytest -q -m golden; rc=$$?; if [ $$rc -eq 5 ]; then echo "no golden tests yet (added in Phase 7)"; exit 0; fi; exit $$rc)
+	cd backend && uv run pytest -q -m golden
 
 # Write the OpenAPI file from the FastAPI app.
 openapi:
@@ -67,9 +67,8 @@ types: openapi
 drift: openapi types
 	git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
 
-# Apply database migrations (Alembic is initialised in Phase 6).
+# Apply database migrations.
 db-migrate:
-	@if [ ! -f backend/alembic.ini ]; then echo "db-migrate: Alembic is not initialised yet (Phase 6)."; exit 1; fi
 	cd backend && uv run alembic upgrade head
 
 # Everything, in one command. Must pass on a fresh clone.
