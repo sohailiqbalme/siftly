@@ -1,9 +1,9 @@
 # Documentation — start here
 
 This is the single entry point for the whole project. If you know nothing about this
-project, read this file first. After it, you can find anything else from the map in
-section 5. Nothing in this folder is a dumping ground: every file here is listed below,
-and anything that is not listed was deliberately moved out (see section 6).
+project, read this file first. After it, you can find the main documents from the
+map in section 5. The map covers the main documents, not every log and benchmark
+file; section 7 is a dated snapshot, and STATUS.md is the current state.
 
 ## 1. What we are building
 
@@ -56,7 +56,7 @@ The pipeline is deterministic: the same input gives the same output. Modules are
 M1–M11 (see `docs/02-architecture/architecture.md`); each module has its own public
 API, and if one module is empty, broken or missing, the rest of the system still works.
 
-## 5. Map — every document in this repo, and where the rest lives
+## 5. Map — the main documents in this repo, and where the rest lives
 
 ### Root documents
 - `README.md` — how to set up and run the project.
@@ -176,7 +176,7 @@ API, and if one module is empty, broken or missing, the rest of the system still
 - **CI:** `.github/workflows/ci.yml` is live on the remote (origin/main) and runs
   on every push.
 
-## 7. Current state (2026-12-10)
+## 7. State snapshot (2026-12-10, historical — see STATUS.md for current)
 
 - **Steps 1–12 are built and verified — the complete build.** Step 1 contracts +
   canonical model (M2), Step 2 login (M11, Argon2id, server-side sessions), Step 3
