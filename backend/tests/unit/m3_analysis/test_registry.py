@@ -15,7 +15,7 @@ def test_registry_has_all_26_catalogue_metrics() -> None:
     ids = [d.metric_id for d in definitions]
     assert ids == [f"MET-{n:03d}" for n in range(1, 27)]
     assert len({d.name for d in definitions}) == 26
-    assert all(d.unit in {"ratio", "x", "USD", "points"} for d in definitions)
+    assert all(d.unit in {"ratio", "x", "currency", "points"} for d in definitions)
     assert all(d.formula for d in definitions)
 
 

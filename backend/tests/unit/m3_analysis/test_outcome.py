@@ -16,7 +16,7 @@ from tests.unit.m3_analysis.example_inputs import EXAMPLE_CURRENT, EXAMPLE_PRIOR
 pytestmark = pytest.mark.unit
 
 
-def _statement() -> FinancialStatement:
+def _statement(currency: str = "USD") -> FinancialStatement:
     """One synthetic TEST statement for the outcome builder."""
     return FinancialStatement(
         statement_id="stmt-test-2024",
@@ -24,7 +24,7 @@ def _statement() -> FinancialStatement:
         filing_type="10-K",
         period_end=date(2024, 9, 30),
         period_type="annual",
-        currency="USD",
+        currency=currency,
         provider="SEC_EDGAR",
         filing_reference="accn-test-2024",
         filed_at=datetime(2024, 10, 15, tzinfo=UTC),
@@ -151,3 +151,17 @@ def test_evidence_contract_redacts_legacy_raw_close_input() -> None:
     assert evidence.inputs["share_price_provider"] == "twelve_data"
     assert evidence.inputs["current.net_income"] == "120"
     assert "987.65" not in evidence.model_dump_json()
+
+
+def test_cash_flow_unit_is_the_statement_currency_not_hardcoded_usd() -> None:
+    """MET-014/015 on a non-USD statement must not be labelled USD."""
+    for metric_id in ("MET-014", "MET-015"):
+        result = build_computed_result(
+            _definition(metric_id),
+            _statement(currency="PKR"),
+            Decimal("180"),
+            EXAMPLE_CURRENT,
+            EXAMPLE_PRIOR,
+            None,
+        )
+        assert result.unit == "PKR"

@@ -34,8 +34,11 @@ METRIC_UNITS: dict[str, str] = {
     "MET-011": "x",
     "MET-012": "x",
     "MET-013": "x",
-    "MET-014": "USD",
-    "MET-015": "USD",
+    # "currency" means: the statement's own currency, substituted when the
+    # result is built (outcome.py). Never hard-code USD here — a non-USD
+    # statement would be labelled with the wrong money.
+    "MET-014": "currency",
+    "MET-015": "currency",
     "MET-016": "ratio",
     "MET-017": "x",
     "MET-018": "x",

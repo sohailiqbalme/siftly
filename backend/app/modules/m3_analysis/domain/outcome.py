@@ -13,6 +13,13 @@ from app.modules.m3_analysis.domain.registry import MetricDefinition
 FORMULA_VERSION = "1.0.0"
 
 
+def _result_unit(definition: MetricDefinition, statement: FinancialStatement) -> str:
+    """Unit for a result; "currency" metrics take the statement's currency."""
+    if definition.unit == "currency":
+        return statement.currency.strip().upper()
+    return definition.unit
+
+
 def _evidence_inputs(
     current: Mapping[str, Decimal],
     prior: Mapping[str, Decimal] | None,
@@ -151,7 +158,7 @@ def build_computed_result(
         period_end=statement.period_end,
         status="computed",
         value=value,
-        unit=definition.unit,
+        unit=_result_unit(definition, statement),
         version=FORMULA_VERSION,
         evidence=_build_evidence(
             definition,
@@ -183,7 +190,7 @@ def build_unavailable_result(
         status=status,
         value=None,
         reason=reason,
-        unit=definition.unit,
+        unit=_result_unit(definition, statement),
         version=FORMULA_VERSION,
         evidence=_build_evidence(
             definition,
