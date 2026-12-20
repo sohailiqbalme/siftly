@@ -16,6 +16,9 @@ repos:
     rev: v3.10.2
     hooks:
       - id: prettier
+        # Generated files keep their generator's formatting; reformatting
+        # them here is what made CI's generated-files drift check fail.
+        exclude: ^(backend/openapi\.json|packages/api-types/src/generated\.ts)$
         additional_dependencies:
           - prettier@3.10.2
   - repo: https://github.com/gitleaks/gitleaks

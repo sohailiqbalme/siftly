@@ -62,7 +62,8 @@ types: openapi
 	npx openapi-typescript backend/openapi.json -o packages/api-types/src/generated.ts
 
 # Cheap drift check: regenerated OpenAPI + shared types must match the repo.
-# Runs cleanly here (exit 0, no diff); CI runs the same check.
+# CI runs the same check; the pre-commit Prettier hook excludes both files
+# so their generator formatting is what gets committed.
 drift: openapi types
 	git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
 
