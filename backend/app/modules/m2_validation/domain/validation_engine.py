@@ -87,7 +87,7 @@ def validate_company_bundle(
     stale_annual_days: int = DEFAULT_STALE_ANNUAL_DAYS,
 ) -> CompanyValidationOutcome:
     """Run Tier 1 -> Tier 2 -> Tier 3 validation rules across a company without mutating data."""
-    ref_date = reference_date if reference_date is not None else date.today()
+    ref_date = reference_date if reference_date is not None else datetime.now(UTC).date()
     validated_at = datetime.now(UTC)
     flags: list[QualityFlag] = []
     missing_inputs: list[str] = []
@@ -313,7 +313,7 @@ def validate_single_statement(
     reference_date: date | None = None,
 ) -> DataQualityReport:
     """Validate one standalone FinancialStatement (Tiers 1-3 single-statement rules)."""
-    ref_date = reference_date if reference_date is not None else date.today()
+    ref_date = reference_date if reference_date is not None else datetime.now(UTC).date()
     parsed, shape_flags = rule_val_002_statement_shape(statement)
     if parsed is None:
         company_id = (
@@ -369,7 +369,7 @@ def validate_single_price_bar(
     reference_date: date | None = None,
 ) -> DataQualityReport:
     """Validate one standalone PriceBar (Tiers 1-3 single-bar rules)."""
-    ref_date = reference_date if reference_date is not None else date.today()
+    ref_date = reference_date if reference_date is not None else datetime.now(UTC).date()
     parsed, shape_flags = rule_val_003_price_bar_shape(price_bar)
     if parsed is None:
         company_id = str(

@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
 import httpx
@@ -43,8 +43,10 @@ def _parse_retry_after(raw: str) -> float | None:
         retry_at = parsedate_to_datetime(raw.strip())
     except (TypeError, ValueError):
         return None
-    now = datetime.now(retry_at.tzinfo) if retry_at.tzinfo is not None else datetime.now()
-    return (retry_at - now).total_seconds()
+    # HTTP dates are GMT; a naive parsed date is read as UTC, never local.
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=UTC)
+    return (retry_at - datetime.now(UTC)).total_seconds()
 
 
 def _retry_after_delay(

@@ -1,6 +1,6 @@
 """Data-quality evaluation for M1 ingestion (FR-3)."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 from app.contracts.canonical import (
     Company,
@@ -33,7 +33,7 @@ def evaluate_ingestion_quality(
     stale_annual_days: int = DEFAULT_STALE_ANNUAL_DAYS,
 ) -> DataQualityReport:
     """Inspect ingested statements & prices for missing, stale, or inconsistent inputs (FR-3)."""
-    ref_date = reference_date if reference_date is not None else date.today()
+    ref_date = reference_date if reference_date is not None else datetime.now(UTC).date()
     flags: list[QualityFlag] = list(parser_flags or [])
     missing_inputs: list[str] = []
     stale_inputs: list[str] = []
