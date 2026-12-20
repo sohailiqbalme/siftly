@@ -26,6 +26,12 @@ describe("EvidenceChip", () => {
     expect(screen.getByText("SEC EDGAR")).toBeDefined();
   });
 
+  test("an empty source shows not-available, never an invented provider", () => {
+    render(<EvidenceChip source="" filedDate={null} />);
+    expect(screen.getByText("No evidence for this figure.")).toBeDefined();
+    expect(screen.queryByText(/SEC/)).toBeNull();
+  });
+
   test("with an opener the chip is a button that opens the passage", () => {
     const onOpen = vi.fn();
     render(<EvidenceChip source="10-K" filedDate="2025-11-03" onOpen={onOpen} />);
@@ -36,8 +42,8 @@ describe("EvidenceChip", () => {
 });
 
 describe("screen states", () => {
-  test("loading skeleton renders status blocks with the default label", () => {
-    render(<LoadingSkeleton lines={3} />);
+  test("loading skeleton renders status blocks with the caller's label", () => {
+    render(<LoadingSkeleton lines={3} label="Loading" />);
     expect(screen.getByRole("status", { name: "Loading" })).toBeDefined();
     expect(document.querySelectorAll(".skeleton").length).toBe(3);
   });

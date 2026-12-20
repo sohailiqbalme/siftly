@@ -79,7 +79,7 @@ export function CompanyReportScreen({
   if (loading && detail === null) {
     return (
       <div className="screen">
-        <LoadingSkeleton lines={8} />
+        <LoadingSkeleton lines={8} label={t("common.loading")} />
       </div>
     );
   }

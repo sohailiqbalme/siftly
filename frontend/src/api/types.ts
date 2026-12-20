@@ -157,6 +157,9 @@ export interface PeerMetric {
   unit?: string;
   /** Period end (ISO date) of the company's value, when known. */
   periodEnd?: string;
+  /** Evidence source for the company's value, as the backend recorded it.
+   * Empty when the payload carries none — never guessed in the UI. */
+  source?: string;
 }
 
 export interface TopHolder {

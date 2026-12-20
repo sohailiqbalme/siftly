@@ -647,7 +647,9 @@ function mapEvidence(
     | undefined,
 ): FigureEvidence {
   return {
-    source: raw?.source ?? "SEC EDGAR",
+    // Never invent provenance: a missing source stays empty and the
+    // chip shows "not available" instead of naming a provider.
+    source: raw?.source ?? "",
     filingOrField: raw?.filing_or_field ?? "",
     formula: raw?.formula ?? "",
     // D99 defence in depth: drop any raw-close evidence input an older
@@ -971,6 +973,7 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
       trail,
       unit: metric?.unit ?? "",
       periodEnd: metric?.period_end ?? "",
+      source: metric?.evidence?.source ?? "",
     };
   });
 }

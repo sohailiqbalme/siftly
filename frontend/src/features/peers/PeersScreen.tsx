@@ -44,10 +44,6 @@ export function PeersScreen({
   const [sortAsc, setSortAsc] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
   const notifiedTicker = useRef<string | null>(null);
-  const sourceCards = t("sources.cards", { returnObjects: true }) as unknown as {
-    name: string;
-  }[];
-
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -378,7 +374,7 @@ export function PeersScreen({
                     min={found?.min ?? null}
                     max={found?.max ?? null}
                     trail={found?.trail ?? [null, null, null, null, null]}
-                    source={sourceCards[0]?.name ?? ""}
+                    source={found?.source ?? ""}
                     filedDate={null}
                     formatValue={(value) =>
                       formatMetricValue(row.metric, value, found?.unit ?? "", {

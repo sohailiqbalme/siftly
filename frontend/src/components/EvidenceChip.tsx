@@ -25,7 +25,7 @@ export function EvidenceChip({
   figureName?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const cleanSource = plainDisplayText(source);
+  const cleanSource = plainDisplayText(source) || t("evidence.notAvailable");
   const label =
     filedDate === null
       ? cleanSource

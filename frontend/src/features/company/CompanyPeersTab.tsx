@@ -30,7 +30,7 @@ export function CompanyPeersTab({ detail, peers }: { detail: CompanyDetail; peer
               min={metric.min}
               max={metric.max}
               trail={metric.trail}
-              source={t("sources.cards.0.name")}
+              source={metric.source ?? ""}
               filedDate={null}
               formatValue={(value) => fmtMetric(metric.metric, value, metric.unit ?? "")}
               meaning={
