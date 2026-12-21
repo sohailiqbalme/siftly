@@ -1,15 +1,15 @@
 /**
- * Siftly design tokens, v6 (sage / cream / serif; brief section 3).
+ * Siftly design tokens: black and white (monochrome) with serif display type.
  *
  * Plain values only — no CSS, no React — so the mobile app can consume
  * the same numbers later (T15) without a shared package today. This file
  * is the single source: components and index.css read these values
  * through applyTheme's CSS variables, never hard-coded colours.
  *
- * Light cream is the default theme; dark keeps the same roles with the
- * forest sidebar unchanged. Every text pair meets WCAG AA (>= 4.5:1) in
+ * Light is white/off-white with black ink; dark inverts to a black
+ * ground with white ink. The black sidebar is the same in both. Every text pair meets WCAG AA (>= 4.5:1) in
  * both themes — tokens.test.ts checks the pairs. Where a brief colour
- * is too light for small text (sage, amber), it stays a decorative /
+ * is too light for small text (mid greys), it stays a decorative /
  * graphical token and the text role uses its darker sibling.
  */
 
@@ -49,69 +49,69 @@ export interface ThemePalette {
 }
 
 const lightPalette: ThemePalette = {
-  background: "#f4f1e7",
-  backgroundSecondary: "#f4efe0",
-  panel: "#fffdf6",
-  panelElevated: "#fffdf6",
-  border: "#eae2cb",
-  text: "#262b23",
-  textMuted: "#55654a",
-  companyDot: "#43573a",
-  peerMedian: "#8a5f1d",
-  aboveMedian: "#1e7a3c",
-  belowMedian: "#c0392b",
-  focus: "#43573a",
-  skeleton: "#eae2cb",
-  error: "#b02a1e",
-  dangerBg: "#c0392b",
-  dangerText: "#fffdf6",
-  accentButtonBg: "#22382a",
-  accentButtonText: "#fffdf6",
-  sidebarFrom: "#22382a",
-  sidebarTo: "#15261b",
-  sidebarPanel: "#2e4a38",
-  sidebarText: "#d7e2cf",
-  sidebarMuted: "#9db894",
-  gold: "#c9a45c",
-  sage: "#7d8b74",
-  olive: "#5f7052",
-  softFill: "#f4efe0",
-  beige: "#f0ead6",
-  tapeGreen: "#4ade80",
-  tapeRed: "#f87171",
+  background: "#f7f7f7",
+  backgroundSecondary: "#efefef",
+  panel: "#ffffff",
+  panelElevated: "#ffffff",
+  border: "#d9d9d9",
+  text: "#111111",
+  textMuted: "#4d4d4d",
+  companyDot: "#111111",
+  peerMedian: "#595959",
+  aboveMedian: "#111111",
+  belowMedian: "#595959",
+  focus: "#000000",
+  skeleton: "#e0e0e0",
+  error: "#111111",
+  dangerBg: "#000000",
+  dangerText: "#ffffff",
+  accentButtonBg: "#000000",
+  accentButtonText: "#ffffff",
+  sidebarFrom: "#111111",
+  sidebarTo: "#000000",
+  sidebarPanel: "#262626",
+  sidebarText: "#f5f5f5",
+  sidebarMuted: "#bdbdbd",
+  gold: "#7a7a7a",
+  sage: "#8a8a8a",
+  olive: "#262626",
+  softFill: "#f0f0f0",
+  beige: "#e8e8e8",
+  tapeGreen: "#ffffff",
+  tapeRed: "#a6a6a6",
 };
 
 const darkPalette: ThemePalette = {
-  background: "#141a15",
-  backgroundSecondary: "#1a211b",
-  panel: "#1c241d",
-  panelElevated: "#232e25",
-  border: "#2c362b",
-  text: "#e9eee0",
-  textMuted: "#aebfa5",
-  companyDot: "#a8bf97",
-  peerMedian: "#d9a84e",
-  aboveMedian: "#4ade80",
-  belowMedian: "#f87171",
-  focus: "#c9a45c",
-  skeleton: "#2c362b",
-  error: "#f87171",
-  dangerBg: "#b02a1e",
-  dangerText: "#fffdf6",
-  accentButtonBg: "#2e4a38",
-  accentButtonText: "#e9eee0",
-  sidebarFrom: "#22382a",
-  sidebarTo: "#15261b",
-  sidebarPanel: "#2e4a38",
-  sidebarText: "#d7e2cf",
-  sidebarMuted: "#9db894",
-  gold: "#c9a45c",
-  sage: "#7d8b74",
-  olive: "#9db894",
-  softFill: "#232e25",
-  beige: "#2c362b",
-  tapeGreen: "#4ade80",
-  tapeRed: "#f87171",
+  background: "#0a0a0a",
+  backgroundSecondary: "#111111",
+  panel: "#161616",
+  panelElevated: "#1f1f1f",
+  border: "#2e2e2e",
+  text: "#f5f5f5",
+  textMuted: "#b8b8b8",
+  companyDot: "#ffffff",
+  peerMedian: "#d4d4d4",
+  aboveMedian: "#ffffff",
+  belowMedian: "#a6a6a6",
+  focus: "#ffffff",
+  skeleton: "#2e2e2e",
+  error: "#ffffff",
+  dangerBg: "#f5f5f5",
+  dangerText: "#000000",
+  accentButtonBg: "#f5f5f5",
+  accentButtonText: "#000000",
+  sidebarFrom: "#111111",
+  sidebarTo: "#000000",
+  sidebarPanel: "#262626",
+  sidebarText: "#f5f5f5",
+  sidebarMuted: "#bdbdbd",
+  gold: "#8a8a8a",
+  sage: "#737373",
+  olive: "#d4d4d4",
+  softFill: "#1f1f1f",
+  beige: "#262626",
+  tapeGreen: "#ffffff",
+  tapeRed: "#a6a6a6",
 };
 
 export const themes: Record<ThemeMode, ThemePalette> = {

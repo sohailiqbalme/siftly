@@ -1,7 +1,7 @@
 import { themes, tokens, type ThemeMode } from "./tokens";
 
-/** Write the v6 token values onto the document root as CSS variables.
- * Light cream is the default theme (brief section 3). */
+/** Write the monochrome token values onto the document root as CSS variables.
+ * Light (white ground, black ink) is the default theme. */
 export function applyTheme(mode: ThemeMode = "light"): void {
   if (typeof document === "undefined") {
     return;

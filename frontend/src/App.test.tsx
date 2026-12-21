@@ -491,12 +491,12 @@ describe("App", () => {
   test("switches between light and dark themes cleanly", async () => {
     render(<App />);
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#f4f1e7");
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#f7f7f7");
     fireEvent.click(screen.getByRole("button", { name: "Dark theme" }));
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("dark");
     });
-    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#141a15");
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#0a0a0a");
     fireEvent.click(screen.getByRole("button", { name: "Light theme" }));
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("light");

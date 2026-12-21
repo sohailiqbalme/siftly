@@ -1,44 +1,44 @@
-/* Siftly v6 design system: sage / cream / serif (brief section 3).
+/* Siftly design system: black and white (monochrome) with serif display type.
    Token values live in src/theme/tokens.ts and arrive as CSS variables
    via applyTheme; the :root defaults below mirror the light theme so
-   first paint is already cream. No gradients except the forest
+   first paint is already monochrome. No gradients except the black
    sidebar/tape, no glass, no glow. */
 
 :root {
   color-scheme: light;
-  --color-bg: #f4f1e7;
-  --color-bg-secondary: #f4efe0;
-  --color-panel: #fffdf6;
-  --color-panel-elevated: #fffdf6;
-  --color-border: #eae2cb;
-  --color-text: #262b23;
-  --color-text-muted: #55654a;
-  --color-company-dot: #43573a;
-  --color-peer-median: #8a5f1d;
-  --color-above-median: #1e7a3c;
-  --color-below-median: #c0392b;
-  --color-focus: #43573a;
-  --color-skeleton: #eae2cb;
-  --color-error: #b02a1e;
-  --color-danger-bg: #c0392b;
-  --color-on-danger: #fffdf6;
-  --color-accent-btn-bg: #22382a;
-  --color-accent-btn-text: #fffdf6;
-  --color-sidebar-from: #22382a;
-  --color-sidebar-to: #15261b;
-  --color-sidebar-panel: #2e4a38;
-  --color-sidebar-text: #d7e2cf;
-  --color-sidebar-muted: #9db894;
-  --color-gold: #c9a45c;
-  --color-sage: #7d8b74;
-  --color-olive: #5f7052;
-  --color-soft-fill: #f4efe0;
-  --color-beige: #f0ead6;
-  --color-tape-green: #4ade80;
-  --color-tape-red: #f87171;
-  --color-accent: #22382a;
-  --color-on-accent: #fffdf6;
-  --color-improving: #1e7a3c;
+  --color-bg: #f7f7f7;
+  --color-bg-secondary: #efefef;
+  --color-panel: #ffffff;
+  --color-panel-elevated: #ffffff;
+  --color-border: #d9d9d9;
+  --color-text: #111111;
+  --color-text-muted: #4d4d4d;
+  --color-company-dot: #111111;
+  --color-peer-median: #595959;
+  --color-above-median: #111111;
+  --color-below-median: #595959;
+  --color-focus: #000000;
+  --color-skeleton: #e0e0e0;
+  --color-error: #111111;
+  --color-danger-bg: #000000;
+  --color-on-danger: #ffffff;
+  --color-accent-btn-bg: #000000;
+  --color-accent-btn-text: #ffffff;
+  --color-sidebar-from: #111111;
+  --color-sidebar-to: #000000;
+  --color-sidebar-panel: #262626;
+  --color-sidebar-text: #f5f5f5;
+  --color-sidebar-muted: #bdbdbd;
+  --color-gold: #7a7a7a;
+  --color-sage: #8a8a8a;
+  --color-olive: #262626;
+  --color-soft-fill: #f0f0f0;
+  --color-beige: #e8e8e8;
+  --color-tape-green: #ffffff;
+  --color-tape-red: #a6a6a6;
+  --color-accent: #000000;
+  --color-on-accent: #ffffff;
+  --color-improving: #111111;
   --radius-card: 16px;
   --radius-panel: 12px;
   --radius-tile: 9px;
@@ -48,8 +48,8 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-urdu: "Noto Nastaliq Urdu", serif;
   --sidebar-width: 232px;
-  --shadow-card: 0 3px 14px rgba(90, 80, 50, 0.06);
-  --shadow-menu: 0 12px 32px rgba(21, 38, 27, 0.18);
+  --shadow-card: 0 3px 14px rgba(0, 0, 0, 0.06);
+  --shadow-menu: 0 12px 32px rgba(0, 0, 0, 0.18);
   --dur-fast: 150ms;
   --dur-base: 220ms;
   --dur-enter: 500ms;
@@ -195,9 +195,9 @@ label textarea {
   border-radius: 4px;
 }
 
-/* Forest surfaces: the light-theme focus colour (#43573a) is only
-   ~2:1 on the sidebar gradient. Gold is >= 4.1:1 on every forest
-   surface here (sidebar panel is the lightest), above the 3:1
+/* Black surfaces: the light-theme focus colour (#000000) is only
+   invisible on the black sidebar gradient. The mid-grey accent is
+   >= 3:1 on every black surface here (sidebar panel is the lightest),
    non-text minimum. The bottom-nav "more" menu is a light panel,
    so it keeps the standard ring. */
 .sidebar :focus-visible,
@@ -362,7 +362,7 @@ html[lang="ur"] .stat-card-value {
   border-radius: var(--radius-pill);
   padding: 10px 22px;
   font-weight: 600;
-  box-shadow: 0 3px 10px rgba(21, 38, 27, 0.22);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
   transition:
     transform var(--dur-fast) var(--ease-out),
     background var(--dur-fast) var(--ease-out);
@@ -455,13 +455,16 @@ html[lang="ur"] .stat-card-value {
 }
 
 .badge-mint {
-  color: var(--color-above-median);
+  background: var(--color-text);
+  color: var(--color-panel);
+  border-color: var(--color-text);
 }
 .badge-coral {
   color: var(--color-below-median);
 }
 .badge-amber {
   color: var(--color-peer-median);
+  border-style: dashed;
 }
 .badge-indigo {
   color: var(--color-company-dot);
@@ -996,8 +999,8 @@ html[lang="ur"] .sidebar-motto {
   height: 38px;
   flex: none;
   border-radius: 50%;
-  background: var(--color-gold);
-  color: #262b23;
+  background: var(--color-sidebar-text);
+  color: var(--color-sidebar-to);
   font-weight: 800;
   font-size: 14px;
 }
@@ -1170,7 +1173,7 @@ html[lang="ur"] .sidebar-motto {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(21, 38, 27, 0.45);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 70;
   display: flex;
   align-items: flex-start;
@@ -1849,7 +1852,7 @@ html[lang="ur"] .auth-forest .auth-motto {
     var(--color-panel) 9.5px 12.5px,
     transparent 12.5px
   );
-  filter: drop-shadow(0 1px 3px rgba(21, 38, 27, 0.3));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
   z-index: 2;
 }
 

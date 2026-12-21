@@ -43,7 +43,7 @@ describe("SettingsScreen", () => {
     expect(screen.getByRole("heading", { name: "Settings" })).toBeDefined();
     expect(screen.getAllByText(/saved on this device only/).length).toBeGreaterThan(0);
     expect(screen.getByText("Price not available")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Dark (forest)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dark (black)" }));
     expect(onThemeChange).toHaveBeenCalledWith("dark");
     fireEvent.click(screen.getByRole("button", { name: "Remove TEST" }));
     expect(onRemoveWatchlist).toHaveBeenCalledWith("TEST");
