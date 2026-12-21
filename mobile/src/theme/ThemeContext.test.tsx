@@ -18,7 +18,7 @@ function Probe() {
 describe("ThemeProvider", () => {
   afterEach(cleanup);
 
-  test("defaults to light cream and toggles to dark forest", () => {
+  test("defaults to light white and toggles to dark black", () => {
     render(
       <ThemeProvider>
         <Probe />

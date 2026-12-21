@@ -26,7 +26,7 @@ const fonts: ThemeFonts = {
   mono: pickFont(fontCandidates.mono),
 };
 
-// Light cream is the default (v6), matching the web. The mode lives in
+// Light (white) is the default, matching the web. The mode lives in
 // memory for the session only: no storage dependency is bundled yet, and
 // tokens/credentials are never written to device storage (standing rule).
 // Persisting the theme choice is a phase-two item (tasks.md T15 note).
