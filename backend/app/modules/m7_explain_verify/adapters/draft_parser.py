@@ -14,7 +14,7 @@ cannot smuggle unbounded text past the parser.
 import json
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.contracts.assistant import ExplanationStatement
 from app.contracts.risk import FindingLabel
@@ -41,6 +41,14 @@ class _DraftStatement(BaseModel):
     finding_id: str | None = Field(default=None, max_length=MAX_FINDING_ID_LENGTH)
     label: FindingLabel | None = None
     hypothesis: bool = False
+
+    @field_validator("value", "finding_id", "label", mode="before")
+    @classmethod
+    def _empty_string_to_none(cls, value: object) -> object:
+        """Treat empty string optional fields from JSON-mode models as null."""
+        if value == "":
+            return None
+        return value
 
 
 class _DraftPayload(BaseModel):

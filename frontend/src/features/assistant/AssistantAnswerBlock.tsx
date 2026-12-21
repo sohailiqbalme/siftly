@@ -14,6 +14,46 @@ function isVerifiedMetric(metric: PeerMetric): metric is VerifiedMetric {
   return metric.companyValue !== null;
 }
 
+function AnswerBody({ text }: { text: string }) {
+  const cleaned = plainDisplayText(text);
+  const lines = cleaned
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  if (lines.length <= 1) {
+    return <p>{cleaned}</p>;
+  }
+  const blocks: ({ kind: "p"; text: string } | { kind: "ul"; items: string[] })[] = [];
+  for (const line of lines) {
+    if (line.startsWith("• ")) {
+      const item = line.slice(2).trim();
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.kind === "ul") {
+        prev.items.push(item);
+      } else {
+        blocks.push({ kind: "ul", items: [item] });
+      }
+    } else {
+      blocks.push({ kind: "p", text: line });
+    }
+  }
+  return (
+    <div className="stack">
+      {blocks.map((block, index) =>
+        block.kind === "ul" ? (
+          <ul key={index} className="stack">
+            {block.items.map((item, itemIdx) => (
+              <li key={itemIdx}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={index}>{block.text}</p>
+        ),
+      )}
+    </div>
+  );
+}
+
 /** The answer to one question: text, evidence chips for its figures, the
  * verifier badge, and — when the verifier failed or the reply is the
  * fixed advice reply — the company's verified figures from getPeers.
@@ -31,7 +71,7 @@ export function AssistantAnswerBlock({
   const verified = (peers ?? []).filter(isVerifiedMetric);
   return (
     <div className="stack">
-      <p>{plainDisplayText(answer.text)}</p>
+      <AnswerBody text={answer.text} />
       {answer.figures.length > 0 ? (
         <details>
           <summary>{t("assistant.citationsHeading")}</summary>

@@ -97,6 +97,36 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "I can't answer that question from this company's analysis. "
             "I can explain its figures and findings, using only the verified evidence."
         ),
+        "greeting": (
+            "Hello! I'm your stock analysis assistant.\n"
+            "I explain this company's numbers in simple, everyday words using "
+            "official filings — no complex jargon and no buy/sell advice.\n"
+            "Try asking:\n"
+            "• Is this company profitable?\n"
+            "• How is cash flow and debt looking?\n"
+            "• Compare this company with similar companies."
+        ),
+        "system_help": (
+            "I am the evidence-based stock analysis assistant for this platform.\n"
+            "Here is what I can help you with:\n"
+            "• Simple explanations of profits, sales growth, cash flow, and debt.\n"
+            "• Safety and risk checks for the selected company.\n"
+            "• How the company compares with similar companies.\n"
+            "What I don't do: I never guess numbers, give buy/sell/hold advice, "
+            "predict future share prices, or answer personal questions."
+        ),
+        "personal_decline": (
+            "I can't answer personal questions or access private user details.\n"
+            "I only answer questions about this platform and the selected "
+            "company's verified stock analysis — such as profits, cash flow, "
+            "debt, risk checks, and peer comparisons."
+        ),
+        "off_topic": (
+            "I can't answer that question — I only help with this platform "
+            "and the selected company's verified stock analysis.\n"
+            "Ask me in simple words about profits, sales, cash flow, debt, "
+            "risk checks, or peer comparisons."
+        ),
         # Value and citation are separate statements: a number statement
         # carries only its one verified figure (M7 text guard), so the
         # formula/source citation travels as its own plain statement.
@@ -138,6 +168,37 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "میں اس سوال کا جواب اس کمپنی کے تجزیے سے نہیں دے سکتا۔ "
             "میں اس کے اعداد و شمار اور نتائج کی وضاحت کر سکتا ہوں، "
             "صرف تصدیق شدہ شواہد کی بنیاد پر۔"
+        ),
+        "greeting": (
+            "السلام علیکم! میں آپ کا اسٹاک تجزیہ معاون ہوں۔\n"
+            "میں سرکاری رپورٹس کی بنیاد پر اس کمپنی کے اعداد و شمار کو سادہ "
+            "الفاظ میں سمجھاتا ہوں — بغیر کسی مشکل اصطلاح اور خرید یا فروخت کے مشورے کے۔\n"
+            "آپ یہ سوالات پوچھ سکتے ہیں:\n"
+            "• کیا یہ کمپنی منافع بخش ہے؟\n"
+            "• نقد بہاؤ اور قرض کی صورتحال کیسی ہے؟\n"
+            "• اس کمپنی کا ہم عصر کمپنیوں سے موازنہ کریں۔"
+        ),
+        "system_help": (
+            "میں اس پلیٹ فارم کا شواہد پر مبنی اسٹاک تجزیہ معاون ہوں۔\n"
+            "میں ان چیزوں میں آپ کی مدد کر سکتا ہوں:\n"
+            "• منافع، آمدنی کی ترقی، نقد بہاؤ اور قرض کی سادہ وضاحت۔\n"
+            "• منتخب کمپنی کے خطرے اور تحفظ کی جانچ۔\n"
+            "• ملتی جلتی کمپنیوں سے موازنہ۔\n"
+            "میں اندازے نہیں لگاتا، خرید/فروخت کا مشورہ یا قیمت کی پیش گوئی نہیں "
+            "دیتا، اور ذاتی سوالات کے جواب نہیں دیتا۔"
+        ),
+        "personal_decline": (
+            "میں ذاتی سوالات کے جواب نہیں دے سکتا اور نہ ہی صارف کی نجی معلومات "
+            "استعمال کرتا ہوں۔\n"
+            "میں صرف اس پلیٹ فارم اور منتخب کمپنی کے تصدیق شدہ اسٹاک تجزیے "
+            "(منافع، نقد بہاؤ، قرض، خطرے کی جانچ اور موازنہ) کے بارے میں سادہ "
+            "الفاظ میں جواب دیتا ہوں۔"
+        ),
+        "off_topic": (
+            "میں اس سوال کا جواب نہیں دے سکتا — میں صرف اس پلیٹ فارم اور منتخب "
+            "کمپنی کے تصدیق شدہ اسٹاک تجزیے میں مدد کرتا ہوں۔\n"
+            "آپ سادہ الفاظ میں منافع، نقد بہاؤ، قرض، خطرے کی جانچ یا ہم عصر "
+            "کمپنیوں سے موازنے کے بارے میں پوچھ سکتے ہیں۔"
         ),
         "decline": (
             "میں اس سوال کا جواب نہیں دے سکتا۔ میں اس کمپنی کے تجزیے کے "
@@ -232,6 +293,26 @@ def not_available_text(language: str, reason: str = "") -> str:
 def unmatched_text(language: str) -> str:
     """The answer for a question matching no intent."""
     return _text(language, "unmatched")
+
+
+def greeting_text(language: str) -> str:
+    """Friendly non-expert greeting introducing what the assistant helps with."""
+    return _text(language, "greeting")
+
+
+def system_help_text(language: str) -> str:
+    """Plain-language explanation of what this platform and assistant do."""
+    return _text(language, "system_help")
+
+
+def personal_decline_text(language: str) -> str:
+    """Polite refusal for personal or private-information questions."""
+    return _text(language, "personal_decline")
+
+
+def off_topic_text(language: str) -> str:
+    """Polite redirection for non-stock, non-platform questions."""
+    return _text(language, "off_topic")
 
 
 def decline_text(language: str) -> str:

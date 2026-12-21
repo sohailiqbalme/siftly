@@ -17,6 +17,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.contracts.assistant import (
+    AssistantLanguage,
     ExplanationStatement,
     LlmCallRecord,
     VerifiedExplanation,
@@ -95,6 +96,11 @@ def _default_adapter() -> LlmAdapter | None:
     except Exception:
         logger.exception("llm adapter configuration failed; using fallback")
         return None
+
+
+def has_llm_provider() -> bool:
+    """Return True when at least one configured LLM provider is ready."""
+    return _default_adapter() is not None
 
 
 def _log_attempts(
@@ -511,13 +517,110 @@ def explain_report(
     return _generate_explanation(prompt, fallback_text, adapter, list(summary.evidence))
 
 
+def _normalized_language(language: str | None) -> AssistantLanguage:
+    """Resolve an optional language argument to the contract's EN/UR literal."""
+    return "ur" if language == "ur" else "en"
+
+
+def _enrich_contexts(
+    db: Session | None,
+    company_id: str | None,
+    contexts: list[EvidenceContext],
+) -> list[EvidenceContext]:
+    """Fill missing statement currency and as-of date when DB context is available."""
+    if db is None or not company_id or not contexts:
+        return contexts
+    if all(ctx.currency and ctx.as_of for ctx in contexts):
+        return contexts
+    statement_context = _statement_context_by_period(db, company_id)
+    if not statement_context:
+        return contexts
+    enriched: list[EvidenceContext] = []
+    for ctx in contexts:
+        currency, filed_date = statement_context.get(ctx.period, ("", ""))
+        enriched.append(
+            EvidenceContext(
+                metric_id=ctx.metric_id,
+                metric_name=ctx.metric_name,
+                period=ctx.period,
+                unit=ctx.unit,
+                currency=ctx.currency or currency,
+                as_of=ctx.as_of or filed_date or ctx.period,
+            )
+        )
+    return enriched
+
+
+def explain_evidence(
+    *,
+    subject: str,
+    question: str | None,
+    evidence: list[Evidence],
+    findings: list[RiskFinding] | None = None,
+    contexts: list[EvidenceContext] | None = None,
+    language: str | None = None,
+    fallback_explanation: VerifiedExplanation | None = None,
+    fallback_text: str = "",
+    fallback_cited: list[Evidence] | None = None,
+    db: Session | None = None,
+    company_id: str | None = None,
+    adapter: LlmAdapter | None = None,
+) -> VerifiedExplanation:
+    """Explain caller-supplied verified evidence with an LLM, falling back safely.
+
+    No configured provider, no evidence, provider error, or a blocked
+    claim returns `fallback_explanation` (when supplied) or the
+    deterministic evidence fallback — never unverified LLM text.
+    """
+    resolved_language = _normalized_language(language)
+    resolved_fallback_text = (
+        fallback_explanation.answer_text
+        if fallback_explanation is not None
+        else (fallback_text or fallback_for_evidence(evidence))
+    )
+    resolved_fallback_cited = (
+        list(fallback_explanation.cited_evidence)
+        if fallback_explanation is not None
+        else (list(fallback_cited) if fallback_cited is not None else list(evidence))
+    )
+    if not evidence:
+        if fallback_explanation is not None:
+            return fallback_explanation
+        return assemble_explanation(
+            [], [], [], resolved_fallback_text, resolved_fallback_cited
+        ).model_copy(update={"language": resolved_language})
+    chosen_adapter = adapter if adapter is not None else _default_adapter()
+    if chosen_adapter is None:
+        if fallback_explanation is not None:
+            return fallback_explanation
+        return assemble_explanation(
+            [], [], evidence, resolved_fallback_text, resolved_fallback_cited
+        ).model_copy(update={"language": resolved_language})
+    enriched_contexts = _enrich_contexts(db, company_id, list(contexts) if contexts else [])
+    prompt = LlmPrompt(
+        subject=subject,
+        question=question,
+        evidence=list(evidence),
+        findings=list(findings) if findings is not None else [],
+        language=resolved_language,
+        evidence_context=enriched_contexts,
+    )
+    explanation = _generate_explanation(
+        prompt, resolved_fallback_text, chosen_adapter, resolved_fallback_cited
+    )
+    return explanation.model_copy(update={"language": resolved_language})
+
+
 __all__ = [
+    "EvidenceContext",
     "ExplainDomainError",
     "SummaryDraft",
     "build_company_summary",
     "check_question_scope",
+    "explain_evidence",
     "explain_finding",
     "explain_report",
+    "has_llm_provider",
     "plain_finding_sentence",
     "result_period_types",
     "validate_company_has_data",

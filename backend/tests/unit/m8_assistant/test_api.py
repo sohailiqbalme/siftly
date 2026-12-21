@@ -530,3 +530,223 @@ def test_ask_comparison_with_named_peers_always_compares_fresh() -> None:
         )
     assert answer.answer.mode == "llm_verified"
     assert "10.0%" in answer.answer.answer_text
+
+
+def test_ask_uses_gemini_and_fails_over_to_groq_when_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When LLM keys exist, M8 calls Gemini -> Groq failover and verifies the reply."""
+    import json
+
+    import httpx
+
+    from app.modules.m7_explain_verify import api as m7_module
+    from app.modules.m7_explain_verify.adapters.failover_llm_adapter import FailoverLlmAdapter
+    from app.modules.m7_explain_verify.adapters.gemini_llm_adapter import GeminiLlmAdapter
+    from app.modules.m7_explain_verify.adapters.groq_llm_adapter import GroqLlmAdapter
+    from app.modules.m7_explain_verify.adapters.provider_config import load_llm_settings
+
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    llm = load_llm_settings()
+    calls: list[str] = []
+
+    def gemini_handler(request: httpx.Request) -> httpx.Response:
+        calls.append("gemini")
+        return httpx.Response(503, json={"error": "high demand"})
+
+    def groq_handler(request: httpx.Request) -> httpx.Response:
+        calls.append("groq")
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "statements": [
+                                        {
+                                            "kind": "number",
+                                            "text": (
+                                                "Net margin for 2024-09-30 is 12.0% "
+                                                "(source: SEC_EDGAR)."
+                                            ),
+                                            "value": "0.120000",
+                                            "evidence_index": 0,
+                                        },
+                                        {
+                                            "kind": "plain",
+                                            "text": (
+                                                "It measures net profit earned per dollar "
+                                                "of revenue."
+                                            ),
+                                        },
+                                    ]
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 40},
+                "model": "openai/gpt-oss-120b",
+            },
+        )
+
+    adapter = FailoverLlmAdapter(
+        [
+            GeminiLlmAdapter(
+                llm,
+                "test-gemini-key",
+                http_client=httpx.Client(transport=httpx.MockTransport(gemini_handler)),
+            ),
+            GroqLlmAdapter(
+                llm,
+                "test-groq-key",
+                http_client=httpx.Client(transport=httpx.MockTransport(groq_handler)),
+            ),
+        ],
+        llm,
+    )
+    monkeypatch.setattr(m7_module, "build_default_llm_adapter", lambda: adapter)
+    monkeypatch.setattr(m7_module, "_statement_context_by_period", lambda _db, _cid: {})
+    with _scope_passing(), patch.object(m8_api, "list_latest_metrics", return_value=[metric]):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert calls == ["gemini", "groq"]
+    assert answer.answer.mode == "llm_verified"
+    assert "It measures net profit earned per dollar of revenue." in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
+    assert answer.answer.cited_evidence == [metric.evidence]
+
+
+def test_ask_unmatched_open_question_uses_llm_over_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Open-ended questions not matching keywords use Gemini/Groq over the report."""
+    import json
+
+    import httpx
+
+    from app.modules.m7_explain_verify import api as m7_module
+    from app.modules.m7_explain_verify.adapters.gemini_llm_adapter import GeminiLlmAdapter
+    from app.modules.m7_explain_verify.adapters.provider_config import load_llm_settings
+
+    db = MagicMock()
+    report = make_report()
+    llm = load_llm_settings()
+
+    def gemini_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json.dumps(
+                                        {
+                                            "statements": [
+                                                {
+                                                    "kind": "number",
+                                                    "text": "Net margin for 2024-09-30 was 12.0%.",
+                                                    "value": "0.120000",
+                                                    "evidence_index": 0,
+                                                },
+                                                {
+                                                    "kind": "plain",
+                                                    "text": (
+                                                        "Profitability reflects verified "
+                                                        "SEC_EDGAR figures."
+                                                    ),
+                                                },
+                                            ]
+                                        }
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "usageMetadata": {"promptTokenCount": 90, "candidatesTokenCount": 25},
+                "modelVersion": "gemini-3.5-flash-lite",
+            },
+        )
+
+    adapter = GeminiLlmAdapter(
+        llm,
+        "test-gemini-key",
+        http_client=httpx.Client(transport=httpx.MockTransport(gemini_handler)),
+    )
+    monkeypatch.setattr(m7_module, "build_default_llm_adapter", lambda: adapter)
+    monkeypatch.setattr(m7_module, "_statement_context_by_period", lambda _db, _cid: {})
+    with (
+        _scope_passing(),
+        patch.object(m8_api, "build_report", return_value=report),
+        patch.object(m8_api, "result_period_types", return_value={}),
+    ):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "How is profitability looking?")
+    assert answer.answer.mode == "llm_verified"
+    assert "Profitability reflects verified SEC_EDGAR figures." in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
+
+
+def test_ask_falls_back_to_deterministic_when_llm_fails_or_tampers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When providers fail or tamper a number, M8 returns the verified deterministic draft."""
+    import json
+
+    import httpx
+
+    from app.modules.m7_explain_verify import api as m7_module
+    from app.modules.m7_explain_verify.adapters.gemini_llm_adapter import GeminiLlmAdapter
+    from app.modules.m7_explain_verify.adapters.provider_config import load_llm_settings
+
+    db = MagicMock()
+    metric = make_metric("MET-005", Decimal("0.120000"))
+    llm = load_llm_settings()
+
+    tampered_adapter = GeminiLlmAdapter(
+        llm,
+        "test-gemini-key",
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(
+                    200,
+                    json={
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "text": json.dumps(
+                                                {
+                                                    "statements": [
+                                                        {
+                                                            "kind": "number",
+                                                            "text": "Net margin is 99.9%.",
+                                                            "value": "0.999000",
+                                                            "evidence_index": 0,
+                                                        }
+                                                    ]
+                                                }
+                                            )
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                )
+            )
+        ),
+    )
+    monkeypatch.setattr(m7_module, "build_default_llm_adapter", lambda: tampered_adapter)
+    monkeypatch.setattr(m7_module, "_statement_context_by_period", lambda _db, _cid: {})
+    with _scope_passing(), patch.object(m8_api, "list_latest_metrics", return_value=[metric]):
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert answer.answer.mode == "deterministic_fallback"
+    assert "99.9%" not in answer.answer.answer_text
+    assert "12.0%" in answer.answer.answer_text
+    assert answer.answer.cited_evidence == [metric.evidence]

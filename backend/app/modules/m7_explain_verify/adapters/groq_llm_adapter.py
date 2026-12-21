@@ -51,6 +51,8 @@ class GroqLlmAdapter(HttpLlmAdapter):
             "max_tokens": self._llm_settings.max_output_tokens,
             "response_format": {"type": "json_object"},
         }
+        if settings.model.startswith("openai/gpt-oss"):
+            payload["reasoning_effort"] = "low"
         body = post_provider_json(
             self._client,
             provider=self.provider,

@@ -417,3 +417,98 @@ def test_voice_endpoint_without_groq_key_is_503_bilingual(
     assert body["message"]
     assert body["message_ur"]
     assert body["request_id"]
+
+
+def test_ask_end_to_end_with_gemini_to_groq_failover(
+    m8_env: tuple[TestClient, sessionmaker[Session]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """End-to-end HTTP /ask uses Gemini->Groq failover and verifies the response (FR-11, FR-12)."""
+    import json
+
+    import httpx
+
+    from app.modules.m7_explain_verify import api as m7_api
+    from app.modules.m7_explain_verify.adapters.failover_llm_adapter import FailoverLlmAdapter
+    from app.modules.m7_explain_verify.adapters.gemini_llm_adapter import GeminiLlmAdapter
+    from app.modules.m7_explain_verify.adapters.groq_llm_adapter import GroqLlmAdapter
+    from app.modules.m7_explain_verify.adapters.provider_config import load_llm_settings
+
+    client, testing_session = m8_env
+    with testing_session() as db:
+        _seed_all(db)
+    _register_and_login(client, email="user-llm@example.com")
+
+    llm = load_llm_settings()
+    seen_providers: list[str] = []
+
+    def gemini_timeout(request: httpx.Request) -> httpx.Response:
+        seen_providers.append("gemini")
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    def groq_answer(request: httpx.Request) -> httpx.Response:
+        seen_providers.append("groq")
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "statements": [
+                                        {
+                                            "kind": "number",
+                                            "text": (
+                                                "Net margin for 2024-09-30 was 12.0% "
+                                                "based on SEC_EDGAR data."
+                                            ),
+                                            "value": "0.120000",
+                                            "evidence_index": 0,
+                                        },
+                                        {
+                                            "kind": "plain",
+                                            "text": (
+                                                "This reflects the share of revenue kept "
+                                                "as net profit."
+                                            ),
+                                        },
+                                    ]
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 150, "completion_tokens": 45},
+                "model": "openai/gpt-oss-120b",
+            },
+        )
+
+    adapter = FailoverLlmAdapter(
+        [
+            GeminiLlmAdapter(
+                llm,
+                "test-gemini-key",
+                http_client=httpx.Client(transport=httpx.MockTransport(gemini_timeout)),
+            ),
+            GroqLlmAdapter(
+                llm,
+                "test-groq-key",
+                http_client=httpx.Client(transport=httpx.MockTransport(groq_answer)),
+            ),
+        ],
+        llm,
+    )
+    monkeypatch.setattr(m7_api, "build_default_llm_adapter", lambda: adapter)
+
+    response = client.post(
+        f"/api/v1/assistant/companies/{TARGET_ID}/ask",
+        json={"question": "What is the net margin?"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert seen_providers == ["gemini", "groq"]
+    assert body["answer"]["mode"] == "llm_verified"
+    assert "share of revenue kept as net profit" in body["answer"]["answer_text"]
+    assert "12.0%" in body["answer"]["answer_text"]
+    assert body["answer"]["cited_evidence"]

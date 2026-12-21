@@ -1,7 +1,7 @@
 """Unit tests for the M7 API facade (FR-11, FR-13, FR-22, M7-06, M7-08)."""
 
 from contextlib import AbstractContextManager
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
@@ -231,3 +231,125 @@ def test_explain_report_selects_latest_period_per_metric_for_prompt() -> None:
     results_in_prompt = [e.result for e in seen[0].evidence]
     assert "0.120000" in results_in_prompt
     assert "0.150000" not in results_in_prompt
+
+
+def test_explain_evidence_returns_verified_llm_and_falls_back_safely() -> None:
+    """explain_evidence verifies LLM output in the caller's language and falls back safely."""
+    import json
+
+    import httpx
+
+    from app.contracts.assistant import VerifiedExplanation
+    from app.modules.m7_explain_verify.adapters.failover_llm_adapter import FailoverLlmAdapter
+    from app.modules.m7_explain_verify.adapters.gemini_llm_adapter import GeminiLlmAdapter
+    from app.modules.m7_explain_verify.adapters.groq_llm_adapter import GroqLlmAdapter
+    from app.modules.m7_explain_verify.adapters.provider_config import load_llm_settings
+
+    evidence = [make_evidence(result="0.120000")]
+    ctx = m7_api.EvidenceContext(
+        metric_id="MET-005",
+        metric_name="Net margin",
+        period="2024-09-30",
+        unit="ratio",
+        currency="USD",
+        as_of="2024-10-15",
+    )
+    fallback = VerifiedExplanation(
+        answer_text="Deterministic fallback net margin.",
+        mode="llm_verified",
+        language="en",
+        cited_evidence=evidence,
+        generated_at=datetime.now(UTC),
+    )
+    assert (
+        m7_api.explain_evidence(
+            subject="assistant answer",
+            question="What is the net margin?",
+            evidence=evidence,
+            contexts=[ctx],
+            language="en",
+            fallback_explanation=fallback,
+        )
+        == fallback
+    )
+
+    llm = load_llm_settings()
+    gemini_down = GeminiLlmAdapter(
+        llm,
+        "test-gemini-key",
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(503, json={"error": "busy"}))
+        ),
+    )
+    groq_ok_body = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "statements": [
+                                {
+                                    "kind": "number",
+                                    "text": "Net margin for 2024-09-30 is 12.0%.",
+                                    "value": "0.120000",
+                                    "evidence_index": 0,
+                                },
+                                {
+                                    "kind": "plain",
+                                    "text": "This comes from SEC_EDGAR filing data.",
+                                },
+                            ]
+                        }
+                    )
+                }
+            }
+        ],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 30},
+        "model": "openai/gpt-oss-120b",
+    }
+    groq_ok = GroqLlmAdapter(
+        llm,
+        "test-groq-key",
+        http_client=httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(200, json=groq_ok_body))
+        ),
+    )
+    failover = FailoverLlmAdapter([gemini_down, groq_ok], llm)
+    verified = m7_api.explain_evidence(
+        subject="assistant answer",
+        question="What is the net margin?",
+        evidence=evidence,
+        contexts=[ctx],
+        language="en",
+        fallback_explanation=fallback,
+        adapter=failover,
+    )
+    assert verified.mode == "llm_verified"
+    assert verified.language == "en"
+    assert "Net margin for 2024-09-30 is 12.0%." in verified.answer_text
+    assert verified.cited_evidence == evidence
+
+    tampered = FakeLlmAdapter(
+        draft_override=LlmDraft(
+            statements=[
+                ExplanationStatement(
+                    kind="number",
+                    text="Net margin is 99.0%.",
+                    value="0.990000",
+                    evidence_index=0,
+                )
+            ]
+        )
+    )
+    blocked = m7_api.explain_evidence(
+        subject="assistant answer",
+        question="What is the net margin?",
+        evidence=evidence,
+        contexts=[ctx],
+        language="en",
+        fallback_explanation=fallback,
+        adapter=tampered,
+    )
+    assert blocked.mode == "deterministic_fallback"
+    assert blocked.answer_text == fallback.answer_text
+    assert "99.0%" not in blocked.answer_text

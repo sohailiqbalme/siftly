@@ -4,6 +4,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from typing import Literal
 
 from sqlalchemy.orm import Session
 
@@ -17,7 +18,8 @@ from app.contracts.assistant import (
 from app.contracts.auth import User
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
-from app.contracts.peers import PeerComparison
+from app.contracts.peers import PeerComparison, PeerMetricComparison
+from app.contracts.risk import RiskFinding
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
 from app.modules.m5_peers.api import (
@@ -28,9 +30,12 @@ from app.modules.m5_peers.api import (
 )
 from app.modules.m6_evidence.api import ReportDomainError, build_report
 from app.modules.m7_explain_verify.api import (
+    EvidenceContext,
     ExplainDomainError,
     build_company_summary,
     check_question_scope,
+    explain_evidence,
+    has_llm_provider,
     result_period_types,
     validate_company_has_data,
     verify_statements,
@@ -44,7 +49,7 @@ from app.modules.m8_assistant.adapters.speech_factory import (
     build_default_speech_adapter,
     voice_caps,
 )
-from app.modules.m8_assistant.domain import draft_builder, premise, templates
+from app.modules.m8_assistant.domain import draft_builder, premise, query_guard, templates
 from app.modules.m8_assistant.domain.audio_container import (
     detect_audio_extension,
 )
@@ -201,6 +206,106 @@ def _verify(draft: CitedDraft, language: AssistantLanguage) -> VerifiedExplanati
     return _localize(verified, language)
 
 
+def _unmatched_explanation(language: AssistantLanguage) -> VerifiedExplanation:
+    """Deterministic fallback reply when a question matches no intent or evidence."""
+    return VerifiedExplanation(
+        answer_text=templates.unmatched_text(language),
+        mode="deterministic_fallback",
+        language=language,
+        claims=[],
+        cited_evidence=[],
+        generated_at=datetime.now(UTC),
+    )
+
+
+def _contexts_for_draft(
+    draft: CitedDraft,
+    *,
+    metric_results: list[MetricResult] | None = None,
+    findings: list[RiskFinding] | None = None,
+    comparisons: list[PeerMetricComparison] | None = None,
+) -> list[EvidenceContext]:
+    """Build M7 EvidenceContext metadata aligned 1:1 with `draft.evidence`."""
+    by_metric = {item.metric_id: item for item in (metric_results or [])}
+    finding_by_evidence = {id(item.evidence): item for item in (findings or [])}
+    comp_by_evidence = {id(item.evidence): item for item in (comparisons or [])}
+    comp_by_metric = {item.metric_id: item for item in (comparisons or [])}
+    contexts: list[EvidenceContext] = []
+    for index, record in enumerate(draft.evidence):
+        display_ctx = draft.contexts[index] if index < len(draft.contexts) else None
+        metric_id = display_ctx.metric_id if display_ctx is not None else ""
+        unit = display_ctx.unit if display_ctx is not None else ""
+        currency = display_ctx.currency if display_ctx is not None else ""
+        finding = finding_by_evidence.get(id(record))
+        if finding is not None:
+            period = finding.period_end.isoformat()
+            contexts.append(
+                EvidenceContext(
+                    metric_id=metric_id,
+                    metric_name=finding.name,
+                    period=period,
+                    unit=unit,
+                    currency=currency,
+                    as_of=period,
+                )
+            )
+            continue
+        metric = by_metric.get(metric_id)
+        period = metric.period_end.isoformat() if metric is not None else ""
+        metric_name = metric.name if metric is not None else ""
+        comp = comp_by_evidence.get(id(record))
+        if comp is not None:
+            metric_name = f"{comp.name} (peer median)"
+        elif record.formula.startswith("minimum of "):
+            named = comp_by_metric.get(metric_id)
+            metric_name = f"{named.name} (peer minimum)" if named is not None else metric_name
+        elif record.formula.startswith("maximum of "):
+            named = comp_by_metric.get(metric_id)
+            metric_name = f"{named.name} (peer maximum)" if named is not None else metric_name
+        contexts.append(
+            EvidenceContext(
+                metric_id=metric_id,
+                metric_name=metric_name,
+                period=period,
+                unit=unit,
+                currency=currency,
+            )
+        )
+    return contexts
+
+
+def _answer_with_llm_or_fallback(
+    db: Session,
+    company_id: str,
+    question: str,
+    draft: CitedDraft,
+    language: AssistantLanguage,
+    *,
+    metric_results: list[MetricResult] | None = None,
+    findings: list[RiskFinding] | None = None,
+    comparisons: list[PeerMetricComparison] | None = None,
+) -> VerifiedExplanation:
+    """Verify the deterministic draft as fallback, then run M7 LLM when configured."""
+    fallback = _verify(draft, language)
+    contexts = _contexts_for_draft(
+        draft,
+        metric_results=metric_results,
+        findings=findings,
+        comparisons=comparisons,
+    )
+    return explain_evidence(
+        db=db,
+        company_id=company_id,
+        subject=f"assistant answer for company {company_id}",
+        question=question,
+        evidence=draft.evidence,
+        findings=draft.findings,
+        contexts=contexts,
+        language=language,
+        fallback_explanation=fallback,
+    )
+
+
 def _load_latest_metrics_or_none(db: Session, company_id: str) -> list[MetricResult] | None:
     """Return the latest persisted metric results, or None when no run is saved."""
     try:
@@ -299,9 +404,9 @@ def _with_premise_correction(
 def _answer_metrics(
     db: Session,
     company_id: str,
+    question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
-    question: str = "",
 ) -> VerifiedExplanation:
     """Answer a metric question from the latest persisted results."""
     results = _load_latest_metrics_or_none(db, company_id)
@@ -334,7 +439,9 @@ def _answer_metrics(
             language, reason="no result for one of those figures has been saved"
         )
         draft = draft_builder.merge_drafts(draft, draft_builder.draft_for_note(note))
-    return _verify(draft, language)
+    return _answer_with_llm_or_fallback(
+        db, company_id, question, draft, language, metric_results=selected
+    )
 
 
 def _line_item_candidates(
@@ -447,6 +554,7 @@ def _answer_line_items(
 def _answer_findings(
     db: Session,
     company_id: str,
+    question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
 ) -> VerifiedExplanation:
@@ -466,12 +574,16 @@ def _answer_findings(
                 language,
                 reason="no finding for that check has been saved",
             )
-    return _verify(draft_builder.draft_for_findings(language, findings), language)
+    draft = draft_builder.draft_for_findings(language, findings)
+    return _answer_with_llm_or_fallback(
+        db, company_id, question, draft, language, findings=findings
+    )
 
 
 def _answer_definitions(
     db: Session,
     company_id: str,
+    question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
 ) -> VerifiedExplanation:
@@ -483,7 +595,7 @@ def _answer_definitions(
     wording.
     """
     if classification.rule_ids and not classification.metric_ids:
-        return _answer_findings(db, company_id, classification, language)
+        return _answer_findings(db, company_id, question, classification, language)
     results = _load_latest_metrics_or_none(db, company_id)
     if not results:
         return _not_available(
@@ -498,6 +610,7 @@ def _answer_definitions(
     if not selected:
         return _not_available(language, reason="no result for that figure has been saved")
     drafts = [draft_builder.draft_for_definitions(language, selected)]
+    findings: list[RiskFinding] = []
     if classification.rule_ids:
         try:
             findings = list_latest_findings(db, company_id)
@@ -508,7 +621,10 @@ def _answer_definitions(
         findings = [item for item in findings if item.rule_id in classification.rule_ids]
         if findings:
             drafts.append(draft_builder.draft_for_findings(language, findings))
-    return _verify(draft_builder.merge_drafts(*drafts), language)
+    merged = draft_builder.merge_drafts(*drafts)
+    return _answer_with_llm_or_fallback(
+        db, company_id, question, merged, language, metric_results=selected, findings=findings
+    )
 
 
 def _latest_persisted_comparison(
@@ -537,6 +653,7 @@ def _latest_persisted_comparison(
 def _answer_comparison(
     db: Session,
     company_id: str,
+    question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
     peer_company_ids: list[str] | None,
@@ -583,25 +700,24 @@ def _answer_comparison(
     target_results = {
         metric_id: _latest_result(group, period_types) for metric_id, group in grouped.items()
     }
-    return _verify(
-        draft_builder.draft_for_comparison(language, comparisons, target_results), language
+    draft = draft_builder.draft_for_comparison(language, comparisons, target_results)
+    return _answer_with_llm_or_fallback(
+        db,
+        company_id,
+        question,
+        draft,
+        language,
+        metric_results=list(target_results.values()),
+        comparisons=comparisons,
     )
 
 
-def _answer_summary(
+def _report_evidence_pack(
     db: Session,
     company_id: str,
-    classification: QuestionClassification,
-    language: AssistantLanguage,
-) -> VerifiedExplanation:
-    """Answer a summary question with the plain company summary.
-
-    Latest period per metric (annual when statement types are known,
-    honouring a year named in the question) plus findings, grouped
-    plain sentences with formatted figures and risk findings in plain
-    words — built deterministically in M7 and verified here like
-    every other draft, never a dump of every metric and period.
-    """
+    period_year: int | None,
+) -> tuple[list[MetricResult], list[RiskFinding]]:
+    """Load latest annual-preferred metrics and findings from the company report."""
     try:
         report = build_report(db, company_id)
     except ReportDomainError as exc:
@@ -610,16 +726,61 @@ def _answer_summary(
     metric_ids = tuple(dict.fromkeys(result.metric_id for result in all_metrics))
     period_types = (
         result_period_types(db, company_id, all_metrics)
-        if all_metrics
-        and _has_shared_latest_period(all_metrics, metric_ids, classification.period_year)
+        if all_metrics and _has_shared_latest_period(all_metrics, metric_ids, period_year)
         else None
     )
     metric_results, _ = (
-        _select_results(all_metrics, metric_ids, classification.period_year, period_types)
+        _select_results(all_metrics, metric_ids, period_year, period_types)
         if all_metrics
         else ([], [])
     )
     findings = list(report.findings.findings) if report.findings.status == "available" else []
+    return metric_results, findings
+
+
+def _report_llm_payload(
+    metric_results: list[MetricResult],
+    findings: list[RiskFinding],
+) -> tuple[list[Evidence], list[EvidenceContext]]:
+    """Build prompt evidence (computed metrics preferred, plus findings) and contexts."""
+    computed = [item for item in metric_results if item.status == "computed"]
+    chosen_metrics = computed or metric_results
+    evidence = [item.evidence for item in chosen_metrics] + [item.evidence for item in findings]
+    contexts = [
+        EvidenceContext(
+            metric_id=item.metric_id,
+            metric_name=item.name,
+            period=item.period_end.isoformat(),
+            unit=item.unit,
+        )
+        for item in chosen_metrics
+    ] + [
+        EvidenceContext(
+            metric_name=item.name,
+            period=item.period_end.isoformat(),
+            as_of=item.period_end.isoformat(),
+        )
+        for item in findings
+    ]
+    return evidence, contexts
+
+
+def _answer_summary(
+    db: Session,
+    company_id: str,
+    question: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+) -> VerifiedExplanation:
+    """Answer a summary question with an LLM explanation backed by the plain summary fallback.
+
+    Latest period per metric (annual when statement types are known,
+    honouring a year named in the question) plus findings, grouped
+    plain sentences with formatted figures and risk findings in plain
+    words — built deterministically in M7 and verified here like
+    every other draft, never a dump of every metric and period.
+    """
+    metric_results, findings = _report_evidence_pack(db, company_id, classification.period_year)
     summary = build_company_summary(
         metric_results,
         findings,
@@ -634,7 +795,89 @@ def _answer_summary(
         findings=summary.findings,
         contexts=list(summary.contexts),
     )
-    return _verify(draft, language)
+    fallback = _verify(draft, language)
+    evidence, contexts = _report_llm_payload(metric_results, findings)
+    return explain_evidence(
+        db=db,
+        company_id=company_id,
+        subject=f"assistant summary for company {company_id}",
+        question=question,
+        evidence=evidence,
+        findings=findings,
+        contexts=contexts,
+        language=language,
+        fallback_explanation=fallback,
+    )
+
+
+def _non_stock_explanation(
+    category: query_guard.NonStockCategory,
+    language: AssistantLanguage,
+) -> VerifiedExplanation:
+    """Return a clean EN/UR response for greetings, system help, personal, or off-topic queries."""
+    if category == "greeting":
+        text = templates.greeting_text(language)
+        mode: Literal["deterministic_fallback", "scope_declined"] = "deterministic_fallback"
+    elif category == "system":
+        text = templates.system_help_text(language)
+        mode = "deterministic_fallback"
+    elif category == "personal":
+        text = templates.personal_decline_text(language)
+        mode = "scope_declined"
+    else:
+        text = templates.off_topic_text(language)
+        mode = "deterministic_fallback"
+    return VerifiedExplanation(
+        answer_text=text,
+        mode=mode,
+        language=language,
+        claims=[],
+        cited_evidence=[],
+        generated_at=datetime.now(UTC),
+    )
+
+
+def _answer_unmatched(
+    db: Session,
+    company_id: str,
+    question: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+) -> VerifiedExplanation:
+    """Handle greetings/system/personal/off-topic queries, or answer stock questions via LLM."""
+    non_stock = query_guard.classify_non_stock_query(question)
+    if non_stock is not None:
+        return _non_stock_explanation(non_stock, language)
+    fallback = _unmatched_explanation(language)
+    if not has_llm_provider():
+        return fallback
+    metric_results, findings = _report_evidence_pack(db, company_id, classification.period_year)
+    summary = build_company_summary(
+        metric_results,
+        findings,
+        language,
+        result_period_types(db, company_id, metric_results),
+    )
+    if summary.statements:
+        summary_draft = draft_builder.CitedDraft(
+            statements=summary.statements,
+            evidence=summary.evidence,
+            findings=summary.findings,
+            contexts=list(summary.contexts),
+        )
+        fallback = _verify(summary_draft, language)
+    evidence, contexts = _report_llm_payload(metric_results, findings)
+    return explain_evidence(
+        db=db,
+        company_id=company_id,
+        subject=f"assistant answer for company {company_id}",
+        question=question,
+        evidence=evidence,
+        findings=findings,
+        contexts=contexts,
+        language=language,
+        fallback_explanation=fallback,
+    )
 
 
 def _answer_question(
@@ -650,25 +893,20 @@ def _answer_question(
     if declined is not None:
         return _localize(declined, language)
     if classification.intent == "metric":
-        return _answer_metrics(db, company_id, classification, language, question)
+        return _answer_metrics(db, company_id, question, classification, language)
     if classification.intent == "line_item":
         return _answer_line_items(db, company_id, classification, language, question)
     if classification.intent == "finding":
-        return _answer_findings(db, company_id, classification, language)
+        return _answer_findings(db, company_id, question, classification, language)
     if classification.intent == "comparison":
-        return _answer_comparison(db, company_id, classification, language, peer_company_ids)
+        return _answer_comparison(
+            db, company_id, question, classification, language, peer_company_ids
+        )
     if classification.intent == "definition":
-        return _answer_definitions(db, company_id, classification, language)
+        return _answer_definitions(db, company_id, question, classification, language)
     if classification.intent == "summary":
-        return _answer_summary(db, company_id, classification, language)
-    return VerifiedExplanation(
-        answer_text=templates.unmatched_text(language),
-        mode="deterministic_fallback",
-        language=language,
-        claims=[],
-        cited_evidence=[],
-        generated_at=datetime.now(UTC),
-    )
+        return _answer_summary(db, company_id, question, classification, language)
+    return _answer_unmatched(db, company_id, question, classification, language)
 
 
 def ask_question(

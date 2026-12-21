@@ -4,8 +4,21 @@ from collections.abc import Generator
 from unittest import mock
 
 import pytest
+from pydantic import SecretStr
 
+from app.core.config import settings
 from tests.fixtures.fake_llm import FakeLLMClient
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_real_llm_keys() -> Generator[None, None, None]:
+    """Isolate tests from developer `.env` LLM keys so tests never hit live providers."""
+    with (
+        mock.patch.object(settings, "gemini_api_key", SecretStr("")),
+        mock.patch.object(settings, "groq_api_key", SecretStr("")),
+        mock.patch.object(settings, "local_server_api_key", SecretStr("")),
+    ):
+        yield
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -24,7 +24,7 @@ export function plainDisplayText(text: string): string {
       return Number.isFinite(value) ? value.toFixed(2) : match;
     })
     .replace(/\(\s*\)/g, "")
-    .replace(/\s{2,}/g, " ")
-    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/[^\S\n]{2,}/g, " ")
+    .replace(/[^\S\n]+([.,;:])/g, "$1")
     .trim();
 }

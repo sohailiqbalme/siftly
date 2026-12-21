@@ -491,3 +491,42 @@ def test_call_log_lines_per_attempt_without_keys(
     assert "shadow_cost_usd=0.00018" in lines[1]
     assert "estimated_cost=0 USD" in lines[1]
     assert GEMINI_KEY not in caplog.text and GROQ_KEY not in caplog.text
+
+
+def test_groq_accepts_empty_string_optional_fields_and_sets_low_reasoning() -> None:
+    """OpenAI-compatible JSON replies with "" optional fields parse cleanly."""
+    seen_payload: dict[str, Any] = {}
+    body = {
+        "choices": [
+            {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "statements": [
+                                {
+                                    "kind": "number",
+                                    "text": "The recorded value is 0.120000.",
+                                    "value": "0.120000",
+                                    "evidence_index": 0,
+                                    "finding_id": "",
+                                    "label": "",
+                                    "hypothesis": False,
+                                }
+                            ]
+                        }
+                    )
+                }
+            }
+        ],
+        "usage": {"prompt_tokens": 50, "completion_tokens": 20},
+        "model": "openai/gpt-oss-120b",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_payload.update(json.loads(request.content))
+        return httpx.Response(200, json=body)
+
+    draft = _groq(handler).explain(_prompt())
+    assert seen_payload["reasoning_effort"] == "low"
+    assert draft.statements[0].finding_id is None
+    assert draft.statements[0].label is None

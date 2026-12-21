@@ -135,4 +135,10 @@ describe("plain display text guard", () => {
       "Revenue grew 17.8% in the year.",
     );
   });
+
+  it("preserves intentional line breaks while collapsing extra spaces", () => {
+    expect(plainDisplayText("Hello!  I can help.\n• Profits\n• Cash flow")).toBe(
+      "Hello! I can help.\n• Profits\n• Cash flow",
+    );
+  });
 });

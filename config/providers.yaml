@@ -111,16 +111,16 @@ llm:
   # Provisional free-tier guards (TODO(supervisor): confirm numbers).
   daily_call_quota: 500 # real generations per UTC day; past it, fallback
   max_concurrent_calls: 4 # simultaneous calls per provider
-  total_budget_seconds: 15
+  total_budget_seconds: 22
   max_output_tokens: 2048
   temperature: 0.2
   gemini:
     model: "gemini-3.5-flash-lite"
-    timeout_seconds: 7
+    timeout_seconds: 12
     base_url: "https://generativelanguage.googleapis.com/v1beta"
   groq:
     model: "openai/gpt-oss-120b"
-    timeout_seconds: 8
+    timeout_seconds: 10
     base_url: "https://api.groq.com/openai/v1"
   circuit_breaker:
     failure_threshold: 3
