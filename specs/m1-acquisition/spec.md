@@ -61,6 +61,13 @@ Step 1 tables, and produce a `DataQualityReport` for every ingestion (FR-3).
   - GIVEN an EDGAR directory fixture containing companies across multiple sectors WHEN
     `search_companies(query)` or `GET /api/v1/acquisition/companies/search?q=...` is called
     with a partial name or ticker THEN matching canonical `Company` records are returned.
+  - GIVEN the directory provider fails (timeout, 5xx, or a malformed payload that
+    parses to zero usable entries) WHEN search is called THEN it degrades honestly
+    (FR-24): a stale cached directory is served if one exists, else locally stored
+    matches are returned, each with `degraded: true` and a bilingual (EN/UR) notice
+    with retry guidance. Only when nothing could be searched and nothing was found
+    does search return the standard bilingual 503 `provider_unavailable` error — an
+    empty result list always means "searched, no match", never a false empty.
 - **FR-2 / EDGAR & Price Adapters:**
   - GIVEN a recorded/synthetic EDGAR submissions + XBRL company-facts response WHEN
     `SecEdgarClient` fetches a company's filings THEN it sends the declared `User-Agent`,

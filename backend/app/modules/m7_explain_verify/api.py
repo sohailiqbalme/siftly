@@ -178,7 +178,14 @@ def _generate_explanation(
             for index in range(len(prompt.evidence))
         )
     ]
-    checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts)
+    # Each figure's reporting period travels with its display context
+    # so the verifier can block the right figure shown under the
+    # wrong year/quarter/date; "" (not available) stays unjudged.
+    periods: list[date | str | None] = [
+        prompt.evidence_context[index].period if index < len(prompt.evidence_context) else None
+        for index in range(len(prompt.evidence))
+    ]
+    checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts, periods)
     return assemble_explanation(
         draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
     )
@@ -320,6 +327,7 @@ def verify_statements(
     evidence: list[Evidence],
     findings: list[RiskFinding] | None = None,
     contexts: list[DisplayContext | None] | None = None,
+    periods: list[date | str | None] | None = None,
 ) -> VerifiedExplanation:
     """Verify a caller-supplied draft against its evidence (no database).
 
@@ -328,8 +336,13 @@ def verify_statements(
     `contexts` aligns by index with `evidence` (metric/unit/currency
     per figure); without it a displayed figure traces only as the
     exact/plain form, never as an invented percent or currency amount.
+    `periods` likewise aligns by index and carries each figure's
+    reporting period-end, so a wrong year/quarter/date in the text
+    blocks; without it a record's period comes only from its own
+    evidence inputs or a linked finding, and a figure whose period
+    is unknown has its period claims left unjudged, never guessed.
     """
-    checks = _verify(statements, evidence, findings, contexts)
+    checks = _verify(statements, evidence, findings, contexts, periods)
     return assemble_explanation(
         list(statements),
         checks,

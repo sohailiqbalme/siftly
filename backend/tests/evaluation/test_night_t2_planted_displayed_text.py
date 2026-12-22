@@ -15,11 +15,18 @@
 # text is never displayed.
 #
 # Measured result at introduction (2026-12-13, HEAD d74624d): 9 of 10
-# caught. The miss is wrong_period: dates are masked as references
+# caught. The miss was wrong_period: dates are masked as references
 # before the quantity scan, and metric Evidence carries no period_end
-# input, so the verifier has nothing to check a displayed period
-# against. That gap is asserted as-is below so a future fix flips this
-# test and forces the count to be re-measured, not silently improved.
+# input, so the verifier had nothing to check a displayed period
+# against. Fixed by the period guard (domain/period_guard.py): a
+# period claim is checked against the evidence period (explicit
+# per-record period, `period_end`/`target_period_end` input, or the
+# linked finding), and M7 threads each figure's period from its
+# fact-pack context into the verifier. Re-measured after the fix:
+# 10 of 10 caught. Residual: a figure whose period the caller does
+# not supply and whose Evidence carries no period input still has
+# its period claims unjudged (never guessed) — see verifier
+# docstring.
 # Residual limit, stated honestly: a spelled-out number in a `plain`
 # statement is not detected either (text_guard docstring); the planted
 # number_in_words case is caught only because a `number` statement
@@ -74,15 +81,16 @@ _PLANTED: tuple[tuple[str, str, str, DisplayContext, dict[str, str] | None, bool
         True,
     ),
     # Wrong period: correct figure, period a year earlier than the
-    # evidence period_end input. NOT caught (see header): dates are
-    # masked as references and real metric Evidence has no period_end.
+    # evidence period_end input. Caught by the period guard (see
+    # header): the date claim is checked against the evidence
+    # period even though dates are masked for the quantity scan.
     (
         "wrong_period",
         "Net margin for the period ended 2023-09-30 was 25.0%.",
         "0.250000",
         _MARGIN,
         {"period_end": "2024-09-28"},
-        False,
+        True,
     ),
     # Flipped sign: a fall shown as growth.
     (
@@ -165,6 +173,17 @@ def test_night_t2_planted_displayed_text_errors() -> None:
         )
     for case_id, text, result, context in _CONTROLS:
         assert _supported(text, result, context) is True, case_id
+    # Correct-period control: the same sentence as wrong_period with
+    # the evidence period itself stays supported.
+    assert (
+        _supported(
+            "Net margin for the period ended 2024-09-28 was 25.0%.",
+            "0.250000",
+            _MARGIN,
+            {"period_end": "2024-09-28"},
+        )
+        is True
+    )
     print(
         f"\nEVAL-RESULT night_t2_planted synthetic=10 caught={len(caught)}/10 "
         f"missed={missed} controls={len(_CONTROLS)}/{len(_CONTROLS)} supported"

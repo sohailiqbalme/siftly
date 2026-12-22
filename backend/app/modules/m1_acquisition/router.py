@@ -24,7 +24,7 @@ from app.modules.m1_acquisition.api import (
     get_proposed_candidate_list,
     ingest_company,
     list_statements_for_company,
-    search_companies,
+    search_companies_detailed,
 )
 from app.modules.m1_acquisition.domain.price_policy import load_price_policy
 from app.modules.m1_acquisition.schemas import (
@@ -47,7 +47,10 @@ def _client_ip(request: Request) -> str:
 @router.get(
     "/companies/search",
     response_model=CompanySearchResponse,
-    responses={429: {"model": ErrorResponse}},
+    responses={
+        429: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
 def search_companies_endpoint(
     q: Annotated[str, Query(min_length=1, max_length=120)],
@@ -55,9 +58,22 @@ def search_companies_endpoint(
     db: Annotated[Session, Depends(get_db)],
     edgar_client: Annotated[SecEdgarClient, Depends(get_edgar_client)],
 ) -> CompanySearchResponse:
-    """Search supported companies by name or ticker (FR-1, per-IP rate limited)."""
+    """Search supported companies by name or ticker (FR-1, per-IP rate limited).
+
+    Degrades honestly when the directory provider fails: local or
+    stale-cached results return 200 with ``degraded`` True and a
+    bilingual notice with retry guidance; only when nothing could
+    be searched does it return the standard bilingual 503 error —
+    never a false empty list (FR-24).
+    """
     check_compute_rate_limit("company_search", _client_ip(request), default_max_requests=60)
-    return CompanySearchResponse(companies=search_companies(q, db=db, edgar_client=edgar_client))
+    outcome = search_companies_detailed(q, db=db, edgar_client=edgar_client)
+    return CompanySearchResponse(
+        companies=outcome.companies,
+        degraded=outcome.degraded,
+        notice=outcome.notice_en,
+        notice_ur=outcome.notice_ur,
+    )
 
 
 @router.get("/companies/candidates", response_model=CandidateListResponse)

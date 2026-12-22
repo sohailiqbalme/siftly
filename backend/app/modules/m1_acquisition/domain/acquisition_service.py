@@ -123,12 +123,22 @@ def get_proposed_candidate_list() -> ProposedCandidateList:
 def _load_directory(
     edgar_client: EdgarClient,
 ) -> tuple[list[DirectoryEntry], DirectorySearchIndex]:
-    """Return parsed SEC directory entries plus their search index, cached 24h per client."""
+    """Return parsed SEC directory entries plus their search index, cached 24h per client.
+
+    A directory payload that parses to zero entries is a provider
+    failure, never an empty directory: the real directory lists
+    thousands of companies, so zero usable entries means the payload
+    was malformed or truncated. Raising here stops a malformed 200
+    from reading as "no such company" in search and as ``not_found``
+    in CIK resolution (FR-24: fail closed, never a false empty).
+    """
     now = time.monotonic()
     cached = _directory_cache.get(edgar_client)
     if cached is not None and cached[0] > now:
         return cached[1], cached[2]
     entries = parse_company_directory(edgar_client.fetch_company_directory())
+    if not entries:
+        raise AcquisitionDomainError("acquisition_failed", 502)
     index = build_directory_search_index(entries)
     _directory_cache[edgar_client] = (now + _DIRECTORY_TTL_SECONDS, entries, index)
     return entries, index
@@ -139,34 +149,164 @@ def _get_directory_index(edgar_client: EdgarClient) -> DirectorySearchIndex:
     return _load_directory(edgar_client)[1]
 
 
+# Bilingual degraded-search notices (EN + UR parity, FR-24). Each one
+# says what is missing and gives retry guidance; none of them lets a
+# partial result read as the full list.
+_SEARCH_NOTICE_PROVIDER_DOWN = (
+    "The company directory is temporarily unavailable, so only companies "
+    "already saved here are shown. Please try again in a few minutes for "
+    "the full list.",
+    "کمپنی ڈائریکٹری عارضی طور پر دستیاب نہیں ہے، اس لیے صرف پہلے سے محفوظ "
+    "کمپنیاں دکھائی جا رہی ہیں۔ مکمل فہرست کے لیے براہ کرم چند منٹ بعد "
+    "دوبارہ کوشش کریں۔",
+)
+_SEARCH_NOTICE_STALE_DIRECTORY = (
+    "The company directory could not be refreshed, so results may be out "
+    "of date. Please try again in a few minutes.",
+    "کمپنی ڈائریکٹری تازہ نہیں ہو سکی، اس لیے نتائج پرانے ہو سکتے ہیں۔ "
+    "براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
+)
+_SEARCH_NOTICE_LOCAL_UNAVAILABLE = (
+    "Saved companies could not be checked, so results may be incomplete. "
+    "Please try again in a few minutes.",
+    "محفوظ کمپنیاں جانچی نہیں جا سکیں، اس لیے نتائج نامکمل ہو سکتے ہیں۔ "
+    "براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
+)
+
+
+@dataclass(frozen=True)
+class CompanySearchOutcome:
+    """One company search: results plus an honest completeness signal.
+
+    ``degraded`` is True when a source (the EDGAR directory or the
+    local store) could not be checked, or only a stale cached
+    directory could be searched; ``notice_en``/``notice_ur`` then say
+    what is missing and when to retry. A degraded outcome always
+    carries at least one result or a searched (stale) directory —
+    when nothing at all could be searched, search raises
+    ``provider_unavailable`` (503) instead of returning a false
+    empty list.
+    """
+
+    companies: list[Company]
+    degraded: bool = False
+    notice_en: str | None = None
+    notice_ur: str | None = None
+
+
+def _search_directory_index(
+    edgar_client: EdgarClient,
+) -> tuple[DirectorySearchIndex, bool]:
+    """Directory index for search, plus whether it is a stale fallback.
+
+    A failed refresh (timeout, provider 5xx, malformed payload) falls
+    back to the expired cached directory when one exists, marked
+    stale so the caller can say results may be out of date. With no
+    cache at all the failure propagates for the caller to degrade or
+    fail closed on.
+    """
+    cached = _directory_cache.get(edgar_client)
+    try:
+        return _get_directory_index(edgar_client), False
+    except Exception:
+        if cached is not None:
+            logger.warning("company directory refresh failed; serving stale cached directory")
+            return cached[2], True
+        raise
+
+
+def search_companies_detailed(
+    query: str,
+    *,
+    db: Session | None = None,
+    edgar_client: EdgarClient | None = None,
+) -> CompanySearchOutcome:
+    """Search companies by ticker or name, degrading honestly (FR-1, FR-24).
+
+    Local stored companies and the EDGAR directory are searched
+    independently: one source failing never discards the other's
+    results (fault isolation). When the directory provider fails
+    (timeout, 5xx, malformed payload) the search falls back to a
+    stale cached directory, then to local results alone, each marked
+    degraded with a bilingual notice and retry guidance. Only when
+    no source could be searched and nothing was found does it raise
+    ``provider_unavailable`` (503, standard bilingual error shape) —
+    an empty list always means "searched, no match", never "the
+    provider was down".
+    """
+    clean = query.strip()
+    if not clean:
+        return CompanySearchOutcome(companies=[])
+
+    seen_ids: set[str] = set()
+    results: list[Company] = []
+    notice: tuple[str, str] | None = None
+    source_failed = False
+    directory_searched = False
+
+    if db is not None:
+        try:
+            stored = repository.search_stored_companies(db, clean)
+        except Exception as exc:  # local store down: directory may still answer
+            logger.warning("stored-company search failed (%s)", type(exc).__name__)
+            stored = []
+            source_failed = True
+            notice = _SEARCH_NOTICE_LOCAL_UNAVAILABLE
+        for comp in stored:
+            if comp.company_id not in seen_ids:
+                seen_ids.add(comp.company_id)
+                results.append(comp)
+
+    if edgar_client is not None:
+        try:
+            index, stale = _search_directory_index(edgar_client)
+        except Exception as exc:
+            # Timeout / 5xx / malformed directory, no cache to fall
+            # back on. Log only the error class/code: provider error
+            # text can carry request URLs. Local results (if any) are
+            # still returned below, marked degraded.
+            code = exc.code if isinstance(exc, AcquisitionDomainError) else type(exc).__name__
+            logger.warning("company directory search failed (%s)", code)
+            source_failed = True
+            notice = _SEARCH_NOTICE_PROVIDER_DOWN
+        else:
+            directory_searched = True
+            if stale:
+                source_failed = True
+                notice = _SEARCH_NOTICE_STALE_DIRECTORY
+            for comp in search_directory_index(index, clean):
+                if comp.company_id not in seen_ids:
+                    seen_ids.add(comp.company_id)
+                    results.append(comp)
+
+    if source_failed and not results and not directory_searched:
+        # Nothing could be searched and nothing was found: an empty
+        # list here would falsely read as "no such company".
+        raise AcquisitionDomainError("provider_unavailable", 503)
+    if notice is not None:
+        return CompanySearchOutcome(
+            companies=results,
+            degraded=True,
+            notice_en=notice[0],
+            notice_ur=notice[1],
+        )
+    return CompanySearchOutcome(companies=results)
+
+
 def search_companies(
     query: str,
     *,
     db: Session | None = None,
     edgar_client: EdgarClient | None = None,
 ) -> list[Company]:
-    """Search companies by ticker or name across local DB and/or EDGAR directory (FR-1)."""
-    clean = query.strip()
-    if not clean:
-        return []
+    """Search companies by ticker or name across local DB and/or EDGAR directory (FR-1).
 
-    seen_ids: set[str] = set()
-    results: list[Company] = []
-
-    if db is not None:
-        for comp in repository.search_stored_companies(db, clean):
-            if comp.company_id not in seen_ids:
-                seen_ids.add(comp.company_id)
-                results.append(comp)
-
-    if edgar_client is not None:
-        index = _get_directory_index(edgar_client)
-        for comp in search_directory_index(index, clean):
-            if comp.company_id not in seen_ids:
-                seen_ids.add(comp.company_id)
-                results.append(comp)
-
-    return results
+    List-only view of `search_companies_detailed`: provider failure
+    still degrades to local/cached results, and raises
+    ``provider_unavailable`` (503) only when nothing could be
+    searched — never a false empty list.
+    """
+    return search_companies_detailed(query, db=db, edgar_client=edgar_client).companies
 
 
 def _resolve_cik_from_directory(edgar_client: EdgarClient, ticker: str) -> str:

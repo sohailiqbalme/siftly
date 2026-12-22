@@ -61,6 +61,18 @@ never a model. This step does NOT build the assistant conversation
   recorded in `claims` with `supported=False` and a reason. The verifier
   is plain code, never a model. M3/M5 code is not changed (the open D29
   question stays open).
+  - Amendment (displayed-text + period guard): the words that will be
+    shown are checked too, not only the structured fields. Every figure
+    in the text must trace to the evidence (exact or canonical plain
+    form), advice/prediction and unflagged causal text blocks, and a
+    reporting-period claim in the text (full date, month-year, quarter,
+    or a year named as a period, English or Urdu digits) must match the
+    evidence period when that period is known — from the caller's
+    per-record `periods`, a `period_end`/`target_period_end` evidence
+    input, or the linked finding. The right figure under the wrong
+    reporting year blocks like a wrong figure (`domain/period_guard.py`).
+    When a figure's period is not supplied and its Evidence carries no
+    period input, its period claims stay unjudged, never guessed.
 - **M7-03 (FR-11, D3):** Deterministic fallback. When any claim in a
   draft is blocked, the displayed answer is the deterministic template
   answer built from the evidence only (`domain/fallback.py`): for a

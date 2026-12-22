@@ -20,12 +20,14 @@ from app.modules.m1_acquisition.composition import (
     selected_price_provider,
 )
 from app.modules.m1_acquisition.domain.acquisition_service import (
+    CompanySearchOutcome,
     IngestionOutcome,
     ProposedCandidateList,
     get_proposed_candidate_list,
     ingest_company,
     load_proposed_candidates,
     search_companies,
+    search_companies_detailed,
 )
 from app.modules.m1_acquisition.domain.data_quality import (
     CORE_STATEMENT_INPUTS,
@@ -329,6 +331,7 @@ def reset_rate_limiters() -> None:
 __all__ = [
     "AcquisitionDomainError",
     "CORE_STATEMENT_INPUTS",
+    "CompanySearchOutcome",
     "DEFAULT_STALE_ANNUAL_DAYS",
     "FakeMarketDataSource",
     "FilingEventCheck",
@@ -361,4 +364,5 @@ __all__ = [
     "override_macro_source",
     "override_market_data_source",
     "search_companies",
+    "search_companies_detailed",
 ]

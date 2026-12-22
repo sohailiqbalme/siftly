@@ -35,6 +35,7 @@ to the deterministic fallback.
 import re
 
 from app.core.plain_format import normalize_digits, normalize_display_form
+from app.modules.m7_explain_verify.domain.period_guard import mask_period_claims
 
 __all__ = [
     "advice_or_prediction_in",
@@ -52,7 +53,9 @@ _URDU_MONTHS = "جنوری|فروری|مارچ|اپریل|مئی|جون|جولا
 # slash dates, version strings (1.0.0), accession numbers
 # (0000320193-24-000123) and any token mixing letters with digits
 # (MET-005, RULE-001, 10-K, X1). A period label is a reference, not a
-# quantity claim — the same rule ISO dates have always had.
+# quantity claim — but it is still a claim: period_guard checks every
+# date/quarter/year in the text against the evidence period, so
+# masking here never lets a wrong reporting year through unchecked.
 _MASK_PATTERNS = (
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
     re.compile(rf"\b\d{{1,2}}\s+(?:{_MONTHS})\s+\d{{4}}\b", re.IGNORECASE),
@@ -142,8 +145,13 @@ _CAUSAL_RE = tuple(re.compile(pattern, re.IGNORECASE) for pattern in _CAUSAL_PAT
 
 
 def _masked(text: str) -> str:
-    """`text` with Urdu digits normalized and reference spans masked."""
-    masked = normalize_digits(text)
+    """`text` with Urdu digits normalized and reference spans masked.
+
+    Period claims (dates, month-years, quarters, years named as a
+    period) are masked here and checked against the evidence period
+    by period_guard instead — they are not quantities.
+    """
+    masked = mask_period_claims(normalize_digits(text))
     for pattern in _MASK_PATTERNS:
         masked = pattern.sub(" ", masked)
     return masked
