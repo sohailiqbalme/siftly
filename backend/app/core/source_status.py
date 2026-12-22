@@ -10,8 +10,18 @@ instead of "built — key needed" for the whole card.
 """
 
 from collections.abc import Mapping
+from typing import Literal
 
 from pydantic import BaseModel
+
+# Price-provider state for the health payload. The primary price
+# provider is still TBD (AGENTS rule 6): "none" is the honest shipped
+# state, "configured" means a known provider is selected with its key
+# present, and "error" means a provider was selected but cannot be
+# used (unknown name, or its key is missing). Price-dependent figures
+# stay "Not available" in the none and error states; no provider is
+# picked or enabled here.
+PriceProviderState = Literal["none", "configured", "error"]
 
 
 class SourceConfigured(BaseModel):
@@ -21,9 +31,19 @@ class SourceConfigured(BaseModel):
 
 
 class PriceSourceStatus(SourceConfigured):
-    """Price source: configured flag plus the selected provider name."""
+    """Price source: configured flag, selected provider, state, reason.
+
+    ``state`` is one of none/configured/error (see PriceProviderState)
+    and ``reason`` is a stable machine-readable code naming why, never
+    a key value and never user-facing prose (the UI words it in
+    English and Urdu from its own i18n catalogue). ``configured``
+    stays as the boolean older clients already read; it is True only
+    in the configured state.
+    """
 
     provider: str | None = None
+    state: PriceProviderState = "none"
+    reason: str = "no_price_provider_selected"
 
 
 class MacroSourceStatus(SourceConfigured):
@@ -84,15 +104,30 @@ def build_sources_status(
     """Derive configured-source booleans from settings + providers config.
 
     ``price_provider`` is the already-resolved selection (env over
-    YAML, see m1 composition); an unknown/none selection or a missing
-    key for the selected provider reads not configured. Macro parts
-    mirror the macro composition root: Treasury needs its configured
-    URL, BLS its URL + series, BEA its URL + key.
+    YAML, see m1 composition). Its state is reported explicitly:
+    none/blank selection -> state "none"; a known provider with its
+    key present -> "configured"; a known provider without its key or
+    an unknown selection -> "error" (fail closed, never a fallback
+    provider). Macro parts mirror the macro composition root:
+    Treasury needs its configured URL, BLS its URL + series, BEA its
+    URL + key.
     """
     provider = price_provider.strip().lower()
-    price_configured = (provider == "twelve_data" and twelve_data_key_present) or (
+    if provider in ("", "none"):
+        price_state: PriceProviderState = "none"
+        price_reason = "no_price_provider_selected"
+    elif provider not in _KNOWN_PRICE_PROVIDERS:
+        price_state = "error"
+        price_reason = "unknown_price_provider"
+    elif (provider == "twelve_data" and twelve_data_key_present) or (
         provider == "massive" and massive_key_present
-    )
+    ):
+        price_state = "configured"
+        price_reason = "price_provider_configured"
+    else:
+        price_state = "error"
+        price_reason = "price_provider_key_missing"
+    price_configured = price_state == "configured"
 
     macro_cfg = _mapping(_mapping(providers_config).get("macro"))
     treasury = _has_text(_mapping(macro_cfg.get("treasury")), "yield_curve_url")
@@ -108,6 +143,8 @@ def build_sources_status(
         price=PriceSourceStatus(
             configured=price_configured,
             provider=provider if provider in _KNOWN_PRICE_PROVIDERS else None,
+            state=price_state,
+            reason=price_reason,
         ),
         macro=MacroSourceStatus(
             configured=treasury and bls and bea,

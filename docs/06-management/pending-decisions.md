@@ -498,3 +498,14 @@ Built on branch `night-run-1` (local only, not pushed) as OBS-001 in
 | # | Decision | Fallback / state | Status |
 |---|----------|------------------|--------|
 | D102 | **OBS-001 filing-event observation needs supervisor approval (night run T5, 2026-12-13):** a documented observation tile (not a ninth SRS risk rule, never in the M4 engine, no score/ranking/advice) showing dated NT 10-K/NT 10-Q late notices and 8-K Item 4.01/4.02 events from SEC submissions feed fields only, with filing links and plain EN/UR "what this means" wording. Open points for the supervisor: approve the observation scope and wording; whether amendments (`NT 10-K/A`, `NT 10-Q/A`, `8-K/A`, currently included via config) count; whether a `lookback_days` window should replace the current null (every feed row returned is checked, range always shown); whether the tile belongs in the SRS/thesis as new scope or stays an evidence display. Why it matters: a new evidence surface must not quietly become an unapproved risk rule or imply a clean bill of health — "none found" always names the checked range and unreadable feeds fail closed. | Built as an observation only, config-listed forms/items, `TODO(supervisor)` in `config/risk_rules.yaml` + risk-rules.md; synthetic-tested only, first live ingest verifies the real feed (D98 pattern); mobile tile remains D90 parity phase two. | Open — supervisor decision (new observation scope) |
+
+## 25. Risk threshold values still needed from supervisor (2026-12-22)
+
+Recorded again explicitly because the code side is now complete and
+only the numbers are missing. Every threshold in
+`config/risk_rules.yaml` (`threshold_version: "0.1.0-provisional"`)
+is still `null` / `TODO(supervisor)`; no threshold has been invented.
+
+| # | Decision | Fallback used meanwhile | Status |
+|---|---|---|---|
+| D103 | Supervisor to set (or confirm leaving unset) each RULE-001–RULE-005 threshold: `min_current_ratio`, `min_quick_ratio`, `min_net_margin`, `max_debt_to_equity`, `min_interest_coverage`, `min_fcf_margin`, `consecutive_declining_periods`, and to confirm the `threshold_version` bump that must accompany any change. | Null behaviour is explicit in code: a threshold-dependent leg with a null threshold reports not evaluated with its reason, never fires, and never crashes; RULE-002/RULE-004 threshold-free legs still judge (D13). Malformed config (non-finite/non-numeric value, bad version shape, unknown key) is a clear validation error naming rule, key and value. | Open — supervisor decision (threshold values) |

@@ -200,3 +200,21 @@ def test_engine_share_price_ignores_price_bar_order() -> None:
     results = calculate_company_metrics(_company(), _three_period_statements(), bars)
     latest = {r.metric_id: r for r in results if r.period_end == date(2024, 9, 30)}
     assert latest["MET-020"].value == Decimal("10")
+
+
+def test_engine_price_metrics_name_why_no_price_is_available() -> None:
+    """Issue 6: stale/no bars give clear reasons; other metrics still run."""
+    stale_bar = _price_bar().model_copy(update={"trade_date": date(2024, 1, 5)})
+    results = calculate_company_metrics(_company(), _three_period_statements(), [stale_bar])
+    latest = {r.metric_id: r for r in results if r.period_end == date(2024, 9, 30)}
+    for metric_id in ("MET-020", "MET-021", "MET-022", "MET-023", "MET-025"):
+        assert latest[metric_id].status == "insufficient_data"
+        assert latest[metric_id].value is None
+        assert "too old to use" in latest[metric_id].reason
+    # Fault isolation: statement-only figures are unaffected.
+    assert latest["MET-005"].status == "computed"
+
+    no_bars = calculate_company_metrics(_company(), _three_period_statements(), [])
+    latest = {r.metric_id: r for r in no_bars if r.period_end == date(2024, 9, 30)}
+    assert "no stored price bar for this company" in latest["MET-020"].reason
+    assert latest["MET-005"].status == "computed"

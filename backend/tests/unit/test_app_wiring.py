@@ -104,7 +104,12 @@ def test_health_reports_configured_sources_without_key_values(
     assert body["status"] == "ok"
     sources = body["sources"]
     assert sources["edgar"]["configured"] is True  # keyless filings
-    assert sources["price"] == {"configured": True, "provider": "twelve_data"}
+    assert sources["price"] == {
+        "configured": True,
+        "provider": "twelve_data",
+        "state": "configured",
+        "reason": "price_provider_configured",
+    }
     # Treasury/BLS are keyless live-capable; BEA needs its key -> partial.
     assert sources["macro"]["treasury"] is True
     assert sources["macro"]["bls"] is True

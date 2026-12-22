@@ -25,9 +25,9 @@ describe("SettingsScreen", () => {
     const dark = screen.getByRole("button", { name: "Dark (black)" });
     expect(dark.getAttribute("aria-selected")).not.toBe("true");
     fireEvent.click(dark);
-    expect(
-      screen.getByRole("button", { name: "Dark (black)" }).getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Dark (black)" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalled();
   });

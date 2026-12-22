@@ -222,3 +222,71 @@ def test_parse_thresholds_rejects_bool_threshold_and_bool_period() -> None:
     raw2 = _full_rules_raw(**{"RULE-005": {"consecutive_declining_periods": True}})
     with pytest.raises(ValueError, match="must be a whole number"):
         parse_thresholds(raw2)
+
+
+def test_parse_thresholds_rejects_non_finite_values() -> None:
+    """Issue 7: NaN/Infinity thresholds are malformed, never judged against."""
+    for bad in ("nan", "NaN", "inf", "-infinity", float("nan"), float("inf")):
+        raw = _full_rules_raw(**{"RULE-001": {"min_current_ratio": bad}})
+        with pytest.raises(ValueError, match="finite number"):
+            parse_thresholds(raw)
+
+
+def test_parse_thresholds_rejects_malformed_version() -> None:
+    """Issue 7: threshold_version must be MAJOR.MINOR.PATCH(+label)."""
+    for bad in ("1", "v1.0.0", "0.1", "latest", 1):
+        raw = _full_rules_raw()
+        raw["threshold_version"] = bad
+        with pytest.raises(ValueError, match="threshold_version"):
+            parse_thresholds(raw)
+    raw = _full_rules_raw()
+    raw["threshold_version"] = " 1.2.3-confirmed "
+    assert parse_thresholds(raw).version == "1.2.3-confirmed"
+
+
+def test_parse_thresholds_rejects_unknown_top_level_and_entry_keys() -> None:
+    """Issue 7: a typo'd config key is an error, never silently ignored."""
+    raw = _full_rules_raw()
+    raw["threshhold_version"] = "0.1.0-test"
+    with pytest.raises(ValueError, match="Unknown top-level key"):
+        parse_thresholds(raw)
+
+    raw = _full_rules_raw()
+    raw["rules"][0]["threshholds"] = {}  # type: ignore[index]
+    with pytest.raises(ValueError, match="Unknown key"):
+        parse_thresholds(raw)
+
+
+def test_parse_thresholds_error_names_rule_key_and_value() -> None:
+    """Issue 7: a malformed threshold error says exactly what to fix."""
+    raw = _full_rules_raw(**{"RULE-003": {"max_debt_to_equity": "high"}})
+    with pytest.raises(ValueError) as exc_info:
+        parse_thresholds(raw)
+    message = str(exc_info.value)
+    assert "RULE-003" in message
+    assert "max_debt_to_equity" in message
+    assert "high" in message
+    assert "null" in message
+
+
+def test_threshold_set_refuses_non_finite_direct_construction() -> None:
+    """Issue 7: a NaN threshold cannot reach a rule by any path."""
+    from app.modules.m4_risk.domain.thresholds import ThresholdSet
+
+    with pytest.raises(ValueError, match="finite"):
+        ThresholdSet(version="0.1.0-test", min_current_ratio=Decimal("NaN"))
+    with pytest.raises(ValueError, match="threshold_version"):
+        ThresholdSet(version="latest")
+    # Null remains the explicit not-set state.
+    assert ThresholdSet(version="0.1.0-provisional").min_current_ratio is None
+
+
+def test_load_thresholds_malformed_yaml_file_is_a_clear_error(tmp_path: Path) -> None:
+    """Issue 7: a broken risk_rules.yaml file fails closed with a reason."""
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    (config_dir / "risk_rules.yaml").write_text(
+        'threshold_version: "0.1.0-test"\nrules: [unclosed\n', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="not valid YAML"):
+        load_thresholds(config_dir=config_dir)

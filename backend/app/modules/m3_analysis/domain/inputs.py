@@ -59,6 +59,12 @@ class FormulaInputs:
     share_price: Decimal | None
     sector: str
     price_provenance: PriceProvenance | None = None
+    # Why no usable share price exists, when share_price is None: a
+    # plain reason from the latest-price diagnosis (no bar stored, bar
+    # too old, bars failed validation, providers disagree, ...). The
+    # price-dependent formulas surface it verbatim in their
+    # not-available reason instead of one generic "missing" line.
+    price_unavailable_reason: str | None = None
 
 
 def require_input(items: Mapping[str, Decimal], key: str, metric_id: str) -> Decimal:
@@ -135,11 +141,18 @@ def resolve_tax_rate(items: Mapping[str, Decimal], metric_id: str) -> Decimal:
 
 
 def require_share_price(inputs: "FormulaInputs") -> Decimal:
-    """Return the stored share price or fail closed when no price bar exists."""
+    """Return the stored share price or fail closed naming why none is usable.
+
+    The diagnosed reason (see resolve_latest_close_diagnosed) says
+    which case applies; without one the plain "no stored price bar"
+    wording is kept, which is also the evidence-recompute case where
+    the raw close is withheld on purpose (D99).
+    """
     if inputs.share_price is None:
+        reason = inputs.price_unavailable_reason or "no stored price bar"
         raise MetricUnavailable(
             "insufficient_data",
-            f"missing input 'share_price' (no stored price bar) for {inputs.metric_id}",
+            f"missing input 'share_price' ({reason}) for {inputs.metric_id}",
         )
     return inputs.share_price
 
@@ -181,15 +194,26 @@ def _provenance_of(bar: PriceBar) -> PriceProvenance:
     )
 
 
-def resolve_latest_close(
+def _bar_passes_price_validation(bar: PriceBar) -> bool:
+    """True when a stored bar's OHLC values are positive and consistent."""
+    return (
+        bar.close > 0
+        and bar.open > 0
+        and bar.high >= max(bar.open, bar.close)
+        and bar.low <= min(bar.open, bar.close)
+        and bar.low > 0
+    )
+
+
+def resolve_latest_close_diagnosed(
     price_bars: Sequence[PriceBar],
     period_end: date,
     *,
     statement_currency: str | None = None,
     max_age_days: int | None = None,
     provider_precedence: Sequence[str] | None = None,
-) -> PricedClose | None:
-    """Latest usable close on/before `period_end`, with provenance, or None.
+) -> tuple[PricedClose | None, str | None]:
+    """Latest usable close on/before `period_end`, or (None, plain reason).
 
     Fail-closed rules: fake-provider and zero/invalid bars are excluded;
     the close must sit inside the freshness window ending at period_end
@@ -197,27 +221,58 @@ def resolve_latest_close(
     the bar currency must match it; several providers on the latest date
     resolve by configured precedence, and conflicting closes with no
     precedence winner return None instead of guessing.
+
+    When no close is usable the reason names the exact case (nothing
+    stored, only later bars, latest bar too old, bars in the window
+    failed validation, wrong currency, providers disagree) so a
+    price-dependent figure can say why it is Not available. Reasons
+    carry dates and the configured window only, never a raw price
+    (D99). Callers feed this validated bars only (m3 api loads them
+    through m2_validation list_valid_price_bars); the checks here are
+    the second, formula-side guard.
     """
     config_max_age, config_precedence = _price_policy_values()
     age_limit = max_age_days if max_age_days is not None else config_max_age
     precedence = (
         tuple(provider_precedence) if provider_precedence is not None else config_precedence
     )
+    if not price_bars:
+        return None, "no stored price bar for this company"
+    on_or_before = [bar for bar in price_bars if bar.trade_date <= period_end]
+    if not on_or_before:
+        earliest = min(bar.trade_date for bar in price_bars)
+        return None, (
+            f"no stored price bar on or before the period end "
+            f"{period_end.isoformat()}; the earliest stored bar is "
+            f"{earliest.isoformat()}"
+        )
+    in_window = [bar for bar in on_or_before if (period_end - bar.trade_date).days <= age_limit]
+    if not in_window:
+        latest = max(bar.trade_date for bar in on_or_before)
+        return None, (
+            f"the latest stored price bar ({latest.isoformat()}) is more "
+            f"than {age_limit} days before the period end "
+            f"{period_end.isoformat()}, so it is too old to use"
+        )
+    wanted_currency = statement_currency.strip().upper() if statement_currency is not None else None
     eligible = [
         bar
-        for bar in price_bars
-        if bar.trade_date <= period_end
-        and (period_end - bar.trade_date).days <= age_limit
-        and bar.provider not in _EXCLUDED_PROVIDERS
-        and bar.close > 0
-        and bar.open > 0
-        and bar.high >= max(bar.open, bar.close)
-        and bar.low <= min(bar.open, bar.close)
-        and bar.low > 0
-        and (statement_currency is None or bar.currency == statement_currency.strip().upper())
+        for bar in in_window
+        if bar.provider not in _EXCLUDED_PROVIDERS
+        and _bar_passes_price_validation(bar)
+        and (wanted_currency is None or bar.currency == wanted_currency)
     ]
     if not eligible:
-        return None
+        if all(bar.provider in _EXCLUDED_PROVIDERS for bar in in_window):
+            return None, "only test-only price bars are stored, which never feed a figure"
+        if wanted_currency is not None and all(
+            bar.currency != wanted_currency for bar in in_window
+        ):
+            return None, (f"stored price bars are not in the statement currency {wanted_currency}")
+        return None, (
+            "stored price bars in the window failed price validation "
+            "(non-positive or inconsistent open/high/low/close)"
+        )
     latest_date = max(bar.trade_date for bar in eligible)
     candidates = [bar for bar in eligible if bar.trade_date == latest_date]
 
@@ -228,10 +283,37 @@ def resolve_latest_close(
     winners = [bar for bar in candidates if rank(bar) == best_rank]
     closes = {bar.close for bar in winners}
     if len(closes) != 1:
-        return None  # conflicting closes, no deterministic winner
+        return None, (
+            f"stored price bars from different providers disagree on "
+            f"{latest_date.isoformat()} and no configured provider "
+            f"precedence resolves them"
+        )
     # Deterministic pick among identical closes: provider name, then ids.
     winner = sorted(winners, key=lambda bar: (bar.provider, bar.instrument_id))[0]
-    return PricedClose(winner.close, _provenance_of(winner))
+    return PricedClose(winner.close, _provenance_of(winner)), None
+
+
+def resolve_latest_close(
+    price_bars: Sequence[PriceBar],
+    period_end: date,
+    *,
+    statement_currency: str | None = None,
+    max_age_days: int | None = None,
+    provider_precedence: Sequence[str] | None = None,
+) -> PricedClose | None:
+    """Latest usable close on/before `period_end`, with provenance, or None.
+
+    Same fail-closed rules as resolve_latest_close_diagnosed, without
+    the not-available reason.
+    """
+    priced, _reason = resolve_latest_close_diagnosed(
+        price_bars,
+        period_end,
+        statement_currency=statement_currency,
+        max_age_days=max_age_days,
+        provider_precedence=provider_precedence,
+    )
+    return priced
 
 
 def latest_close_on_or_before(price_bars: tuple[PriceBar, ...], period_end: date) -> Decimal | None:
@@ -244,18 +326,26 @@ def latest_close_on_or_before(price_bars: tuple[PriceBar, ...], period_end: date
     return resolve_latest_close(price_bars, period_end)
 
 
-def latest_close_on_or_before_sorted(
+def latest_close_on_or_before_sorted_diagnosed(
     sorted_bars: tuple[PriceBar, ...], period_end: date
-) -> Decimal | None:
-    """Latest stored close on or before `period_end`, binary-searched.
+) -> tuple[Decimal | None, str | None]:
+    """Latest usable close plus its not-available reason, binary-searched.
 
-    `sorted_bars` must already be sorted ascending by trade_date (one sort
-    per engine run, not one copy + scan per statement). Only the tail up
-    to period_end is examined by resolve_latest_close's freshness window.
+    `sorted_bars` must already be sorted ascending by trade_date (one
+    sort per engine run). The diagnosis still distinguishes nothing
+    stored / only later bars / latest bar too old from bars in the
+    freshness window that failed validation or disagree, using only
+    the window slice plus the boundary bars.
     """
     index = bisect_right(sorted_bars, period_end, key=lambda bar: bar.trade_date)
     if index == 0:
-        return None
+        if not sorted_bars:
+            return None, "no stored price bar for this company"
+        return None, (
+            f"no stored price bar on or before the period end "
+            f"{period_end.isoformat()}; the earliest stored bar is "
+            f"{sorted_bars[0].trade_date.isoformat()}"
+        )
     config_max_age, _precedence = _price_policy_values()
     # Bars older than the freshness window can never win; slice them off
     # with a second binary search instead of scanning the whole history.
@@ -263,7 +353,26 @@ def latest_close_on_or_before_sorted(
     start = bisect_right(
         sorted_bars, window_start - timedelta(days=1), key=lambda bar: bar.trade_date
     )
-    return resolve_latest_close(sorted_bars[start:index], period_end)
+    if start >= index:
+        latest = sorted_bars[index - 1].trade_date
+        return None, (
+            f"the latest stored price bar ({latest.isoformat()}) is more "
+            f"than {config_max_age} days before the period end "
+            f"{period_end.isoformat()}, so it is too old to use"
+        )
+    return resolve_latest_close_diagnosed(sorted_bars[start:index], period_end)
+
+
+def latest_close_on_or_before_sorted(
+    sorted_bars: tuple[PriceBar, ...], period_end: date
+) -> Decimal | None:
+    """Latest stored close on or before `period_end`, binary-searched.
+
+    Same lookup as latest_close_on_or_before_sorted_diagnosed, without
+    the not-available reason.
+    """
+    priced, _reason = latest_close_on_or_before_sorted_diagnosed(sorted_bars, period_end)
+    return priced
 
 
 def resolve_dividends_per_share(items: Mapping[str, Decimal], metric_id: str) -> Decimal:

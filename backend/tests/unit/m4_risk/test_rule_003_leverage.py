@@ -82,3 +82,16 @@ def test_leverage_missing_metric_is_insufficient_data() -> None:
     assert "Insufficient data" in finding.reason
     assert "MET-011" in finding.reason
     assert "MET-013" in finding.reason
+
+
+def test_leverage_one_null_threshold_leg_is_not_evaluated() -> None:
+    """Issue 7: one null leg reports not-evaluated; no clean pass claimed."""
+    finding = evaluate_leverage(
+        make_inputs(thresholds=set_thresholds(max_debt_to_equity=Decimal("2")))
+    )
+    assert finding.triggered is False
+    assert "threshold not set" in finding.evidence.result
+    assert "did not fire" not in finding.evidence.result
+    assert "Not evaluated" in finding.reason
+    assert "min_interest_coverage" in finding.reason
+    assert "TODO(supervisor)" in finding.reason

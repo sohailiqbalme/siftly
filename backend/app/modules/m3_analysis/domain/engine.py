@@ -7,7 +7,7 @@ from app.contracts.metrics import MetricResult
 from app.modules.m3_analysis.domain.errors import MetricUnavailable
 from app.modules.m3_analysis.domain.inputs import (
     FormulaInputs,
-    latest_close_on_or_before_sorted,
+    latest_close_on_or_before_sorted_diagnosed,
 )
 from app.modules.m3_analysis.domain.outcome import (
     build_computed_result,
@@ -47,7 +47,13 @@ def calculate_company_metrics(
         for index, stmt in enumerate(group):
             prior = group[index - 1] if index >= 1 else None
             prior2 = group[index - 2] if index >= 2 else None
-            share_price = latest_close_on_or_before_sorted(ordered_bars, stmt.period_end)
+            # Diagnosed lookup: when no validated bar is usable, the
+            # reason travels into the price formulas so each
+            # price-dependent figure says exactly why it is Not
+            # available instead of one generic missing-input line.
+            share_price, price_unavailable_reason = latest_close_on_or_before_sorted_diagnosed(
+                ordered_bars, stmt.period_end
+            )
             for definition in definitions:
                 if company.sector in definition.exclude_sectors:
                     result = build_unavailable_result(
@@ -69,6 +75,7 @@ def calculate_company_metrics(
                         prior2=prior2.items if prior2 is not None else None,
                         share_price=share_price,
                         sector=company.sector,
+                        price_unavailable_reason=price_unavailable_reason,
                     )
                     try:
                         value = definition.calculate(formula_inputs)

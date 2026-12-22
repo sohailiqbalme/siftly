@@ -106,3 +106,26 @@ def test_liquidity_fires_on_one_leg_and_names_the_missing_leg() -> None:
     assert finding.triggered is True
     assert "current ratio 1 is below 1.5" in finding.reason
     assert "Not judged" in finding.reason
+
+
+def test_liquidity_one_null_threshold_leg_is_not_evaluated() -> None:
+    """Issue 7: one null leg reports not-evaluated; no clean pass claimed."""
+    finding = evaluate_liquidity(
+        make_inputs(thresholds=set_thresholds(min_current_ratio=Decimal("1.5")))
+    )
+    assert finding.triggered is False
+    assert "threshold not set" in finding.evidence.result
+    assert "did not fire" not in finding.evidence.result
+    assert "Not evaluated" in finding.reason
+    assert "min_quick_ratio" in finding.reason
+    assert "TODO(supervisor)" in finding.reason
+
+
+def test_liquidity_fired_leg_still_names_the_not_evaluated_leg() -> None:
+    """Issue 7: the set leg may fire; the null leg is named not evaluated."""
+    finding = evaluate_liquidity(
+        make_inputs(thresholds=set_thresholds(min_current_ratio=Decimal("2.5")))
+    )
+    assert finding.triggered is True
+    assert "Not evaluated" in finding.reason
+    assert "min_quick_ratio" in finding.reason

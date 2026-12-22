@@ -83,7 +83,7 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
             triggered=False,
             reason=(
                 "Margin-pressure period count is not set (TODO(supervisor)), "
-                "so no risk judgement was made."
+                "so this rule was not evaluated and no risk judgement was made."
             ),
             result="neutral observation: threshold not set",
             affected_periods=[inputs.period_end],

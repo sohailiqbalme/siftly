@@ -19,6 +19,9 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
 
     Both legs need a threshold: with both thresholds null (TODO(supervisor))
     the rule returns a neutral observation and makes no risk judgement.
+    With one threshold null, that leg is reported not evaluated with
+    its reason and never fires; the set leg is still judged, and a
+    clean "did not fire" is never claimed while a leg is unjudged.
     """
     thresholds = inputs.thresholds
     current = computed_value(inputs, "MET-009")
@@ -41,8 +44,8 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
             inputs=inputs,
             triggered=False,
             reason=(
-                "Liquidity thresholds are not set (TODO(supervisor)), so no risk "
-                "judgement was made. Current ratio "
+                "Liquidity thresholds are not set (TODO(supervisor)), so this rule "
+                "was not evaluated and no risk judgement was made. Current ratio "
                 f"{current if current is not None else 'unavailable'}; quick ratio "
                 f"{quick if quick is not None else 'unavailable'}."
             ),
@@ -56,6 +59,12 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     fired: list[str] = []
     missing: list[str] = []
     passed: list[str] = []
+    not_evaluated: list[str] = []
+    if thresholds.min_current_ratio is None:
+        not_evaluated.append(
+            "current ratio leg (threshold min_current_ratio is not set, "
+            "TODO(supervisor), so no judgement was made on that leg)"
+        )
     if thresholds.min_current_ratio is not None:
         if current is None:
             missing.append(metric_unavailable_reason(inputs, "MET-009"))
@@ -63,6 +72,11 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
             fired.append(f"current ratio {current} is below {thresholds.min_current_ratio}")
         else:
             passed.append(f"current ratio {current} is not below {thresholds.min_current_ratio}")
+    if thresholds.min_quick_ratio is None:
+        not_evaluated.append(
+            "quick ratio leg (threshold min_quick_ratio is not set, "
+            "TODO(supervisor), so no judgement was made on that leg)"
+        )
     if thresholds.min_quick_ratio is not None:
         if quick is None:
             missing.append(metric_unavailable_reason(inputs, "MET-010"))
@@ -74,6 +88,8 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
         reason = "; ".join(fired) + "."
         if missing:
             reason += " Not judged: " + "; ".join(missing) + "."
+        if not_evaluated:
+            reason += " Not evaluated: " + "; ".join(not_evaluated) + "."
         return build_finding(
             rule_id="RULE-001",
             name="Liquidity risk",
@@ -93,8 +109,27 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
             name="Liquidity risk",
             inputs=inputs,
             triggered=False,
-            reason="Insufficient data: " + "; ".join(missing) + ".",
+            reason=(
+                "Insufficient data: "
+                + "; ".join(missing)
+                + "."
+                + (" Not evaluated: " + "; ".join(not_evaluated) + "." if not_evaluated else "")
+            ),
             result="neutral observation: insufficient data",
+            affected_periods=[inputs.period_end],
+            evidence_inputs=evidence_inputs,
+            formula=RULE_TEST_TEXT["RULE-001"],
+            source=source,
+            filing_or_field=filing_or_field,
+        )
+    if not_evaluated:
+        return build_finding(
+            rule_id="RULE-001",
+            name="Liquidity risk",
+            inputs=inputs,
+            triggered=False,
+            reason=("; ".join(passed) + ". Not evaluated: " + "; ".join(not_evaluated) + "."),
+            result="neutral observation: threshold not set",
             affected_periods=[inputs.period_end],
             evidence_inputs=evidence_inputs,
             formula=RULE_TEST_TEXT["RULE-001"],
