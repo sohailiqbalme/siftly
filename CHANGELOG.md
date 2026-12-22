@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- 10 critical issues fix (2026-12-22; branch `night-run-1`, local only, not pushed): search degradation with bilingual notice instead of whole-search 503; assistant line-item answers + false-premise correction (benchmark 62/62, false-premise 10/10, unsupported 0); verifier period guard (wrong year/quarter/date blocked EN+UR, planted 10/10); Urdu reporting dates with parity tests; price health state + diagnosed not-available reasons (no provider picked); risk threshold validation + not-evaluated partial-null legs (thresholds stay null, D103); Metro workspace fix + real-phone verification guide (native unverified); API key issue/list/revoke/verify endpoints, migration 0010 (D59 closed); backup/restore scripts, staging profile, rollback runbook; mobile Prettier CI failure fixed. Gate: backend 1476, frontend 372, mobile 105.
+
 - Karpathy-guidelines review pass (2026-12-21; branch `night-run-1`, local only, not pushed): CI generated-files drift root-caused and fixed (pre-commit Prettier excluded from `backend/openapi.json` and `packages/api-types/src/generated.ts`; openapi regenerated, content identical); cash-flow metric unit follows the statement currency instead of hard-coded USD; staleness reference and Retry-After parsing use UTC; peers number lines show the backend-recorded evidence source and an empty source shows not-available instead of an invented provider; loading skeleton label is required and translated; mobile threshold-distance lines fail closed on missing pieces; false "config change without restart" comment and stale Makefile test guards corrected. Gate: `make check` exit 0 (backend 1267, frontend 371, mobile 104).
 
 ### Changed
