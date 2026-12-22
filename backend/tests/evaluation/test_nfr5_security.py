@@ -90,6 +90,11 @@ def test_nfr5_keys_server_side_only() -> None:
         "packages/api-types/src",
         suffixes=(".ts", ".tsx", ".js", ".json"),
     ):
+        if path.name == "generated.ts":
+            # Generated API types legitimately name the user api-key
+            # endpoints/schemas (D59); provider key names are asserted
+            # absent from the OpenAPI source below.
+            continue
         text_content = path.read_text(encoding="utf-8")
         if re.search(r"api[_-]?key|llm[_-]?api[_-]?key", text_content, re.IGNORECASE):
             hits.append(str(path))
@@ -105,10 +110,16 @@ def test_nfr5_keys_server_side_only() -> None:
     # in the backend — a hit would mean a resurrected legacy field.
     assert backend_hits == [], backend_hits
     openapi_text = (REPO_DIR / "backend/openapi.json").read_text(encoding="utf-8")
-    assert "api_key" not in openapi_text
+    # Provider key names must never reach the API schema. User API-key
+    # management endpoints (FR-22.4, D59 closed 2026-12-22) are present
+    # by design and expose no key material beyond the one-time issue.
+    for provider_key in ("gemini_api_key", "groq_api_key", "llm_api_key"):
+        assert provider_key not in openapi_text
+    assert "/api/v1/auth/api-keys" in openapi_text
     print(
         "\nEVAL-RESULT nfr5 keys_server_side_only: pass "
-        "(provider keys server-side only; no legacy llm_api_key; no web/mobile/API use)"
+        "(provider keys server-side only; no legacy llm_api_key; "
+        "user api-key endpoints present, no key material in schema)"
     )
 
 
@@ -211,12 +222,11 @@ def test_nfr5_login_writes_an_audit_log_and_uses_a_httponly_cookie(
     print(f"\nEVAL-RESULT nfr5 audit_log_and_cookie: pass ({count} login event(s) in login_audit)")
 
 
-def test_nfr5_api_key_rules_and_the_open_finding() -> None:
-    """NFR-5: API keys hash/verify like passwords; revocation has no endpoint (OPEN).
+def test_nfr5_api_key_rules_and_endpoints() -> None:
+    """NFR-5: API keys hash/verify; issue/list/revoke endpoints exist (D59 closed).
 
-    The helpers exist and are tested (`test_security_baseline.py`); no
-    router exposes API-key issue/revoke, so FR-22.4's "revocable" has no
-    endpoint. Recorded as open finding D59, not hidden.
+    Endpoint behaviour (ownership, one-time plaintext, revocation,
+    header-only) is covered by tests/integration/test_m11_api_keys_flow.py.
     """
     raw_key = generate_api_key()
     hashed = hash_api_key(raw_key)
@@ -228,10 +238,12 @@ def test_nfr5_api_key_rules_and_the_open_finding() -> None:
         for path in _source_files("backend/app/modules", suffixes=(".py",))
         if path.name == "router.py" and "api_key" in path.read_text(encoding="utf-8")
     ]
-    assert router_hits == [], f"unexpected API-key endpoint: {router_hits}"
+    assert len(router_hits) == 1 and router_hits[0].endswith("m11_accounts/router.py"), (
+        f"api-key endpoints must live in M11 only: {router_hits}"
+    )
     print(
-        "\nEVAL-RESULT nfr5 api_keys: PARTIAL — hash/verify pass, "
-        "no issue/revoke endpoint exists (open finding D59)"
+        "\nEVAL-RESULT nfr5 api_keys: pass — hash/verify pass, "
+        "issue/list/revoke endpoints in M11 (D59 closed)"
     )
 
 

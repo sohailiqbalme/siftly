@@ -1,10 +1,10 @@
 ---
 id: DOC-DEPLOYMENT
 title: Deployment Guide
-version: 0.2
+version: 0.3
 status: draft
 owner: TODO
-last_updated: 2026-12-10
+last_updated: 2026-12-22
 ---
 
 # Deployment Guide
@@ -58,24 +58,115 @@ nothing in this section is a production runbook.
   termination is not configured in the repo (decision D62, below).
 
 ## No production deploy
-- No hosted environment is configured in this repo (no staging, no production).
-  An earlier draft named Supabase as a future hosted option; no steps, account,
-  or configuration for it exist, so it is not recorded as a deployment target.
-- No backup/restore code, no rollback run, and no staging environment exist
-  (evaluation NFR-4 F08–F10 are BLOCKED on this). See decision D63 in
-  `docs/06-management/pending-decisions.md` §13: what the backup schedule is,
-  how a broken release is rolled back, and where staging lives are supervisor
-  decisions for the end-of-project session. Until they are decided, a broken
-  release has no rollback procedure in this repo — do not invent one.
+- No hosted environment is configured in this repo (no hosted staging, no
+  production). An earlier draft named Supabase as a future hosted option; no
+  steps, account, or configuration for it exist, so it is not recorded as a
+  deployment target.
+- Local backup/restore scripts, a rollback runbook, and a local staging
+  Compose profile now exist (below). What is still missing is infrastructure,
+  not code: a hosted staging/production host, TLS, a backup schedule with
+  off-site copies, and monitoring. The backup schedule and where hosted
+  staging lives remain supervisor decisions (D63,
+  `docs/06-management/pending-decisions.md` §13) — the runbook below is the
+  local procedure, not a hosted operations setup.
 - Production HTTPS/TLS termination is not configured in the repo
   (`AUTH_COOKIE_SECURE` defaults false for local HTTP dev) — decision D62.
+
+## Local staging profile (Compose, no paid services)
+`docker-compose.yml` has a `staging` profile: `staging-db` (PostgreSQL 18,
+own volume `fyp-staging-db-data`, `127.0.0.1:5433`), `staging-backend`
+(migrations on start, `127.0.0.1:8001`), and `staging-frontend` (production
+frontend image, `127.0.0.1:8081`). It uses its own credentials
+(`STAGING_POSTGRES_PASSWORD`, required, no default) and explicit environment
+only — no `env_file`, so dev provider keys never leak in and unconfigured
+providers fail closed. Ports are overridable (`STAGING_*_HOST_PORT`).
+
+Run only the staging services, by name, and never together with the dev
+stack: `staging-backend` carries the network alias `backend` because the
+production frontend image's nginx proxies `/api/` to that name, so two
+`backend` names on one network would make the proxy ambiguous.
+
+```sh
+STAGING_POSTGRES_PASSWORD='<choose one>' docker compose --profile staging \
+  up --build staging-db staging-backend staging-frontend
+# app: http://localhost:8081   api: http://localhost:8001/health
+docker compose --profile staging down        # keeps the staging volume
+docker compose --profile staging down -v     # deletes staging data
+```
+
+Honest limits: this is staging-*like*, on the same machine. `APP_ENV` stays
+`development` because production mode refuses insecure cookies and there is
+no TLS locally; a hosted staging must set `APP_ENV=production`,
+`AUTH_COOKIE_SECURE=true`, and terminate TLS in front. Changes still go to
+this profile first, never straight to a production database (FR-24).
+
+## Backup and restore (local scripts, FR-24.4)
+`scripts/backup_db.py` / `scripts/restore_db.py` (core:
+`scripts/db_backup.py`, stdlib only). Postgres uses `pg_dump
+--format=custom` / `pg_restore --clean --single-transaction` (client tools
+must be on PATH, matching the server major version); the password travels
+only via `PGPASSWORD`, never in argv, output, or the manifest. SQLite uses
+the online-backup API (consistent under WAL), not a raw copy of a live file.
+Every backup is written via a temp file, `0600`, with a
+`<file>.manifest.json` SHA-256 sidecar that restore verifies.
+
+```sh
+# Postgres (Compose dev DB published on 127.0.0.1:5432; staging on 5433)
+DATABASE_URL='postgresql://fyp_user:<password>@127.0.0.1:5432/fyp_db' \
+  python3 scripts/backup_db.py --output-dir backups
+
+# SQLite
+DATABASE_URL='sqlite:////absolute/path/to/app.db' \
+  python3 scripts/backup_db.py --output-dir backups
+
+# Prove the round-trip on a throwaway SQLite database (no real data):
+python3 scripts/backup_db.py --self-test
+
+# Restore (stop the backend first). --force is required to replace an
+# existing database; SQLite keeps a .pre-restore-<timestamp> safety copy.
+DATABASE_URL='postgresql://fyp_user:<password>@127.0.0.1:5432/fyp_db' \
+  python3 scripts/restore_db.py backups/backup-<timestamp>.dump --force
+```
+
+Rules: backups contain password hashes, API-key hashes, and personal data —
+never commit them (`backups/` is not in `.gitignore` yet; keep it out of Git
+manually until that lands), copy them off this machine, and test a restore
+into the staging profile before trusting one. A backup that has never been
+restored is a hope, not a backup.
+
+## Rollback runbook (broken release)
+1. Stop writes: stop the backend (Compose: `docker compose stop backend`;
+   staging: `docker compose --profile staging stop staging-backend`).
+2. Take a fresh backup of the current (broken) state first — it is the only
+   copy of anything written since the last good backup.
+3. Code: return to the last known-good commit (`git log --oneline`, then
+   deploy that commit; prefer a revert commit over rewriting history).
+4. Database, only if the release migrated it: prefer restoring the
+   pre-release backup into staging, verifying, then restoring production.
+   `alembic downgrade <previous-revision>` is the alternative only when the
+   migration's downgrade is known-safe (note: downgrading past
+   `0010_m11_api_keys` drops `api_keys` and revokes every API key).
+5. Start the backend, check `GET /health`, log in, and run one saved-report
+   read. Only then reopen traffic.
+6. If the incident involved a leaked secret or API key: revoke the key
+   (`DELETE /api/v1/auth/api-keys/{key_id}`), rotate the secret in `.env` /
+   CI secrets, and check `login_audit` for `api_key_create` rows.
+
+## Still infrastructure, not code
+- Hosted staging/production host and domain; TLS termination (D62) with
+  `APP_ENV=production` + `AUTH_COOKIE_SECURE=true`.
+- Backup schedule (cron/systemd timer — none is installed by this repo),
+  retention, and off-site/encrypted copies (D63).
+- Monitoring, alerting, and log shipping; the app only writes JSON logs.
+- `backups/` in `.gitignore`, and `api_key_*` / `public_api` numbers in
+  `config/rate_limits.yaml` (provisional defaults apply until then).
 
 ## Rules
 - No secrets in Git. Real secrets go in local `.env` and CI secrets only.
 - Direct commits to `main`; CI must pass. See `CONTRIBUTING.md` for the workflow actually used.
 
 ## Not verified here
-`docker compose up` was not verified on this machine (no Docker installed). It must be
+`docker compose up` was not verified on this machine (no Docker installed), and neither was the new staging profile (`docker compose --profile staging up --build staging-db staging-backend staging-frontend`, ports 5433/8001/8081, plus a backup/restore round-trip against `staging-db`). It must be
 verified on a machine with Docker before Gate 2 (D64). The same holds for the new
 production frontend image: the `docker build` of `infra/Dockerfile.frontend-prod`,
 `nginx -t` on `infra/nginx-frontend.conf`, and `docker compose up frontend-prod`

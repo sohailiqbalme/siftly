@@ -43,3 +43,6 @@ frontend/src/api/generated/
 
 # TypeScript build info (generated)
 *.tsbuildinfo
+
+# Local database backups (never commit dumps)
+backups/

@@ -87,3 +87,17 @@ password_change:
 request_body:
   max_bytes: 1048576 # TODO(supervisor): 1 MiB
   voice_max_bytes: 8388608 # TODO(supervisor): 8 MiB, above the voice schema cap
+
+# API key endpoints (FR-22/FR-23, D59), per-IP. Provisional numbers,
+# TODO(supervisor): confirm before production.
+api_key_create:
+  max_requests: 10 # TODO(supervisor)
+  window_seconds: 3600 # TODO(supervisor)
+
+api_key_revoke:
+  max_requests: 30 # TODO(supervisor)
+  window_seconds: 3600 # TODO(supervisor)
+
+api_key_auth:
+  max_requests: 60 # TODO(supervisor)
+  window_seconds: 60 # TODO(supervisor)

@@ -15,14 +15,20 @@ from app.modules.m11_accounts.api import (
     get_email_sender,
     get_session_cookie,
     require_admin_user,
+    require_api_key_user,
     require_current_user,
 )
-from app.modules.m11_accounts.domain import auth_service
+from app.modules.m11_accounts.domain import api_key_service, auth_service
+from app.modules.m11_accounts.domain.api_key_service import ApiKeyMetadata
 from app.modules.m11_accounts.domain.auth_service import AuthDomainError
 from app.modules.m11_accounts.domain.rate_limiter import AuthRateLimiter
 from app.modules.m11_accounts.schemas import (
+    ApiKeyCreatedResponse,
+    ApiKeyListResponse,
+    ApiKeyMetadataResponse,
     AuthMessageResponse,
     AuthUserResponse,
+    CreateApiKeyRequest,
     DeleteAccountRequest,
     LoginRequest,
     PasswordChangeRequest,
@@ -276,3 +282,94 @@ def admin_disable_user(
         actor_user_id=admin.id,
     )
     return AuthUserResponse(user=user)
+
+
+def _api_key_metadata_response(metadata: ApiKeyMetadata) -> ApiKeyMetadataResponse:
+    return ApiKeyMetadataResponse(
+        id=metadata.id,
+        name=metadata.name,
+        key_prefix=metadata.key_prefix,
+        created_at=metadata.created_at,
+        last_used_at=metadata.last_used_at,
+        revoked_at=metadata.revoked_at,
+    )
+
+
+@router.post("/api-keys", status_code=201, response_model=ApiKeyCreatedResponse)
+def create_api_key(
+    payload: CreateApiKeyRequest,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_current_user)],
+) -> ApiKeyCreatedResponse:
+    """Issue an API key for the logged-in user; plaintext shown once (FR-22.4).
+
+    Per-IP rate limited (`api_key_create` in config/rate_limits.yaml
+    when configured; provisional defaults otherwise — TODO(supervisor)).
+    Only the SHA-256 hash is stored; the key is never logged.
+    """
+    check_compute_rate_limit(
+        "api_key_create",
+        request_client_ip(request.client.host if request.client else None),
+        default_max_requests=10,
+        default_window_seconds=3600.0,
+    )
+    metadata, raw_key = api_key_service.create_api_key(
+        db, user_id=current_user.id, name=payload.name
+    )
+    return ApiKeyCreatedResponse(
+        api_key=raw_key,
+        key=_api_key_metadata_response(metadata),
+        message="Copy this API key now. It will not be shown again.",
+        message_ur="یہ API کلید ابھی کاپی کر لیں۔ یہ دوبارہ نہیں دکھائی جائے گی۔",
+    )
+
+
+@router.get("/api-keys", response_model=ApiKeyListResponse)
+def list_api_keys(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_current_user)],
+) -> ApiKeyListResponse:
+    """List the logged-in user's own API keys, metadata only (FR-22.4)."""
+    keys = api_key_service.list_api_keys(db, user_id=current_user.id)
+    return ApiKeyListResponse(keys=[_api_key_metadata_response(key) for key in keys])
+
+
+@router.get("/api-keys/verify", response_model=AuthUserResponse)
+def verify_api_key(
+    current_user: Annotated[User, Depends(require_api_key_user)],
+) -> AuthUserResponse:
+    """Return the key owner's profile for a header API key (FR-22.4).
+
+    Header only (`X-API-Key` or `Authorization: Bearer <key>`); a
+    revoked, unknown, or missing key returns the standard bilingual
+    401 `invalid_api_key` error. Lets API clients test a key and
+    proves the `require_api_key_user` dependency end to end.
+    """
+    return AuthUserResponse(user=current_user)
+
+
+@router.delete("/api-keys/{key_id}", response_model=AuthMessageResponse)
+def revoke_api_key(
+    key_id: str,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_current_user)],
+) -> AuthMessageResponse:
+    """Revoke one of the logged-in user's own API keys (FR-22.4).
+
+    Another user's key (or an unknown id) returns 404, so key
+    existence is never leaked across accounts. Revoking an already
+    revoked key succeeds again without a second audit row.
+    """
+    check_compute_rate_limit(
+        "api_key_revoke",
+        request_client_ip(request.client.host if request.client else None),
+        default_max_requests=30,
+        default_window_seconds=3600.0,
+    )
+    api_key_service.revoke_api_key(db, user_id=current_user.id, key_id=key_id)
+    return AuthMessageResponse(
+        message="API key revoked successfully.",
+        message_ur="API کلید کامیابی سے منسوخ کر دی گئی۔",
+    )

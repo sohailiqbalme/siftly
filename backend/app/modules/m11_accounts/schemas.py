@@ -1,5 +1,7 @@
 """M11 HTTP request and response Pydantic schemas."""
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.contracts.auth import LanguagePreference, User
@@ -93,3 +95,37 @@ class UserListResponse(BaseModel):
     """Admin-only list of users (FR-19.8)."""
 
     users: list[User]
+
+
+class CreateApiKeyRequest(BaseModel):
+    """API-key creation payload (FR-22.4). The name is a user-chosen label only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+
+
+class ApiKeyMetadataResponse(BaseModel):
+    """Non-secret API-key metadata. Never carries the plaintext or its hash."""
+
+    id: str
+    name: str
+    key_prefix: str
+    created_at: datetime
+    last_used_at: datetime | None = None
+    revoked_at: datetime | None = None
+
+
+class ApiKeyCreatedResponse(BaseModel):
+    """Creation response: the plaintext key appears here exactly once (FR-22.4)."""
+
+    api_key: str
+    key: ApiKeyMetadataResponse
+    message: str
+    message_ur: str
+
+
+class ApiKeyListResponse(BaseModel):
+    """The caller's own API keys, metadata only."""
+
+    keys: list[ApiKeyMetadataResponse]

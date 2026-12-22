@@ -49,7 +49,7 @@
           "acquisition"
         ],
         "summary": "Search Companies Endpoint",
-        "description": "Search supported companies by name or ticker (FR-1, per-IP rate limited).",
+        "description": "Search supported companies by name or ticker (FR-1, per-IP rate limited).\n\nDegrades honestly when the directory provider fails: local or\nstale-cached results return 200 with ``degraded`` True and a\nbilingual notice with retry guidance; only when nothing could\nbe searched does it return the standard bilingual 503 error \u2014\nnever a false empty list (FR-24).",
         "operationId": "search_companies_endpoint_api_v1_acquisition_companies_search_get",
         "parameters": [
           {
@@ -84,6 +84,16 @@
               }
             },
             "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           },
           "422": {
             "description": "Validation Error",
@@ -2483,10 +2493,236 @@
           }
         }
       }
+    },
+    "/api/v1/auth/api-keys": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "List Api Keys",
+        "description": "List the logged-in user's own API keys, metadata only (FR-22.4).",
+        "operationId": "list_api_keys_api_v1_auth_api_keys_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyListResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create Api Key",
+        "description": "Issue an API key for the logged-in user; plaintext shown once (FR-22.4).\n\nPer-IP rate limited (`api_key_create` in config/rate_limits.yaml\nwhen configured; provisional defaults otherwise \u2014 TODO(supervisor)).\nOnly the SHA-256 hash is stored; the key is never logged.",
+        "operationId": "create_api_key_api_v1_auth_api_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/verify": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Verify Api Key",
+        "description": "Return the key owner's profile for a header API key (FR-22.4).\n\nHeader only (`X-API-Key` or `Authorization: Bearer <key>`); a\nrevoked, unknown, or missing key returns the standard bilingual\n401 `invalid_api_key` error. Lets API clients test a key and\nproves the `require_api_key_user` dependency end to end.",
+        "operationId": "verify_api_key_api_v1_auth_api_keys_verify_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Revoke Api Key",
+        "description": "Revoke one of the logged-in user's own API keys (FR-22.4).\n\nAnother user's key (or an unknown id) returns 404, so key\nexistence is never leaked across accounts. Revoking an already\nrevoked key succeeds again without a second audit row.",
+        "operationId": "revoke_api_key_api_v1_auth_api_keys__key_id__delete",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ApiKeyCreatedResponse": {
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "title": "Api Key"
+          },
+          "key": {
+            "$ref": "#/components/schemas/ApiKeyMetadataResponse"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "message_ur": {
+            "type": "string",
+            "title": "Message Ur"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api_key",
+          "key",
+          "message",
+          "message_ur"
+        ],
+        "title": "ApiKeyCreatedResponse",
+        "description": "Creation response: the plaintext key appears here exactly once (FR-22.4)."
+      },
+      "ApiKeyListResponse": {
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyMetadataResponse"
+            },
+            "type": "array",
+            "title": "Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "title": "ApiKeyListResponse",
+        "description": "The caller's own API keys, metadata only."
+      },
+      "ApiKeyMetadataResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key_prefix": {
+            "type": "string",
+            "title": "Key Prefix"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "created_at"
+        ],
+        "title": "ApiKeyMetadataResponse",
+        "description": "Non-secret API-key metadata. Never carries the plaintext or its hash."
+      },
       "AskRequest": {
         "properties": {
           "question": {
@@ -3424,6 +3660,33 @@
             },
             "type": "array",
             "title": "Companies"
+          },
+          "degraded": {
+            "type": "boolean",
+            "title": "Degraded",
+            "default": false
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          },
+          "notice_ur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Ur"
           }
         },
         "type": "object",
@@ -3431,7 +3694,7 @@
           "companies"
         ],
         "title": "CompanySearchResponse",
-        "description": "Search result list using canonical Company contracts (FR-1)."
+        "description": "Search result list using canonical Company contracts (FR-1).\n\n``degraded`` is True when the company directory or the local\nstore could not be checked (or only a stale cached directory\ncould be searched): ``companies`` may then be incomplete and\n``notice``/``notice_ur`` say what is missing, in English and\nUrdu, with retry guidance. An empty ``companies`` with\n``degraded`` False means the search ran and found no match;\nwhen nothing could be searched the endpoint returns the\nstandard bilingual 503 error instead of a false empty list."
       },
       "CompanyStatementsResponse": {
         "properties": {
@@ -3454,6 +3717,23 @@
         ],
         "title": "CompanyStatementsResponse",
         "description": "Stored canonical financial statements for a company."
+      },
+      "CreateApiKeyRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateApiKeyRequest",
+        "description": "API-key creation payload (FR-22.4). The name is a user-chosen label only."
       },
       "DataQualityReport": {
         "properties": {
@@ -5508,6 +5788,21 @@
               }
             ],
             "title": "Provider"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "configured",
+              "error"
+            ],
+            "title": "State",
+            "default": "none"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": "no_price_provider_selected"
           }
         },
         "type": "object",
@@ -5515,7 +5810,7 @@
           "configured"
         ],
         "title": "PriceSourceStatus",
-        "description": "Price source: configured flag plus the selected provider name."
+        "description": "Price source: configured flag, selected provider, state, reason.\n\n``state`` is one of none/configured/error (see PriceProviderState)\nand ``reason`` is a stable machine-readable code naming why, never\na key value and never user-facing prose (the UI words it in\nEnglish and Urdu from its own i18n catalogue). ``configured``\nstays as the boolean older clients already read; it is True only\nin the configured state."
       },
       "ProvenanceGap": {
         "properties": {

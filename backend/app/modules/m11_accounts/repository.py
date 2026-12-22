@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.m11_accounts.domain.token_service import ensure_utc, utc_now
 from app.modules.m11_accounts.models import (
+    ApiKeyRow,
     LoginAuditRow,
     OneTimeTokenRow,
     UserRow,
@@ -65,9 +66,10 @@ def create_user(
 
 
 def delete_user_and_tokens(db: Session, user_id: str) -> None:
-    """Delete user, sessions, and one-time tokens; retain login_audit rows (FR-19.7)."""
+    """Delete user, sessions, tokens, and API keys; retain login_audit rows (FR-19.7)."""
     db.execute(delete(UserSessionRow).where(UserSessionRow.user_id == user_id))
     db.execute(delete(OneTimeTokenRow).where(OneTimeTokenRow.user_id == user_id))
+    db.execute(delete(ApiKeyRow).where(ApiKeyRow.user_id == user_id))
     db.execute(delete(UserRow).where(UserRow.id == user_id))
 
 
@@ -213,3 +215,68 @@ def record_audit_event(
     db.add(row)
     db.flush()
     return row
+
+
+def create_api_key(
+    db: Session,
+    *,
+    user_id: str,
+    name: str,
+    key_prefix: str,
+    key_hash: str,
+) -> ApiKeyRow:
+    """Persist a hashed per-user API key (FR-22.4). The raw key is never stored."""
+    row = ApiKeyRow(
+        id=str(uuid.uuid4()),
+        user_id=user_id,
+        name=name,
+        key_prefix=key_prefix,
+        key_hash=key_hash,
+        created_at=utc_now(),
+        last_used_at=None,
+        revoked_at=None,
+    )
+    db.add(row)
+    db.flush()
+    return row
+
+
+def list_api_keys_for_user(db: Session, user_id: str) -> list[ApiKeyRow]:
+    """Return only `user_id`'s API keys, oldest first (ownership-scoped)."""
+    stmt = (
+        select(ApiKeyRow)
+        .where(ApiKeyRow.user_id == user_id)
+        .order_by(ApiKeyRow.created_at.asc(), ApiKeyRow.id.asc())
+    )
+    return list(db.scalars(stmt).all())
+
+
+def get_api_key_for_user(db: Session, *, user_id: str, key_id: str) -> ApiKeyRow | None:
+    """Return the key only if it belongs to `user_id`; another user's key is invisible."""
+    stmt = select(ApiKeyRow).where(ApiKeyRow.id == key_id, ApiKeyRow.user_id == user_id)
+    return db.scalars(stmt).first()
+
+
+def get_api_key_by_hash(db: Session, key_hash: str) -> ApiKeyRow | None:
+    """Fetch an API key row by its SHA-256 hash (header authentication lookup)."""
+    stmt = select(ApiKeyRow).where(ApiKeyRow.key_hash == key_hash)
+    return db.scalars(stmt).first()
+
+
+def revoke_api_key(db: Session, row: ApiKeyRow) -> bool:
+    """Mark a key revoked. Returns True only on the first revoke (for audit)."""
+    if row.revoked_at is not None:
+        return False
+    row.revoked_at = utc_now()
+    return True
+
+
+def revoke_all_user_api_keys(db: Session, user_id: str) -> None:
+    """Revoke every active API key for `user_id` (account disable, FR-19.8)."""
+    stmt = select(ApiKeyRow).where(
+        ApiKeyRow.user_id == user_id,
+        ApiKeyRow.revoked_at.is_(None),
+    )
+    now = utc_now()
+    for row in db.scalars(stmt).all():
+        row.revoked_at = now

@@ -24,7 +24,8 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 - **`users`**: `id` (PK), `name`, `email` (UNIQUE), `password_hash` (Argon2id), `role` (`User` | `Admin`), `bio`, `language_preference` (`en` | `ur`), `email_verified`, `is_active` (D3 — flag for SRS table update), `failed_login_count`, `locked_until`, `created_at`.
 - **`user_sessions`**: `id` (PK), `token_hash` (SHA-256, UNIQUE), `user_id` (FK → `users.id` ON DELETE CASCADE), `expires_at`, `revoked_at`, `created_at`.
 - **`one_time_tokens`**: `id` (PK), `token_hash` (SHA-256, UNIQUE), `user_id` (FK → `users.id` ON DELETE CASCADE), `purpose` (`password_reset` | `email_verify`), `expires_at`, `used_at`, `created_at`.
-- **`login_audit`**: `id` (PK), `user_id` (indexed, retained on account deletion with no personal data), `event`, `time`, `result`.
+- **`login_audit`**: `id` (PK), `user_id` (indexed, retained on account deletion with no personal data), `event`, `time`, `result`. API-key issue/revoke are recorded here (`api_key_create` / `api_key_revoke`, no key material).
+- **`api_keys`** (migration `0010_m11_api_keys`, FR-22.4): `id` (PK), `user_id` (FK → `users.id` ON DELETE CASCADE, indexed), `name` (user label), `key_prefix` (short display prefix, cannot authenticate), `key_hash` (SHA-256, UNIQUE — the plaintext is shown once at creation and never stored or logged), `created_at`, `last_used_at` (refreshed at most every 5 minutes), `revoked_at` (null while active). Downgrading past `0010` drops the table and revokes every key.
 
 ## Implemented Tables (Step 1 / M2 — `0002_m2_canonical_model.py`)
 - **`markets`**: `code` (PK), `name`, `currency`, `created_at`.

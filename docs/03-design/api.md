@@ -47,7 +47,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/auth/password/reset-confirm` (public) — confirm single-use token, set new password
   - `POST /api/v1/auth/verify-email` (public) — confirm single-use verification token
   - `GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `DELETE /api/v1/auth/me` (user) — own profile & deletion
-  - `GET /api/v1/auth/users`, `POST /api/v1/auth/users/{id}/disable` (Admin only) — list users and disable account
+  - `GET /api/v1/auth/users`, `POST /api/v1/auth/users/{id}/disable` (Admin only) — list users and disable account (disabling also revokes the user's API keys)
+  - `POST /api/v1/auth/api-keys` (user, per-IP rate limited) — issue an API key (`{"name": "..."}`); 201 returns the plaintext `api_key` exactly once plus metadata; only the SHA-256 hash is stored (FR-22.4)
+  - `GET /api/v1/auth/api-keys` (user) — own keys, metadata only (`id`, `name`, `key_prefix`, `created_at`, `last_used_at`, `revoked_at`); never the plaintext or hash
+  - `DELETE /api/v1/auth/api-keys/{key_id}` (user, per-IP rate limited) — revoke own key (idempotent); another user's key or an unknown id returns `404`
+  - `GET /api/v1/auth/api-keys/verify` (API key header) — return the key owner's profile; revoked/unknown/missing key returns `401` `invalid_api_key` (standard bilingual shape)
 - **Acquisition (FR-1, FR-2, FR-3, M1 — implemented under `/api/v1/acquisition`):**
   - `GET /api/v1/acquisition/companies/search?q=...` — search companies by name or ticker (`Company` contracts)
   - `GET /api/v1/acquisition/companies/candidates` — list proposed 30-company / 5-sector config (`status: proposed`)
@@ -90,20 +94,30 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `GET /api/v1/assistant/history/{entry_id}` (user) — one saved entry; another user's entry returns `404`
 
 ## Authentication and API keys (FR-22.4, NFR-5)
-- API keys are **designed, not built**: the generate / hash / verify helpers exist
-  in `backend/app/core/security.py`, but **no issue or revoke endpoint exists**,
-  so no key can be created or revoked through the API today. FR-22.4 "revocable"
-  therefore has no endpoint — open decision D59
-  (`docs/06-management/pending-decisions.md` §13). The design, once the endpoint
-  exists: keys are created per user/account, stored hashed (never in plain text),
-  never logged, can be revoked and re-created.
-- A key is sent only in a header (for example `Authorization: Bearer <key>`),
-  never in a URL.
+- API keys are **built** (issue D59): a logged-in user issues, lists, and
+  revokes keys under `/api/v1/auth/api-keys` (above). The plaintext
+  (`sft_...`) is returned exactly once at creation; only its SHA-256 hash
+  and a short display prefix are stored (`api_keys` table, migration
+  `0010_m11_api_keys`), and the plaintext is never logged. Issue and
+  revoke write `login_audit` rows (`api_key_create` / `api_key_revoke`).
+  Deleting the account deletes its keys; an Admin disabling an account
+  revokes them. Password change/reset do not revoke keys (a key is a
+  separate credential the user revokes explicitly) — confirm with the
+  supervisor if that policy should change.
+- A key is sent only in a header — `X-API-Key: <key>` or
+  `Authorization: Bearer <key>` — never in a URL or query string. If both
+  headers are present they must agree. Other modules gate endpoints with
+  `require_api_key_user` from `m11_accounts/api.py`; a revoked, unknown,
+  or disabled-account key returns the same `401` `invalid_api_key`.
 - API keys follow the same rules as passwords and tokens (NFR-5).
 - Login is required for saved analyses and assistant history.
-- Rate limiting applies to API-key use as well as to login attempts — once
-  public-API rate limiting is configured (see below); today only the M11 auth
-  endpoints are rate-limited.
+- Rate limiting: key creation, revocation, and header authentication are
+  per-IP rate limited through `check_compute_rate_limit` (sections
+  `api_key_create`, `api_key_revoke`, `api_key_auth`). Those sections are
+  not in `config/rate_limits.yaml` yet, so provisional in-code defaults
+  apply (10/hour create, 30/hour revoke, 60/minute auth) —
+  `TODO(supervisor)`: confirm the numbers and move them into config.
+  General public-API rate limiting is still unconfigured (see below).
 
 ## Rate limiting and usage logging
 - Rate limits live in config, not in code. Usage per key is logged (NFR-9),
@@ -111,7 +125,8 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
 - **Public-API rate limiting is unconfigured:** `public_api.requests_per_minute`
   in `config/rate_limits.yaml` is `null` (`TODO(supervisor)`), no rate-limit
   middleware runs on the public API, and no limit number may be invented here.
-  Only the M11 auth endpoints are rate-limited today (login, reset, verify).
+  Only the M11 auth endpoints are rate-limited today (login, reset, verify,
+  API-key create/revoke/auth).
   The public-API limit is a supervisor decision (see
   `docs/06-management/pending-decisions.md`, developer finding D-M02).
 - `TODO(supervisor)`: rate-limit numbers. No number is invented here.

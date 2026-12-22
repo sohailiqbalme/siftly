@@ -54,6 +54,12 @@ export interface paths {
         /**
          * Search Companies Endpoint
          * @description Search supported companies by name or ticker (FR-1, per-IP rate limited).
+         *
+         *     Degrades honestly when the directory provider fails: local or
+         *     stale-cached results return 200 with ``degraded`` True and a
+         *     bilingual notice with retry guidance; only when nothing could
+         *     be searched does it return the standard bilingual 503 error —
+         *     never a false empty list (FR-24).
          */
         get: operations["search_companies_endpoint_api_v1_acquisition_companies_search_get"];
         put?: never;
@@ -840,10 +846,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Api Keys
+         * @description List the logged-in user's own API keys, metadata only (FR-22.4).
+         */
+        get: operations["list_api_keys_api_v1_auth_api_keys_get"];
+        put?: never;
+        /**
+         * Create Api Key
+         * @description Issue an API key for the logged-in user; plaintext shown once (FR-22.4).
+         *
+         *     Per-IP rate limited (`api_key_create` in config/rate_limits.yaml
+         *     when configured; provisional defaults otherwise — TODO(supervisor)).
+         *     Only the SHA-256 hash is stored; the key is never logged.
+         */
+        post: operations["create_api_key_api_v1_auth_api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/api-keys/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Api Key
+         * @description Return the key owner's profile for a header API key (FR-22.4).
+         *
+         *     Header only (`X-API-Key` or `Authorization: Bearer <key>`); a
+         *     revoked, unknown, or missing key returns the standard bilingual
+         *     401 `invalid_api_key` error. Lets API clients test a key and
+         *     proves the `require_api_key_user` dependency end to end.
+         */
+        get: operations["verify_api_key_api_v1_auth_api_keys_verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Api Key
+         * @description Revoke one of the logged-in user's own API keys (FR-22.4).
+         *
+         *     Another user's key (or an unknown id) returns 404, so key
+         *     existence is never leaked across accounts. Revoking an already
+         *     revoked key succeeds again without a second audit row.
+         */
+        delete: operations["revoke_api_key_api_v1_auth_api_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ApiKeyCreatedResponse
+         * @description Creation response: the plaintext key appears here exactly once (FR-22.4).
+         */
+        ApiKeyCreatedResponse: {
+            /** Api Key */
+            api_key: string;
+            key: components["schemas"]["ApiKeyMetadataResponse"];
+            /** Message */
+            message: string;
+            /** Message Ur */
+            message_ur: string;
+        };
+        /**
+         * ApiKeyListResponse
+         * @description The caller's own API keys, metadata only.
+         */
+        ApiKeyListResponse: {
+            /** Keys */
+            keys: components["schemas"]["ApiKeyMetadataResponse"][];
+        };
+        /**
+         * ApiKeyMetadataResponse
+         * @description Non-secret API-key metadata. Never carries the plaintext or its hash.
+         */
+        ApiKeyMetadataResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+        };
         /**
          * AskRequest
          * @description One assistant question (FR-12, FR-17).
@@ -1274,10 +1399,28 @@ export interface components {
         /**
          * CompanySearchResponse
          * @description Search result list using canonical Company contracts (FR-1).
+         *
+         *     ``degraded`` is True when the company directory or the local
+         *     store could not be checked (or only a stale cached directory
+         *     could be searched): ``companies`` may then be incomplete and
+         *     ``notice``/``notice_ur`` say what is missing, in English and
+         *     Urdu, with retry guidance. An empty ``companies`` with
+         *     ``degraded`` False means the search ran and found no match;
+         *     when nothing could be searched the endpoint returns the
+         *     standard bilingual 503 error instead of a false empty list.
          */
         CompanySearchResponse: {
             /** Companies */
             companies: components["schemas"]["Company"][];
+            /**
+             * Degraded
+             * @default false
+             */
+            degraded: boolean;
+            /** Notice */
+            notice?: string | null;
+            /** Notice Ur */
+            notice_ur?: string | null;
         };
         /**
          * CompanyStatementsResponse
@@ -1288,6 +1431,14 @@ export interface components {
             company_id: string;
             /** Statements */
             statements: components["schemas"]["FinancialStatement"][];
+        };
+        /**
+         * CreateApiKeyRequest
+         * @description API-key creation payload (FR-22.4). The name is a user-chosen label only.
+         */
+        CreateApiKeyRequest: {
+            /** Name */
+            name: string;
         };
         /**
          * DataQualityReport
@@ -2335,13 +2486,31 @@ export interface components {
         };
         /**
          * PriceSourceStatus
-         * @description Price source: configured flag plus the selected provider name.
+         * @description Price source: configured flag, selected provider, state, reason.
+         *
+         *     ``state`` is one of none/configured/error (see PriceProviderState)
+         *     and ``reason`` is a stable machine-readable code naming why, never
+         *     a key value and never user-facing prose (the UI words it in
+         *     English and Urdu from its own i18n catalogue). ``configured``
+         *     stays as the boolean older clients already read; it is True only
+         *     in the configured state.
          */
         PriceSourceStatus: {
             /** Configured */
             configured: boolean;
             /** Provider */
             provider?: string | null;
+            /**
+             * State
+             * @default none
+             * @enum {string}
+             */
+            state: "none" | "configured" | "error";
+            /**
+             * Reason
+             * @default no_price_provider_selected
+             */
+            reason: string;
         };
         /**
          * ProvenanceGap
@@ -2859,6 +3028,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4586,6 +4764,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthUserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_api_keys_api_v1_auth_api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyListResponse"];
+                };
+            };
+        };
+    };
+    create_api_key_api_v1_auth_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_key_api_v1_auth_api_keys_verify_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthUserResponse"];
+                };
+            };
+        };
+    };
+    revoke_api_key_api_v1_auth_api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMessageResponse"];
                 };
             };
             /** @description Validation Error */

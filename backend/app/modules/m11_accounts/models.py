@@ -1,4 +1,4 @@
-"""M11 accounts SQLAlchemy ORM models (users, user_sessions, one_time_tokens, login_audit)."""
+"""M11 accounts SQLAlchemy ORM models (users, sessions, tokens, audit, API keys)."""
 
 from datetime import UTC, datetime
 
@@ -80,3 +80,27 @@ class LoginAuditRow(Base):
         DateTime(timezone=True), nullable=False, default=_utc_now
     )
     result: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class ApiKeyRow(Base):
+    """Per-user API key row (`api_keys` table, FR-22.4). Stores SHA-256 hash only.
+
+    The plaintext key is returned exactly once at creation and is never
+    stored or logged. `key_prefix` is a short non-secret identifier shown
+    in listings so a user can tell keys apart; it cannot authenticate.
+    """
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    key_prefix: Mapped[str] = mapped_column(String(16), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

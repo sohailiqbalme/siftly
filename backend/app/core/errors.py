@@ -53,6 +53,10 @@ DEFAULT_MESSAGES: dict[str, tuple[str, str]] = {
         "Too many attempts. Please wait and try again later.",
         "بہت زیادہ کوششیں کی گئیں۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔",
     ),
+    "invalid_api_key": (
+        "The API key is invalid or has been revoked.",
+        "API کلید غلط ہے یا منسوخ کر دی گئی ہے۔",
+    ),
     "invalid_token": (
         "The verification or reset link is invalid or has expired.",
         "تصدیق یا ری سیٹ لنک غلط ہے یا اس کی مدت ختم ہو چکی ہے۔",

@@ -43,7 +43,8 @@ _DUMMY_PASSWORD_HASH = (
 )
 
 
-def _to_user_contract(row: UserRow) -> User:
+def user_contract_from_row(row: UserRow) -> User:
+    """Map a user row to the sanitized User contract (no password_hash)."""
     role: Role = "Admin" if row.role == "Admin" else "User"
     lang: LanguagePreference = "ur" if row.language_preference == "ur" else "en"
     return User(
@@ -99,7 +100,7 @@ def register_user(
     repository.record_audit_event(db, user_id=user_row.id, event="register", result="success")
     db.commit()
     email_sender.send_verification_email(user_row.email, raw_verify_token)
-    return _to_user_contract(user_row)
+    return user_contract_from_row(user_row)
 
 
 def login_user(
@@ -182,7 +183,7 @@ def login_user(
     )
     repository.record_audit_event(db, user_id=user_row.id, event="login", result="success")
     db.commit()
-    return _to_user_contract(user_row), raw_session_token
+    return user_contract_from_row(user_row), raw_session_token
 
 
 def authenticate_session(db: Session, raw_session_token: str | None) -> User | None:
@@ -195,7 +196,7 @@ def authenticate_session(db: Session, raw_session_token: str | None) -> User | N
     user_row = repository.get_user_by_id(db, session_row.user_id)
     if user_row is None or not user_row.is_active:
         return None
-    return _to_user_contract(user_row)
+    return user_contract_from_row(user_row)
 
 
 def logout_user(db: Session, *, user: User, raw_session_token: str) -> None:
@@ -315,7 +316,7 @@ def verify_email(db: Session, *, token: str) -> User:
     user_row.email_verified = True
     repository.record_audit_event(db, user_id=user_row.id, event="email_verify", result="success")
     db.commit()
-    return _to_user_contract(user_row)
+    return user_contract_from_row(user_row)
 
 
 def update_own_profile(
@@ -340,7 +341,7 @@ def update_own_profile(
     if language_preference is not None:
         user_row.language_preference = language_preference
     db.commit()
-    return _to_user_contract(user_row)
+    return user_contract_from_row(user_row)
 
 
 def delete_own_account(db: Session, *, user_id: str, confirm: bool) -> None:
@@ -358,11 +359,13 @@ def delete_own_account(db: Session, *, user_id: str, confirm: bool) -> None:
 
 def list_all_users(db: Session, *, limit: int = 50, offset: int = 0) -> list[User]:
     """Return registered users (Admin only, FR-19.8), paginated (m-P3-27)."""
-    return [_to_user_contract(row) for row in repository.list_users(db, limit=limit, offset=offset)]
+    return [
+        user_contract_from_row(row) for row in repository.list_users(db, limit=limit, offset=offset)
+    ]
 
 
 def disable_user_account(db: Session, *, target_user_id: str, actor_user_id: str) -> User:
-    """Disable a user account and revoke all active sessions (Admin only, FR-19.8).
+    """Disable a user account and revoke all sessions and API keys (Admin only, FR-19.8).
 
     Refuses self-disable and disabling the last active admin. The actor is
     recorded in the audit log as a second event row under the actor's own
@@ -378,6 +381,7 @@ def disable_user_account(db: Session, *, target_user_id: str, actor_user_id: str
         raise AuthDomainError("forbidden", 403)
     user_row.is_active = False
     repository.revoke_all_user_sessions(db, user_row.id)
+    repository.revoke_all_user_api_keys(db, user_row.id)
     repository.record_audit_event(
         db, user_id=user_row.id, event="account_disable", result="success"
     )
@@ -385,4 +389,4 @@ def disable_user_account(db: Session, *, target_user_id: str, actor_user_id: str
         db, user_id=actor_user_id, event="admin_account_disable", result="success"
     )
     db.commit()
-    return _to_user_contract(user_row)
+    return user_contract_from_row(user_row)
