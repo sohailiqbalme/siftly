@@ -11,13 +11,21 @@ unavailable figure explains itself in plain words.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerMetricComparison
 from app.contracts.risk import RiskFinding
-from app.core.plain_format import format_metric_value, plain_date, plain_name
+from app.core.plain_format import (
+    format_currency,
+    format_metric_value,
+    format_plain_number,
+    plain_date,
+    plain_name,
+)
 from app.modules.m7_explain_verify.api import plain_finding_sentence
+from app.modules.m8_assistant.domain.line_items import LineItem
 
 SUPPORTED_LANGUAGES: tuple[str, str] = ("en", "ur")
 
@@ -95,6 +103,18 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "metric_value": "{name} for the period ended {period_end}: {value}.",
         "metric_citation": "Formula: {formula}. Source: {source}.",
         "metric_unavailable": "{name} for the period ended {period_end}: not available — {reason}.",
+        # Explicit false-premise correction: a plain statement with no
+        # number, so the claimed figure is never repeated and nothing
+        # unsupported enters the verified text. The cited correct
+        # figure (or the not-available line) follows it.
+        "premise_correction": (
+            "That premise is not correct — the verified evidence shows the following."
+        ),
+        "line_item_value": "{name} for the period ended {period_end}: {value}.",
+        "line_item_citation": "Reported in the filing. Source: {source}.",
+        "line_item_unavailable": (
+            "{name}: not available — this figure was not reported for the period checked."
+        ),
         "definition": "{name}: {formula}.",
         "recorded_value": "The recorded value is {value}.",
         "comparison_target": "{name} for the period ended {period_end}: {target_value}.",
@@ -128,6 +148,12 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "metric_value": "{name} برائے مدت اختتام {period_end}: {value}۔",
         "metric_citation": "فارمولا: {formula}۔ ماخذ: {source}۔",
         "metric_unavailable": "{name} برائے مدت اختتام {period_end}: دستیاب نہیں — {reason}۔",
+        "premise_correction": "یہ مفروضہ درست نہیں ہے — تصدیق شدہ شواہد درج ذیل ہیں۔",
+        "line_item_value": "{name} برائے مدت اختتام {period_end}: {value}۔",
+        "line_item_citation": "فائلنگ میں رپورٹ شدہ۔ ماخذ: {source}۔",
+        "line_item_unavailable": (
+            "{name}: دستیاب نہیں — یہ عدد جانچی گئی مدت کے لیے رپورٹ نہیں ہوا۔"
+        ),
         "definition": "{name}: {formula}۔",
         "recorded_value": "ریکارڈ شدہ قدر {value} ہے۔",
         "comparison_target": "{name} برائے مدت اختتام {period_end}: {target_value}۔",
@@ -219,6 +245,62 @@ def decline_text(language: str) -> str:
     return _text(language, "decline")
 
 
+def _display_value(language: str, metric_id: str, unit: str, value: Decimal) -> str:
+    """The plain display form of one verified figure, in the answer language.
+
+    The Urdu Piotroski score writes the nine as a word (نو میں سے 5):
+    the digit form (9 میں سے 5) reads to the claim verifier's text
+    guard as a second, unsupported number beside the verified score,
+    which blocked the whole Urdu line and fell back to an English
+    figure with no period date. The word form keeps the meaning, the
+    date and EN/UR parity, and the only digit figure in the line is
+    the verified score itself.
+    """
+    if language == "ur" and metric_id == "MET-024":
+        return f"نو میں سے {format_plain_number(value)}"
+    return format_metric_value(metric_id, unit, value, language)
+
+
+def premise_correction_text(language: str) -> str:
+    """The explicit correction line for a contradicted premise (no number)."""
+    return _text(language, "premise_correction")
+
+
+def line_item_value_line(
+    language: str,
+    item: LineItem,
+    period_end: date,
+    value: Decimal,
+    currency: str,
+) -> str:
+    """The number-statement line for one reported line item.
+
+    Money lines show in the statement currency when it is known; with
+    no known currency (and for share counts) the plain grouped figure
+    shows — a currency is never guessed. The period end is always
+    named, in Urdu exactly as in English.
+    """
+    if item.kind in ("money", "per_share") and currency:
+        shown = format_currency(value, currency, language)
+    else:
+        shown = format_plain_number(value)
+    return _text(language, "line_item_value").format(
+        name=item.label(language),
+        period_end=plain_date(period_end, language),
+        value=shown,
+    )
+
+
+def line_item_citation_line(language: str, source: str) -> str:
+    """The plain-statement citation line for a reported line item."""
+    return _text(language, "line_item_citation").format(source=source)
+
+
+def line_item_unavailable_line(language: str, item: LineItem) -> str:
+    """The not-available line for a line item that was not reported."""
+    return _text(language, "line_item_unavailable").format(name=item.label(language))
+
+
 def metric_value_line(language: str, result: MetricResult) -> str:
     """The number-statement line for a computed metric result.
 
@@ -231,7 +313,7 @@ def metric_value_line(language: str, result: MetricResult) -> str:
     return _text(language, "metric_value").format(
         name=metric_label(language, result.metric_id, result.name),
         period_end=plain_date(result.period_end, language),
-        value=format_metric_value(result.metric_id, result.unit, result.value, language),
+        value=_display_value(language, result.metric_id, result.unit, result.value),
     )
 
 
@@ -295,7 +377,7 @@ def _formatted(language: str, metric_id: str, unit: str, value: Decimal | None) 
     """Plain form of a comparison figure; empty when there is no value."""
     if value is None:
         return ""
-    return format_metric_value(metric_id, unit, value, language)
+    return _display_value(language, metric_id, unit, value)
 
 
 def comparison_target_line(

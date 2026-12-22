@@ -3,6 +3,7 @@
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
@@ -43,7 +44,7 @@ from app.modules.m8_assistant.adapters.speech_factory import (
     build_default_speech_adapter,
     voice_caps,
 )
-from app.modules.m8_assistant.domain import draft_builder, templates
+from app.modules.m8_assistant.domain import draft_builder, premise, templates
 from app.modules.m8_assistant.domain.audio_container import (
     detect_audio_extension,
 )
@@ -51,9 +52,10 @@ from app.modules.m8_assistant.domain.classifier import (
     QuestionClassification,
     classify_question,
 )
-from app.modules.m8_assistant.domain.draft_builder import CitedDraft
+from app.modules.m8_assistant.domain.draft_builder import CitedDraft, LineItemAnswer
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from app.modules.m8_assistant.domain.history import new_history_entry
+from app.modules.m8_assistant.domain.line_items import line_item
 
 logger = logging.getLogger(__name__)
 
@@ -279,11 +281,27 @@ def _select_results(
     return selected, missing
 
 
+def _with_premise_correction(
+    draft: CitedDraft, language: AssistantLanguage, contradicted: bool
+) -> CitedDraft:
+    """Prepend the explicit correction when the question's premise is false.
+
+    The correction is a plain (no-number) statement in the verified
+    draft, so the claimed figure is never repeated and the cited
+    correct figure — or the not-available line — follows it.
+    """
+    if not contradicted:
+        return draft
+    note = draft_builder.draft_for_note(templates.premise_correction_text(language))
+    return draft_builder.merge_drafts(note, draft)
+
+
 def _answer_metrics(
     db: Session,
     company_id: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
+    question: str = "",
 ) -> VerifiedExplanation:
     """Answer a metric question from the latest persisted results."""
     results = _load_latest_metrics_or_none(db, company_id)
@@ -305,6 +323,9 @@ def _answer_metrics(
             reason += f" for {classification.period_year}"
         return _not_available(language, reason=reason)
     draft = draft_builder.draft_for_metrics(language, selected)
+    draft = _with_premise_correction(
+        draft, language, premise.premise_contradicted(question, selected)
+    )
     if missing:
         # The "no result" note is a plain (no-claim) statement in the
         # draft, so it is verified like everything else — never text
@@ -313,6 +334,113 @@ def _answer_metrics(
             language, reason="no result for one of those figures has been saved"
         )
         draft = draft_builder.merge_drafts(draft, draft_builder.draft_for_note(note))
+    return _verify(draft, language)
+
+
+def _line_item_candidates(
+    results: list[MetricResult], key: str, period_year: int | None
+) -> list[tuple[MetricResult, Decimal]]:
+    """Results whose Evidence inputs report `key` for the period asked.
+
+    The reported line travels in every metric result's Evidence
+    inputs (``current.<item>``) for its period, so the value is read
+    from verified evidence only — never derived from other lines.
+    """
+    candidates: list[tuple[MetricResult, Decimal]] = []
+    for result in results:
+        if period_year is not None and result.period_end.year != period_year:
+            continue
+        raw = result.evidence.inputs.get(f"current.{key}")
+        if raw is None:
+            continue
+        try:
+            candidates.append((result, Decimal(raw)))
+        except InvalidOperation:
+            continue
+    return candidates
+
+
+def _resolve_line_item(
+    results: list[MetricResult],
+    key: str,
+    period_year: int | None,
+    period_types: dict[int, str | None] | None,
+) -> LineItemAnswer:
+    """Resolve one reported line to its latest verified value, or unavailable.
+
+    The latest period wins; when annual and quarterly results share
+    that date with different values, the annual (full-year) figure
+    wins, mirroring metric selection. Values that still disagree at
+    the latest date fail closed as not available rather than picking
+    one. The statement currency is taken from a same-period currency
+    metric's unit when one exists; it is never guessed.
+    """
+    item = line_item(key)
+    candidates = _line_item_candidates(results, key, period_year)
+    if not candidates:
+        return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
+    latest_end = max(result.period_end for result, _ in candidates)
+    at_latest = [(r, v) for r, v in candidates if r.period_end == latest_end]
+    if len({value for _, value in at_latest}) > 1 and period_types is not None:
+        annual = [(r, v) for r, v in at_latest if period_types.get(id(r)) == "annual"]
+        if annual:
+            at_latest = annual
+    if len({value for _, value in at_latest}) > 1:
+        return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
+    source_result, value = at_latest[0]
+    currency = next(
+        (
+            result.unit
+            for result in results
+            if result.period_end == latest_end and len(result.unit) == 3 and result.unit.isalpha()
+        ),
+        "",
+    )
+    return LineItemAnswer(
+        item=item,
+        value=value,
+        period_end=latest_end,
+        source_result=source_result,
+        currency=currency,
+    )
+
+
+def _answer_line_items(
+    db: Session,
+    company_id: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+    question: str = "",
+) -> VerifiedExplanation:
+    """Answer a reported-line question (revenue, net income, ...) from Evidence."""
+    results = _load_latest_metrics_or_none(db, company_id)
+    if not results:
+        return _not_available(
+            language, reason="no metric results have been saved for this company yet"
+        )
+
+    # Statement typing is only needed when one line has conflicting
+    # values at its latest date (annual vs quarterly sharing a date).
+    def _conflicts_at_latest(key: str) -> bool:
+        candidates = _line_item_candidates(results, key, classification.period_year)
+        if not candidates:
+            return False
+        latest_end = max(result.period_end for result, _ in candidates)
+        return len({v for r, v in candidates if r.period_end == latest_end}) > 1
+
+    needs_types = any(_conflicts_at_latest(key) for key in classification.line_item_keys)
+    period_types = result_period_types(db, company_id, results) if needs_types else None
+    answers = [
+        _resolve_line_item(results, key, classification.period_year, period_types)
+        for key in classification.line_item_keys
+    ]
+    draft = draft_builder.draft_for_line_items(language, answers)
+    if len(answers) == 1:
+        draft = _with_premise_correction(
+            draft,
+            language,
+            premise.line_item_premise_contradicted(question, answers[0].value),
+        )
     return _verify(draft, language)
 
 
@@ -522,7 +650,9 @@ def _answer_question(
     if declined is not None:
         return _localize(declined, language)
     if classification.intent == "metric":
-        return _answer_metrics(db, company_id, classification, language)
+        return _answer_metrics(db, company_id, classification, language, question)
+    if classification.intent == "line_item":
+        return _answer_line_items(db, company_id, classification, language, question)
     if classification.intent == "finding":
         return _answer_findings(db, company_id, classification, language)
     if classification.intent == "comparison":

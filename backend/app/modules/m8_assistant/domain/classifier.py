@@ -18,8 +18,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.core.config import load_domain_config
+from app.modules.m8_assistant.domain.line_items import match_line_items
 
-Intent = Literal["metric", "finding", "comparison", "definition", "summary", "unmatched"]
+Intent = Literal[
+    "metric", "line_item", "finding", "comparison", "definition", "summary", "unmatched"
+]
 
 # Short forms users type for a metric, beyond its catalogue name.
 _METRIC_ALIASES: dict[str, tuple[str, ...]] = {
@@ -28,7 +31,8 @@ _METRIC_ALIASES: dict[str, tuple[str, ...]] = {
     "MET-008": ("roic", "return on invested capital"),
     "MET-011": ("debt to equity",),
     "MET-012": ("debt to assets",),
-    "MET-015": ("fcf",),
+    "MET-014": ("cash flow from operations", "operating cashflow"),
+    "MET-015": ("fcf", "free cashflow"),
     "MET-020": ("p/e", "price to earnings", "pe ratio"),
     "MET-021": ("p/b", "price to book", "pb ratio"),
     "MET-022": ("ev/ebitda", "ev ebitda"),
@@ -91,6 +95,10 @@ _YEAR_PATTERN = re.compile(
     r"|\bfy(19\d{2}|20\d{2})\b"
     r"|\b(19\d{2}|20\d{2})"
     r"\s+(results|figures|report|period|annual|quarterly|numbers|data)\b"
+    # An ISO period-end date and the Urdu fiscal-year wording name the
+    # period just as plainly (Urdu questions carry both).
+    r"|\b(19\d{2}|20\d{2})-\d{2}-\d{2}\b"
+    r"|(?:مالی سال|سال)\s*(19\d{2}|20\d{2})\b"
 )
 
 
@@ -114,6 +122,7 @@ class QuestionClassification:
     metric_ids: tuple[str, ...] = ()
     rule_ids: tuple[str, ...] = ()
     period_year: int | None = None
+    line_item_keys: tuple[str, ...] = ()
 
 
 def _metric_phrases() -> list[tuple[str, str]]:
@@ -220,8 +229,11 @@ def classify_question(question: str) -> QuestionClassification:
     Precedence: a comparison word always means `comparison` (carrying any
     metric ids named, so "compare the net margin with peers" compares
     MET-005); a definition word plus a metric/rule match is `definition`;
-    a metric match is `metric`; a rule match is `finding`; a summary
-    word is `summary`; anything else is `unmatched`.
+    a metric match is `metric`; a reported line item named with no
+    metric match is `line_item` ("what was the revenue" — but "revenue
+    growth" and "net margin" stay metric questions, because the metric
+    match wins); a rule match is `finding`; a summary word is
+    `summary`; anything else is `unmatched`.
     """
     lowered = question.lower()
     period_year = _period_year(lowered)
@@ -247,6 +259,11 @@ def classify_question(question: str) -> QuestionClassification:
         )
     if _has_rule_words(lowered):
         return QuestionClassification(intent="finding", rule_ids=rule_ids, period_year=period_year)
+    line_item_keys = match_line_items(question)
+    if line_item_keys:
+        return QuestionClassification(
+            intent="line_item", period_year=period_year, line_item_keys=line_item_keys
+        )
     if any(_contains_word(lowered, word) for word in _SUMMARY_WORDS):
         return QuestionClassification(intent="summary", period_year=period_year)
     return QuestionClassification(intent="unmatched", period_year=period_year)

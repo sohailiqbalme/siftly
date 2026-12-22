@@ -25,6 +25,7 @@ as separate plain statements.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from app.contracts.assistant import ExplanationStatement
@@ -34,6 +35,7 @@ from app.contracts.peers import PeerMetricComparison
 from app.contracts.risk import RiskFinding
 from app.core.plain_format import DisplayContext, format_plain_number
 from app.modules.m8_assistant.domain import templates
+from app.modules.m8_assistant.domain.line_items import LineItem
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,92 @@ def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
                     text=templates.metric_unavailable_line(language, result),
                 )
             )
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
+
+
+@dataclass(frozen=True)
+class LineItemAnswer:
+    """One reported line item resolved against verified Evidence inputs.
+
+    ``value`` is the reported figure copied from a metric result's
+    Evidence inputs for ``period_end``; ``source_result`` is that
+    result, whose Evidence carries the provenance. Both are None when
+    the line was not reported for the period checked — the answer
+    then abstains, never derives the line from other lines.
+    ``currency`` is the statement currency when a same-period result
+    names it, else empty (the figure then shows without a currency).
+    """
+
+    item: LineItem
+    value: Decimal | None
+    period_end: date | None
+    source_result: MetricResult | None
+    currency: str = ""
+
+
+def _line_item_evidence(answer: LineItemAnswer) -> Evidence:
+    """Derived Evidence for one reported line, provenance copied across.
+
+    The result is exactly the reported input value; the record is
+    labelled provider-retrieved because the figure is the filing's,
+    not calculated. The source concept tag travels when the Evidence
+    inputs disclose it.
+    """
+    assert answer.source_result is not None  # only called for reported lines
+    assert answer.value is not None
+    source = answer.source_result.evidence
+    inputs = {f"current.{answer.item.key}": str(answer.value)}
+    concept = source.inputs.get(f"current.{answer.item.key}_source")
+    if concept:
+        inputs[f"current.{answer.item.key}_source"] = concept
+    return Evidence(
+        source=source.source,
+        filing_or_field=source.filing_or_field,
+        formula="reported value from the filing",
+        inputs=inputs,
+        timestamp=source.timestamp,
+        version=source.version,
+        result=str(answer.value),
+        output_label="provider_retrieved",
+    )
+
+
+def draft_for_line_items(language: str, answers: list[LineItemAnswer]) -> CitedDraft:
+    """Per line item: a number claim plus citation when reported, plain when not."""
+    statements: list[ExplanationStatement] = []
+    evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
+    for answer in answers:
+        if answer.value is None or answer.period_end is None or answer.source_result is None:
+            statements.append(
+                ExplanationStatement(
+                    kind="plain",
+                    text=templates.line_item_unavailable_line(language, answer.item),
+                )
+            )
+            continue
+        index = len(evidence)
+        evidence.append(_line_item_evidence(answer))
+        unit = answer.currency if answer.item.kind in ("money", "per_share") else ""
+        contexts.append(DisplayContext(unit=unit, currency=answer.currency))
+        statements.append(
+            ExplanationStatement(
+                kind="number",
+                text=templates.line_item_value_line(
+                    language, answer.item, answer.period_end, answer.value, answer.currency
+                ),
+                value=str(answer.value),
+                evidence_index=index,
+            )
+        )
+        statements.append(
+            ExplanationStatement(
+                kind="plain",
+                text=templates.line_item_citation_line(
+                    language, answer.source_result.evidence.source
+                ),
+            )
+        )
     return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
 
 

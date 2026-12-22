@@ -1,0 +1,237 @@
+"""Reported statement line items the assistant can answer directly.
+
+One job: the catalogue of filing line items (revenue, net income,
+total assets, ...) a question can ask for by name, with their English
+and Urdu labels and the phrases users type for them. These are not
+metrics: no formula runs. The value shown is the reported figure
+copied from the verified Evidence inputs of the period's metric
+results (``current.<item>``), never derived from other lines — a
+missing line stays not available (D9(b): no line is derived).
+
+Only items the pipeline stores as reported lines are listed. The raw
+share price is never a line item (D99, non-display licence), and no
+item is a sum of others (there is no "total debt" here, because no
+filing line reports it under that name in the stored items).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+ItemKind = Literal["money", "per_share", "count"]
+
+
+@dataclass(frozen=True)
+class LineItem:
+    """One reported line: stored item key, labels, and question phrases."""
+
+    key: str
+    label_en: str
+    label_ur: str
+    phrases: tuple[str, ...]
+    kind: ItemKind = "money"
+
+    def label(self, language: str) -> str:
+        """The plain label in the answer language."""
+        return self.label_ur if language == "ur" else self.label_en
+
+
+# Catalogue order is only a tie-break; matching is longest phrase first,
+# so "net income" wins over "income"-length phrases and "current
+# assets" wins over "total assets"-length phrases where both appear.
+LINE_ITEMS: tuple[LineItem, ...] = (
+    LineItem(
+        "revenue",
+        "Revenue",
+        "کل آمدنی",
+        ("total revenue", "revenue", "کل آمدنی"),
+    ),
+    LineItem(
+        "net_income",
+        "Net income",
+        "خالص آمدنی",
+        ("net income", "net profit", "net earnings", "خالص آمدنی", "خالص منافع"),
+    ),
+    LineItem(
+        "gross_profit",
+        "Gross profit",
+        "مجموعی منافع",
+        ("gross profit", "مجموعی منافع"),
+    ),
+    LineItem(
+        "operating_income",
+        "Operating income",
+        "عملی آمدنی",
+        ("operating income", "operating profit", "عملی آمدنی"),
+    ),
+    LineItem(
+        "pre_tax_income",
+        "Pre-tax income",
+        "ٹیکس سے پہلے آمدنی",
+        ("pre-tax income", "pretax income", "income before tax"),
+    ),
+    LineItem(
+        "income_tax_expense",
+        "Income tax expense",
+        "آمدنی ٹیکس خرچ",
+        ("income tax expense", "tax expense"),
+    ),
+    LineItem(
+        "cost_of_goods_sold",
+        "Cost of goods sold",
+        "فروخت شدہ اشیا کی لاگت",
+        ("cost of goods sold", "cost of revenue", "cost of sales"),
+    ),
+    LineItem(
+        "total_assets",
+        "Total assets",
+        "کل اثاثے",
+        ("total assets", "کل اثاثے"),
+    ),
+    LineItem(
+        "current_assets",
+        "Current assets",
+        "موجودہ اثاثے",
+        ("current assets", "موجودہ اثاثے"),
+    ),
+    LineItem(
+        "total_liabilities",
+        "Total liabilities",
+        "کل واجبات",
+        ("total liabilities", "کل واجبات"),
+    ),
+    LineItem(
+        "current_liabilities",
+        "Current liabilities",
+        "موجودہ واجبات",
+        ("current liabilities", "موجودہ واجبات"),
+    ),
+    LineItem(
+        "cash_and_equivalents",
+        "Cash and equivalents",
+        "نقد اور مساوی",
+        ("cash and equivalents", "cash and cash equivalents", "cash"),
+    ),
+    LineItem(
+        "long_term_debt",
+        "Long-term debt",
+        "طویل مدتی قرض",
+        ("long-term debt", "long term debt", "طویل مدتی قرض"),
+    ),
+    LineItem(
+        "short_term_debt",
+        "Short-term debt",
+        "قلیل مدتی قرض",
+        ("short-term debt", "short term debt", "قلیل مدتی قرض"),
+    ),
+    LineItem(
+        "shareholders_equity",
+        "Shareholders' equity",
+        "حصص داروں کی سرمایہ کاری",
+        ("shareholders' equity", "shareholder equity", "total equity"),
+    ),
+    LineItem(
+        "retained_earnings",
+        "Retained earnings",
+        "محفوظ منافع",
+        ("retained earnings",),
+    ),
+    LineItem(
+        "inventory",
+        "Inventory",
+        "انوینٹری",
+        ("inventory", "انوینٹری"),
+    ),
+    LineItem(
+        "trade_receivables",
+        "Trade receivables",
+        "تجارتی وصولیاں",
+        ("trade receivables", "receivables"),
+    ),
+    LineItem(
+        "interest_expense",
+        "Interest expense",
+        "سود کا خرچ",
+        ("interest expense",),
+    ),
+    LineItem(
+        "capital_expenditure",
+        "Capital expenditure",
+        "سرمایہ جاتی اخراجات",
+        ("capital expenditure", "capex"),
+    ),
+    LineItem(
+        "depreciation_and_amortisation",
+        "Depreciation and amortisation",
+        "فرسودگی",
+        ("depreciation and amortisation", "depreciation and amortization"),
+    ),
+    LineItem(
+        "dividends_paid",
+        "Dividends paid",
+        "ادا شدہ منافع حصص",
+        ("dividends paid", "dividend paid"),
+    ),
+    LineItem(
+        "dividends_per_share",
+        "Dividends per share",
+        "فی حصص منافع",
+        ("dividends per share", "dividend per share"),
+        kind="per_share",
+    ),
+    LineItem(
+        "shares_outstanding",
+        "Shares outstanding",
+        "جاری حصص",
+        ("shares outstanding",),
+        kind="count",
+    ),
+)
+
+_BY_KEY: dict[str, LineItem] = {item.key: item for item in LINE_ITEMS}
+
+
+def line_item(key: str) -> LineItem:
+    """The catalogue entry for a stored item key."""
+    return _BY_KEY[key]
+
+
+def _contains_phrase(lowered: str, phrase: str) -> bool:
+    return re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", lowered) is not None
+
+
+def _blank_phrase(lowered: str, phrase: str) -> str:
+    pattern = re.compile(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)")
+    return pattern.sub(lambda match: " " * len(match.group(0)), lowered)
+
+
+def match_line_items(question: str) -> tuple[str, ...]:
+    """Return the line-item keys named in the question, longest phrase first.
+
+    Matched phrases are blanked out so a shorter phrase inside a longer
+    one cannot also match ("net income" does not also match a shorter
+    income phrase). The caller only consults this when no metric
+    matched, so "net margin" and "revenue growth" stay metric
+    questions and never become line-item questions.
+    """
+    lowered = question.lower()
+    # "Cash flow" is a flow, not the cash balance line: blank it so the
+    # bare "cash" phrase cannot claim a cash-flow question.
+    lowered = _blank_phrase(lowered, "cash flow")
+    lowered = _blank_phrase(lowered, "cashflow")
+    phrases = sorted(
+        ((phrase, item.key) for item in LINE_ITEMS for phrase in item.phrases),
+        key=lambda pair: len(pair[0]),
+        reverse=True,
+    )
+    matched: list[str] = []
+    remaining = lowered
+    for phrase, key in phrases:
+        if key in matched:
+            continue
+        if _contains_phrase(remaining, phrase):
+            matched.append(key)
+            remaining = _blank_phrase(remaining, phrase)
+    return tuple(matched)
