@@ -209,11 +209,48 @@ def test_build_http_client_ignores_polluted_proxy_env(
     directly, so build_http_client sets trust_env=False; this test pins
     that, with the polluted env present, and proves the bare client
     really does fail under it (so the test would catch a regression).
+
+    The proxy itself is pinned to a plain HTTP proxy (BUG-10): inheriting
+    the ambient environment made this test depend on the machine it ran
+    on — under ALL_PROXY=socks5://... a bare client raises ImportError
+    for the missing optional socksio package instead of InvalidURL, so
+    the suite only passed where httpx[socks] happened to be installed.
+    The app never uses a proxy, so socksio is not a dependency; the
+    environment under test is set here, not inherited.
     """
+    for name in ("http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ALL_PROXY", "http://127.0.0.1:9")
+    monkeypatch.setenv("all_proxy", "http://127.0.0.1:9")
     monkeypatch.setenv("NO_PROXY", "localhost,127.0.0.1,::1,[::1]")
     monkeypatch.setenv("no_proxy", "localhost,127.0.0.1,::1,[::1]")
     with pytest.raises(httpx.InvalidURL):
         httpx.Client()
+    client = http_client.build_http_client()
+    try:
+        assert client.trust_env is False
+    finally:
+        client.close()
+
+
+def test_build_http_client_ignores_socks_proxy_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """BUG-10 regression: a SOCKS proxy in the environment needs no socksio.
+
+    httpx only supports SOCKS through the optional httpx[socks] extra
+    (socksio), which this project does not declare: every production
+    client is built by build_http_client with trust_env=False and calls
+    its provider directly, so the ambient proxy is never read. Pin that
+    constructing the production client under ALL_PROXY=socks5://...
+    works with socksio absent, instead of adding the dependency.
+    """
+    for name in ("http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ALL_PROXY", "socks5://127.0.0.1:1080")
+    monkeypatch.setenv("all_proxy", "socks5://127.0.0.1:1080")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
     client = http_client.build_http_client()
     try:
         assert client.trust_env is False

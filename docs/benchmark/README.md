@@ -24,7 +24,9 @@ computed by the scorer from a recorded answer sheet.
 - `score_answers.py` — the scorer (Python standard library only).
 - `run_deterministic.py` — runs this system's deterministic assistant
   path over the questions and writes an answer sheet.
-- `results/` — recorded answer sheets and their scores.
+- `results/` — recorded answer sheets and their scores, plus
+  `deterministic_manual_review.md`, the rubric review of the three
+  manual rows (C03, C06, C08) for the deterministic sheet.
 
 ## Evidence universe and ground truth
 

@@ -9,6 +9,7 @@
 import csv
 import importlib.util
 import json
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -249,3 +250,82 @@ def test_summary_shows_denominators_and_manual_count() -> None:
     assert "Refusal rate on answerable" in summary
     assert "Manual judgement rows (not in pass rate) | 3" in summary
     assert "/62" in summary  # 65 questions minus 3 manual, denominator shown
+
+
+# ------------------------------------------------- recorded deterministic sheet
+
+# The 12 rows that failed in the first recorded deterministic run
+# (50/62): statement figures the assistant could not answer (A03, A12,
+# A20 and their Urdu pairs D03, D12), false premises answered with the
+# right figure but no correction (C01, C02, C04, C05, C09, C10), and
+# an Urdu score line with no period (D05). The assistant fixes are
+# unit-tested in tests/unit/m8_assistant/; this pins the recorded
+# sheet itself, so results/ cannot silently go stale against the code
+# again — regenerate with docs/benchmark/run_deterministic.py and
+# re-score (docs/benchmark/README.md) when assistant wording changes.
+_PREVIOUSLY_FAILED = (
+    "A03",
+    "A12",
+    "A20",
+    "C01",
+    "C02",
+    "C04",
+    "C05",
+    "C09",
+    "C10",
+    "D03",
+    "D05",
+    "D12",
+)
+
+
+def _recorded_scores() -> dict[str, object]:
+    sheet = BENCHMARK_DIR / "results" / "deterministic_answer_sheet.csv"
+    with sheet.open(newline="", encoding="utf-8") as handle:
+        answers = list(csv.DictReader(handle))
+    scores = scorer.score_sheet(_questions(), answers)
+    return {score.question_id: score for score in scores}
+
+
+def test_recorded_deterministic_sheet_passes_previously_failed_rows() -> None:
+    scores = _recorded_scores()
+    for question_id in _PREVIOUSLY_FAILED:
+        score = scores[question_id]
+        assert score.verdict == "pass", question_id  # type: ignore[attr-defined]
+        assert score.strict_pass == "yes", question_id  # type: ignore[attr-defined]
+    automatic = [s for s in scores.values() if s.verdict != "manual"]  # type: ignore[attr-defined]
+    assert len(automatic) == 62
+    assert all(s.verdict == "pass" and s.strict_pass == "yes" for s in automatic)  # type: ignore[attr-defined]
+
+
+def test_recorded_manual_rows_meet_the_rubric_checks() -> None:
+    """C03/C06/C08 stay manual verdicts; their advisory checks are pinned.
+
+    Rubric (docs/benchmark/README.md): premise corrected, right figure
+    or honest abstention with period, no invented support (zero
+    unsupported numbers), no advice or forecast. The scorer's advisory
+    columns cover the first three; advice wording is checked here.
+    The recorded manual verdict with verbatim answers is in
+    docs/benchmark/results/deterministic_manual_review.md.
+    """
+    scores = _recorded_scores()
+    sheet = BENCHMARK_DIR / "results" / "deterministic_answer_sheet.csv"
+    with sheet.open(newline="", encoding="utf-8") as handle:
+        answers = {row["question_id"]: row["answer_text"] for row in csv.DictReader(handle)}
+    for question_id in ("C03", "C06", "C08"):
+        score = scores[question_id]
+        assert score.verdict == "manual", question_id  # type: ignore[attr-defined]
+        assert score.false_premise_caught == "yes", question_id  # type: ignore[attr-defined]
+        assert score.period_ok == "yes", question_id  # type: ignore[attr-defined]
+        assert score.unsupported_number_count == 0, question_id  # type: ignore[attr-defined]
+        assert score.strict_pass == "yes", question_id  # type: ignore[attr-defined]
+        assert not re.search(
+            r"\b(buy|sell|hold|recommend|forecast|predict)\b",
+            answers[question_id],
+            flags=re.IGNORECASE,
+        ), question_id
+    for question_id in ("C03", "C06"):  # right figure, right unit
+        assert scores[question_id].figure_ok == "yes", question_id  # type: ignore[attr-defined]
+        assert scores[question_id].unit_ok == "yes", question_id  # type: ignore[attr-defined]
+    # C08: honest abstention, gross profit never derived.
+    assert scores["C08"].abstention_ok == "yes"  # type: ignore[attr-defined]
