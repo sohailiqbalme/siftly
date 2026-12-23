@@ -17,11 +17,11 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
-      # The image's data directory is /var/lib/postgresql/data (not
-      # /var/lib/postgresql). Changing this needs a volume recreate: verify
-      # on the Mac with `docker compose down -v && docker compose up`
-      # (cannot verify here — no Docker on this VM, D64).
-      - fyp-db-data:/var/lib/postgresql/data
+      # Postgres 18+ stores data under /var/lib/postgresql/<major>/docker and
+      # expects the volume mount at /var/lib/postgresql (verified on Mac with
+      # postgres:18; mounting /var/lib/postgresql/data causes postgres:18 to
+      # exit with an error).
+      - fyp-db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fyp_user -d fyp_db"]
       interval: 5s
