@@ -1,0 +1,211 @@
+{
+  "audit_date": "2026-12-23",
+  "commit": "e32e7b5",
+  "origin_main": "4a096db",
+  "environment": {
+    "os": "macOS (darwin)",
+    "python": "3.12.16",
+    "uv": "0.13.10",
+    "node": "v26.13.1",
+    "npm": "11.20.0",
+    "docker": "29.10.1",
+    "gitleaks": "8.30.1"
+  },
+  "suites": [
+    {
+      "name": "make check (initial, before npm ci)",
+      "command": "make check",
+      "exit_code": 2,
+      "status": "fail",
+      "notes": "Backend checks passed (ruff, import-linter, mypy, pytest 1507 passed). Frontend & mobile typecheck/vitest failed due to stale node_modules missing @siftly/shared symlink."
+    },
+    {
+      "name": "backend_ruff_format",
+      "command": "cd backend && uv run ruff format --check app tests",
+      "exit_code": 0,
+      "status": "pass",
+      "files_checked": 421
+    },
+    {
+      "name": "backend_ruff_check",
+      "command": "cd backend && uv run ruff check app tests",
+      "exit_code": 0,
+      "status": "pass"
+    },
+    {
+      "name": "backend_import_linter",
+      "command": "cd backend && uv run lint-imports",
+      "exit_code": 0,
+      "status": "pass",
+      "files_analyzed": 239,
+      "dependencies_analyzed": 657,
+      "contracts_kept": 3,
+      "contracts_broken": 0
+    },
+    {
+      "name": "backend_mypy",
+      "command": "cd backend && uv run mypy app tests/architecture tests/unit tests/security tests/invariants tests/fixtures tests/golden tests/evaluation",
+      "exit_code": 0,
+      "status": "pass",
+      "files_checked": 385,
+      "notes": "tests/integration excluded by Makefile/CI."
+    },
+    {
+      "name": "backend_pytest_full",
+      "command": "cd backend && uv run pytest -q",
+      "exit_code": 0,
+      "status": "pass",
+      "passed": 1507,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 4,
+      "duration_seconds": 152.85,
+      "dependencies": "SQLite + MockTransport/fakes (no live paid keys)",
+      "warning_detail": "4 DeprecationWarnings in tests/security/test_w4_backend_security.py (per-request cookies= parameter)."
+    },
+    {
+      "name": "backend_golden",
+      "command": "cd backend && uv run pytest -q -m golden",
+      "exit_code": 0,
+      "status": "pass",
+      "passed": 12,
+      "deselected": 1495,
+      "duration_seconds": 9.21,
+      "dependencies": "10-company committed 10-K golden fixtures"
+    },
+    {
+      "name": "backend_coverage_m3_m4_m5",
+      "command": "cd backend && uv run pytest -q tests/unit/m3_analysis tests/unit/m4_risk tests/unit/m5_peers tests/integration/test_m3_analysis_flow.py tests/integration/test_m4_risk_flow.py tests/integration/test_m5_peers_flow.py tests/golden --cov=app.modules.m3_analysis --cov=app.modules.m4_risk --cov=app.modules.m5_peers",
+      "exit_code": 0,
+      "status": "pass",
+      "passed": 277,
+      "duration_seconds": 66.32,
+      "statements": 1818,
+      "missed": 64,
+      "coverage_percent": 96
+    },
+    {
+      "name": "frontend_typecheck_after_npm_ci",
+      "command": "npm run typecheck --workspace=frontend",
+      "exit_code": 0,
+      "status": "pass"
+    },
+    {
+      "name": "mobile_typecheck_after_npm_ci",
+      "command": "npm run typecheck --workspace=mobile",
+      "exit_code": 0,
+      "status": "pass"
+    },
+    {
+      "name": "frontend_vitest_after_npm_ci",
+      "command": "npm test --workspace=frontend",
+      "exit_code": 0,
+      "status": "pass",
+      "test_files": 60,
+      "passed": 380,
+      "failed": 0,
+      "dependencies": "jsdom + mocked fetch"
+    },
+    {
+      "name": "mobile_vitest_after_npm_ci",
+      "command": "npm test --workspace=mobile",
+      "exit_code": 0,
+      "status": "pass",
+      "test_files": 28,
+      "passed": 111,
+      "failed": 0,
+      "duration_seconds": 22.55,
+      "dependencies": "jsdom + reactNativeMock.tsx (NOT real Hermes/Android/iOS)"
+    },
+    {
+      "name": "frontend_build",
+      "command": "npm run build --workspace=frontend",
+      "exit_code": 0,
+      "status": "pass",
+      "duration_seconds": 4.34,
+      "warnings": 1,
+      "warning_detail": "Chunks >500 kB: index (597.04 kB), recharts (698.03 kB)."
+    },
+    {
+      "name": "playwright_e2e_smoke",
+      "command": "npm run test:e2e --workspace=frontend",
+      "exit_code": 0,
+      "status": "pass",
+      "passed": 11,
+      "failed": 0,
+      "duration_seconds": 40.3,
+      "dependencies": "vite preview + fully mocked API routes"
+    },
+    {
+      "name": "openapi_and_types_drift",
+      "command": "make drift",
+      "exit_code": 0,
+      "status": "pass",
+      "notes": "Clean after npm ci."
+    },
+    {
+      "name": "gitleaks_secret_scan",
+      "command": "gitleaks detect --source . --no-banner --redact",
+      "exit_code": 0,
+      "status": "pass",
+      "commits_scanned": 409,
+      "bytes_scanned": 8403134,
+      "duration_seconds": 3.14,
+      "leaks_found": 0,
+      "notes": "1 known test-password commit allowlisted in .gitleaks.toml."
+    },
+    {
+      "name": "docker_compose_config",
+      "command": "docker compose config --quiet",
+      "exit_code": 1,
+      "status": "fail",
+      "notes": "Fails even without --profile staging due to required STAGING_POSTGRES_PASSWORD interpolation missing from .env.example."
+    },
+    {
+      "name": "docker_compose_staging_config",
+      "command": "docker compose --profile staging config --quiet",
+      "exit_code": 1,
+      "status": "fail",
+      "notes": "Same STAGING_POSTGRES_PASSWORD interpolation error; additionally staging-db mounts /var/lib/postgresql/data with postgres:18 (AUD-001)."
+    },
+    {
+      "name": "benchmark_committed_deterministic",
+      "command": "docs/benchmark/results/deterministic_summary.md (committed 2026-12-23)",
+      "status": "recorded",
+      "total_questions": 65,
+      "automatic_pass": 62,
+      "automatic_total": 62,
+      "strict_pass": 62,
+      "manual_rows": 3,
+      "false_premise_caught": 10,
+      "false_premise_total": 10,
+      "refusal_on_answerable": 0,
+      "answerable_total": 51,
+      "abstention_ok": 14,
+      "abstention_total": 14,
+      "urdu_english_consistent": 15,
+      "urdu_english_total": 15,
+      "unsupported_numbers": 0
+    },
+    {
+      "name": "benchmark_live_run_accidentally_hit_llm",
+      "command": "cd backend && uv run python ../docs/benchmark/run_deterministic.py --out <scratch>",
+      "status": "defect_reproduced",
+      "automatic_pass": 62,
+      "automatic_total": 62,
+      "strict_pass": 60,
+      "unsupported_numbers": 2,
+      "notes": "Script ignored --out and used real .env LLM keys on A04-A11, A13-A14, A16-A19 before circuit breakers opened. 2 strict flags (A05, A11) were scorer false positives from repeated exact figures; A10 showed semantic confusion (operating margin described as costs of production). Tracked CSV restored."
+    }
+  ],
+  "not_run": [
+    "pip-audit (networked dependency scan, CI only)",
+    "npm audit --audit-level=high (networked dependency scan, CI only)",
+    "docker compose up --build / frontend-prod / staging runtime execution",
+    "Android / iOS native builds (android/ and ios/ directories absent)",
+    "Real PostgreSQL 18 migration & concurrency test run",
+    "Live SEC EDGAR / Twelve Data / Massive / BEA / BLS / Treasury smoke calls",
+    "NFR-3 leg 3 open-LLM baseline comparison (D60)",
+    "NFR-6 human user study (D61)"
+  ]
+}

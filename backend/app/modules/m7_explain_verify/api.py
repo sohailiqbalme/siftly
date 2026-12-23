@@ -11,6 +11,9 @@ answers; a fake draft is never presented as an LLM explanation.
 
 import logging
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -72,6 +75,21 @@ logger = logging.getLogger(__name__)
 # Process-local daily quota for real LLM generations (FR-24). Past the
 # cap the deterministic fallback answers; see domain/llm_quota.py.
 _llm_quota = DailyLlmQuota()
+_deterministic_only: ContextVar[bool] = ContextVar("deterministic_only", default=False)
+
+
+@contextmanager
+def deterministic_execution() -> Iterator[None]:
+    """Force the M7 public execution boundary to use verified templates only.
+
+    Intended for offline evaluation. Context-local state prevents concurrent
+    requests and production provider selection from affecting each other.
+    """
+    token = _deterministic_only.set(True)
+    try:
+        yield
+    finally:
+        _deterministic_only.reset(token)
 
 
 def _declined_explanation() -> VerifiedExplanation:
@@ -91,6 +109,8 @@ def _default_adapter() -> LlmAdapter | None:
     A broken provider config must not break explanations (fault
     isolation, FR-24): log it and fall back to the deterministic text.
     """
+    if _deterministic_only.get():
+        return None
     try:
         return build_default_llm_adapter()
     except Exception:
@@ -152,7 +172,11 @@ def _generate_explanation(
     configured provider, or every provider failing, returns the
     deterministic fallback — never an unverified or fake draft.
     """
-    chosen_adapter = adapter if adapter is not None else _default_adapter()
+    chosen_adapter = (
+        None
+        if _deterministic_only.get()
+        else (adapter if adapter is not None else _default_adapter())
+    )
     if chosen_adapter is None:
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     if adapter is None and not _llm_quota.try_acquire():
@@ -589,10 +613,10 @@ def explain_evidence(
         return assemble_explanation(
             [], [], [], resolved_fallback_text, resolved_fallback_cited
         ).model_copy(update={"language": resolved_language})
-    chosen_adapter = adapter if adapter is not None else _default_adapter()
+    chosen_adapter = None if _deterministic_only.get() else (adapter or _default_adapter())
     if chosen_adapter is None:
         if fallback_explanation is not None:
-            return fallback_explanation
+            return fallback_explanation.model_copy(update={"mode": "deterministic_fallback"})
         return assemble_explanation(
             [], [], evidence, resolved_fallback_text, resolved_fallback_cited
         ).model_copy(update={"language": resolved_language})

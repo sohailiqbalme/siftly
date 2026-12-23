@@ -1,11 +1,17 @@
 # Development only — there is no production deployment in this repo
 # (see docs/07-delivery/deployment.md). Never expose these services
-# outside localhost; the db port binds to 127.0.0.1 only, and
-# POSTGRES_PASSWORD has no default: Compose fails if it is unset in .env.
+# outside localhost: every published host port is bound to 127.0.0.1,
+# and POSTGRES_PASSWORD has no default (Compose fails if unset in .env).
 # The frontend-prod service below builds the production frontend image
 # (nginx) for local verification only; it is not a hosted deployment.
-# The staging profile at the bottom is a local staging-like copy with
-# its own database volume; it is not hosted staging either.
+#
+# Staging lives in its own isolated Compose file so development never
+# requires staging credentials (AUD-019):
+#   STAGING_POSTGRES_PASSWORD='<strong-secret>' \
+#     docker compose -f docker-compose.staging.yml up --build
+#
+# Physical mobile-device testing stays disabled by default on Compose;
+# see mobile/README.md step 4 (USB `adb reverse` or explicit opt-in LAN).
 services:
   db:
     image: postgres:18
@@ -41,12 +47,13 @@ services:
     command:
       - sh
       - -c
-      # --proxy-headers: uvicorn trusts X-Forwarded-For from the Vite proxy
-      # in front of it, so client_ip is the real client, not the proxy.
-      # Compose only: the proxy here is our own Vite dev server. Never
-      # trust X-Forwarded-For from an untrusted proxy.
-      # BACKEND_HOST / BACKEND_PORT come from .env (see .env.example);
-      # they are the host/port this Compose service binds.
+      # --proxy-headers: uvicorn trusts X-Forwarded-For from the Vite/nginx
+      # proxy in front of it, so client_ip is the real client, not the proxy.
+      # Compose only: the proxy here is our own local proxy. Never trust
+      # X-Forwarded-For from an untrusted proxy.
+      # Inside the container uvicorn binds BACKEND_HOST (default 0.0.0.0) so
+      # sibling Compose services and Docker port-forwarding can reach it;
+      # host exposure stays loopback-only via the ports mapping below.
       - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host ${BACKEND_HOST:-0.0.0.0} --port ${BACKEND_PORT:-8000} --proxy-headers
     environment:
       DATABASE_URL: postgresql://fyp_user:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/fyp_db
@@ -56,7 +63,7 @@ services:
     volumes:
       - ./config:/app/config:ro
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       # Used by the frontend's depends_on service_healthy condition.
       test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
@@ -75,7 +82,7 @@ services:
     environment:
       VITE_API_PROXY_TARGET: http://backend:8000
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       backend:
         condition: service_healthy
@@ -90,97 +97,13 @@ services:
       dockerfile: infra/Dockerfile.frontend-prod
     container_name: fyp-frontend-prod
     ports:
-      # Host port unchanged (8080); the container port is 8080 because
-      # nginx runs as non-root and cannot bind 80
+      # Host port unchanged (8080) and loopback-only; the container port is
+      # 8080 because nginx runs as non-root and cannot bind 80
       # (infra/Dockerfile.frontend-prod, infra/nginx-frontend.conf).
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       backend:
         condition: service_healthy
 
-  # --- Staging profile (local, no paid services) ---------------------
-  # A staging-like copy of the stack with its OWN database volume,
-  # credentials, and localhost-only ports, so migrations, backups, and
-  # restores can be rehearsed before production (FR-24). Run ONLY the
-  # staging services, by name:
-  #   STAGING_POSTGRES_PASSWORD=... docker compose --profile staging \
-  #     up --build staging-db staging-backend staging-frontend
-  # Do not run dev and staging together: staging-backend carries the
-  # network alias `backend` because the production frontend image's
-  # nginx proxies /api/ to that name (infra/nginx-frontend.conf), and
-  # two `backend` names on one network would make the proxy ambiguous.
-  # This is NOT hosted staging: APP_ENV stays `development` because
-  # production mode refuses insecure cookies and there is no TLS here
-  # (D62). Hosted staging still needs a host, TLS, and real secrets
-  # management — see docs/07-delivery/deployment.md.
-  staging-db:
-    image: postgres:18
-    container_name: fyp-staging-db
-    profiles: ["staging"]
-    environment:
-      POSTGRES_USER: fyp_staging_user
-      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?STAGING_POSTGRES_PASSWORD must be set in .env or the shell}
-      POSTGRES_DB: fyp_staging_db
-    ports:
-      - "127.0.0.1:${STAGING_POSTGRES_HOST_PORT:-5433}:5432"
-    volumes:
-      - fyp-staging-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fyp_staging_user -d fyp_staging_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  staging-backend:
-    build:
-      context: ./backend
-      dockerfile: ../infra/Dockerfile.backend
-      additional_contexts:
-        config: ./config
-    container_name: fyp-staging-backend
-    profiles: ["staging"]
-    command:
-      - sh
-      - -c
-      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
-    environment:
-      # Explicit environment only — no env_file, so dev provider keys
-      # and the dev database password never leak into staging.
-      # Unconfigured providers fail closed, as designed.
-      DATABASE_URL: postgresql://fyp_staging_user:${STAGING_POSTGRES_PASSWORD:?STAGING_POSTGRES_PASSWORD must be set in .env or the shell}@staging-db:5432/fyp_staging_db
-      CONFIG_DIR: /app/config
-      APP_ENV: development
-      AUTH_COOKIE_SECURE: "false"
-      FRONTEND_URL: http://localhost:${STAGING_FRONTEND_HOST_PORT:-8081}
-    volumes:
-      - ./config:/app/config:ro
-    ports:
-      - "127.0.0.1:${STAGING_BACKEND_HOST_PORT:-8001}:8000"
-    networks:
-      default:
-        aliases:
-          - backend
-    healthcheck:
-      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    depends_on:
-      staging-db:
-        condition: service_healthy
-
-  staging-frontend:
-    build:
-      context: .
-      dockerfile: infra/Dockerfile.frontend-prod
-    container_name: fyp-staging-frontend
-    profiles: ["staging"]
-    ports:
-      - "127.0.0.1:${STAGING_FRONTEND_HOST_PORT:-8081}:8080"
-    depends_on:
-      staging-backend:
-        condition: service_healthy
-
 volumes:
   fyp-db-data:
-  fyp-staging-db-data:

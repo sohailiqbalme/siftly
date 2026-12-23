@@ -16,7 +16,9 @@ exist here. Do not present this guide as a production runbook.
 
 ## Setup
 Docker Compose is for **local development only**: `db` (PostgreSQL), `backend`, `frontend`. The frontend service runs the Vite dev server, and the backend runs uvicorn directly — neither image is a production image.
-DB URL: Compose overrides `DATABASE_URL` for the backend service (built from `POSTGRES_PASSWORD`, host `db`); the `DATABASE_URL` in `.env` is for local runs outside Compose only. The backend binds 0.0.0.0:8000 in Compose (uvicorn `--host ${BACKEND_HOST:-0.0.0.0} --port ${BACKEND_PORT:-8000}`, port `8000:8000`), which is the address the nginx `/api/` proxy below assumes. Compose requires `POSTGRES_PASSWORD` to be set in `.env` (no default) and binds the database port to localhost only. The backend healthcheck (`GET /health`) gates the frontend start.
+DB URL: Compose overrides `DATABASE_URL` for the backend service (built from `POSTGRES_PASSWORD`, host `db`); the `DATABASE_URL` in `.env` is for local runs outside Compose only. Inside the container uvicorn binds `0.0.0.0:8000` so sibling Compose services can reach it, while host-published ports bind loopback only (`127.0.0.1:8000:8000`, `127.0.0.1:5173:5173`, `127.0.0.1:8080:8080`, `127.0.0.1:5432:5432`). Compose requires `POSTGRES_PASSWORD` to be set in `.env` (no default). The backend healthcheck (`GET /health`) gates the frontend start.
+
+For physical mobile-device testing, external access stays disabled by default in Compose; use USB `adb reverse tcp:8000 tcp:8000` or the explicit opt-in LAN procedure in `mobile/README.md` step 4 (never expose staging or production secrets).
 
 ## Production frontend image (local verification only)
 A production image for the web frontend exists, but it is for local
@@ -34,13 +36,17 @@ nothing in this section is a production runbook.
   the built app on `http://localhost:8080`. The `frontend-prod` service
   shares the dev `backend` service; the dev `frontend` service (Vite,
   port 5173) is unchanged.
-- nginx (`infra/nginx-frontend.conf`, port 80): serves the static files,
+- nginx (`infra/nginx-frontend.conf`, container port `8080`, non-root `nginx` user; host `127.0.0.1:8080`): serves the static files,
   SPA fallback (`try_files $uri $uri/ /index.html`), gzip, security
   headers (nosniff, `X-Frame-Options DENY`, Referrer-Policy, a CSP that
-  allows the app's own assets plus Google Fonts — Bricolage Grotesque +
-  Inter from `fonts.googleapis.com` / `fonts.gstatic.com` — and no inline
-  scripts), `no-cache` for `index.html`, `immutable` caching for the
-  hashed files under `/assets/`.
+  allows the app's own assets plus Google Fonts and no inline scripts),
+  `no-cache` for `index.html`, `immutable` caching for hashed files under
+  `/assets/`. Route-scoped body limits match `config/rate_limits.yaml`:
+  `1m` on general `/api/` and `8m` on `/api/v1/assistant/transcribe` and
+  `/api/v1/assistant/companies/{company_id}/voice` (covering 5 MiB raw /
+  ~6.7 MiB base64 JSON voice payloads) with explicit proxy connect/send/read
+  timeouts (`150s` read on `/transcribe`, `180s` read on `/voice`, `60s`
+  on general `/api/`).
 - API wiring: the app calls relative `/api/v1/...` paths, so it talks to
   the backend same-origin. In dev, the Vite server proxies `/api` to
   `VITE_API_PROXY_TARGET` (default `http://127.0.0.1:8000`,
@@ -54,8 +60,9 @@ nothing in this section is a production runbook.
   host yourself (for example `docker run --add-host backend:<ip>`).
   No production backend URL or hosting provider exists in this repo;
   do not invent one.
-- No TLS: this image serves plain HTTP on port 80. Production HTTPS/TLS
-  termination is not configured in the repo (decision D62, below).
+- No TLS: this image serves plain HTTP on container port 8080 (host
+  `127.0.0.1:8080`). Production HTTPS/TLS termination is not configured in
+  the repo (decision D62, below).
 
 ## No production deploy
 - No hosted environment is configured in this repo (no hosted staging, no
@@ -72,27 +79,35 @@ nothing in this section is a production runbook.
 - Production HTTPS/TLS termination is not configured in the repo
   (`AUTH_COOKIE_SECURE` defaults false for local HTTP dev) — decision D62.
 
-## Local staging profile (Compose, no paid services)
-`docker-compose.yml` has a `staging` profile: `staging-db` (PostgreSQL 18,
-own volume `fyp-staging-db-data`, `127.0.0.1:5433`), `staging-backend`
-(migrations on start, `127.0.0.1:8001`), and `staging-frontend` (production
-frontend image, `127.0.0.1:8081`). It uses its own credentials
-(`STAGING_POSTGRES_PASSWORD`, required, no default) and explicit environment
-only — no `env_file`, so dev provider keys never leak in and unconfigured
-providers fail closed. Ports are overridable (`STAGING_*_HOST_PORT`).
-
-Run only the staging services, by name, and never together with the dev
-stack: `staging-backend` carries the network alias `backend` because the
-production frontend image's nginx proxies `/api/` to that name, so two
-`backend` names on one network would make the proxy ambiguous.
+## Local staging stack (`docker-compose.staging.yml`, no paid services)
+Staging is isolated in its own Compose file (`docker-compose.staging.yml`,
+project name `siftly-staging`) so development (`docker compose up`) never
+requires staging credentials (`AUD-019`) and the staging network's `backend`
+DNS alias cannot collide with dev. Services: `staging-db` (PostgreSQL 18,
+volume `fyp-staging-db-data` mounted at `/var/lib/postgresql`,
+`127.0.0.1:5433`), `staging-backend` (migrations on start, `127.0.0.1:8001`),
+and `staging-frontend` (production frontend image, `127.0.0.1:8081`). It uses
+its own credentials (`STAGING_POSTGRES_PASSWORD`, required non-empty, no
+default) and explicit environment only — no `env_file`, so dev provider keys
+never leak in and unconfigured providers fail closed. Ports are overridable
+(`STAGING_*_HOST_PORT`).
 
 ```sh
-STAGING_POSTGRES_PASSWORD='<choose one>' docker compose --profile staging \
-  up --build staging-db staging-backend staging-frontend
+STAGING_POSTGRES_PASSWORD='<choose one>' docker compose \
+  -f docker-compose.staging.yml up --build
 # app: http://localhost:8081   api: http://localhost:8001/health
-docker compose --profile staging down        # keeps the staging volume
-docker compose --profile staging down -v     # deletes staging data
+docker compose -f docker-compose.staging.yml down        # keeps the staging volume
+docker compose -f docker-compose.staging.yml down -v     # deletes staging data
 ```
+
+**PostgreSQL 18 volume migration note (`AUD-001`):** Older staging configs
+mounted `fyp-staging-db-data` at `/var/lib/postgresql/data`, which fails on
+`postgres:18`. Before starting an existing host that previously initialized
+data inside that volume, inspect it non-destructively (e.g.
+`docker run --rm -v fyp-staging-db-data:/vol alpine ls -la /vol`), take a
+`pg_dump` or tarball backup if data is present, and restore into a freshly
+initialized volume mounted at `/var/lib/postgresql`. Never run `down -v` on a
+volume containing data you need to keep.
 
 Honest limits: this is staging-*like*, on the same machine. `APP_ENV` stays
 `development` because production mode refuses insecure cookies and there is
@@ -129,14 +144,13 @@ DATABASE_URL='postgresql://fyp_user:<password>@127.0.0.1:5432/fyp_db' \
 ```
 
 Rules: backups contain password hashes, API-key hashes, and personal data —
-never commit them (`backups/` is not in `.gitignore` yet; keep it out of Git
-manually until that lands), copy them off this machine, and test a restore
-into the staging profile before trusting one. A backup that has never been
-restored is a hope, not a backup.
+never commit them (`backups/` is listed in `.gitignore`), copy them off this
+machine, and test a restore into the staging stack before trusting one. A
+backup that has never been restored is a hope, not a backup.
 
 ## Rollback runbook (broken release)
 1. Stop writes: stop the backend (Compose: `docker compose stop backend`;
-   staging: `docker compose --profile staging stop staging-backend`).
+   staging: `docker compose -f docker-compose.staging.yml stop staging-backend`).
 2. Take a fresh backup of the current (broken) state first — it is the only
    copy of anything written since the last good backup.
 3. Code: return to the last known-good commit (`git log --oneline`, then
@@ -158,19 +172,20 @@ restored is a hope, not a backup.
 - Backup schedule (cron/systemd timer — none is installed by this repo),
   retention, and off-site/encrypted copies (D63).
 - Monitoring, alerting, and log shipping; the app only writes JSON logs.
-- `backups/` in `.gitignore`, and `api_key_*` / `public_api` numbers in
-  `config/rate_limits.yaml` (provisional defaults apply until then).
+- `backups/` is already in `.gitignore`; `api_key_*` limits exist in `config/rate_limits.yaml` (`public_api` remains `null`).
 
 ## Rules
 - No secrets in Git. Real secrets go in local `.env` and CI secrets only.
 - Direct commits to `main`; CI must pass. See `CONTRIBUTING.md` for the workflow actually used.
 
 ## Not verified here
-`docker compose up` was not verified on this machine (no Docker installed), and neither was the new staging profile (`docker compose --profile staging up --build staging-db staging-backend staging-frontend`, ports 5433/8001/8081, plus a backup/restore round-trip against `staging-db`). It must be
-verified on a machine with Docker before Gate 2 (D64). The same holds for the new
-production frontend image: the `docker build` of `infra/Dockerfile.frontend-prod`,
-`nginx -t` on `infra/nginx-frontend.conf`, and `docker compose up frontend-prod`
-(port 8080, including a real `/api/` call through to the backend) all still need
-verification on a machine with Docker. The Playwright job in CI
-(`frontend/e2e/`, `frontend/playwright.config.ts`) runs the production build
-first and the smoke tests against the built app; it passes (6 smoke tests).
+Runtime container startup was **not** verified in this session because the
+Docker daemon is stopped (`Cannot connect to the Docker daemon at
+unix:///Users/canopus/.docker/run/docker.sock`). Specifically pending once
+Docker Desktop is running: `docker compose up --build`,
+`docker compose -f docker-compose.staging.yml up --build` (ports
+`5433`/`8001`/`8081`, PostgreSQL 18 init/persistence/migrations), `nginx -t`
+and live voice proxy forwarding through `frontend-prod` (`127.0.0.1:8080`),
+and a backup/restore round-trip against `staging-db`. Configuration-level
+validation (`docker compose config`) and the Playwright smoke suite (11
+mocked-API tests) pass.

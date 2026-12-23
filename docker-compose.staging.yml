@@ -1,0 +1,93 @@
+# Isolated local staging Compose stack (no paid services, FR-24).
+# Separated from docker-compose.yml so development never requires staging
+# credentials (AUD-019) and staging runs on its own Compose project/network,
+# preventing `backend` DNS-alias collisions with the dev stack.
+#
+# Usage:
+#   STAGING_POSTGRES_PASSWORD='<strong-secret>' \
+#     docker compose -f docker-compose.staging.yml up --build
+#   # app: http://localhost:8081   api: http://localhost:8001/health
+#
+#   docker compose -f docker-compose.staging.yml down        # keeps volume
+#   docker compose -f docker-compose.staging.yml down -v     # DELETES data
+#
+# This is NOT hosted staging: APP_ENV stays `development` because production
+# mode refuses insecure cookies and there is no TLS locally (D62). Hosted
+# staging must set APP_ENV=production, AUTH_COOKIE_SECURE=true, and terminate
+# TLS in front (see docs/07-delivery/deployment.md).
+name: siftly-staging
+
+services:
+  staging-db:
+    image: postgres:18
+    container_name: fyp-staging-db
+    environment:
+      POSTGRES_USER: fyp_staging_user
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?STAGING_POSTGRES_PASSWORD must be set in .env or the shell}
+      POSTGRES_DB: fyp_staging_db
+    ports:
+      - "127.0.0.1:${STAGING_POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      # Postgres 18+ stores data under /var/lib/postgresql/<major>/docker and
+      # expects the volume mount at /var/lib/postgresql (AUD-001; mounting
+      # /var/lib/postgresql/data causes postgres:18 to exit with an error).
+      - fyp-staging-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fyp_staging_user -d fyp_staging_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  staging-backend:
+    build:
+      context: ./backend
+      dockerfile: ../infra/Dockerfile.backend
+      additional_contexts:
+        config: ./config
+    container_name: fyp-staging-backend
+    command:
+      - sh
+      - -c
+      - /app/.venv/bin/alembic upgrade head && exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+    environment:
+      # Explicit environment only — no env_file, so dev provider keys
+      # and the dev database password never leak into staging.
+      # Unconfigured providers fail closed, as designed.
+      DATABASE_URL: postgresql://fyp_staging_user:${STAGING_POSTGRES_PASSWORD:?STAGING_POSTGRES_PASSWORD must be set in .env or the shell}@staging-db:5432/fyp_staging_db
+      CONFIG_DIR: /app/config
+      APP_ENV: development
+      AUTH_COOKIE_SECURE: "false"
+      FRONTEND_URL: http://localhost:${STAGING_FRONTEND_HOST_PORT:-8081}
+    volumes:
+      - ./config:/app/config:ro
+    ports:
+      - "127.0.0.1:${STAGING_BACKEND_HOST_PORT:-8001}:8000"
+    networks:
+      default:
+        # infra/nginx-frontend.conf proxies /api/ to `http://backend:8000`.
+        # Because this file has its own project name (`siftly-staging`), this
+        # alias is scoped to staging's network and cannot collide with dev.
+        aliases:
+          - backend
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      staging-db:
+        condition: service_healthy
+
+  staging-frontend:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.frontend-prod
+    container_name: fyp-staging-frontend
+    ports:
+      - "127.0.0.1:${STAGING_FRONTEND_HOST_PORT:-8081}:8080"
+    depends_on:
+      staging-backend:
+        condition: service_healthy
+
+volumes:
+  fyp-staging-db-data:

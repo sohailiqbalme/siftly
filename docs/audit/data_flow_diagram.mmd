@@ -1,0 +1,48 @@
+flowchart TD
+  U["User (Web / Mobile, EN / UR)"] --> AUTH["M11 Auth (HttpOnly Cookie Session)"]
+  U --> SRCH["GET /api/v1/acquisition/companies/search"]
+  SRCH --> CACHE{"24h Directory Cache / Local DB"}
+  CACHE -- "hit" --> SRCH_OUT["Companies + degraded=false"]
+  CACHE -- "SEC error + stale/local" --> SRCH_DEG["Companies + degraded=true + EN/UR notice (200)"]
+  CACHE -- "SEC error + empty" --> SRCH_503["HTTP 503 provider_unavailable"]
+
+  U --> ING["POST /api/v1/acquisition/ingest (UNAUTHENTICATED)"]
+  ING --> EDGAR["SEC EDGAR (10 req/s, User-Agent, float json)"]
+  ING --> PRICE["Price Adapter (DEFAULT: none -> UnavailablePriceSource)"]
+  ING --> OBS["OBS-001 Feed Check (NT 10-K/Q, 8-K 4.01/4.02)"]
+  EDGAR & PRICE --> DB1[("PostgreSQL / SQLite: companies, instruments, financial_statements, price_bars")]
+  OBS --> DB_OBS[("filing_event_checks, filing_events")]
+
+  DB1 --> VAL["M2 Validation (VAL-001..015)"]
+  VAL --> DB2[("validation_runs, record_validation_statuses")]
+
+  DB1 & DB2 --> M3["M3 Metrics Engine (26 Formulas, Validated Only)"]
+  M3 --> DB3[("analysis_snapshots, evidence_records, metric_results")]
+
+  DB1 & DB2 & DB3 --> M4["M4 Risk Engine (RULE-001..008, Null Thresholds)"]
+  M4 --> DB4[("risk_findings (+ threshold_distances JSON)")]
+
+  DB1 & DB2 & DB3 --> M5["M5 Peers (Median/Range Only, No Currency Check)"]
+  M5 --> DB5[("peer_comparisons")]
+
+  DB1 & DB2 & DB3 & DB4 & DB5 --> M6["M6 Evidence Report Builder"]
+  M6 --> DB6[("reports (ORM before_update only)")]
+  DB6 --> EXP["GET export.json / export.csv (Auth, D99 Withheld Close, Live M2 prior2 Join)"]
+
+  U --> ASK["POST /api/v1/assistant/companies/{id}/ask or /voice (Auth)"]
+  ASK --> CLS["Classifier + M7 Scope Guard (EN only, misses Roman Urdu)"]
+  CLS -- "line_item" --> LI["Line-Item Draft (NO LLM, deterministic verify)"]
+  CLS -- "unmatched" --> QG["Query Guard (only runs here!)"]
+  CLS -- "metric/finding/peer/def/summary" --> DRAFT["Deterministic Draft + Premise Correction"]
+  DRAFT --> LLM["M7 explain_evidence (Gemini -> Groq -> Local; Quota Bypassed!)"]
+  LLM --> VER["Claim + Period + Text-Guard Verifier (Numbers Only)"]
+  VER -- "all supported" --> ANS_OK["mode: llm_verified"]
+  VER -- "any blocked / provider down" --> ANS_FB["mode: deterministic_fallback"]
+  LI --> VER
+  ANS_OK & ANS_FB --> HIST[("assistant_history (Immutable ORM)")]
+  HIST --> U
+
+  U --> MACRO["GET /api/v1/acquisition/macro"]
+  MACRO --> MSRC["US Treasury + BLS (25/day) + BEA (unverified live)"]
+  MSRC --> MCACHE["MacroService Cache (6h pos / 5m neg)"]
+  MCACHE --> U

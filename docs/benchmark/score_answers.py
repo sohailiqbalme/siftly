@@ -358,10 +358,19 @@ def score_row(question: dict[str, str], answer_row: dict[str, str] | None) -> Ro
             if _within_rounding(figure, expected, tolerance):
                 matched = figure
                 break
-    # Unsupported: claim numbers that are not the matched expected figure.
-    # The false-premise value quoted back in group C still counts here;
-    # the notes column says so, and strict_pass is where it bites.
-    score.unsupported_number_count = len(figures) - (1 if matched else 0)
+    # Each occurrence remains a separate claim. Repeating the supported
+    # value in the same unit/currency is supported; another value is not.
+    # A set would hide unsupported occurrences and lose claim multiplicity.
+    score.unsupported_number_count = sum(
+        1
+        for figure in figures
+        if matched is None
+        or not (
+            _within_rounding(figure, expected, tolerance)  # type: ignore[arg-type]
+            and _form_ok(figure, unit)
+            and figure.currency == matched.currency
+        )
+    )
     if matched is not None:
         score.matched_figure = matched.raw
         score._matched_value = matched.value

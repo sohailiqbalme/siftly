@@ -28,7 +28,10 @@ FYP F-23-020, IIUI BSCS. Evidence-grounded fundamental analysis for companies in
    for local development only — there is no production deployment
    (see `docs/07-delivery/deployment.md`). To serve the production frontend
    build instead, run `docker compose up --build frontend-prod` and open
-   http://localhost:8080. To run the mobile app instead, see
+   http://localhost:8080 (all published dev ports bind `127.0.0.1` only;
+   for the isolated local staging stack use
+   `STAGING_POSTGRES_PASSWORD='<secret>' docker compose -f docker-compose.staging.yml up --build`;
+   for physical mobile-device connectivity see `mobile/README.md` step 4). To run the mobile app instead, see
    `mobile/README.md` (`npm start`, then `npm run android` / `npm run ios` on a
    device or emulator).
 

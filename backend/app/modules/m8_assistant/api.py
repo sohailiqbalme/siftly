@@ -203,7 +203,7 @@ def _verify(draft: CitedDraft, language: AssistantLanguage) -> VerifiedExplanati
     verified = verify_statements(
         draft.statements, draft.evidence, draft.findings, list(draft.contexts)
     )
-    return _localize(verified, language)
+    return _localize(verified, language).model_copy(update={"mode": "deterministic_fallback"})
 
 
 def _unmatched_explanation(language: AssistantLanguage) -> VerifiedExplanation:

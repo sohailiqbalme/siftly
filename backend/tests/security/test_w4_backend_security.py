@@ -421,10 +421,10 @@ def test_unhandled_exception_is_logged_with_request_id() -> None:
 
 def test_cross_site_cookie_post_is_rejected(w4_client: TestClient) -> None:
     """State-changing cookie request with a foreign Origin -> 403 standard shape."""
+    w4_client.cookies.set(settings.auth_cookie_name, "some-token")
     response = w4_client.post(
         "/api/v1/auth/logout",
         headers={"Origin": "https://evil.example"},
-        cookies={settings.auth_cookie_name: "some-token"},
     )
     assert response.status_code == 403
     body = response.json()
@@ -437,15 +437,14 @@ def test_same_origin_and_no_origin_cookie_posts_are_allowed(
     w4_client: TestClient,
 ) -> None:
     """Matching Origin and absent Origin (non-browser) reach the handler."""
+    w4_client.cookies.set(settings.auth_cookie_name, "some-token")
     same_origin = w4_client.post(
         "/api/v1/auth/logout",
         headers={"Origin": "http://testserver"},
-        cookies={settings.auth_cookie_name: "some-token"},
     )
     assert same_origin.status_code == 401  # handler ran; session is invalid
     no_origin = w4_client.post(
         "/api/v1/auth/logout",
-        cookies={settings.auth_cookie_name: "some-token"},
     )
     assert no_origin.status_code == 401
 
@@ -459,10 +458,10 @@ def test_foreign_origin_without_cookie_or_on_get_is_not_csrf_blocked(
         headers={"Origin": "https://evil.example"},
     )
     assert no_cookie.status_code == 401
+    w4_client.cookies.set(settings.auth_cookie_name, "some-token")
     get_response = w4_client.get(
         "/health",
         headers={"Origin": "https://evil.example"},
-        cookies={settings.auth_cookie_name: "some-token"},
     )
     assert get_response.status_code == 200
 

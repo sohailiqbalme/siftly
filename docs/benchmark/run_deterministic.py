@@ -31,11 +31,19 @@ Usage (from the repo root):
 
 from __future__ import annotations
 
+import argparse
 import csv
+import hashlib
 import json
+import os
 import re
+import socket
+import subprocess
 import sys
 import tempfile
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -65,6 +73,7 @@ from app.modules.m2_validation.models import (  # noqa: E402
 from app.modules.m3_analysis.api import calculate_and_persist_metrics  # noqa: E402
 from app.modules.m4_risk.api import evaluate_and_persist_rules  # noqa: E402
 from app.modules.m6_evidence.api import build_and_persist_report  # noqa: E402
+from app.modules.m7_explain_verify.api import deterministic_execution  # noqa: E402
 from app.modules.m8_assistant.api import ask_question  # noqa: E402
 
 GOLDEN_DIR = REPO_ROOT / "backend" / "tests" / "fixtures" / "m3_golden"
@@ -162,13 +171,65 @@ def _seed(db: Session) -> dict[str, str]:
     return company_ids
 
 
-def main() -> int:
-    questions_path = Path(__file__).with_name("questions.csv")
+@contextmanager
+def offline_network_guard() -> Iterator[None]:
+    """Fail clearly if any code attempts a socket connection."""
+    original_connect = socket.socket.connect
+    original_create_connection = socket.create_connection
+
+    def blocked(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("offline benchmark attempted an external network request")
+
+    socket.socket.connect = blocked  # type: ignore[method-assign,assignment]
+    socket.create_connection = blocked  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        socket.socket.connect = original_connect  # type: ignore[method-assign,assignment]
+        socket.create_connection = original_create_connection  # type: ignore[assignment]
+
+
+def _checksum(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _write_new(path: Path, data: bytes) -> None:
+    """Install a complete file atomically and refuse to replace an old run."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        handle.write(data)
+    try:
+        os.link(temporary, path)
+    finally:
+        temporary.unlink()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the offline deterministic benchmark")
+    parser.add_argument("--questions", type=Path, default=Path(__file__).with_name("questions.csv"))
+    parser.add_argument("--out", type=Path, default=None, help="new answer-sheet CSV path")
+    args = parser.parse_args(argv)
+    questions_path = args.questions
     with questions_path.open(newline="", encoding="utf-8") as handle:
-        questions = list(csv.DictReader(handle))
-    out_path = Path(__file__).with_name("results") / "deterministic_answer_sheet.csv"
-    out_path.parent.mkdir(exist_ok=True)
+        reader = csv.DictReader(handle)
+        required = {"id", "company", "question", "language"}
+        if not reader.fieldnames or not required.issubset(reader.fieldnames):
+            parser.error(f"question CSV requires columns: {', '.join(sorted(required))}")
+        questions = list(reader)
+    ids = [row["id"] for row in questions]
+    if not ids or len(ids) != len(set(ids)) or any(not item for item in ids):
+        parser.error("question CSV must contain unique nonempty IDs")
+    if any(not row["question"] or row["language"] not in {"en", "ur"} for row in questions):
+        parser.error("each question needs text and language en or ur")
+    run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    out_path = args.out or Path(__file__).with_name("results") / run_id / "answers.csv"
+    if out_path.exists() or out_path.with_suffix(".metadata.json").exists():
+        parser.error(f"output already exists: {out_path}")
+    if out_path.is_dir():
+        parser.error("--out must name a CSV file")
     today = datetime.now(UTC).date().isoformat()
+    started = time.perf_counter()
 
     with tempfile.TemporaryDirectory() as tmp:
         db_url = f"sqlite:///{Path(tmp) / 'benchmark.db'}"
@@ -183,7 +244,7 @@ def main() -> int:
                 yield session
 
         app.dependency_overrides[get_db] = _override_db
-        with TestClient(app) as client:
+        with offline_network_guard(), deterministic_execution(), TestClient(app) as client:
             with session_factory() as db:
                 company_ids = _seed(db)
             registered = client.post(
@@ -217,6 +278,10 @@ def main() -> int:
                             language=question["language"],
                         )
                         answer_text = answer.answer.answer_text
+                        if answer.answer.mode not in {"deterministic_fallback", "scope_declined"}:
+                            raise RuntimeError(
+                                f"unexpected benchmark execution mode: {answer.answer.mode}"
+                            )
                     rows.append(
                         {
                             "question_id": question["id"],
@@ -224,14 +289,50 @@ def main() -> int:
                             "model_version": "night-run-1",
                             "date": today,
                             "tools_enabled": "verified_evidence+verifier",
+                            "execution_mode": "deterministic_fallback"
+                            if company_id
+                            else "unavailable",
                             "answer_text": answer_text,
                         }
                     )
         engine.dispose()
-    with out_path.open("w", newline="", encoding="utf-8") as handle:
+    import io
+
+    buffer = io.StringIO(newline="")
+    with buffer as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         writer.writerows(rows)
+        answer_bytes = handle.getvalue().encode("utf-8")
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    tree_state = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    fixture_hash = hashlib.sha256(
+        "".join(_checksum(path) for path in sorted(GOLDEN_DIR.glob("*.json"))).encode()
+    ).hexdigest()
+    metadata = {
+        "git_revision": revision,
+        "working_tree_clean": not bool(tree_state),
+        "runner_version": "2",
+        "scorer_version": "1",
+        "execution_mode": "deterministic_only",
+        "dataset_sha256": _checksum(questions_path),
+        "fixture_sha256": fixture_hash,
+        "model_adapter": "none",
+        "duration_seconds": round(time.perf_counter() - started, 3),
+        "provider_calls": 0,
+        "tokens": 0,
+        "direct_api_cost_usd": "0",
+        "answer_sha256": hashlib.sha256(answer_bytes).hexdigest(),
+    }
+    _write_new(out_path, answer_bytes)
+    _write_new(
+        out_path.with_suffix(".metadata.json"),
+        (json.dumps(metadata, indent=2) + "\n").encode("utf-8"),
+    )
     print(f"wrote {len(rows)} answers to {out_path}")
     return 0
 

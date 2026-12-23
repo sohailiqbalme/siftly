@@ -1,0 +1,696 @@
+{
+  "openapi_version": "3.1.0",
+  "commit": "e32e7b5",
+  "path_count": 43,
+  "operation_count": 50,
+  "security_schemes_defined": false,
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/companies/candidates",
+      "tag": "acquisition",
+      "operation_id": "list_candidate_companies_endpoint_api_v1_acquisition_companies_candidates_get",
+      "summary": "List Candidate Companies Endpoint",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/companies/search",
+      "tag": "acquisition",
+      "operation_id": "search_companies_endpoint_api_v1_acquisition_companies_search_get",
+      "summary": "Search Companies Endpoint",
+      "declared_responses": [
+        "200",
+        "422",
+        "429",
+        "503"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/companies/{company_id}/filing-events",
+      "tag": "acquisition",
+      "operation_id": "get_company_filing_events_endpoint_api_v1_acquisition_companies__company_id__filing_events_get",
+      "summary": "Get Company Filing Events Endpoint",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/companies/{company_id}/price",
+      "tag": "acquisition",
+      "operation_id": "get_company_price_endpoint_api_v1_acquisition_companies__company_id__price_get",
+      "summary": "Get Company Price Endpoint",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/companies/{company_id}/statements",
+      "tag": "acquisition",
+      "operation_id": "list_company_statements_endpoint_api_v1_acquisition_companies__company_id__statements_get",
+      "summary": "List Company Statements Endpoint",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/acquisition/ingest",
+      "tag": "acquisition",
+      "operation_id": "ingest_company_endpoint_api_v1_acquisition_ingest_post",
+      "summary": "Ingest Company Endpoint",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/acquisition/macro",
+      "tag": "acquisition",
+      "operation_id": "get_macro_endpoint_api_v1_acquisition_macro_get",
+      "summary": "Get Macro Endpoint",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analysis/companies/{company_id}",
+      "tag": "analysis",
+      "operation_id": "fetch_latest_metrics_api_v1_analysis_companies__company_id__get",
+      "summary": "Fetch Latest Metrics",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/analysis/companies/{company_id}",
+      "tag": "analysis",
+      "operation_id": "run_company_metrics_api_v1_analysis_companies__company_id__post",
+      "summary": "Run Company Metrics",
+      "declared_responses": [
+        "201",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analysis/companies/{company_id}/metrics/{metric_id}",
+      "tag": "analysis",
+      "operation_id": "fetch_latest_metric_api_v1_analysis_companies__company_id__metrics__metric_id__get",
+      "summary": "Fetch Latest Metric",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assistant/companies/{company_id}/ask",
+      "tag": "assistant",
+      "operation_id": "ask_company_question_api_v1_assistant_companies__company_id__ask_post",
+      "summary": "Ask Company Question",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assistant/companies/{company_id}/voice",
+      "tag": "assistant",
+      "operation_id": "ask_company_question_by_voice_api_v1_assistant_companies__company_id__voice_post",
+      "summary": "Ask Company Question By Voice",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422",
+        "429",
+        "503"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assistant/history",
+      "tag": "assistant",
+      "operation_id": "list_own_history_api_v1_assistant_history_get",
+      "summary": "List Own History",
+      "declared_responses": [
+        "200",
+        "401",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assistant/history/{entry_id}",
+      "tag": "assistant",
+      "operation_id": "fetch_history_entry_api_v1_assistant_history__entry_id__get",
+      "summary": "Fetch History Entry",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assistant/transcribe",
+      "tag": "assistant",
+      "operation_id": "transcribe_voice_clip_api_v1_assistant_transcribe_post",
+      "summary": "Transcribe Voice Clip",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422",
+        "429",
+        "503"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/api-keys",
+      "tag": "auth",
+      "operation_id": "list_api_keys_api_v1_auth_api_keys_get",
+      "summary": "List Api Keys",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/api-keys",
+      "tag": "auth",
+      "operation_id": "create_api_key_api_v1_auth_api_keys_post",
+      "summary": "Create Api Key",
+      "declared_responses": [
+        "201",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/api-keys/verify",
+      "tag": "auth",
+      "operation_id": "verify_api_key_api_v1_auth_api_keys_verify_get",
+      "summary": "Verify Api Key",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/api-keys/{key_id}",
+      "tag": "auth",
+      "operation_id": "revoke_api_key_api_v1_auth_api_keys__key_id__delete",
+      "summary": "Revoke Api Key",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "tag": "auth",
+      "operation_id": "login_api_v1_auth_login_post",
+      "summary": "Login",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "tag": "auth",
+      "operation_id": "logout_api_v1_auth_logout_post",
+      "summary": "Logout",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/auth/me",
+      "tag": "auth",
+      "operation_id": "delete_me_api_v1_auth_me_delete",
+      "summary": "Delete Me",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "tag": "auth",
+      "operation_id": "get_me_api_v1_auth_me_get",
+      "summary": "Get Me",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/auth/me",
+      "tag": "auth",
+      "operation_id": "update_me_api_v1_auth_me_patch",
+      "summary": "Update Me",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password/change",
+      "tag": "auth",
+      "operation_id": "change_password_api_v1_auth_password_change_post",
+      "summary": "Change Password",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password/reset-confirm",
+      "tag": "auth",
+      "operation_id": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
+      "summary": "Confirm Password Reset",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password/reset-request",
+      "tag": "auth",
+      "operation_id": "request_password_reset_api_v1_auth_password_reset_request_post",
+      "summary": "Request Password Reset",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "tag": "auth",
+      "operation_id": "register_api_v1_auth_register_post",
+      "summary": "Register",
+      "declared_responses": [
+        "201",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/users",
+      "tag": "auth",
+      "operation_id": "admin_list_users_api_v1_auth_users_get",
+      "summary": "Admin List Users",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/users/{user_id}/disable",
+      "tag": "auth",
+      "operation_id": "admin_disable_user_api_v1_auth_users__user_id__disable_post",
+      "summary": "Admin Disable User",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/verify-email",
+      "tag": "auth",
+      "operation_id": "verify_email_api_v1_auth_verify_email_post",
+      "summary": "Verify Email",
+      "declared_responses": [
+        "200",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/evidence/companies/{company_id}",
+      "tag": "evidence",
+      "operation_id": "fetch_latest_report_api_v1_evidence_companies__company_id__get",
+      "summary": "Fetch Latest Report",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/evidence/companies/{company_id}",
+      "tag": "evidence",
+      "operation_id": "run_company_report_api_v1_evidence_companies__company_id__post",
+      "summary": "Run Company Report",
+      "declared_responses": [
+        "201",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.csv",
+      "tag": "evidence",
+      "operation_id": "export_report_csv_api_v1_evidence_companies__company_id__reports__report_id__export_csv_get",
+      "summary": "Export Report Csv",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.json",
+      "tag": "evidence",
+      "operation_id": "export_report_json_api_v1_evidence_companies__company_id__reports__report_id__export_json_get",
+      "summary": "Export Report Json",
+      "declared_responses": [
+        "200",
+        "401",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/evidence/companies/{company_id}/reports/{report_id}/figures/{figure_id}",
+      "tag": "evidence",
+      "operation_id": "fetch_figure_evidence_api_v1_evidence_companies__company_id__reports__report_id__figures__figure_id__get",
+      "summary": "Fetch Figure Evidence",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/explain/companies/{company_id}/findings/{rule_id}",
+      "tag": "explain",
+      "operation_id": "explain_company_finding_api_v1_explain_companies__company_id__findings__rule_id__post",
+      "summary": "Explain Company Finding",
+      "declared_responses": [
+        "200",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/explain/companies/{company_id}/reports",
+      "tag": "explain",
+      "operation_id": "explain_company_report_api_v1_explain_companies__company_id__reports_post",
+      "summary": "Explain Company Report",
+      "declared_responses": [
+        "200",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/explain/verify",
+      "tag": "explain",
+      "operation_id": "verify_draft_statements_api_v1_explain_verify_post",
+      "summary": "Verify Draft Statements",
+      "declared_responses": [
+        "200",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "tag": "system",
+      "operation_id": "api_v1_health_api_v1_health_get",
+      "summary": "Api V1 Health",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/peers/companies/{company_id}",
+      "tag": "peers",
+      "operation_id": "fetch_latest_comparison_api_v1_peers_companies__company_id__get",
+      "summary": "Fetch Latest Comparison",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/peers/companies/{company_id}",
+      "tag": "peers",
+      "operation_id": "run_peer_comparison_api_v1_peers_companies__company_id__post",
+      "summary": "Run Peer Comparison",
+      "declared_responses": [
+        "201",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/peers/companies/{company_id}/suggestions",
+      "tag": "peers",
+      "operation_id": "fetch_peer_suggestions_api_v1_peers_companies__company_id__suggestions_get",
+      "summary": "Fetch Peer Suggestions",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/risk/companies/{company_id}",
+      "tag": "risk",
+      "operation_id": "fetch_latest_findings_api_v1_risk_companies__company_id__get",
+      "summary": "Fetch Latest Findings",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/risk/companies/{company_id}",
+      "tag": "risk",
+      "operation_id": "run_company_risk_rules_api_v1_risk_companies__company_id__post",
+      "summary": "Run Company Risk Rules",
+      "declared_responses": [
+        "201",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/risk/companies/{company_id}/rules/{rule_id}",
+      "tag": "risk",
+      "operation_id": "fetch_one_rule_finding_api_v1_risk_companies__company_id__rules__rule_id__get",
+      "summary": "Fetch One Rule Finding",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/validation/all",
+      "tag": "validation",
+      "operation_id": "run_validate_all_api_v1_validation_all_post",
+      "summary": "Run Validate All",
+      "declared_responses": [
+        "200",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/validation/companies/{company_id}",
+      "tag": "validation",
+      "operation_id": "run_company_validation_api_v1_validation_companies__company_id__post",
+      "summary": "Run Company Validation",
+      "declared_responses": [
+        "200",
+        "404",
+        "422",
+        "429"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/validation/companies/{company_id}/report",
+      "tag": "validation",
+      "operation_id": "fetch_latest_validation_report_api_v1_validation_companies__company_id__report_get",
+      "summary": "Fetch Latest Validation Report",
+      "declared_responses": [
+        "200",
+        "404",
+        "422"
+      ],
+      "security": [],
+      "has_request_body": false
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "tag": "system",
+      "operation_id": "health_health_get",
+      "summary": "Health",
+      "declared_responses": [
+        "200"
+      ],
+      "security": [],
+      "has_request_body": false
+    }
+  ]
+}

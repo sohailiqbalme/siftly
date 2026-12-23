@@ -1,0 +1,71 @@
+flowchart LR
+  subgraph Clients["Clients (Platform Layer)"]
+    WEB["frontend/src (React 19 + Vite)"]
+    MOB["mobile/src (React Native 0.88)"]
+    PKG_I18N["@siftly/i18n (EN/UR)"]
+    PKG_API["@siftly/api-types (generated.ts)"]
+    PKG_SH["@siftly/shared"]
+    WEB --> PKG_I18N & PKG_API & PKG_SH
+    MOB --> PKG_I18N & PKG_API & PKG_SH
+  end
+
+  subgraph Entry["FastAPI Entry (backend/app/main.py)"]
+    MAIN["main.py (Middleware, Security, Error Handlers)"]
+  end
+
+  subgraph Shared["Shared Backend Layer"]
+    CORE["core/ (config, db, errors, http_client, logging, plain_format, security, source_status)"]
+    CONTRACTS["contracts/ (12 Pydantic v2 strict contracts)"]
+  end
+
+  subgraph Pipeline["Strict Forward Pipeline (import-linter enforced)"]
+    M1["m1_acquisition (SEC EDGAR, Twelve Data, Massive, Treasury, BLS, BEA, OBS-001)"]
+    M2["m2_validation (VAL-001..015, Canonical ORM, Validated Reads)"]
+    M3["m3_analysis (26 Deterministic Formulas + Trends)"]
+    M4["m4_risk (8 Risk Rules + Threshold Distances)"]
+    M5["m5_peers (Median/Range Only, Sector Suggestions)"]
+    M6["m6_evidence (CompanyReport, Provenance Check, Export JSON/CSV)"]
+    M7["m7_explain_verify (Prompt Builder, Claim/Period/Scope Guards, LLM Failover)"]
+    M8["m8_assistant (Classifier, Query Guard, Premise, Line Items, Voice, History)"]
+    M1 --> M2
+    M2 --> M3
+    M2 --> M4
+    M3 --> M4
+    M2 --> M5
+    M3 --> M5
+    M2 --> M6
+    M3 --> M6
+    M4 --> M6
+    M5 --> M6
+    M2 --> M7
+    M3 --> M7
+    M4 --> M7
+    M6 --> M7
+    M3 --> M8
+    M4 --> M8
+    M5 --> M8
+    M6 --> M8
+    M7 --> M8
+  end
+
+  subgraph Cross["Cross-Cutting Auth"]
+    M11["m11_accounts (Users, Sessions, Argon2id, API Keys, Audit)"]
+  end
+
+  WEB -- "/api/v1/* (Vite/nginx proxy)" --> MAIN
+  MOB -- "HTTP 127.0.0.1:8000 (hardcoded)" --> MAIN
+  MAIN --> M1 & M2 & M3 & M4 & M5 & M6 & M7 & M8 & M11
+  M6 -- "export auth" --> M11
+  M8 -- "ask/voice/history auth" --> M11
+  Pipeline --> CORE & CONTRACTS
+  M11 --> CORE & CONTRACTS
+
+  subgraph Proposed["Proposed Future Scope (NOT YET BUILT)"]
+    PSX["PSX Data Adapter (Pakistan)"]
+    FR25["FR-25 Dated Events"]
+    FR26["FR-26 Exposure Map"]
+    FR27["FR-27 What-If Engine"]
+    FR28["FR-28 Saved Research / Watchlists"]
+    RS1["RS-1 Research Experiment (Separate)"]
+  end
+  style Proposed fill:#f5f5f5,stroke:#666,stroke-dasharray: 5 5

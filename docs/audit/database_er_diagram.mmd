@@ -1,0 +1,187 @@
+erDiagram
+  users {
+    varchar36 id PK
+    varchar320 email UK
+    varchar255 password_hash
+    varchar32 role
+    bool is_active
+    bool email_verified
+    timestamptz locked_until
+    timestamptz created_at
+  }
+  user_sessions {
+    varchar36 id PK
+    varchar36 user_id FK
+    varchar64 token_hash UK
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  one_time_tokens {
+    varchar36 id PK
+    varchar36 user_id FK
+    varchar64 token_hash UK
+    varchar32 purpose
+    timestamptz used_at
+    timestamptz expires_at
+  }
+  api_keys {
+    varchar36 id PK
+    varchar36 user_id FK
+    varchar64 key_hash UK
+    varchar12 key_prefix
+    timestamptz revoked_at
+  }
+  login_audit {
+    varchar36 id PK
+    varchar36 user_id "NO FK (retained)"
+    varchar64 event
+    timestamptz created_at
+  }
+  markets {
+    varchar16 code PK
+    varchar3 currency
+  }
+  exchanges {
+    varchar16 mic PK
+    varchar16 market_code FK
+  }
+  companies {
+    varchar36 id PK
+    varchar16 market_code FK
+    varchar255 name
+    varchar120 sector
+    int fiscal_year_end_month
+    json external_ids
+  }
+  instruments {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar16 exchange_mic FK
+    varchar32 ticker
+  }
+  financial_statements {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar32 filing_type
+    varchar16 period_type
+    date period_end
+    varchar64 provider
+    json items
+    json item_sources "0007"
+  }
+  price_bars {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar36 instrument_id FK
+    date trade_date
+    numeric_20_4 open_high_low_close
+    bigint volume
+    varchar32 adjustment "0006"
+    timestamptz retrieved_at "0006"
+    varchar32 version "0006"
+  }
+  validation_runs {
+    varchar36 id PK
+    varchar36 company_id FK
+    timestamptz validated_at
+  }
+  record_validation_statuses {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar36 run_id FK
+    varchar32 record_type
+    varchar36 record_id
+  }
+  analysis_snapshots {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar36 created_by_user_id "NO FK"
+    timestamptz created_at
+  }
+  evidence_records {
+    varchar36 id PK
+    varchar36 snapshot_id FK
+    varchar120 source "contract=1000!"
+    varchar255 filing_or_field "contract=1000!"
+    varchar64 version "contract=256!"
+    text result
+    json inputs
+  }
+  metric_results {
+    varchar36 id PK
+    varchar36 snapshot_id FK
+    varchar36 company_id FK
+    varchar36 evidence_id FK
+    varchar32 metric_id
+    date period_end "NO period_type!"
+    numeric_20_6 value
+    varchar32 status
+  }
+  risk_findings {
+    varchar36 id PK
+    varchar36 snapshot_id FK
+    varchar36 company_id FK
+    varchar36 evidence_id FK
+    varchar32 rule_id
+    date period_end
+    json threshold_distances "0009"
+  }
+  peer_comparisons {
+    varchar36 id PK
+    varchar36 snapshot_id FK
+    varchar36 target_company_id FK
+    varchar36 evidence_id FK
+    varchar32 metric_id
+    numeric_20_6 median
+  }
+  reports {
+    varchar36 id PK_FK "-> analysis_snapshots"
+    varchar36 company_id FK
+    json payload
+  }
+  assistant_history {
+    varchar36 id PK
+    varchar36 user_id FK
+    varchar36 company_id FK
+    text question
+    json answer
+  }
+  filing_event_checks {
+    varchar36 id PK
+    varchar36 company_id FK
+    varchar32 status
+    timestamptz created_at
+  }
+  filing_events {
+    varchar36 id PK
+    varchar36 check_id FK
+    varchar36 company_id FK
+    varchar32 accession_number
+    varchar32 kind
+  }
+
+  users ||--o{ user_sessions : has
+  users ||--o{ one_time_tokens : has
+  users ||--o{ api_keys : owns
+  users ||--o{ assistant_history : asks
+  markets ||--o{ exchanges : contains
+  markets ||--o{ companies : lists
+  companies ||--o{ instruments : issues
+  exchanges ||--o{ instruments : trades
+  companies ||--o{ financial_statements : reports
+  companies ||--o{ price_bars : prices
+  instruments ||--o{ price_bars : bars
+  companies ||--o{ validation_runs : validates
+  validation_runs ||--o{ record_validation_statuses : records
+  companies ||--o{ analysis_snapshots : snapshots
+  analysis_snapshots ||--o{ evidence_records : backs
+  analysis_snapshots ||--o{ metric_results : stores
+  analysis_snapshots ||--o{ risk_findings : stores
+  analysis_snapshots ||--o{ peer_comparisons : stores
+  analysis_snapshots ||--|| reports : wraps
+  evidence_records ||--o{ metric_results : proves
+  evidence_records ||--o{ risk_findings : proves
+  evidence_records ||--o{ peer_comparisons : proves
+  companies ||--o{ assistant_history : subject_of
+  companies ||--o{ filing_event_checks : checked
+  filing_event_checks ||--o{ filing_events : finds
