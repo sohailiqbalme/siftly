@@ -1,0 +1,15 @@
+{
+  "git_revision": "54752375c081c0d7ff6f6b702413aaf4bab4ce0f",
+  "working_tree_clean": false,
+  "runner_version": "2",
+  "scorer_version": "1",
+  "execution_mode": "deterministic_only",
+  "dataset_sha256": "a788f74695b88ddf5bc4fa488494975f8469960883adb1d20d1bbbc5bf068809",
+  "fixture_sha256": "eae93ba7bdee8f087122e1fee92de08b803a9a75647174dfe5ef2a75f0023213",
+  "model_adapter": "none",
+  "duration_seconds": 3.923,
+  "provider_calls": 0,
+  "tokens": 0,
+  "direct_api_cost_usd": "0",
+  "answer_sha256": "f672d767e611622eb1cce7c0039cb2d7095d7f7f45591bb275fb8ec93027e00c"
+}
