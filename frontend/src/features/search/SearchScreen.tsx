@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { localizedSearchNotice } from "@siftly/shared";
 import {
   ApiError,
   listCompanies,
@@ -34,6 +35,13 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   const [sectorsError, setSectorsError] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [results, setResults] = useState<SearchResult[] | null>(null);
+  /** Bilingual degraded-search notice from the last search (BUG-02):
+   * set only when the backend says part of the search could not be
+   * checked, so the results below may be incomplete. */
+  const [searchNotice, setSearchNotice] = useState<{
+    notice: string | null;
+    noticeUr: string | null;
+  } | null>(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -79,6 +87,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       abortRef.current = null;
       if (trimmed === "") {
         setResults(null);
+        setSearchNotice(null);
         setSearched(false);
         setError(null);
         setLoading(false);
@@ -89,20 +98,24 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
       const requestId = (requestRef.current += 1);
       setLoading(true);
       setError(null);
+      // The previous search's notice does not describe this one.
+      setSearchNotice(null);
       try {
         // Verified-only reuses the one search and checks at most the
         // first 10 matches for a built report (decision D74: no batch
         // endpoint exists yet); it never re-searches per row.
-        const found = onlyVerified
+        const outcome = onlyVerified
           ? await searchVerifiedCompanies(trimmed, searchSector, controller.signal)
           : await searchCompaniesV3(trimmed, searchSector, controller.signal);
         if (requestRef.current !== requestId) return;
-        setResults(found);
+        setResults(outcome.results);
+        setSearchNotice({ notice: outcome.notice, noticeUr: outcome.noticeUr });
         setSearched(true);
       } catch (err) {
         if (controller.signal.aborted) return;
         if (requestRef.current !== requestId) return;
         setResults(null);
+        setSearchNotice(null);
         setSearched(true);
         setError(
           err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
@@ -152,6 +165,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
     setSector(null);
     setVerifiedOnly(false);
     setResults(null);
+    setSearchNotice(null);
     setSearched(false);
     setError(null);
     setEmptyHint(false);
@@ -179,6 +193,12 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   const handleRetry = () => {
     void runSearch(query, sector, verifiedOnly);
   };
+
+  // Current language's notice, falling back to the other language;
+  // null when the backend sent neither (the search ran in full).
+  const noticeText = searchNotice
+    ? localizedSearchNotice(searchNotice.notice, searchNotice.noticeUr, i18n.language)
+    : null;
 
   return (
     <section className="screen" aria-label={t("search.heading")}>
@@ -278,6 +298,12 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
             retryInLabel={(seconds) => t("common.retryIn", { count: seconds })}
           />
         )
+      ) : null}
+
+      {!loading && error === null && searched && noticeText !== null ? (
+        <p role="status" aria-live="polite" className="search-notice">
+          {noticeText}
+        </p>
       ) : null}
 
       {!loading && error === null && searched && results !== null ? (

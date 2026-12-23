@@ -72,7 +72,7 @@ export function CommandPalette({
     const timer = setTimeout(() => {
       setSearching(true);
       void searchCompaniesV3(trimmed, null)
-        .then((results) => {
+        .then(({ results }) => {
           if (!live) return;
           setCompanyResults({ query: trimmed, results: results.slice(0, 6) });
           setSearchErrorQuery(null);

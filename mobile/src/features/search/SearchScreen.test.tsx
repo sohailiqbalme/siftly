@@ -4,7 +4,7 @@ import type { Company } from "../../api/apiClient";
 import { initI18n } from "@siftly/shared";
 import { SearchScreen } from "./SearchScreen";
 
-initI18n();
+const i18n = initI18n();
 
 const testCompany: Company = {
   company_id: "test-company-1",
@@ -15,6 +15,9 @@ const testCompany: Company = {
   contract_version: "1.0.0",
 };
 
+const NOTICE_EN = "Part of the search could not be checked. Results may be incomplete.";
+const NOTICE_UR = "تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔";
+
 function searchFor(query: string) {
   fireEvent.change(screen.getByLabelText("Company name or ticker"), {
     target: { value: query },
@@ -23,7 +26,8 @@ function searchFor(query: string) {
 }
 
 describe("SearchScreen", () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
     cleanup();
     vi.restoreAllMocks();
   });
@@ -76,6 +80,102 @@ describe("SearchScreen", () => {
     searchFor("TEST");
     expect(await screen.findByText("No company matches.")).toBeDefined();
     expect(screen.getByText("Request ID: req-1")).toBeDefined();
+  });
+
+  test("a degraded search shows the English notice above the results", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          companies: [testCompany],
+          degraded: true,
+          notice: NOTICE_EN,
+          notice_ur: NOTICE_UR,
+        }),
+        { status: 200 },
+      ),
+    );
+    render(<SearchScreen onSelect={() => undefined} />);
+    searchFor("TEST");
+    const notice = await screen.findByText(NOTICE_EN);
+    // The RN test mock maps accessibilityLiveRegion to aria-live.
+    expect(notice.getAttribute("aria-live")).toBe("polite");
+    expect(screen.queryByText(NOTICE_UR)).toBeNull();
+    expect(screen.getByText("TEST Company — TEST sector")).toBeDefined();
+  });
+
+  test("a degraded search shows the Urdu notice in Urdu", async () => {
+    await i18n.changeLanguage("ur");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          companies: [testCompany],
+          degraded: true,
+          notice: NOTICE_EN,
+          notice_ur: NOTICE_UR,
+        }),
+        { status: 200 },
+      ),
+    );
+    render(<SearchScreen onSelect={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("کمپنی کا نام یا ٹکر"), {
+      target: { value: "TEST" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "تلاش کریں" }));
+    expect(await screen.findByText(NOTICE_UR)).toBeDefined();
+    expect(screen.queryByText(NOTICE_EN)).toBeNull();
+  });
+
+  test("the notice falls back to the other language when one is missing", async () => {
+    await i18n.changeLanguage("ur");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          companies: [testCompany],
+          degraded: true,
+          notice: NOTICE_EN,
+          notice_ur: null,
+        }),
+        { status: 200 },
+      ),
+    );
+    render(<SearchScreen onSelect={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("کمپنی کا نام یا ٹکر"), {
+      target: { value: "TEST" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "تلاش کریں" }));
+    expect(await screen.findByText(NOTICE_EN)).toBeDefined();
+  });
+
+  test("no notice renders when the search ran in full", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          companies: [testCompany],
+          degraded: false,
+          notice: null,
+          notice_ur: null,
+        }),
+        { status: 200 },
+      ),
+    );
+    render(<SearchScreen onSelect={() => undefined} />);
+    searchFor("TEST");
+    expect(await screen.findByText("TEST Company — TEST sector")).toBeDefined();
+    expect(screen.queryByText(NOTICE_EN)).toBeNull();
+    expect(screen.queryByText(NOTICE_UR)).toBeNull();
+  });
+
+  test("a degraded empty search shows the notice above the empty state", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({ companies: [], degraded: true, notice: NOTICE_EN, notice_ur: NOTICE_UR }),
+        { status: 200 },
+      ),
+    );
+    render(<SearchScreen onSelect={() => undefined} />);
+    searchFor("ZZZZ");
+    expect(await screen.findByText(NOTICE_EN)).toBeDefined();
+    expect(screen.getByText('No companies found for "ZZZZ".')).toBeDefined();
   });
 
   test("search is disabled while the query is empty", () => {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { initI18n } from "@siftly/shared";
 import { SearchScreen } from "./SearchScreen";
 
-initI18n();
+const i18n = initI18n();
 
 // Fixtures live only in this file. The tickers, names and ids are
 // obviously synthetic and carry no real figures (figureLine is null).
@@ -56,7 +56,14 @@ function mockFetch(handler: RouteHandler) {
   });
 }
 
-function routeFetch(options?: { failFirstSearch?: boolean; failCandidates?: boolean }) {
+const NOTICE_EN = "Part of the search could not be checked. Results may be incomplete.";
+const NOTICE_UR = "تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔";
+
+function routeFetch(options?: {
+  failFirstSearch?: boolean;
+  failCandidates?: boolean;
+  degradedNotice?: { notice: string | null; notice_ur: string | null };
+}) {
   let searchCalls = 0;
   return mockFetch((url) => {
     if (url.includes("/acquisition/companies/candidates")) {
@@ -90,12 +97,21 @@ function routeFetch(options?: { failFirstSearch?: boolean; failCandidates?: bool
         };
       }
       const q = new URL(url, "http://localhost").searchParams.get("q") ?? "";
-      if (q === "zz") return { companies: [ZZAA, ZZAB] };
-      if (q === "zeta") return { companies: [ZZAA, ZZAB, ZZEN] };
-      if (q === "ZZAA") return { companies: [ZZAA] };
-      if (q === "ZZAB") return { companies: [ZZAB] };
-      if (q === "ZZEN") return { companies: [ZZEN] };
-      return { companies: [] };
+      const companies =
+        q === "zz"
+          ? [ZZAA, ZZAB]
+          : q === "zeta"
+            ? [ZZAA, ZZAB, ZZEN]
+            : q === "ZZAA"
+              ? [ZZAA]
+              : q === "ZZAB"
+                ? [ZZAB]
+                : q === "ZZEN"
+                  ? [ZZEN]
+                  : [];
+      return options?.degradedNotice
+        ? { companies, degraded: true, ...options.degradedNotice }
+        : { companies };
     }
     if (url.includes("/evidence/companies/")) {
       const companyId = url.split("/evidence/companies/")[1];
@@ -119,7 +135,8 @@ function typeQuery(value: string) {
 }
 
 describe("SearchScreen", () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
     cleanup();
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -354,6 +371,65 @@ describe("SearchScreen", () => {
       fetchMock.mock.calls.filter(([url]) => String(url).includes("/acquisition/companies/search")),
     ).toHaveLength(2);
   });
+  test("a degraded search shows the English notice as a live status", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routeFetch({ degradedNotice: { notice: NOTICE_EN, notice_ur: NOTICE_UR } }),
+    );
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zz");
+    const notice = await screen.findByText(NOTICE_EN);
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(notice.getAttribute("aria-live")).toBe("polite");
+    expect(screen.queryByText(NOTICE_UR)).toBeNull();
+    expect(screen.getByRole("button", { name: /ZZAA/ })).toBeDefined();
+  });
+
+  test("a degraded search shows the Urdu notice in Urdu", async () => {
+    await i18n.changeLanguage("ur");
+    vi.stubGlobal(
+      "fetch",
+      routeFetch({ degradedNotice: { notice: NOTICE_EN, notice_ur: NOTICE_UR } }),
+    );
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("کمپنی کا نام یا ٹکر"), {
+      target: { value: "zz" },
+    });
+    const notice = await screen.findByText(NOTICE_UR);
+    expect(notice.getAttribute("role")).toBe("status");
+    expect(screen.queryByText(NOTICE_EN)).toBeNull();
+  });
+
+  test("the notice falls back to the other language when one is missing", async () => {
+    await i18n.changeLanguage("ur");
+    vi.stubGlobal("fetch", routeFetch({ degradedNotice: { notice: NOTICE_EN, notice_ur: null } }));
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("کمپنی کا نام یا ٹکر"), {
+      target: { value: "zz" },
+    });
+    expect(await screen.findByText(NOTICE_EN)).toBeDefined();
+  });
+
+  test("no notice renders when the search ran in full", async () => {
+    vi.stubGlobal("fetch", routeFetch());
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("zz");
+    expect(await screen.findByRole("button", { name: /ZZAA/ })).toBeDefined();
+    expect(screen.queryByText(NOTICE_EN)).toBeNull();
+    expect(screen.queryByText(NOTICE_UR)).toBeNull();
+  });
+
+  test("a degraded empty search shows the notice above the empty state", async () => {
+    vi.stubGlobal(
+      "fetch",
+      routeFetch({ degradedNotice: { notice: NOTICE_EN, notice_ur: NOTICE_UR } }),
+    );
+    render(<SearchScreen onSelectCompany={() => undefined} />);
+    typeQuery("nomatch");
+    expect(await screen.findByText(NOTICE_EN)).toBeDefined();
+    expect(screen.getByText("No company matches that search.")).toBeDefined();
+  });
+
   test("grouped results: formulas from the catalogue, lessons and filings not available", async () => {
     vi.stubGlobal("fetch", routeFetch());
     render(<SearchScreen onSelectCompany={() => undefined} />);

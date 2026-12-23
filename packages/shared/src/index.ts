@@ -22,5 +22,6 @@ export {
   type SourceConfigValue,
   type SourceStatus,
 } from "./api/sourceStatus";
+export { localizedSearchNotice } from "./api/searchNotice";
 export { formatIsoDate } from "./formatting/formatDate";
 export { initI18n } from "./i18n/initI18n";

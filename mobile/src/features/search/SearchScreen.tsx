@@ -5,6 +5,7 @@ import { useTheme } from "../../theme/ThemeContext";
 import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
+import { localizedSearchNotice } from "@siftly/shared";
 import { Icon } from "../../components/Icon";
 import { ApiError, searchCompanies, type Company } from "../../api/apiClient";
 import { ErrorWithRetry } from "../../components/ErrorWithRetry";
@@ -53,6 +54,19 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
       paddingHorizontal: 12,
     },
     result: { fontSize: 16, marginTop: 8 },
+    // Degraded-search notice (BUG-02): same honest banner tokens as
+    // the web search notice — the results below may be incomplete.
+    notice: {
+      backgroundColor: palette.beige,
+      borderColor: palette.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      fontSize: 14,
+      fontWeight: "600",
+      marginTop: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
   });
 }
 
@@ -62,6 +76,13 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [companies, setCompanies] = useState<Company[] | null>(null);
+  /** Bilingual degraded-search notice from the last search (BUG-02):
+   * set only when the backend says part of the search could not be
+   * checked, so the results below may be incomplete. */
+  const [searchNotice, setSearchNotice] = useState<{
+    notice: string | null;
+    noticeUr: string | null;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
@@ -83,14 +104,20 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
     setLoading(true);
     setErrorMessage("");
     setRequestId("");
+    // The previous search's notice does not describe this one.
+    setSearchNotice(null);
     setSearchedQuery(trimmed);
     void (async () => {
       try {
-        const found = await searchCompanies(trimmed);
-        if (mountedRef.current) setCompanies(found);
+        const outcome = await searchCompanies(trimmed);
+        if (mountedRef.current) {
+          setCompanies(outcome.companies);
+          setSearchNotice({ notice: outcome.notice, noticeUr: outcome.noticeUr });
+        }
       } catch (err) {
         if (!mountedRef.current) return;
         setCompanies(null);
+        setSearchNotice(null);
         if (err instanceof ApiError) {
           setErrorMessage(err.localizedMessage(i18n.language));
           setRequestId(err.requestId !== "-" ? err.requestId : "");
@@ -102,6 +129,12 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       }
     })();
   };
+
+  // Current language's notice, falling back to the other language;
+  // null when the backend sent neither (the search ran in full).
+  const noticeText = searchNotice
+    ? localizedSearchNotice(searchNotice.notice, searchNotice.noticeUr, i18n.language)
+    : null;
 
   return (
     <View accessibilityLabel={t("search.heading")}>
@@ -132,6 +165,7 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
           onPress={() => {
             setQuery("");
             setCompanies(null);
+            setSearchNotice(null);
             setErrorMessage("");
             setRequestId("");
             setSearchedQuery("");
@@ -160,6 +194,11 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
         <ErrorWithRetry message={errorMessage} onRetry={handleSearch} retryDisabled={loading} />
       ) : null}
       {requestId ? <Text>{t("auth.requestId", { id: requestId })}</Text> : null}
+      {noticeText !== null && !loading && !errorMessage ? (
+        <Text accessibilityLiveRegion="polite" style={styles.notice}>
+          {noticeText}
+        </Text>
+      ) : null}
       {companies !== null && !loading && !errorMessage ? (
         companies.length === 0 ? (
           <Text>{t("search.noResultsFor", { query: searchedQuery })}</Text>

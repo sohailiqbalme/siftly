@@ -107,12 +107,35 @@ describe("searchCompanies", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(jsonResponse({ companies: [testCompany] }));
-    const companies = await searchCompanies("TEST");
+    const outcome = await searchCompanies("TEST");
     expect(fetchMock).toHaveBeenCalledWith(
       "http://127.0.0.1:8000/api/v1/acquisition/companies/search?q=TEST",
       expect.objectContaining({ method: "GET", credentials: "include" }),
     );
-    expect(companies).toEqual([testCompany]);
+    expect(outcome).toEqual({
+      companies: [testCompany],
+      degraded: false,
+      notice: null,
+      noticeUr: null,
+    });
+  });
+
+  test("keeps the degraded bilingual notice instead of dropping it", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        companies: [testCompany],
+        degraded: true,
+        notice: "Part of the search could not be checked. Results may be incomplete.",
+        notice_ur: "تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔",
+      }),
+    );
+    const outcome = await searchCompanies("TEST");
+    expect(outcome.degraded).toBe(true);
+    expect(outcome.notice).toBe(
+      "Part of the search could not be checked. Results may be incomplete.",
+    );
+    expect(outcome.noticeUr).toBe("تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔");
+    expect(outcome.companies).toEqual([testCompany]);
   });
 
   test("throws ApiError with the API code on an error response", async () => {

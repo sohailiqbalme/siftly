@@ -15,6 +15,7 @@ import type {
   ChartSeriesItem,
   CompanyDetail,
   CompanyListItem,
+  CompanySearchOutcome,
   ComputedMetric,
   DataQualitySummary,
   Figure,
@@ -43,6 +44,7 @@ export type { MacroData, MacroIndicator, MacroUnavailable } from "@siftly/shared
 export type { LatestPriceInfo } from "./pricePayload";
 
 type BackendCompany = components["schemas"]["Company"];
+type BackendCompanySearch = components["schemas"]["CompanySearchResponse"];
 type BackendCompanyReport = components["schemas"]["CompanyReport"];
 type BackendPeerComparison = components["schemas"]["PeerComparison"];
 
@@ -277,17 +279,29 @@ function notAvailable(): never {
 /* Real backend calls (built backend paths, company UUIDs).            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * One backend company search, whole: the companies plus the
+ * degraded state and its bilingual notice (BUG-02). The notice
+ * fields are normalised, never dropped: a missing or non-string
+ * value reads as null, so screens render a notice only when the
+ * backend actually sent one.
+ */
 async function searchBackendCompanies(
   query: string,
   signal?: AbortSignal,
-): Promise<BackendCompany[]> {
-  const res = await requestJson<{ companies: BackendCompany[] }>(
+): Promise<BackendCompanySearch> {
+  const res = await requestJson<BackendCompanySearch>(
     `/api/v1/acquisition/companies/search?q=${encodeURIComponent(query)}`,
     { method: "GET" },
     // A stale search must not retry behind the newer one.
     { signal, retry: signal ? false : undefined },
   );
-  return res.companies;
+  return {
+    companies: res.companies ?? [],
+    degraded: res.degraded === true,
+    notice: typeof res.notice === "string" ? res.notice : null,
+    notice_ur: typeof res.notice_ur === "string" ? res.notice_ur : null,
+  };
 }
 
 let candidatesInflight: Promise<CompanyListItem[]> | null = null;
@@ -623,7 +637,7 @@ async function ensureBackendReport(
 }
 
 async function resolveBackendCompany(ticker: string): Promise<BackendCompany> {
-  const found = await searchBackendCompanies(ticker);
+  const { companies: found } = await searchBackendCompanies(ticker);
   // No silent fallback: when no result matches the requested ticker
   // exactly, the ticker is unknown — returning another company would
   // show the wrong company's figures.
@@ -1098,13 +1112,18 @@ export async function searchCompaniesV3(
   query: string,
   sector: string | null,
   signal?: AbortSignal,
-): Promise<SearchResult[]> {
+): Promise<CompanySearchOutcome> {
   // No verified-only filter exists on the backend search endpoint: the
   // screen calls searchVerifiedCompanies for the verified-only filter.
   const found = await searchBackendCompanies(query, signal);
-  return found
-    .filter((company) => sector === null || company.sector === sector)
-    .map(toSearchResult);
+  return {
+    results: found.companies
+      .filter((company) => sector === null || company.sector === sector)
+      .map(toSearchResult),
+    degraded: found.degraded,
+    notice: found.notice ?? null,
+    noticeUr: found.notice_ur ?? null,
+  };
 }
 
 /**
@@ -1117,15 +1136,20 @@ export async function searchVerifiedCompanies(
   query: string,
   sector: string | null,
   signal?: AbortSignal,
-): Promise<SearchResult[]> {
+): Promise<CompanySearchOutcome> {
   const found = await searchBackendCompanies(query, signal);
-  const candidates = found
+  const candidates = found.companies
     .filter((company) => sector === null || company.sector === sector)
     .slice(0, 10);
   const checks = await Promise.all(
     candidates.map((company) => hasVerifiedReportForCompany(company, signal)),
   );
-  return candidates.filter((_, index) => checks[index]).map(toSearchResult);
+  return {
+    results: candidates.filter((_, index) => checks[index]).map(toSearchResult),
+    degraded: found.degraded,
+    notice: found.notice ?? null,
+    noticeUr: found.notice_ur ?? null,
+  };
 }
 
 /** True when the backend already holds a built report for this company.

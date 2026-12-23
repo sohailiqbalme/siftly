@@ -8,6 +8,21 @@ export type { MacroData, MacroIndicator, MacroUnavailable } from "@siftly/shared
 export { API_BASE_URL } from "./config";
 
 export type Company = components["schemas"]["Company"];
+type CompanySearchResponse = components["schemas"]["CompanySearchResponse"];
+
+/**
+ * One company search, whole: the companies plus the backend's
+ * degraded-search state. `degraded` is true when part of the search
+ * could not be checked, so `companies` may be incomplete; `notice`
+ * (English) and `noticeUr` (Urdu) say what is missing. Both notices
+ * are null when the search ran in full.
+ */
+export interface CompanySearchOutcome {
+  companies: Company[];
+  degraded: boolean;
+  notice: string | null;
+  noticeUr: string | null;
+}
 export type MetricResult = components["schemas"]["MetricResult"];
 export type ChartSeries = components["schemas"]["ChartSeries"];
 export type RiskFinding = components["schemas"]["RiskFinding-Output"];
@@ -112,12 +127,20 @@ export async function fetchCandidateTickers(): Promise<string[]> {
   return Object.values(res.sectors).flat();
 }
 
-export async function searchCompanies(query: string): Promise<Company[]> {
-  const res = await requestJson<{ companies: Company[] }>(
+export async function searchCompanies(query: string): Promise<CompanySearchOutcome> {
+  const res = await requestJson<CompanySearchResponse>(
     `/api/v1/acquisition/companies/search?q=${encodeURIComponent(query)}`,
     { method: "GET" },
   );
-  return res.companies;
+  // The degraded notice fields are normalised, never dropped: a
+  // missing or non-string value reads as null, so screens render a
+  // notice only when the backend actually sent one (BUG-02).
+  return {
+    companies: res.companies ?? [],
+    degraded: res.degraded === true,
+    notice: typeof res.notice === "string" ? res.notice : null,
+    noticeUr: typeof res.notice_ur === "string" ? res.notice_ur : null,
+  };
 }
 
 export async function fetchMetrics(companyId: string): Promise<MetricResult[]> {

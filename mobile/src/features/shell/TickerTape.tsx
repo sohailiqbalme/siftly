@@ -46,7 +46,7 @@ export function TickerTape() {
         for (const ticker of tickers.slice(0, MAX_CANDIDATES)) {
           if (items.length >= MAX_ITEMS) break;
           try {
-            const found = await searchCompanies(ticker);
+            const { companies: found } = await searchCompanies(ticker);
             const company = found[0];
             if (!company) continue;
             const metrics = await fetchMetrics(company.company_id);

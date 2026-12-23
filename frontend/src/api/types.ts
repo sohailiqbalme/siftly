@@ -204,6 +204,20 @@ export interface SearchResult extends CompanyListItem {
   figureLine: string | null;
 }
 
+/**
+ * One company search, whole: the results plus the backend's
+ * degraded-search state. `degraded` is true when part of the search
+ * could not be checked, so `results` may be incomplete; `notice`
+ * (English) and `noticeUr` (Urdu) say what is missing. Both notices
+ * are null when the search ran in full.
+ */
+export interface CompanySearchOutcome {
+  results: SearchResult[];
+  degraded: boolean;
+  notice: string | null;
+  noticeUr: string | null;
+}
+
 export interface AssistantAnswer {
   text: string;
   figures: Figure[];

@@ -21,6 +21,7 @@ import {
   listSavedAnalyses,
   parseRetryAfterSeconds,
   searchCompaniesV3,
+  searchVerifiedCompanies,
   setUnauthorizedHandler,
   transcribeVoice,
 } from "./client";
@@ -983,10 +984,55 @@ describe("client", () => {
       "fetch",
       mockFetch(() => ({ companies: [APPLE] })),
     );
-    const results = await searchCompaniesV3("app", null);
-    expect(results).toEqual([
-      { ticker: "AAPL", name: "Apple", sector: "Technology", figureLine: null },
-    ]);
+    const outcome = await searchCompaniesV3("app", null);
+    expect(outcome).toEqual({
+      results: [{ ticker: "AAPL", name: "Apple", sector: "Technology", figureLine: null }],
+      degraded: false,
+      notice: null,
+      noticeUr: null,
+    });
+  });
+
+  test("search keeps the degraded bilingual notice instead of dropping it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(() => ({
+        companies: [APPLE],
+        degraded: true,
+        notice: "Part of the search could not be checked. Results may be incomplete.",
+        notice_ur: "تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔",
+      })),
+    );
+    const outcome = await searchCompaniesV3("app", null);
+    expect(outcome.degraded).toBe(true);
+    expect(outcome.notice).toBe(
+      "Part of the search could not be checked. Results may be incomplete.",
+    );
+    expect(outcome.noticeUr).toBe("تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔");
+    expect(outcome.results).toHaveLength(1);
+  });
+
+  test("verified-only search keeps the degraded notice too", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url) => {
+        if (url.includes("/acquisition/companies/search")) {
+          return {
+            companies: [APPLE],
+            degraded: true,
+            notice: "Part of the search could not be checked.",
+            notice_ur: null,
+          };
+        }
+        if (url.includes("/evidence/companies/")) return EMPTY_REPORT;
+        return {};
+      }),
+    );
+    const outcome = await searchVerifiedCompanies("app", null);
+    expect(outcome.degraded).toBe(true);
+    expect(outcome.notice).toBe("Part of the search could not be checked.");
+    expect(outcome.noticeUr).toBeNull();
+    expect(outcome.results).toHaveLength(1);
   });
 
   test("hasVerifiedReport is true only when a report already exists", async () => {

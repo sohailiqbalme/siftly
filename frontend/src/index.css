@@ -591,6 +591,17 @@ html[lang="ur"] .stat-card-value {
   font-weight: 600;
 }
 
+/* Degraded-search notice (BUG-02): same honest banner tokens as the
+   offline banner — the results below may be incomplete. */
+.search-notice {
+  background: var(--color-beige);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-weight: 600;
+}
+
 .table-scroll {
   overflow-x: auto;
   max-width: 100%;
