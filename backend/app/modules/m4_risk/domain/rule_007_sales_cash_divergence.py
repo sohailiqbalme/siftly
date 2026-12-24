@@ -1,80 +1,59 @@
 # m4_risk — RULE-007 divergence: revenue up and cash down, or receivables
 # growing faster than revenue (FR-5).
+"""Independent legs (AUD-010): the revenue-vs-cash leg and the
+receivables-growth leg are judged separately. A missing receivables
+line makes only the second leg insufficient_data; it never suppresses
+the first. Missing data is never favourable: if neither leg fires and
+a leg could not be judged, the finding is insufficient_data, not a
+clean pass. Growth legs need positive prior bases (a zero/negative
+prior sign-flips the rate).
+"""
 
 from decimal import Decimal
 
 from app.contracts.risk import RiskFinding
-from app.modules.m4_risk.domain.errors import RiskDomainError
-from app.modules.m4_risk.domain.inputs import RuleInputs, statement_item
+from app.modules.m4_risk.domain.inputs import (
+    RuleInputs,
+    statement_flow_blocker,
+    statement_item,
+)
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
 from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
 
 
 def _growth(current: Decimal, prior: Decimal) -> Decimal | None:
-    """Period-over-period growth, or None when the prior value is zero."""
-    if prior == Decimal("0"):
+    """Period-over-period growth, or None when the prior base is not positive."""
+    if prior <= Decimal("0"):
         return None
     return (current - prior) / prior
 
 
 def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
-    """Fire when revenue rises and operating cash flow falls, or receivables
-    grow faster than revenue.
-
-    A direction check over two periods; no threshold. Flat (equal) values
-    are neither up nor down. A growth-rate leg with a zero prior value is
-    unevaluable — division by zero is never guessed.
-    """
+    """Fire when revenue rises and OCF falls, or receivables outgrow revenue."""
     current = inputs.current_statement
     prior = inputs.prior_statement
-    revenue_now = statement_item(current, "revenue")
-    revenue_prior = statement_item(prior, "revenue")
-    cash_now = statement_item(current, "operating_cash_flow")
-    cash_prior = statement_item(prior, "operating_cash_flow")
-    receivables_now = statement_item(current, "trade_receivables")
-    receivables_prior = statement_item(prior, "trade_receivables")
+    values = {
+        "revenue this period": statement_item(current, "revenue"),
+        "revenue last period": statement_item(prior, "revenue"),
+        "operating_cash_flow this period": statement_item(current, "operating_cash_flow"),
+        "operating_cash_flow last period": statement_item(prior, "operating_cash_flow"),
+        "trade_receivables this period": statement_item(current, "trade_receivables"),
+        "trade_receivables last period": statement_item(prior, "trade_receivables"),
+    }
     evidence_inputs = {
-        "revenue this period": str(revenue_now) if revenue_now is not None else "not reported",
-        "revenue last period": (
-            str(revenue_prior) if revenue_prior is not None else "not reported"
-        ),
-        "operating_cash_flow this period": str(cash_now)
-        if cash_now is not None
-        else "not reported",
-        "operating_cash_flow last period": (
-            str(cash_prior) if cash_prior is not None else "not reported"
-        ),
-        "trade_receivables this period": (
-            str(receivables_now) if receivables_now is not None else "not reported"
-        ),
-        "trade_receivables last period": (
-            str(receivables_prior) if receivables_prior is not None else "not reported"
-        ),
+        label: str(value) if value is not None else "not reported"
+        for label, value in values.items()
     }
     source, filing_or_field = statement_source(inputs)
     affected = [prior.period_end, inputs.period_end] if prior is not None else [inputs.period_end]
-    missing: list[str] = []
-    if current is None:
-        missing.append("no current-period statement")
-    if prior is None:
-        missing.append("no prior-period statement")
-    for label, value in (
-        ("revenue this period", revenue_now),
-        ("revenue last period", revenue_prior),
-        ("operating_cash_flow this period", cash_now),
-        ("operating_cash_flow last period", cash_prior),
-        ("trade_receivables this period", receivables_now),
-        ("trade_receivables last period", receivables_prior),
-    ):
-        if value is None:
-            missing.append(f"{label} was not reported")
-    if missing:
+    blocker = statement_flow_blocker(inputs, "revenue", "operating_cash_flow", "trade_receivables")
+    if blocker is not None:
         return build_finding(
             rule_id="RULE-007",
             name="Divergence - sales up, cash down",
             inputs=inputs,
             triggered=False,
-            reason="Insufficient data: " + "; ".join(missing) + ".",
+            reason=f"Insufficient data: {blocker}.",
             result="neutral observation: insufficient data",
             affected_periods=affected,
             evidence_inputs=evidence_inputs,
@@ -82,22 +61,31 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             source=source,
             filing_or_field=filing_or_field,
         )
-    if (
-        revenue_now is None
-        or revenue_prior is None
-        or cash_now is None
-        or cash_prior is None
-        or receivables_now is None
-        or receivables_prior is None
-    ):
-        # Unreachable: every None above was already recorded in `missing`
-        # and returned as an insufficient-data finding. The explicit
-        # check (not assert) keeps the guarantee under `python -O`.
-        raise RiskDomainError("internal_error", 500)
+
     fired: list[str] = []
-    not_judged: list[str] = []
     passed: list[str] = []
-    if revenue_now > revenue_prior and cash_now < cash_prior:
+    not_judged: list[str] = []
+
+    # Leg 1: revenue up, operating cash flow down.
+    revenue_now = values["revenue this period"]
+    revenue_prior = values["revenue last period"]
+    cash_now = values["operating_cash_flow this period"]
+    cash_prior = values["operating_cash_flow last period"]
+    if revenue_now is None or revenue_prior is None or cash_now is None or cash_prior is None:
+        missing = [
+            label
+            for label in (
+                "revenue this period",
+                "revenue last period",
+                "operating_cash_flow this period",
+                "operating_cash_flow last period",
+            )
+            if values[label] is None
+        ]
+        not_judged.append(
+            "revenue-vs-cash leg could not be judged (" + ", ".join(missing) + " not reported)"
+        )
+    elif revenue_now > revenue_prior and cash_now < cash_prior:
         fired.append(
             f"revenue rose from {revenue_prior} to {revenue_now} "
             f"while operating cash flow fell from {cash_prior} to {cash_now}"
@@ -107,26 +95,50 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             f"revenue moved from {revenue_prior} to {revenue_now} "
             f"and operating cash flow moved from {cash_prior} to {cash_now}"
         )
-    revenue_growth = _growth(revenue_now, revenue_prior)
-    receivables_growth = _growth(receivables_now, receivables_prior)
-    # The reason text shows both growth rates, so the Evidence must carry
-    # them too — an assistant answer shows no number without its cited
-    # backing (M8 invariant; found by the Step 12 evaluation, NFR-3).
-    if revenue_growth is not None and receivables_growth is not None:
-        evidence_inputs["revenue growth"] = str(revenue_growth)
-        evidence_inputs["receivables growth"] = str(receivables_growth)
-    if revenue_growth is None or receivables_growth is None:
+
+    # Leg 2: receivables growth vs revenue growth (independent).
+    receivables_now = values["trade_receivables this period"]
+    receivables_prior = values["trade_receivables last period"]
+    if (
+        receivables_now is None
+        or receivables_prior is None
+        or revenue_now is None
+        or revenue_prior is None
+    ):
+        missing = [
+            label
+            for label in (
+                "trade_receivables this period",
+                "trade_receivables last period",
+                "revenue this period",
+                "revenue last period",
+            )
+            if values[label] is None
+        ]
         not_judged.append(
-            "receivables-vs-revenue growth could not be judged (a prior-period value is zero)"
-        )
-    elif receivables_growth > revenue_growth:
-        fired.append(
-            f"receivables grew by {receivables_growth} while revenue grew by {revenue_growth}"
+            "receivables-growth leg could not be judged (" + ", ".join(missing) + " not reported)"
         )
     else:
-        passed.append(
-            f"receivables grew by {receivables_growth}, not faster than revenue at {revenue_growth}"
-        )
+        revenue_growth = _growth(revenue_now, revenue_prior)
+        receivables_growth = _growth(receivables_now, receivables_prior)
+        if revenue_growth is not None and receivables_growth is not None:
+            evidence_inputs["revenue growth"] = str(revenue_growth)
+            evidence_inputs["receivables growth"] = str(receivables_growth)
+        if revenue_growth is None or receivables_growth is None:
+            not_judged.append(
+                "receivables-vs-revenue growth could not be judged "
+                "(a prior-period value is zero or negative)"
+            )
+        elif receivables_growth > revenue_growth:
+            fired.append(
+                f"receivables grew by {receivables_growth} while revenue grew by {revenue_growth}"
+            )
+        else:
+            passed.append(
+                f"receivables grew by {receivables_growth}, not faster "
+                f"than revenue at {revenue_growth}"
+            )
+
     if fired:
         reason = "; ".join(fired) + "."
         if not_judged:
@@ -144,15 +156,29 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             source=source,
             filing_or_field=filing_or_field,
         )
-    reason = "; ".join(passed) + "."
     if not_judged:
-        reason += " Not judged: " + "; ".join(not_judged) + "."
+        reason = "Insufficient data: " + "; ".join(not_judged) + "."
+        if passed:
+            reason += " Judged leg: " + "; ".join(passed) + "."
+        return build_finding(
+            rule_id="RULE-007",
+            name="Divergence - sales up, cash down",
+            inputs=inputs,
+            triggered=False,
+            reason=reason,
+            result="neutral observation: insufficient data",
+            affected_periods=affected,
+            evidence_inputs=evidence_inputs,
+            formula=RULE_TEST_TEXT["RULE-007"],
+            source=source,
+            filing_or_field=filing_or_field,
+        )
     return build_finding(
         rule_id="RULE-007",
         name="Divergence - sales up, cash down",
         inputs=inputs,
         triggered=False,
-        reason=reason,
+        reason="; ".join(passed) + ".",
         result="neutral observation: rule did not fire",
         affected_periods=affected,
         evidence_inputs=evidence_inputs,

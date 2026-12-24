@@ -71,7 +71,7 @@ Every number in the displayed text carries its metric, period, formula and sourc
 the text itself and in `cited_evidence`. A question with no supporting evidence is "not
 available" with a reason, never a guessed number. Comparison peers: named in the request,
 else the first 3 suggested by M5 (D22's `MIN_PEERS = 3`). Numbers are compared as values
-at the stored NUMERIC(20,6) precision, not as strings (Step 8 decision D29). The peer
+at the legacy NUMERIC(20,6) comparison precision, not as strings (Step 8 decision D29; storage is NUMERIC(38,12) since RM-04). The peer
 range (min to max) has no Evidence result string of its own — M5's comparison evidence
 result is the peer median — so the draft builder checks the range deterministically
 against the peer values before displaying it; a mismatched range makes that metric not

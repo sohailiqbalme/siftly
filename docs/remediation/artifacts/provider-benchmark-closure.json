@@ -1,0 +1,128 @@
+{
+  "slice": "C (RM-02-RM-07 closure)",
+  "date": "2026-12-24",
+  "head": "2600d95",
+  "tree": "main 2600d95 plus uncommitted RM working tree preserved; nothing committed/pushed/deployed; RM-08 frozen; no PSX/new features",
+  "production_readiness_claimed": false,
+  "items": {
+    "AUD-013_frontend_labels": {
+      "verdict": "verified_local_uncommitted",
+      "backend_codes": [
+        "rate_limited",
+        "authentication_failed",
+        "quota_exhausted"
+      ],
+      "finding": "rate_limited already had shared known-code + EN/UR labels; authentication_failed and quota_exhausted fell back to unknown",
+      "change": "Added authentication_failed/quota_exhausted to packages/shared KNOWN_MACRO_REASON_CODES and market.macroReasons EN+UR labels; web and mobile MarketScreen already render via shared parser + i18n, no redesign, no new styling (existing black-and-white theme tokens only)",
+      "labels_en": {
+        "authentication_failed": "the source did not accept our access key",
+        "quota_exhausted": "the source's daily limit for our requests is used up; try again later",
+        "rate_limited": "the source asked us to slow down; try again later"
+      },
+      "labels_ur": {
+        "authentication_failed": "ماخذ نے ہماری رسائی کلید قبول نہیں کی",
+        "quota_exhausted": "ماخذ سے درخواستوں کی روزانہ حد پوری ہو گئی ہے؛ بعد میں دوبارہ کوشش کریں",
+        "rate_limited": "ذریعے نے رفتار کم کرنے کو کہا ہے؛ بعد میں دوبارہ کوشش کریں"
+      },
+      "tests": "frontend macroPayload normalisation, i18nKeys exact EN/UR macroReasons parity + every known code labelled and distinct from unknown, web MarketScreen EN+UR render, mobile MarketScreen EN+UR render (all assert specific label, never unknown/English in UR)"
+    },
+    "BEA_T10101_T20804": {
+      "verdict": "partial_blocked_live",
+      "bea_api_key_configured": false,
+      "key_check": "environment BEA_API_KEY absent/empty; no .env or backend/.env file present (presence only checked, no value read or printed, .env not edited)",
+      "live_requests_made": 0,
+      "blocker": "No BEA key configured in this environment (activation click from 2026-12-12 email still unconfirmed per memory). Live T10101/T20804 shape verification cannot run; do not claim live-verified. Next step: owner activates/configures free BEA key, then one GetData validation request per table recording status/shape only.",
+      "fixture_verification": "Config providers.yaml macro.bea gdp_table=T10101 pce_table=T20804 asserted; fake-transport test asserts adapter sends exactly those TableName values; fixture payloads parse GDP (T10101 quarterly percent_annual_rate) and PCE/core PCE YoY derived from T20804 monthly index levels incl. live-description variants",
+      "cache_and_failure_tests": "Existing integration matrix: per-reason TTL expiry+recovery (permanent 1000s-class, source_unavailable transient), provider-kind TTL+recovery for rate_limited/authentication_failed/quota_exhausted/invalid/oversized/not_found, validation-failure permanent TTL, per-source isolation, single-flight. Added BEA-level: HTTP 401/403->authentication_failed and 429->rate_limited for ALL THREE indicators with non-JSON body; daily quota guard -> quota_exhausted for all three on second fetch",
+      "fix_found": "BEA PCE (T20804) fetch failure was flattened to a generic transient ProviderFetchError, so auth/rate/quota states showed source_unavailable and cached on the short negative TTL for pce_yoy/core_pce_yoy. Fixed: original failure class preserved and re-raised per PCE indicator. Also HTTP status now checked before JSON parsing so 401/429 with non-JSON body keep their class instead of invalid_observation.",
+      "limit": "BEA HTTP-200 Error payloads still map to generic transient/source_unavailable: without a live key the error-code shape is unverified, so no description-text classification was invented."
+    },
+    "AUD-040_provider_parts": {
+      "verdict": "partial_blocked_live_bea_only",
+      "bea_table_config": "fixture/docs-verified only (see BEA item); config comment already states NOT live-verified",
+      "unsigned_line_items": {
+        "verdict": "verified_local_uncommitted",
+        "unsigned_count": 15,
+        "signed_count": 9,
+        "canonical_count": 24,
+        "change": "Signed items were documented only in a comment; added SIGNED_LINE_ITEM_SEMANTICS dict with per-item reason beside UNSIGNED_LINE_ITEM_SEMANTICS (15 per-item reasons). New regression test partitions unsigned+signed exactly against the parser canonical set XBRL_CONCEPT_MAP (24), disjoint, all reasons non-empty, so a new canonical item cannot arrive with undocumented sign semantics. No abs() anywhere; negative unsigned flags NEGATIVE_UNSIGNED_LINE_ITEM, negative signed never flags (existing parametrized tests)."
+      }
+    },
+    "benchmark": {
+      "verdict": "reproduced_offline_matches_recorded",
+      "external_calls": 0,
+      "provider_calls": 0,
+      "tokens": 0,
+      "direct_api_cost_usd": "0",
+      "execution_mode": "deterministic_only",
+      "model_adapter": "none",
+      "runner_version": "3",
+      "scorer_version": "2",
+      "questions": 65,
+      "automatic_pass": "62/62",
+      "strict_pass": "62/62",
+      "unsupported_numbers": 0,
+      "manual_rows": [
+        "C03",
+        "C06",
+        "C08"
+      ],
+      "manual_human_signoff": "pending (blank verdicts in closure-human-review-pack.md; not fabricated)",
+      "groups": {
+        "A": "28/28",
+        "B": "12/12",
+        "C": "7/7 automatic + 3 manual",
+        "D": "15/15"
+      },
+      "abstention": "14/14",
+      "false_premise_caught": "10/10",
+      "urdu_english_consistency": "15/15",
+      "refusal_on_answerable": "0/51",
+      "answer_modes": {
+        "deterministic_fallback": 59,
+        "scope_declined": 4,
+        "unavailable": 2
+      },
+      "scores_sha256": "c85564004e844636d6390309b49f7f448b5932affed30185d53e59cfb5512529",
+      "scores_byte_identical_to_recorded": true,
+      "answers_sha256_fresh": "2c43e4157c021db9d803a7aca0d59e87fa6e0615e7ac32cbcbc1db3a4f5c8812",
+      "answers_sha256_recorded": "5b70eee9724985748e567d26f92ff59b25498965b6aad06c882d348b4444a3f5",
+      "answers_diff_vs_recorded": "only the date column (2026-12-24 fresh vs 2026-12-23 recorded), all 65 rows; every answer_text/answer_mode/execution_mode/tools_enabled cell identical",
+      "dataset_sha256": "043055ad05fb510f1072d3da84d724ac7a4a3df6e6e8dd40aad81d2ac9acc67d",
+      "fixture_sha256": "ef66497c345b9064bdbe49dec753b33e4ae94955be595876e74702547e36f2b0",
+      "human_review_pack": "docs/remediation/closure-human-review-pack.md"
+    }
+  },
+  "test_counts": {
+    "backend_macro_adapters_unit": "15 passed (11 existing + 4 new BEA auth/rate/quota)",
+    "backend_rm04_rm05_macro_bea_unsigned_subset": "38 passed, 48 deselected",
+    "backend_rm04_rm05_full_plus_benchmark_eval": "119 passed (test_rm04_rm05_regressions + test_benchmark_runner + test_benchmark_scorer)",
+    "frontend_targeted": "18 passed (macroPayload 5, i18nKeys 5, MarketScreen 8)",
+    "mobile_market_targeted": "3 passed",
+    "frontend_full": "NOT CLAIMED: full run under parallel-slice VM load (1.5 CPU shared) timed out broadly (39 failed/333 passed of 372, 5s test timeouts incl. unrelated screens; tree also changing under parallel slices). Targeted frontend files re-run alone after: 18/18 passed. Full suite must be re-run on a quiet tree before quoting.",
+    "mobile_full": "NOT CLAIMED: full runs under parallel-slice VM load timed out (8-10 failed, all 'Test timed out in 5000ms', incl. unrelated screens). Targeted mobile MarketScreen re-run alone after: 3/3 passed. Full suite must be re-run on a quiet tree before quoting.",
+    "typecheck": "frontend+mobile tsc clean; mypy clean on 3 changed backend files",
+    "lint_format": "ruff check+format clean on changed backend files; prettier applied to changed TS/JSON; git diff --check clean on changed tracked files"
+  },
+  "files_changed_by_slice_c": [
+    "packages/shared/src/api/macroPayload.ts",
+    "packages/i18n/src/en.json",
+    "packages/i18n/src/ur.json",
+    "frontend/src/api/macroPayload.test.ts",
+    "frontend/src/i18nKeys.test.ts",
+    "frontend/src/features/market/MarketScreen.test.tsx",
+    "mobile/src/features/market/MarketScreen.test.tsx",
+    "backend/app/modules/m1_acquisition/adapters/bea_macro_source.py",
+    "backend/app/modules/m2_validation/domain/rules_business.py",
+    "backend/tests/unit/m1_acquisition/test_macro_adapters.py",
+    "backend/tests/integration/test_rm04_rm05_regressions.py",
+    "docs/remediation/RM-05_PROVIDER_RELIABILITY.md",
+    "docs/remediation/closure-human-review-pack.md",
+    "docs/remediation/artifacts/provider-benchmark-closure.json"
+  ],
+  "blockers": [
+    "BEA live T10101/T20804 verification blocked: no BEA_API_KEY configured in environment and no .env present; AUD-040 stays partial until owner activates/configures the free key and a live shape check runs.",
+    "C03/C06/C08 human sign-off pending: blank verdict fields in closure-human-review-pack.md.",
+    "Commit/push decision for the whole uncommitted RM tree remains the owner's; nothing committed/pushed/deployed in this slice."
+  ]
+}

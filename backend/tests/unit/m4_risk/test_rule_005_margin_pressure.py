@@ -56,7 +56,7 @@ def test_margin_pressure_does_not_fire_on_one_fall() -> None:
     )
     assert finding.label == "neutral_observation"
     assert finding.triggered is False
-    assert "gross margin fell 1 period(s) in a row (needs 2)" in finding.reason
+    assert "gross margin fell 1 consecutive period(s) in a row (needs 2)" in finding.reason
 
 
 def test_margin_pressure_needs_one_more_value_than_the_count() -> None:
@@ -86,7 +86,7 @@ def test_margin_pressure_null_threshold_returns_no_judgement() -> None:
     assert finding.label == "neutral_observation"
     assert finding.triggered is False
     assert "not set" in finding.reason
-    assert "TODO(supervisor)" in finding.reason
+    assert "not set in config" in finding.reason
     assert "no risk judgement was made" in finding.reason
 
 
@@ -111,7 +111,7 @@ def test_margin_pressure_flat_margin_does_not_count_as_a_fall() -> None:
         )
     )
     assert finding.triggered is False
-    assert "gross margin fell 0 period(s) in a row" in finding.reason
+    assert "gross margin fell 0 consecutive period(s) in a row" in finding.reason
 
 
 def test_margin_pressure_skips_uncomputed_periods() -> None:

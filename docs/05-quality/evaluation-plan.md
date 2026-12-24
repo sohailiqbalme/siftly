@@ -69,7 +69,7 @@ with the supervisor.
   30 metric, 6 finding, 6 comparison, 4 definition, 2 summary, 2
   out-of-scope questions, written from the verified evidence of the
   golden companies. Every decimal in an answer is checked against the
-  answer's own cited evidence at stored NUMERIC(20,6) precision.
+  answer's own cited evidence at legacy NUMERIC(20,6) comparison precision (storage NUMERIC(38,12) since RM-04).
 
 ## Baseline model (NFR-3 leg 3)
 - `TODO(supervisor)`: the open-LLM baseline model (provider, model +

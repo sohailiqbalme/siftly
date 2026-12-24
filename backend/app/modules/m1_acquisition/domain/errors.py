@@ -20,7 +20,12 @@ class ProviderFetchError(Exception):
     of crashing ingestion or inventing a number.
     """
 
-    def __init__(self, provider: str, reason: str) -> None:
+    def __init__(self, provider: str, reason: str, *, kind: str = "transient") -> None:
         super().__init__(f"{provider}: {reason}")
         self.provider = provider
         self.reason = reason
+        # Machine-readable failure class for cache/quota policy (RM-05):
+        # transient | rate_limited | authentication_failed |
+        # quota_exhausted | invalid_response | oversized_response |
+        # not_found. Never carries provider payload text.
+        self.kind = kind

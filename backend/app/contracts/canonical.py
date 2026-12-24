@@ -60,6 +60,55 @@ class Instrument(BaseModel):
     contract_version: str = Field(default="1.0.0", min_length=1)
 
 
+FilingType = Literal["10-K", "10-K/A", "10-Q", "10-Q/A", "8-K", "annual", "quarterly"]
+
+# Duration one statement line actually covers (AUD-007). A 10-Q income
+# line is one quarter while its cash-flow lines are year-to-date
+# cumulative; storing both under one quarterly statement without this
+# metadata silently mixes durations in every flow formula.
+ItemDurationKind = Literal["annual", "quarterly", "cumulative", "point_in_time", "unknown"]
+
+
+class ItemDuration(BaseModel):
+    """The period one reported line item covers, with derivation provenance.
+
+    ``kind`` is explicit: ``annual`` (full year), ``quarterly`` (one
+    standalone quarter), ``cumulative`` (year-to-date span longer than
+    one quarter), ``point_in_time`` (balance-sheet instant) or
+    ``unknown`` (the source did not state a start date — never assumed).
+    ``derived`` marks a standalone value the engine derived by
+    subtracting a compatible cumulative predecessor; ``derivation``
+    then names both cumulative inputs so the figure stays auditable.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    kind: ItemDurationKind
+    period_start: date | None = None
+    period_end: date
+    duration_days: int | None = Field(default=None, ge=0)
+    derived: bool = False
+    derivation: str = ""
+
+    @model_validator(mode="after")
+    def _bounds(self) -> "ItemDuration":
+        if self.period_start is not None and self.period_start > self.period_end:
+            raise ValueError("item duration period_start must not be after period_end")
+        if self.derived and not self.derivation.strip():
+            raise ValueError("a derived item duration must name its derivation")
+        return self
+
+
+def filing_family(filing_type: str) -> str:
+    """Lineage family: an amendment belongs to its original form's family.
+
+    ``10-K/A`` restates a ``10-K`` period and ``10-Q/A`` a ``10-Q`` period,
+    so versioning/selection group them together; ``8-K`` is its own family
+    and never supersedes a periodic statement.
+    """
+    return {"10-K/A": "10-K", "10-Q/A": "10-Q"}.get(filing_type, filing_type)
+
+
 class FinancialStatement(BaseModel):
     """Normalized periodic financial statement line items (Decimal amounts, UTC filed_at)."""
 
@@ -67,7 +116,7 @@ class FinancialStatement(BaseModel):
 
     statement_id: str = Field(min_length=1)
     company_id: str = Field(min_length=1)
-    filing_type: Literal["10-K", "10-Q", "8-K", "annual", "quarterly"]
+    filing_type: FilingType
     period_end: date
     period_type: Literal["annual", "quarterly"]
     currency: str = Field(min_length=3, max_length=3)
@@ -81,7 +130,39 @@ class FinancialStatement(BaseModel):
     # never guessed). An alternate tag for the same reported line is only
     # acceptable when it is disclosed here and in the metric Evidence.
     item_sources: dict[str, str] = Field(default_factory=dict)
+    # Per-item duration metadata (AUD-007): which span each line covers.
+    # Empty only for legacy rows stored before durations were recorded;
+    # a missing entry is honestly unknown, never assumed standalone.
+    item_durations: dict[str, ItemDuration] = Field(default_factory=dict)
+    # Date/version provenance (RM-04/RM-05). Every field is explicit:
+    # ``None`` means the source did not state it — never a fabricated
+    # epoch/filing-date substitute. ``period_start``/``period_end`` bound
+    # the reporting period, ``filed_at`` is the filing date,
+    # ``acceptance_at`` the provider publication/acceptance time when
+    # stated, and ``retrieved_at`` when this system fetched it.
+    # ``version``/``supersedes_statement_id`` form the restatement chain
+    # within one (company, family, period_type, period_end, provider)
+    # lineage: a restatement or amendment is a new versioned row, the
+    # superseded row is retained unchanged.
+    period_start: date | None = None
+    acceptance_at: UtcDatetime | None = None
+    retrieved_at: UtcDatetime | None = None
+    version: int = Field(default=1, ge=1)
+    supersedes_statement_id: str | None = None
     contract_version: str = Field(default="1.0.0", min_length=1)
+
+    @property
+    def is_amendment(self) -> bool:
+        """True for amendment forms (10-K/A, 10-Q/A)."""
+        return self.filing_type.endswith("/A")
+
+    @model_validator(mode="after")
+    def _period_bounds(self) -> "FinancialStatement":
+        if self.period_start is not None and self.period_start > self.period_end:
+            raise ValueError("period_start must not be after period_end")
+        if self.supersedes_statement_id == self.statement_id:
+            raise ValueError("a statement cannot supersede itself")
+        return self
 
 
 PriceAdjustment = Literal[
@@ -126,6 +207,11 @@ class PriceBar(BaseModel):
         default=None, description="Provider-verified exchange MIC, e.g. XNAS."
     )
     market_code: str | None = Field(default=None, description="Market code, e.g. US, PK.")
+    version: int | None = Field(
+        default=None,
+        ge=1,
+        description="Provider-correction version of this bar; None for legacy rows.",
+    )
     contract_version: str = Field(default="1.0.0", min_length=1)
 
     @field_validator("currency")

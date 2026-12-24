@@ -1,0 +1,8 @@
+{
+  "backend": "1730 passed 6 skipped",
+  "frontend": 382,
+  "mobile": 112,
+  "golden": 12,
+  "postgres18_7": "77/77",
+  "benchmark": "62/62"
+}

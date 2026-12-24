@@ -71,6 +71,6 @@ def test_metric_source_falls_back_to_the_statement() -> None:
 
 def test_threshold_input_shows_null_plainly() -> None:
     """An unset threshold is recorded as null, never hidden or guessed."""
-    assert threshold_input(None) == "null (TODO(supervisor))"
+    assert threshold_input(None) == "null (not_configured, not set in config)"
     assert threshold_input("1.5") == "1.5"
     assert threshold_input(date(2024, 9, 30)) == "2024-09-30"

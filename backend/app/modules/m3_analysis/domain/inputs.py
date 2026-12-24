@@ -65,6 +65,12 @@ class FormulaInputs:
     # price-dependent formulas surface it verbatim in their
     # not-available reason instead of one generic "missing" line.
     price_unavailable_reason: str | None = None
+    # Statement period identity + why no consecutive prior exists (gap,
+    # first period). Growth/average formulas surface the gap reason
+    # instead of bridging a missing period (AUD-009).
+    period_type: str = "annual"
+    prior_gap_reason: str | None = None
+    prior2_gap_reason: str | None = None
 
 
 def require_input(items: Mapping[str, Decimal], key: str, metric_id: str) -> Decimal:
@@ -80,12 +86,22 @@ def optional_input(items: Mapping[str, Decimal], key: str) -> Decimal | None:
     return items.get(key)
 
 
-def require_prior_input(prior: Mapping[str, Decimal] | None, key: str, metric_id: str) -> Decimal:
-    """Return a required prior-period item or fail closed naming it."""
+def require_prior_input(
+    prior: Mapping[str, Decimal] | None,
+    key: str,
+    metric_id: str,
+    *,
+    gap_reason: str | None = None,
+) -> Decimal:
+    """Return a required prior-period item or fail closed naming it.
+
+    When the prior period is absent because of a gap in the filing
+    sequence, the reason says so explicitly (AUD-009): a missing
+    intervening period is never bridged as if consecutive.
+    """
     if prior is None:
-        raise MetricUnavailable(
-            "insufficient_data", f"missing prior-period statement for {metric_id}"
-        )
+        reason = gap_reason or f"missing prior-period statement for {metric_id}"
+        raise MetricUnavailable("insufficient_data", reason)
     return require_input(prior, key, metric_id)
 
 
@@ -105,15 +121,56 @@ def divide(
     return numerator / denominator
 
 
+def divide_positive(
+    numerator: Decimal, denominator: Decimal, *, metric_id: str, denominator_name: str
+) -> Decimal:
+    """Divide by a denominator that must be positive to mean anything.
+
+    RM-06 convention (AUD-011): revenue, average assets/equity,
+    current liabilities, equity, interest expense, shares, EPS, book
+    value per share, EBITDA and similar bases at zero or below make
+    the ratio sign-flip or invert its meaning (positive ROE on
+    negative equity plus a loss, negative D/E passing a leverage
+    check). Those cases are insufficient_data with the reason named,
+    never a misleading signed multiple. A negative numerator stays
+    computed where it is meaningful (loss margins, negative coverage).
+    """
+    if denominator <= Decimal("0"):
+        raise MetricUnavailable(
+            "insufficient_data",
+            f"denominator '{denominator_name}' is zero or negative "
+            f"({denominator}) for {metric_id}, so the ratio is not meaningful",
+        )
+    return numerator / denominator
+
+
+def require_non_negative(value: Decimal, *, metric_id: str, item_name: str) -> Decimal:
+    """Return a magnitude item, failing closed when it is negative.
+
+    Debt, capex, dividends paid, inventory and share counts are
+    reported magnitudes; a negative value is corrupt or mis-mapped
+    data, never abs()-ed into compliance.
+    """
+    if value < Decimal("0"):
+        raise MetricUnavailable(
+            "insufficient_data",
+            f"input '{item_name}' is negative ({value}) for {metric_id}, "
+            "which is not a reported magnitude",
+        )
+    return value
+
+
 def resolve_interest_bearing_debt(items: Mapping[str, Decimal], metric_id: str) -> Decimal:
     """Interest-bearing debt: the item itself, else long-term + short-term debt."""
     direct = items.get("interest_bearing_debt")
     if direct is not None:
-        return direct
+        return require_non_negative(direct, metric_id=metric_id, item_name="interest_bearing_debt")
     long_term = items.get("long_term_debt")
     short_term = items.get("short_term_debt")
     if long_term is not None and short_term is not None:
-        return long_term + short_term
+        return require_non_negative(
+            long_term, metric_id=metric_id, item_name="long_term_debt"
+        ) + require_non_negative(short_term, metric_id=metric_id, item_name="short_term_debt")
     raise MetricUnavailable(
         "insufficient_data",
         f"missing input 'interest_bearing_debt' (or long_term_debt + short_term_debt) "
@@ -122,22 +179,40 @@ def resolve_interest_bearing_debt(items: Mapping[str, Decimal], metric_id: str) 
 
 
 def resolve_tax_rate(items: Mapping[str, Decimal], metric_id: str) -> Decimal:
-    """Tax rate: the item itself, else income tax expense / pre-tax income."""
+    """Tax rate: the item itself, else income tax expense / pre-tax income.
+
+    RM-06 convention (AUD-011): an effective rate outside [0, 1] — a
+    tax benefit on a profit, tax above pre-tax income, or a rate
+    derived from a pre-tax loss — does not produce a meaningful NOPAT.
+    It is insufficient_data with the rate named, never silently
+    clamped to 0 or 1.
+    """
     direct = items.get("tax_rate")
     if direct is not None:
-        return direct
-    tax_expense = items.get("income_tax_expense")
-    pre_tax_income = items.get("pre_tax_income")
-    if tax_expense is None or pre_tax_income is None:
+        rate = direct
+    else:
+        tax_expense = items.get("income_tax_expense")
+        pre_tax_income = items.get("pre_tax_income")
+        if tax_expense is None or pre_tax_income is None:
+            raise MetricUnavailable(
+                "insufficient_data",
+                f"missing input 'tax_rate' (or income_tax_expense / pre_tax_income) "
+                f"for {metric_id}",
+            )
+        if pre_tax_income <= Decimal("0"):
+            raise MetricUnavailable(
+                "insufficient_data",
+                f"denominator 'pre_tax_income' is not positive ({pre_tax_income}) "
+                f"for {metric_id}, so an effective tax rate is not meaningful",
+            )
+        rate = tax_expense / pre_tax_income
+    if rate < Decimal("0") or rate > Decimal("1"):
         raise MetricUnavailable(
             "insufficient_data",
-            f"missing input 'tax_rate' (or income_tax_expense / pre_tax_income) for {metric_id}",
+            f"effective tax rate {rate} is outside [0, 1] for {metric_id}; "
+            "NOPAT is not meaningful and the rate is never clamped",
         )
-    if pre_tax_income == Decimal("0"):
-        raise MetricUnavailable(
-            "insufficient_data", f"denominator 'pre_tax_income' is zero for {metric_id}"
-        )
-    return tax_expense / pre_tax_income
+    return rate
 
 
 def require_share_price(inputs: "FormulaInputs") -> Decimal:
@@ -153,6 +228,11 @@ def require_share_price(inputs: "FormulaInputs") -> Decimal:
         raise MetricUnavailable(
             "insufficient_data",
             f"missing input 'share_price' ({reason}) for {inputs.metric_id}",
+        )
+    if inputs.share_price <= Decimal("0"):
+        raise MetricUnavailable(
+            "insufficient_data",
+            f"share price is not positive ({inputs.share_price}) for {inputs.metric_id}",
         )
     return inputs.share_price
 
@@ -379,7 +459,7 @@ def resolve_dividends_per_share(items: Mapping[str, Decimal], metric_id: str) ->
     """Dividend per share: the item itself, else dividends paid / shares outstanding."""
     direct = items.get("dividends_per_share")
     if direct is not None:
-        return direct
+        return require_non_negative(direct, metric_id=metric_id, item_name="dividends_per_share")
     dividends_paid = items.get("dividends_paid")
     shares = items.get("shares_outstanding")
     if dividends_paid is None or shares is None:
@@ -388,11 +468,10 @@ def resolve_dividends_per_share(items: Mapping[str, Decimal], metric_id: str) ->
             f"missing input 'dividends_per_share' (or dividends_paid / "
             f"shares_outstanding) for {metric_id}",
         )
-    if shares == Decimal("0"):
-        raise MetricUnavailable(
-            "insufficient_data", f"denominator 'shares_outstanding' is zero for {metric_id}"
-        )
-    return dividends_paid / shares
+    require_non_negative(dividends_paid, metric_id=metric_id, item_name="dividends_paid")
+    return divide_positive(
+        dividends_paid, shares, metric_id=metric_id, denominator_name="shares outstanding"
+    )
 
 
 def working_capital(items: Mapping[str, Decimal], metric_id: str) -> Decimal:

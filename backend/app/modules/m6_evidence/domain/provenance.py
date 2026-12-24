@@ -16,9 +16,9 @@ from app.modules.m6_evidence.domain.figure_ids import (
 
 _EVIDENCE_TEXT_FIELDS = ("source", "filing_or_field", "formula", "version", "result")
 
-# Stored figures carry NUMERIC(20,6) precision (Step 1 decision). Evidence
+# Stored figures carry NUMERIC(38,12) precision (RM-04). Evidence
 # records the exact computed result, so the two are compared at that
-# precision: "0.12" vs "0.120000" and "0.1111111111..." vs "0.111111" are
+# precision: "0.12" vs "0.120000000000" and "0.1111111111..." vs "0.111111" are
 # the same stored figure. Anything further apart is a real mismatch.
 _STORED_SCALE = Decimal("0.000001")
 

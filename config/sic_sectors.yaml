@@ -1,18 +1,99 @@
-# SEC SIC description -> canonical sector mapping (BUG-003, Round 2).
-# Applied at ingestion in
-# backend/app/modules/m1_acquisition/domain/edgar_parser.py:
-# parse_submissions_and_facts stores the canonical sector on the Company
-# record and preserves the raw SEC SIC description in
-# external_ids["sic_description"], so suggest_peers (exact sector match in
-# m5_peers) finds peers instead of returning [] for granular descriptions
-# such as "Electronic Computers".
+# Sector classification -> canonical sector mapping (AUD-006, RM-06).
 #
-# Status: seed only — the 3 mappings below are the QA-verified ones. The
-# team extends/confirms the mapping for the full 30-company set
-# (docs/06-management/pending-decisions.md §15, R2-01); do NOT invent
-# further mappings here. A description with no entry falls back to exact
-# match: the raw description is stored as the sector, as before.
-mappings:
-  "Electronic Computers": Technology
-  "Semiconductors & Related Devices": Technology
-  "Services-Prepackaged Software": Technology
+# Canonical sectors are the five target sectors in config/companies.yaml
+# plus the explicit "Unknown" state. A company whose classification does
+# not map is stored with sector "Unknown" — never with a raw granular
+# description pretending to be a canonical sector, because sector
+# exclusions (MET-025 Altman Z-Score excludes Financials) and peer
+# suggestion (exact sector match) must be able to trust the value. The
+# raw classification is preserved in Company.external_ids
+# (sic_code / sic_description / classification_system / sector_source).
+#
+# Classification systems are separate blocks so another market's scheme
+# (for example a Pakistan PSX sector list, when that adapter is built —
+# not built here) plugs in by adding a block and mapping its labels to
+# the same canonical sectors, with no code change in the classifier.
+# The psx_sector block is intentionally empty: no PSX label is invented
+# before the adapter and its source list exist.
+version: "1.1.0"
+canonical_sectors:
+  - Technology
+  - Health Care
+  - Financials
+  - Consumer Discretionary
+  - Industrials
+  - Unknown
+unknown_sector: Unknown
+
+classifications:
+  # SEC EDGAR Standard Industrial Classification (submissions payload
+  # fields "sic" and "sicDescription"). Code ranges are used where the
+  # whole SIC band is one canonical sector (6000-6499 is depository
+  # institutions, non-depository credit, security brokers/dealers and
+  # insurance — all Financials, so JPM/BAC at 6021 and GS/MS at 6211
+  # map even if the description wording changes). Exact codes cover
+  # the remaining target-set companies (config/companies.yaml).
+  # Ambiguous "NEC" codes are deliberately NOT mapped: Visa files
+  # under 7389 (Services-Business Services, NEC), which also covers
+  # non-financial business services, so mapping it to Financials would
+  # misclassify other filers; such companies stay Unknown until a
+  # reviewed mapping exists.
+  sec_sic:
+    code_ranges:
+      - { min: 6000, max: 6499, sector: Financials }
+      - { min: 3570, max: 3579, sector: Technology } # computer & office equipment
+      - { min: 3670, max: 3679, sector: Technology } # electronic components & semiconductors
+      - { min: 7370, max: 7379, sector: Technology } # computer programming / data processing services
+      - { min: 2833, max: 2836, sector: Health Care } # medicinal chemicals / pharmaceutical preparations
+      - { min: 3841, max: 3845, sector: Health Care } # surgical / medical instruments
+      - { min: 8000, max: 8099, sector: Health Care } # health services
+    code_mappings:
+      "3661": Technology # telephone & telegraph apparatus
+      "3663": Technology # radio/TV broadcasting & communications equipment
+      "3669": Technology # communications equipment, NEC
+      "6324": Health Care # hospital & medical service plans (UNH)
+      "6712": Financials # offices of bank holding companies
+      "6726": Financials # investment offices, NEC
+      "6798": Financials # real estate investment trusts
+      "3021": Consumer Discretionary # rubber & plastics footwear (NKE)
+      "3711": Consumer Discretionary # motor vehicles & passenger car bodies (TSLA)
+      "5211": Consumer Discretionary # retail lumber & building materials (HD)
+      "5812": Consumer Discretionary # retail eating places (MCD, SBUX)
+      "5961": Consumer Discretionary # retail catalog & mail-order houses (AMZN)
+      "3531": Industrials # construction machinery & equipment (CAT)
+      "3510": Industrials # engines & turbines
+      "3560": Industrials # general industrial machinery & equipment
+      "3620": Industrials # electrical industrial apparatus
+      "3721": Industrials # aircraft (BA)
+      "3724": Industrials # aircraft engines & engine parts (GE, HON, RTX)
+      "3760": Industrials # guided missiles & space vehicles & parts
+      "3812": Industrials # search, detection, navigation & guidance systems
+      "4210": Industrials # trucking & courier services, no air (UPS)
+    # Description fallback for payloads without a usable SIC code.
+    # Spellings are the SEC sicDescription titles for the target set.
+    description_mappings:
+      "Electronic Computers": Technology
+      "Semiconductors & Related Devices": Technology
+      "Services-Prepackaged Software": Technology
+      "Services-Computer Programming, Data Processing, Etc.": Technology
+      "Pharmaceutical Preparations": Health Care
+      "Hospital & Medical Service Plans": Health Care
+      "National Commercial Banks": Financials
+      "State Commercial Banks": Financials
+      "Commercial Banks, Not Elsewhere Classified": Financials
+      "Security Brokers, Dealers & Flotation Companies": Financials
+      "Rubber & Plastics Footwear": Consumer Discretionary
+      "Motor Vehicles & Passenger Car Bodies": Consumer Discretionary
+      "Retail-Lumber & Other Building Materials Dealers": Consumer Discretionary
+      "Retail-Eating Places": Consumer Discretionary
+      "Retail-Catalog & Mail-Order Houses": Consumer Discretionary
+      "Construction Machinery & Equip": Industrials
+      "Aircraft": Industrials
+      "Aircraft Engines & Engine Parts": Industrials
+      "Trucking & Courier Services (No Air)": Industrials
+  # Pakistan Stock Exchange sector labels -> canonical sectors.
+  # Extension point only (no PSX adapter in this scope): add reviewed
+  # label mappings here when the adapter lands; empty means every
+  # PSX-classified company is explicitly Unknown, never guessed.
+  psx_sector:
+    description_mappings: {}

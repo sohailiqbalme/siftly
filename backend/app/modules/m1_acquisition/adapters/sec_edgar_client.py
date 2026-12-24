@@ -1,16 +1,32 @@
-"""SEC EDGAR HTTP adapter (data.sec.gov + www.sec.gov) with User-Agent, rate limit, and retries."""
+"""SEC EDGAR HTTP adapter (data.sec.gov + www.sec.gov) with User-Agent, rate limit, and retries.
 
+Transport is the shared ``ProviderHttpClient`` (AUD-026): paced at or
+below the SEC 10 req/s ceiling, bounded retries with Retry-After,
+explicit timeout, and a hard response-body cap from
+``config/providers.yaml`` (``sec_edgar.max_response_bytes``). Bodies are
+decoded with ``parse_float=Decimal`` so XBRL values never pass through
+binary float. Every fetch records provenance (URL, status, byte count,
+SHA-256, retrieval time) on the client; archive submission chunks are
+isolated per chunk — one bad chunk never discards the filings already
+read, and truncation at the configured chunk cap is recorded, never
+silent.
+"""
+
+import hashlib
 import json
-import threading
+import re
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
 from functools import lru_cache
 
 import httpx
 
 from app.core.config import load_domain_config, settings
-from app.core.http_client import build_http_client, get_with_retry
-from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError
+from app.modules.m1_acquisition.adapters.provider_http import ProviderHttpClient
+from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError, ProviderFetchError
 
 SEC_DIRECTORY_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik10}.json"
@@ -18,13 +34,9 @@ SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE = "https://data.sec.gov/submissions/{file_n
 SEC_COMPANY_FACTS_URL_TEMPLATE = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
 MAX_SEC_REQUESTS_PER_SECOND = 10
 _MIN_ANNUAL_FILINGS_IN_RECENT = 5
-_MAX_SUBMISSION_ARCHIVE_FILES = 5
-
-# A sub-nanosecond pacing remainder is float noise, not a real wait:
-# no clock (real or fake) can advance past it, so the re-check below
-# treats it as due instead of spinning on a sleep too small to move
-# the clock. 1ns is far below the 100ms pacing interval (10 req/s).
-_PACE_EPSILON_SECONDS = 1e-9
+_DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
+_DEFAULT_MAX_ARCHIVE_FILES = 20
+_ARCHIVE_FILE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.json$")
 
 
 @lru_cache(maxsize=1)
@@ -41,127 +53,164 @@ def load_sec_rate_limit_rps() -> int:
     return min(configured, MAX_SEC_REQUESTS_PER_SECOND)
 
 
-class SecEdgarClient:
-    """Rate-limited, retrying SEC EDGAR API adapter (FR-2, NFR-8, FR-24.3)."""
+def _sec_config() -> dict[str, object]:
+    """``sec_edgar`` section of config/providers.yaml, or empty when absent."""
+    try:
+        cfg = load_domain_config("providers.yaml")
+    except Exception:
+        return {}
+    section = cfg.get("sec_edgar")
+    return section if isinstance(section, dict) else {}
 
-    def __init__(
-        self,
-        *,
-        user_agent: str | None = None,
-        requests_per_second: int | None = None,
-        http_client: httpx.Client | None = None,
-        sleep_fn: Callable[[float], None] = time.sleep,
-        clock_fn: Callable[[], float] = time.monotonic,
-    ) -> None:
-        resolved_ua = (user_agent if user_agent is not None else settings.sec_user_agent).strip()
+
+def _config_int(section: dict[str, object], key: str, default: int, *, minimum: int) -> int:
+    raw = section.get(key)
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and raw >= minimum else default
+
+
+@dataclass(frozen=True)
+class SecFetchProvenance:
+    """Provenance of one SEC response actually read (never the body)."""
+
+    url: str
+    status_code: int
+    byte_count: int
+    sha256: str
+    retrieved_at: datetime
+
+
+@dataclass(eq=False)
+class SecEdgarClient:
+    """Rate-limited, retrying, Decimal-safe SEC EDGAR adapter (FR-2, NFR-8, FR-24.3)."""
+
+    user_agent: str | None = None
+    requests_per_second: int | None = None
+    http_client: httpx.Client | None = None
+    sleep_fn: Callable[[float], None] = time.sleep
+    clock_fn: Callable[[], float] = time.monotonic
+    max_response_bytes: int | None = None
+    max_archive_files: int | None = None
+    timeout_seconds: float | None = None
+    max_retries: int | None = None
+    now_fn: Callable[[], datetime] = lambda: datetime.now(UTC)
+    provenance_log: list[SecFetchProvenance] = field(default_factory=list)
+    archive_failures: list[str] = field(default_factory=list)
+    submissions_truncated: bool = False
+    _http: ProviderHttpClient = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        resolved_ua = (
+            self.user_agent if self.user_agent is not None else settings.sec_user_agent
+        ).strip()
         if not resolved_ua:
             raise ValueError("SEC EDGAR User-Agent must be configured (contact details required).")
         self.user_agent = resolved_ua
         rps = (
-            min(requests_per_second, MAX_SEC_REQUESTS_PER_SECOND)
-            if requests_per_second is not None and requests_per_second > 0
+            min(self.requests_per_second, MAX_SEC_REQUESTS_PER_SECOND)
+            if self.requests_per_second is not None and self.requests_per_second > 0
             else load_sec_rate_limit_rps()
         )
         self.requests_per_second = rps
-        self._min_interval = 1.0 / float(rps)
-        self._sleep = sleep_fn
-        self._clock = clock_fn
-        self._lock = threading.Lock()
-        self._last_request_at: float | None = None
-        self._owns_client = http_client is None
-        self._client = (
-            http_client
-            if http_client is not None
-            else build_http_client(
-                headers={"User-Agent": self.user_agent, "Accept": "application/json"}
+        section = _sec_config()
+        max_bytes = self.max_response_bytes or _config_int(
+            section, "max_response_bytes", _DEFAULT_MAX_RESPONSE_BYTES, minimum=1024
+        )
+        self.max_archive_files = self.max_archive_files or _config_int(
+            section, "max_archive_files", _DEFAULT_MAX_ARCHIVE_FILES, minimum=1
+        )
+        timeout = self.timeout_seconds
+        if timeout is None:
+            raw_timeout = section.get("timeout_seconds")
+            timeout = (
+                float(raw_timeout)
+                if isinstance(raw_timeout, (int, float)) and raw_timeout > 0
+                else 10.0
             )
+        retries = self.max_retries
+        if retries is None:
+            retries = _config_int(section, "max_retries", 2, minimum=0)
+        self._http = ProviderHttpClient(
+            "sec_edgar",
+            timeout_seconds=timeout,
+            max_retries=retries,
+            min_interval_seconds=1.0 / float(rps),
+            max_response_bytes=max_bytes,
+            http_client=self.http_client,
+            sleep_fn=self.sleep_fn,
+            clock_fn=self.clock_fn,
         )
 
     def close(self) -> None:
         """Close the underlying httpx client if owned by this adapter."""
-        if self._owns_client:
-            self._client.close()
+        self._http.close()
 
-    def _pace_request(self) -> None:
-        """Ensure consecutive SEC EDGAR calls stay below requests_per_second.
-
-        The lock is held only to read/update the last-request timestamp: it
-        is released while sleeping, and the timestamp is re-checked after
-        waking, so a request made by another thread during the sleep is
-        honoured instead of being overwritten.
-
-        The loop also exits when the clock has not advanced across a sleep:
-        if time is not passing (a frozen or stopped clock, or a sleep that
-        returned without the clock moving), sleeping again would wait the
-        same interval forever, so the request proceeds instead of spinning
-        unboundedly. A real clock that did advance — even by less than the
-        interval, e.g. a sleep that returned early — keeps the re-check.
-        """
-        while True:
-            with self._lock:
-                now = self._clock()
-                if self._last_request_at is None:
-                    self._last_request_at = now
-                    return
-                remaining = self._min_interval - (now - self._last_request_at)
-                if remaining <= _PACE_EPSILON_SECONDS:
-                    self._last_request_at = now
-                    return
-            self._sleep(remaining)
-            if self._clock() <= now:
-                # The clock did not advance across the sleep: another sleep
-                # of the same length would wait the same interval again.
-                # Record this request at the current time and proceed.
-                with self._lock:
-                    self._last_request_at = self._clock()
-                return
+    @property
+    def last_provenance(self) -> SecFetchProvenance | None:
+        """Provenance of the most recent SEC response, or None before any fetch."""
+        return self.provenance_log[-1] if self.provenance_log else None
 
     def _fetch_json(self, url: str) -> dict[str, object]:
-        self._pace_request()
         try:
-            response = get_with_retry(self._client, url)
-        except httpx.HTTPError as exc:
-            raise AcquisitionDomainError("provider_unavailable", 503) from exc
-
+            response = self._http.get(
+                url,
+                headers={"User-Agent": self.user_agent or "", "Accept": "application/json"},
+            )
+        except ProviderFetchError as exc:
+            # Oversized/invalid bodies are a bad payload (502); transport,
+            # quota and rate-limit failures are provider-unavailable (503).
+            if exc.kind in ("oversized_response", "invalid_response"):
+                raise AcquisitionDomainError("acquisition_failed", 502) from None
+            raise AcquisitionDomainError("provider_unavailable", 503) from None
+        self.provenance_log.append(
+            SecFetchProvenance(
+                url=url,
+                status_code=response.status_code,
+                byte_count=len(response.content),
+                sha256=hashlib.sha256(response.content).hexdigest(),
+                retrieved_at=self.now_fn(),
+            )
+        )
         if response.status_code == 404:
             raise AcquisitionDomainError("not_found", 404)
         if response.status_code >= 400:
             raise AcquisitionDomainError("provider_unavailable", 503)
-
         try:
-            payload = response.json()
-        except (json.JSONDecodeError, ValueError) as exc:
-            raise AcquisitionDomainError("acquisition_failed", 502) from exc
-
+            payload = json.loads(response.content, parse_float=Decimal)
+        except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
+            raise AcquisitionDomainError("acquisition_failed", 502) from None
         if not isinstance(payload, dict):
             raise AcquisitionDomainError("acquisition_failed", 502)
-        return dict(payload)
+        return {str(key): value for key, value in payload.items()}
 
     def fetch_company_directory(self) -> dict[str, object]:
-        """Fetch SEC EDGAR company_tickers.json mapping."""
-        return self._fetch_json(SEC_DIRECTORY_URL)
+        """Fetch SEC EDGAR company_tickers.json mapping (validated shape)."""
+        payload = self._fetch_json(SEC_DIRECTORY_URL)
+        if not payload or not all(isinstance(value, dict) for value in payload.values()):
+            raise AcquisitionDomainError("acquisition_failed", 502)
+        return payload
 
     def fetch_submissions(self, cik: str) -> dict[str, object]:
         """Fetch SEC EDGAR filing history and metadata for a 10-digit CIK.
 
-        High-frequency filers (e.g. major banks issuing structured notes) push
-        older 10-K/10-Q filings out of `filings.recent` (1,000-entry window)
-        into `filings.files`. When `recent` holds fewer than
-        `_MIN_ANNUAL_FILINGS_IN_RECENT` 10-K filings, pull up to
-        `_MAX_SUBMISSION_ARCHIVE_FILES` archived chunks and merge their filing
-        arrays into a shallow copy of `recent` so multi-year fundamentals
-        remain available.
+        High-frequency filers push older 10-K/10-Q filings out of
+        `filings.recent` into `filings.files` archive chunks. When
+        `recent` holds fewer than five 10-K filings, archive chunks are
+        merged (deduplicated by accession) until enough annual history
+        is present, the chunks run out, or the configured cap is hit.
+        Each chunk is isolated: a failing/malformed chunk is recorded in
+        ``archive_failures`` and skipped, never discarding filings
+        already read. Hitting the cap sets ``submissions_truncated``.
         """
         cik10 = cik.strip().zfill(10)
         payload = self._fetch_json(SEC_SUBMISSIONS_URL_TEMPLATE.format(cik10=cik10))
         filings = payload.get("filings")
         if not isinstance(filings, dict):
+            # Malformed shape: return as-is; the parser fails closed on it.
             return payload
         recent = filings.get("recent")
         archive_files = filings.get("files")
         if not isinstance(recent, dict) or not isinstance(archive_files, list):
             return payload
-
         forms = recent.get("form")
         if not isinstance(forms, list):
             return payload
@@ -172,42 +221,76 @@ class SecEdgarClient:
         merged_recent: dict[str, object] = {
             key: list(value) if isinstance(value, list) else value for key, value in recent.items()
         }
-        merge_keys = (
-            "form",
-            "filingDate",
-            "reportDate",
-            "accessionNumber",
-            "items",
-            "primaryDocument",
-        )
+        recent_accessions = recent.get("accessionNumber")
+        seen_accessions = {
+            str(value).strip()
+            for value in (recent_accessions if isinstance(recent_accessions, list) else [])
+            if isinstance(value, str) and value.strip()
+        }
+        recent_list_keys = [key for key, value in recent.items() if isinstance(value, list)]
+        cap = self.max_archive_files or _DEFAULT_MAX_ARCHIVE_FILES
         fetched = 0
         for file_entry in archive_files:
-            if (
-                fetched >= _MAX_SUBMISSION_ARCHIVE_FILES
-                or annual_count >= _MIN_ANNUAL_FILINGS_IN_RECENT
-            ):
+            if annual_count >= _MIN_ANNUAL_FILINGS_IN_RECENT:
+                break
+            if fetched >= cap:
+                self.submissions_truncated = True
                 break
             if not isinstance(file_entry, dict):
                 continue
             file_name = str(file_entry.get("name", "")).strip()
-            if not file_name:
+            if not _ARCHIVE_FILE_PATTERN.fullmatch(file_name) or ".." in file_name:
+                self.archive_failures.append(file_name or "<unnamed>")
                 continue
-            archive_payload = self._fetch_json(
-                SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE.format(file_name=file_name)
-            )
             fetched += 1
+            try:
+                archive_payload = self._fetch_json(
+                    SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE.format(file_name=file_name)
+                )
+            except AcquisitionDomainError:
+                self.archive_failures.append(file_name)
+                continue
             arch_forms = archive_payload.get("form")
-            if isinstance(arch_forms, list):
-                annual_count += sum(1 for form in arch_forms if str(form).strip() == "10-K")
-            for key in merge_keys:
-                target_list = merged_recent.get(key)
-                extra = archive_payload.get(key)
-                if isinstance(target_list, list) and isinstance(extra, list):
-                    target_list.extend(extra)
-
+            if not isinstance(arch_forms, list):
+                self.archive_failures.append(file_name)
+                continue
+            # Merge only parallel arrays aligned with the chunk's form
+            # array. A chunk without aligned accession numbers cannot be
+            # deduplicated or linked honestly, so it contributes nothing.
+            # Recent list keys absent/misaligned in the chunk are padded
+            # with None for accepted rows; otherwise the merged parallel
+            # arrays would silently shift against each other.
+            aligned = {
+                key: value
+                for key, value in archive_payload.items()
+                if isinstance(value, list) and len(value) == len(arch_forms)
+            }
+            accessions = aligned.get("accessionNumber")
+            if "form" not in aligned or not isinstance(accessions, list):
+                self.archive_failures.append(file_name)
+                continue
+            for index, form in enumerate(arch_forms):
+                accession = (
+                    str(accessions[index]).strip() if isinstance(accessions[index], str) else ""
+                )
+                if not accession or not isinstance(form, str) or not form.strip():
+                    continue
+                if accession in seen_accessions:
+                    continue
+                seen_accessions.add(accession)
+                if form.strip() == "10-K":
+                    annual_count += 1
+                for key in recent_list_keys:
+                    target = merged_recent[key]
+                    if isinstance(target, list):
+                        extra = aligned.get(key)
+                        target.append(extra[index] if isinstance(extra, list) else None)
         return {**payload, "filings": {**filings, "recent": merged_recent}}
 
     def fetch_company_facts(self, cik: str) -> dict[str, object]:
         """Fetch SEC EDGAR XBRL companyfacts payload for a 10-digit CIK."""
         cik10 = cik.strip().zfill(10)
-        return self._fetch_json(SEC_COMPANY_FACTS_URL_TEMPLATE.format(cik10=cik10))
+        payload = self._fetch_json(SEC_COMPANY_FACTS_URL_TEMPLATE.format(cik10=cik10))
+        if not isinstance(payload.get("facts"), dict):
+            raise AcquisitionDomainError("acquisition_failed", 502)
+        return payload

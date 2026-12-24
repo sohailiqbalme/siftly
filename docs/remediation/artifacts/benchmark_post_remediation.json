@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "questions": 65,
+  "automatic_pass": "62/62",
+  "strict_pass": "62/62",
+  "unsupported_numbers": 0,
+  "manual_rows": [
+    "C03",
+    "C06",
+    "C08"
+  ],
+  "groups": {
+    "A": "28/28",
+    "B": "12/12",
+    "C": "7/7 automatic + 3 manual",
+    "D": "15/15"
+  },
+  "abstention": "14/14",
+  "false_premise_caught": "10/10",
+  "urdu_english_consistency": "15/15",
+  "refusal_on_answerable": "0/51",
+  "runner_version": "3",
+  "scorer_version": "2",
+  "execution_mode": "deterministic_only",
+  "answer_modes": {
+    "deterministic_fallback": 59,
+    "scope_declined": 4,
+    "unavailable": 2
+  },
+  "provider_calls": 0,
+  "tokens": 0,
+  "direct_api_cost_usd": "0",
+  "final_phase_runs": 2,
+  "answers_sha256": "5b70eee9724985748e567d26f92ff59b25498965b6aad06c882d348b4444a3f5",
+  "scores_sha256": "c85564004e844636d6390309b49f7f448b5932affed30185d53e59cfb5512529",
+  "byte_identical_to_recorded_sheet": true,
+  "dataset_sha256": "043055ad05fb510f1072d3da84d724ac7a4a3df6e6e8dd40aad81d2ac9acc67d",
+  "fixture_sha256": "ef66497c345b9064bdbe49dec753b33e4ae94955be595876e74702547e36f2b0",
+  "formula_version": "1.1.0"
+}

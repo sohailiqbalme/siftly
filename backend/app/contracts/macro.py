@@ -46,6 +46,9 @@ MACRO_REASON_CODES: tuple[str, ...] = (
     "future_observation",
     "stale_observation",
     "unsupported_market",
+    "rate_limited",
+    "authentication_failed",
+    "quota_exhausted",
 )
 
 _REASON_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")

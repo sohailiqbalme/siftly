@@ -243,13 +243,14 @@ def test_lookback_window_limits_rows_and_range() -> None:
     assert check.checked_from == date(2026, 2, 20)
 
 
-def test_shipped_config_loads_and_is_provisional() -> None:
-    """config/risk_rules.yaml OBS-001 section parses; lookback unset."""
+def test_shipped_config_loads_with_internal_d102_decision() -> None:
+    """config/risk_rules.yaml OBS-001: D102 internal, 365-day lookback."""
     config = load_filing_event_config()
     assert config.items == ("4.01", "4.02")
     assert "NT 10-K" in config.late_notice_forms
     assert "NT 10-Q" in config.late_notice_forms
-    assert config.lookback_days is None
+    assert config.lookback_days == 365
+    assert config.version == "1.0.0-internal"
 
 
 def test_contract_rejects_dishonest_shapes() -> None:

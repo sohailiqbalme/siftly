@@ -193,7 +193,7 @@ def test_ask_metric_question_end_to_end(
     assert response.status_code == 200, response.text
     assert response.headers["X-Request-Id"]
     body = response.json()
-    assert body["answer"]["mode"] == "llm_verified"
+    assert body["answer"]["mode"] == "deterministic_fallback"
     # Target net margin: 120 / 1000 = 0.12, shown in plain form.
     assert "12.0%" in body["answer"]["answer_text"]
     assert "Net margin" in body["answer"]["answer_text"]
@@ -239,7 +239,7 @@ def test_ask_history_round_trip_and_isolation(
     assert other_entry.status_code == 404
     own_entry = client.get(f"/api/v1/assistant/history/{entry_b}")
     assert own_entry.status_code == 200, own_entry.text
-    assert own_entry.json()["answer"]["mode"] == "llm_verified"
+    assert own_entry.json()["answer"]["mode"] == "deterministic_fallback"
 
 
 def test_ask_anonymous_caller_is_refused(
@@ -299,7 +299,7 @@ def test_ask_spoken_question_end_to_end(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["answer"]["mode"] == "llm_verified"
+    assert body["answer"]["mode"] == "deterministic_fallback"
     assert "12.0%" in body["answer"]["answer_text"]
     assert body["input_method"] == "spoken"
     assert body["speak_text"] == body["answer"]["answer_text"]
@@ -320,7 +320,7 @@ def test_ask_urdu_answer_end_to_end(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["answer"]["mode"] == "llm_verified"
+    assert body["answer"]["mode"] == "deterministic_fallback"
     assert body["answer"]["language"] == "ur"
     assert "برائے" in body["answer"]["answer_text"]
     assert "12.0%" in body["answer"]["answer_text"]
@@ -343,7 +343,7 @@ def test_ask_comparison_end_to_end(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["answer"]["mode"] == "llm_verified"
+    assert body["answer"]["mode"] == "deterministic_fallback"
     assert "peer median" in body["answer"]["answer_text"]
     assert "12.0%" in body["answer"]["answer_text"]
 

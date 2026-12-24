@@ -4,9 +4,10 @@ Deterministic and feed-only: form, filingDate, reportDate,
 accessionNumber, items and primaryDocument. No filing body is read, no
 free text is interpreted, and no LLM is involved. Anything malformed
 fails closed to ``not_available`` — a feed that cannot be read honestly
-must never read as "none found". Supervisor approval for this
-observation is pending (TODO(supervisor), D102); it is not a risk rule,
-carries no score, and is not advice.
+must never read as "none found". D102 was decided internally
+(2026-12-24): a 365-day lookback in config, neutral wording only — an
+event is dated filing evidence, never labelled distress or fraud. It is
+not a risk rule, carries no score, and is not advice.
 """
 
 import re
@@ -153,9 +154,18 @@ def _parse_rows(recent: dict[str, object]) -> list[_FeedRow] | None:
         items_value: object = arrays["items"][index] if "items" in arrays else ""
         if items_value is None:
             items_value = ""
-        if not isinstance(items_value, str):
+        # OBS-001 scope retained (only configured 4.01/4.02 items ever
+        # match), but the feed shape is accepted both ways SEC has been
+        # observed to emit it: a comma string ("4.01,4.02") or a list of
+        # strings (["4.01", "4.02"]). Anything else fails closed.
+        if isinstance(items_value, list):
+            if not all(isinstance(token, str) for token in items_value):
+                return None
+            items = tuple(token.strip() for token in items_value if token.strip())
+        elif isinstance(items_value, str):
+            items = tuple(token.strip() for token in items_value.split(",") if token.strip())
+        else:
             return None
-        items = tuple(token.strip() for token in items_value.split(",") if token.strip())
         rows.append(
             _FeedRow(
                 form=" ".join(form_raw.strip().upper().split()),

@@ -94,11 +94,17 @@ class BeaMacroSource:
         max_retries: int = 1,
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         daily_call_quota: int | None = None,
+        gdp_table: str = _GDP_TABLE,
+        pce_table: str = _PCE_TABLE,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
         self._base_url = base_url.rstrip("/")
+        # Table ids come from config/providers.yaml (macro.bea); the
+        # defaults are the fixture-verified ids, still unverified live.
+        self._gdp_table = gdp_table.strip() or _GDP_TABLE
+        self._pce_table = pce_table.strip() or _PCE_TABLE
         self._api_key = api_key
         self._http = ProviderHttpClient(
             _PROVIDER,
@@ -147,20 +153,31 @@ class BeaMacroSource:
             )
         # PCE and core PCE share one T20804 call; GDP is independent, so a
         # failure in one table never takes down the other table's indicators.
+        pce_error: ProviderFetchError | None = None
         try:
             pce_rows: list[dict[str, object]] | None = self._fetch_table_rows(
-                _PCE_TABLE,
+                self._pce_table,
                 "M",
                 [retrieved_at.year - 2, retrieved_at.year - 1, retrieved_at.year],
             )
+        except ProviderFetchError as exc:
+            # Preserve the failure class (auth/rate-limit/quota) for both
+            # PCE indicators: flattening it to a generic transient error
+            # would cache an auth/quota state on the short negative TTL
+            # and show the wrong reason label (AUD-013).
+            pce_rows = None
+            pce_error = exc
         except Exception:
             pce_rows = None
         indicators: list[MacroIndicator] = []
         unavailable: list[MacroUnavailable] = []
         builders: tuple[tuple[str, Callable[[datetime], MacroIndicator | None]], ...] = (
             ("real_gdp_growth", self._fetch_gdp_growth),
-            ("pce_yoy", lambda at: self._pce_yoy_indicator("pce_yoy", pce_rows, at)),
-            ("core_pce_yoy", lambda at: self._pce_yoy_indicator("core_pce_yoy", pce_rows, at)),
+            ("pce_yoy", lambda at: self._pce_yoy_indicator("pce_yoy", pce_rows, at, pce_error)),
+            (
+                "core_pce_yoy",
+                lambda at: self._pce_yoy_indicator("core_pce_yoy", pce_rows, at, pce_error),
+            ),
         )
         for indicator_id, fetch in builders:
             indicator: MacroIndicator | None = None
@@ -171,6 +188,16 @@ class BeaMacroSource:
                     reason_code = "insufficient_data"
             except _DuplicateSeriesError:
                 reason_code = "duplicate_series"
+            except ProviderFetchError as exc:
+                indicator = None
+                reason_code = {
+                    "rate_limited": "rate_limited",
+                    "authentication_failed": "authentication_failed",
+                    "quota_exhausted": "quota_exhausted",
+                    "not_found": "insufficient_data",
+                    "invalid_response": "invalid_observation",
+                    "oversized_response": "invalid_observation",
+                }.get(exc.kind, "source_unavailable")
             except Exception:  # one bad series never kills the source
                 indicator = None
             if indicator is None:
@@ -203,8 +230,8 @@ class BeaMacroSource:
                 "ResultFormat": "JSON",
             },
         )
-        payload = parse_json_object(_PROVIDER, response)
         require_ok_status(_PROVIDER, response)
+        payload = parse_json_object(_PROVIDER, response)
         bea_api = as_dict(payload.get("BEAAPI")) or {}
         if "Error" in bea_api:
             raise ProviderFetchError(_PROVIDER, "provider returned an error")
@@ -280,7 +307,9 @@ class BeaMacroSource:
         return values
 
     def _fetch_gdp_growth(self, retrieved_at: datetime) -> MacroIndicator | None:
-        rows = self._fetch_table_rows(_GDP_TABLE, "Q", [retrieved_at.year - 1, retrieved_at.year])
+        rows = self._fetch_table_rows(
+            self._gdp_table, "Q", [retrieved_at.year - 1, retrieved_at.year]
+        )
         quarterly = self._series_values(
             rows, "real_gdp_growth", _QUARTER_RE, retrieved_at, monthly=False
         )
@@ -304,8 +333,11 @@ class BeaMacroSource:
         indicator_id: str,
         rows: list[dict[str, object]] | None,
         retrieved_at: datetime,
+        fetch_error: ProviderFetchError | None = None,
     ) -> MacroIndicator | None:
         if rows is None:
+            if fetch_error is not None:
+                raise fetch_error
             raise ProviderFetchError(_PROVIDER, "provider returned an error")
         monthly = self._series_values(rows, indicator_id, _MONTH_RE, retrieved_at, monthly=True)
         if not monthly:

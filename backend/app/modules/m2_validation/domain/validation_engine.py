@@ -56,7 +56,12 @@ class CompanyValidationOutcome:
 
 
 def _bar_identity(bar: PriceBar) -> str:
-    return f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+    # Basis is part of identity (AUD-014): adjusted and unadjusted bars
+    # for one date/provider are distinct records with distinct statuses.
+    return (
+        f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+        f":{bar.adjustment or 'unknown'}"
+    )
 
 
 def _group_error_flags_by_record(
@@ -235,10 +240,13 @@ def validate_company_bundle(
     flags.extend(curr_flags)
     invalid_bar_keys.update(curr_bad_bars)
 
-    dup_flags, dup_stmts, dup_bars = rule_val_014_detect_duplicates(valid_statements, valid_bars)
+    dup_flags, dup_stmt_flags, dup_bar_flags = rule_val_014_detect_duplicates(
+        valid_statements, valid_bars
+    )
     flags.extend(dup_flags)
-    invalid_stmt_keys.update(dup_stmts)
-    invalid_bar_keys.update(dup_bars)
+    # Duplicate validity is per occurrence: the first copy stays valid
+    # even though it shares the identity key with the duplicate.
+    duplicate_flag_ids = {id(flag) for flag in dup_flags}
 
     scale_flags, scale_stmts = rule_val_015_detect_mis_scaling(valid_statements)
     flags.extend(scale_flags)
@@ -265,9 +273,17 @@ def validate_company_bundle(
         *failed_raw_bar_entries,
     ]
 
-    for stmt, db_id in zip(valid_statements, valid_stmt_db_ids, strict=True):
+    for stmt_index, (stmt, db_id) in enumerate(
+        zip(valid_statements, valid_stmt_db_ids, strict=True)
+    ):
         stmt_is_valid = stmt.statement_id not in invalid_stmt_keys
-        stmt_errs = errors_by_record.get(f"statement:{stmt.statement_id}", [])
+        stmt_errs = [
+            flag
+            for flag in errors_by_record.get(f"statement:{stmt.statement_id}", [])
+            if id(flag) not in duplicate_flag_ids
+        ]
+        if stmt_index in dup_stmt_flags:
+            stmt_errs.append(dup_stmt_flags[stmt_index])
         record_statuses.append(
             RecordStatusEntry(
                 record_type="statement",
@@ -277,10 +293,14 @@ def validate_company_bundle(
             )
         )
 
-    for bar, db_id in zip(valid_bars, valid_bar_db_ids, strict=True):
+    for bar_index, (bar, db_id) in enumerate(zip(valid_bars, valid_bar_db_ids, strict=True)):
         bar_key = _bar_identity(bar)
         prefix = f"price_bar:{bar_key}"
-        bar_errs = errors_by_record.get(prefix, [])
+        bar_errs = [
+            flag for flag in errors_by_record.get(prefix, []) if id(flag) not in duplicate_flag_ids
+        ]
+        if bar_index in dup_bar_flags:
+            bar_errs.append(dup_bar_flags[bar_index])
         bar_is_valid = bar_key not in invalid_bar_keys
         record_statuses.append(
             RecordStatusEntry(
@@ -379,7 +399,7 @@ def validate_single_price_bar(
 
     flags: list[QualityFlag] = []
     if instrument is not None and parsed.instrument_id != instrument.instrument_id:
-        bar_key = f"{parsed.instrument_id}:{parsed.trade_date.isoformat()}:{parsed.provider}"
+        bar_key = _bar_identity(parsed)
         flags.append(
             QualityFlag(
                 code="ORPHAN_CANONICAL_LINK",

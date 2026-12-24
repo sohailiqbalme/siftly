@@ -27,13 +27,20 @@ def _evidence() -> Evidence:
     )
 
 
-def _result(value: Decimal | None, *, status: MetricStatus = "computed") -> MetricResult:
-    """Build one synthetic TEST metric result."""
+def _result(
+    value: Decimal | None,
+    *,
+    status: MetricStatus = "computed",
+    period_end: date = date(2024, 9, 30),
+) -> MetricResult:
+    """Build one synthetic TEST annual metric result."""
     return MetricResult(
         metric_id="MET-005",
         name="Net margin",
         company_id="comp-test",
-        period_end=date(2024, 9, 30),
+        period_end=period_end,
+        period_type="annual",
+        duration_kind="annual",
         status=status,
         value=value,
         reason="" if status == "computed" else "missing input 'revenue'",
@@ -44,13 +51,30 @@ def _result(value: Decimal | None, *, status: MetricStatus = "computed") -> Metr
 
 def test_trend_up_down_and_flat() -> None:
     """Change is value minus previous value; direction follows its sign."""
-    assert attach_trend(_result(Decimal("0.12")), _result(Decimal("0.10"))).direction == "up"
-    assert attach_trend(_result(Decimal("0.12")), _result(Decimal("0.10"))).change == Decimal(
-        "0.02"
+    assert (
+        attach_trend(
+            _result(Decimal("0.12")), _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+        ).direction
+        == "up"
     )
-    assert attach_trend(_result(Decimal("0.08")), _result(Decimal("0.10"))).direction == "down"
-    assert attach_trend(_result(Decimal("0.10")), _result(Decimal("0.10"))).direction == "flat"
-    assert attach_trend(_result(Decimal("0.10")), _result(Decimal("0.10"))).change == Decimal("0")
+    assert attach_trend(
+        _result(Decimal("0.12")), _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+    ).change == Decimal("0.02")
+    assert (
+        attach_trend(
+            _result(Decimal("0.08")), _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+        ).direction
+        == "down"
+    )
+    assert (
+        attach_trend(
+            _result(Decimal("0.10")), _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+        ).direction
+        == "flat"
+    )
+    assert attach_trend(
+        _result(Decimal("0.10")), _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+    ).change == Decimal("0")
 
 
 def test_trend_without_a_previous_period_is_empty() -> None:
@@ -64,7 +88,12 @@ def test_trend_without_a_previous_period_is_empty() -> None:
 def test_trend_needs_both_periods_computed() -> None:
     """An unavailable current or previous result never gets a trend."""
     unavailable = _result(None, status="insufficient_data")
-    assert attach_trend(unavailable, _result(Decimal("0.10"))).previous_value is None
+    assert (
+        attach_trend(
+            unavailable, _result(Decimal("0.10"), period_end=date(2023, 9, 30))
+        ).previous_value
+        is None
+    )
     assert attach_trend(_result(Decimal("0.12")), unavailable).previous_value is None
 
 

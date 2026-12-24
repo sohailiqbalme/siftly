@@ -1,4 +1,4 @@
-"""M2 PriceBar ORM model (FR-2, FR-3). Monetary OHLC stored as NUMERIC(20, 4)."""
+"""M2 PriceBar ORM model (FR-2, FR-3). Monetary OHLC stored as NUMERIC(28, 8) (0013)."""
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -32,11 +32,22 @@ class PriceBarRow(Base):
             "instrument_id",
             "trade_date",
             "provider",
-            name="uq_price_bars_instrument_date_provider",
+            "adjustment",
+            name="uq_price_bars_identity",
         ),
         CheckConstraint("open >= 0 AND high >= 0 AND low >= 0 AND close >= 0", name="ck_ohlc_pos"),
         CheckConstraint("high >= low", name="ck_high_ge_low"),
         CheckConstraint("volume >= 0", name="ck_volume_non_negative"),
+        CheckConstraint(
+            "high >= open AND high >= close AND low <= open AND low <= close",
+            name="ck_price_ohlc_envelope",
+        ),
+        CheckConstraint(
+            "adjustment IS NULL OR adjustment IN ('unadjusted', 'split_adjusted', "
+            "'dividend_adjusted', 'split_and_dividend_adjusted')",
+            name="ck_price_adjustment_basis",
+        ),
+        CheckConstraint("version >= 1", name="ck_price_version_positive"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -48,10 +59,10 @@ class PriceBarRow(Base):
     )
     trade_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
-    open: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    high: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    low: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    close: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    open: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
+    high: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
+    low: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
+    close: Mapped[Decimal] = mapped_column(Numeric(28, 8), nullable=False)
     volume: Mapped[int] = mapped_column(BigInteger, nullable=False)
     provider: Mapped[str] = mapped_column(String(64), nullable=False)
     # Provenance (migration 0006): adjustment basis the provider was

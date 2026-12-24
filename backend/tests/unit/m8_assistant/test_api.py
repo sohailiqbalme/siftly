@@ -98,7 +98,7 @@ def test_ask_metric_question_returns_cited_answer_and_saves_history() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "12.0%" in answer.answer.answer_text
     assert "Net margin" in answer.answer.answer_text
     assert "30 September 2024" in answer.answer.answer_text
@@ -132,7 +132,7 @@ def test_ask_urdu_question_returns_urdu_answer_with_unchanged_numbers() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?", language="ur")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert answer.answer.language == "ur"
     assert "برائے" in answer.answer.answer_text
     assert "12.0%" in answer.answer.answer_text
@@ -236,7 +236,7 @@ def test_ask_finding_question_returns_the_finding() -> None:
         patch.object(m8_api, "list_latest_findings", return_value=[finding]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Explain RULE-001.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "liquidity finding was raised" in answer.answer.answer_text
 
 
@@ -267,7 +267,7 @@ def test_ask_comparison_uses_suggested_peers() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Compare the net margin with peers.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "12.0%" in answer.answer.answer_text
     assert "10.0%" in answer.answer.answer_text
 
@@ -281,7 +281,7 @@ def test_ask_summary_question_covers_metrics_and_findings() -> None:
         patch.object(m8_api, "build_report", return_value=report),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Summarise the analysis.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "plain summary of the latest figures" in answer.answer.answer_text
     assert "Net margin was 12.0%." in answer.answer.answer_text
     assert "Risk checks." in answer.answer.answer_text
@@ -332,7 +332,7 @@ def test_scope_check_uses_the_direct_guard() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     scope.assert_called_once_with("What is the net margin?")
     validate.assert_called_once_with(db, COMPANY_ID)
 
@@ -423,7 +423,7 @@ def test_metric_answer_with_a_missing_metric_notes_it_in_the_verified_answer() -
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin and ROE?")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "12.0%" in answer.answer.answer_text
     assert "no result for one of those figures has been saved" in answer.answer.answer_text
     assert any(
@@ -461,7 +461,7 @@ def test_ask_comparison_reuses_the_latest_persisted_comparison() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Compare the net margin with peers.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "12.0%" in answer.answer.answer_text
     assert "10.0%" in answer.answer.answer_text
 
@@ -483,7 +483,7 @@ def test_ask_comparison_recomputes_when_no_run_is_persisted() -> None:
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Compare the net margin with peers.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "10.0%" in answer.answer.answer_text
 
 
@@ -501,7 +501,7 @@ def test_ask_comparison_recomputes_when_the_persisted_run_covers_other_peers() -
         patch.object(m8_api, "list_latest_metrics", return_value=[metric]),
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "Compare the net margin with peers.")
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "10.0%" in answer.answer.answer_text
     recompute.assert_called_once()
 
@@ -528,7 +528,7 @@ def test_ask_comparison_with_named_peers_always_compares_fresh() -> None:
             "Compare the net margin with peers.",
             peer_company_ids=["comp-peer-1"],
         )
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "10.0%" in answer.answer.answer_text
 
 

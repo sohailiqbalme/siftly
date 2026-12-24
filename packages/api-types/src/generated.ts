@@ -1810,7 +1810,7 @@ export interface components {
              * Filing Type
              * @enum {string}
              */
-            filing_type: "10-K" | "10-Q" | "8-K" | "annual" | "quarterly";
+            filing_type: "10-K" | "10-K/A" | "10-Q" | "10-Q/A" | "8-K" | "annual" | "quarterly";
             /**
              * Period End
              * Format: date
@@ -1840,6 +1840,23 @@ export interface components {
             item_sources?: {
                 [key: string]: string;
             };
+            /** Item Durations */
+            item_durations?: {
+                [key: string]: components["schemas"]["ItemDuration"];
+            };
+            /** Period Start */
+            period_start?: string | null;
+            /** Acceptance At */
+            acceptance_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Supersedes Statement Id */
+            supersedes_statement_id?: string | null;
             /**
              * Contract Version
              * @default 1.0.0
@@ -1953,6 +1970,44 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * ItemDuration
+         * @description The period one reported line item covers, with derivation provenance.
+         *
+         *     ``kind`` is explicit: ``annual`` (full year), ``quarterly`` (one
+         *     standalone quarter), ``cumulative`` (year-to-date span longer than
+         *     one quarter), ``point_in_time`` (balance-sheet instant) or
+         *     ``unknown`` (the source did not state a start date — never assumed).
+         *     ``derived`` marks a standalone value the engine derived by
+         *     subtracting a compatible cumulative predecessor; ``derivation``
+         *     then names both cumulative inputs so the figure stays auditable.
+         */
+        ItemDuration: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annual" | "quarterly" | "cumulative" | "point_in_time" | "unknown";
+            /** Period Start */
+            period_start?: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Duration Days */
+            duration_days?: number | null;
+            /**
+             * Derived
+             * @default false
+             */
+            derived: boolean;
+            /**
+             * Derivation
+             * @default
+             */
+            derivation: string;
         };
         /**
          * LatestPriceResponse
@@ -2254,6 +2309,10 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+            /** Period Type */
+            period_type?: ("annual" | "quarterly") | null;
+            /** Duration Kind */
+            duration_kind?: ("annual" | "quarterly" | "cumulative" | "point_in_time") | null;
             /** Previous Value */
             previous_value?: string | null;
             /** Change */
@@ -2396,6 +2455,25 @@ export interface components {
             fiscal_year_mismatch_flagged: boolean;
             /** Peer Values */
             peer_values?: components["schemas"]["PeerValue"][];
+            /**
+             * Eligible Peer Count
+             * @default 0
+             */
+            eligible_peer_count: number;
+            /**
+             * Excluded Peer Count
+             * @default 0
+             */
+            excluded_peer_count: number;
+            /**
+             * Min Peers
+             * @default 0
+             */
+            min_peers: number;
+            /** Target Value */
+            target_value?: string | null;
+            /** Difference From Median */
+            difference_from_median?: string | null;
             evidence: components["schemas"]["Evidence"];
             /**
              * Contract Version
@@ -2429,11 +2507,8 @@ export interface components {
             company_id: string;
             /** Ticker */
             ticker: string;
-            /**
-             * Period End
-             * Format: date
-             */
-            period_end: string;
+            /** Period End */
+            period_end?: string | null;
             /** Price Date */
             price_date?: string | null;
             /** Value */
@@ -2448,6 +2523,27 @@ export interface components {
              * @default
              */
             reason: string;
+            /**
+             * Sector
+             * @default
+             */
+            sector: string;
+            /** Period Type */
+            period_type?: string | null;
+            /** Duration Kind */
+            duration_kind?: string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Formula Version
+             * @default
+             */
+            formula_version: string;
+            /** Fiscal Year End Month */
+            fiscal_year_end_month?: number | null;
         };
         /**
          * PriceProvenance
@@ -2593,6 +2689,8 @@ export interface components {
              * Format: date
              */
             period_end: string;
+            /** Period Type */
+            period_type?: ("annual" | "quarterly") | null;
             /**
              * Label
              * @enum {string}
@@ -2609,6 +2707,14 @@ export interface components {
             evidence: components["schemas"]["Evidence"];
             /** Threshold Distances */
             threshold_distances?: components["schemas"]["ThresholdDistance-Input"][];
+            /**
+             * Status
+             * @default cannot_judge
+             * @enum {string}
+             */
+            status: "triggered" | "not_triggered" | "insufficient_data" | "not_configured" | "not_applicable" | "data_quality" | "cannot_judge";
+            /** Duration Kind */
+            duration_kind?: ("annual" | "quarterly" | "cumulative" | "point_in_time") | null;
             /**
              * Contract Version
              * @default 1.0.0
@@ -2633,6 +2739,8 @@ export interface components {
              * Format: date
              */
             period_end: string;
+            /** Period Type */
+            period_type?: ("annual" | "quarterly") | null;
             /**
              * Label
              * @enum {string}
@@ -2649,6 +2757,14 @@ export interface components {
             evidence: components["schemas"]["Evidence"];
             /** Threshold Distances */
             threshold_distances?: components["schemas"]["ThresholdDistance-Output"][];
+            /**
+             * Status
+             * @default cannot_judge
+             * @enum {string}
+             */
+            status: "triggered" | "not_triggered" | "insufficient_data" | "not_configured" | "not_applicable" | "data_quality" | "cannot_judge";
+            /** Duration Kind */
+            duration_kind?: ("annual" | "quarterly" | "cumulative" | "point_in_time") | null;
             /**
              * Contract Version
              * @default 1.0.0

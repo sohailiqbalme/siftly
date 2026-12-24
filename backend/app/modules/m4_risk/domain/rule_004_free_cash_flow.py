@@ -18,8 +18,8 @@ def evaluate_free_cash_flow(inputs: RuleInputs) -> RiskFinding:
     """Fire when free cash flow is negative or FCF margin is below its config value.
 
     The negative-FCF leg needs no threshold, so it is still judged when the
-    margin threshold is null (TODO(supervisor)); the margin leg is not
-    judged until the supervisor confirms a number (spec D1 refinement).
+    margin threshold is null (not set in config); the margin leg is not
+    judged while it is null (spec D1 refinement).
     """
     thresholds = inputs.thresholds
     free_cash_flow = computed_value(inputs, "MET-015")
@@ -46,7 +46,7 @@ def evaluate_free_cash_flow(inputs: RuleInputs) -> RiskFinding:
                 inputs=inputs,
                 triggered=False,
                 reason=(
-                    "FCF margin threshold is not set (TODO(supervisor)) and free "
+                    "FCF margin threshold is not set (not_configured, D103) and free "
                     "cash flow was not calculated, so this rule cannot judge."
                 ),
                 result="neutral observation: threshold not set",
@@ -64,7 +64,7 @@ def evaluate_free_cash_flow(inputs: RuleInputs) -> RiskFinding:
                 triggered=True,
                 reason=(
                     f"Free cash flow is negative ({free_cash_flow}). The FCF margin "
-                    "threshold is not set (TODO(supervisor)), so the margin leg "
+                    "threshold is not set (not_configured, D103), so the margin leg "
                     "was not judged."
                 ),
                 result="risk finding: rule fired",
@@ -81,7 +81,7 @@ def evaluate_free_cash_flow(inputs: RuleInputs) -> RiskFinding:
             triggered=False,
             reason=(
                 f"Free cash flow is not negative ({free_cash_flow}). The FCF margin "
-                "threshold is not set (TODO(supervisor)), so the margin leg "
+                "threshold is not set (not_configured, D103), so the margin leg "
                 "was not judged."
             ),
             result="neutral observation: threshold not set",

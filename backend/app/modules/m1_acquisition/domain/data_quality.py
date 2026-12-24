@@ -9,6 +9,7 @@ from app.contracts.canonical import (
     PriceBar,
     QualityFlag,
 )
+from app.core.validation_config import validation_thresholds
 
 CORE_STATEMENT_INPUTS = (
     "revenue",
@@ -17,10 +18,10 @@ CORE_STATEMENT_INPUTS = (
     "shareholders_equity",
     "operating_cash_flow",
 )
-# Single home for the shared M1/M2 constants: M2 imports these via
-# app.modules.m1_acquisition.api (never the reverse direction). The 400-day
-# threshold stays a shared code constant until the supervisor rules on config.
-DEFAULT_STALE_ANNUAL_DAYS = 400
+# Shared M1/M2 staleness threshold: config/validation.yaml is the single
+# source of truth (AUD-029); M2 imports this name via
+# app.modules.m1_acquisition.api (never the reverse direction).
+DEFAULT_STALE_ANNUAL_DAYS = validation_thresholds().stale_annual_days
 
 
 def evaluate_ingestion_quality(
@@ -60,7 +61,7 @@ def evaluate_ingestion_quality(
         )
         missing_inputs.append("price_bars")
 
-    periodic = [s for s in statements if s.filing_type in ("10-K", "10-Q")]
+    periodic = [s for s in statements if s.filing_type in ("10-K", "10-K/A", "10-Q", "10-Q/A")]
     if periodic:
         latest = max(periodic, key=lambda s: s.period_end)
         for field_name in CORE_STATEMENT_INPUTS:
@@ -103,7 +104,10 @@ def evaluate_ingestion_quality(
                     reason=f"Statement period_end {stmt.period_end} is in the future.",
                 )
             )
-        if stmt.filing_type == "10-K" and stmt.period_end.month != company.fiscal_year_end_month:
+        if (
+            stmt.filing_type in ("10-K", "10-K/A")
+            and stmt.period_end.month != company.fiscal_year_end_month
+        ):
             flags.append(
                 QualityFlag(
                     code="FISCAL_YEAR_END_MISMATCH",

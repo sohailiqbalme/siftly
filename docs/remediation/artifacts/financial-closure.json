@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-24",
+  "files_changed_by_this_slice": [
+    "backend/app/modules/m3_analysis/domain/durations.py (edited; file itself is uncommitted RM-06 work)",
+    "backend/app/modules/m4_risk/domain/inputs.py (edited; file itself is uncommitted RM-07 work)",
+    "backend/tests/unit/test_financial_closure.py (new, 40 tests)",
+    "docs/remediation/closure-golden-owner-review.md (new)",
+    "docs/remediation/closure-d103-threshold-recommendations.md (new)",
+    "docs/remediation/artifacts/financial-closure.json (new, this file)"
+  ],
+  "head": "2600d95",
+  "items": [
+    {
+      "finding": "Legacy quarterly cash-flow lines (operating_cash_flow, capital_expenditure, depreciation_and_amortisation, dividends_paid) with no duration metadata passed through M3 as standalone quarters and were compared by RULE-006/007, although the pre-RM-06 parser stored year-to-date cumulative values there (longest 60-300d fact) while income lines were 60-120d. Explicit unknown flow durations and period-mismatched flow kinds (annual on quarterly, quarterly on annual, point_in_time flow, cumulative non-derivable on annual) also passed unchecked.",
+      "fix": [
+        "backend/app/modules/m3_analysis/domain/durations.py: legacy quarterly ambiguous cash-flow items withheld as unresolved -> dependent metrics insufficient_data with named reason; explicit unknown/mismatched flow durations withheld; legacy annual rows keep period_type as span assertion and legacy quarterly income/balance lines keep the span the old selection rule enforced",
+        "backend/app/modules/m4_risk/domain/inputs.py: statement_flow_blocker also blocks legacy-unknown quarterly cash flows, explicit unknown durations and period-mismatched kinds for RULE-006/007"
+      ],
+      "id": "B1",
+      "residual": "Legacy annual rows and legacy quarterly income lines are trusted at the span period_type / the old 60-120d selection rule enforced; a legacy row whose stored values contradict that cannot be detected without re-ingestion. Re-ingesting legacy quarterly statements through the current parser records true durations and removes the insufficient_data outcome.",
+      "task": "AUD-007 legacy duration-unknown statements",
+      "verdict": "defect_found_and_fixed_locally"
+    },
+    {
+      "added": "Q3=9M-H1 derivation with FCF and FCF-margin same-duration arithmetic (170, 150, 0.15 hand-computed), negative derived standalone not clamped, incompatible predecessors (different fiscal-year start, currency, provider, source concept) never subtracted, skipped-quarter predecessor span >120d refused, legacy prior creates no trend",
+      "existing": "Q2=H1-Q1 derivation, cumulative-without-predecessor insufficient_data, balance-sheet never subtracted (tests/unit/test_rm06_rm07_regression.py); cash-flow formula unit tests (tests/unit/m3_analysis/test_cash_flow.py)",
+      "id": "B2",
+      "task": "Quarterly vs cumulative cash-flow verification",
+      "verdict": "verified_with_added_tests"
+    },
+    {
+      "changed_entries": [
+        "AMZN 2022-12-31 MET-008 computed 0.0250242103 -> insufficient_data (pre-tax income -5936)",
+        "AMZN 2022-12-31 MET-020 computed -316.0646583 -> insufficient_data (EPS -0.2657684)",
+        "AMZN 2023-12-31 MET-002 computed -12.1774431 -> insufficient_data (prior NI -2722)",
+        "AMZN 2023-12-31 MET-008/MET-020 and 2024-12-31 MET-002 values unchanged, trends removed",
+        "MSFT 2024-06-30 MET-024 5 -> 6 (Piotroski signal 5 leverage 0.0923843707 < 0.1081079689; all 9 signals recalculated)",
+        "NVDA 2023-01-29 MET-008 computed 0.1335064810 -> insufficient_data (tax rate -0.0447261421 outside [0,1])",
+        "NVDA 2024-01-28 MET-008 value unchanged, trend removed"
+      ],
+      "doc": "docs/remediation/closure-golden-owner-review.md",
+      "id": "B3",
+      "method": "Scratch Decimal calculator (no production imports) from fixture inputs; inputs/prices byte-identical to HEAD, only expected entries differ; shipped independent calculator --check on all 10 fixtures: 10/10 CHECK OK; no expected value changed by this slice",
+      "task": "Independent golden recalculation AMZN/MSFT/NVDA",
+      "unjustified_discrepancies": [],
+      "verdict": "justified_owner_approval_pending"
+    },
+    {
+      "config_verified": "config/risk_rules.yaml threshold_version 0.1.0-provisional; all seven values null; RULE-001..005 provisional_tbd; pinned by test_shipped_thresholds_are_all_null",
+      "doc": "docs/remediation/closure-d103-threshold-recommendations.md",
+      "id": "B4",
+      "recommendations": {
+        "consecutive_declining_periods": 2,
+        "max_debt_to_equity": 2.0,
+        "min_current_ratio": 1.2,
+        "min_fcf_margin": 0.02,
+        "min_interest_coverage": 2.0,
+        "min_net_margin": 0.02,
+        "min_quick_ratio": 0.8
+      },
+      "task": "D103 threshold recommendations",
+      "verdict": "recommendations_written_thresholds_still_null"
+    },
+    {
+      "added": "Boundary equality never fires for all six decimal threshold legs, just-below-boundary fires, zero/negative equity fires with thresholds set, missing equity+metrics insufficient_data not safe, incompatible metric period identity never feeds a rule, legacy quarterly cash flow not judged by RULE-006/007, peer exactly-at-minimum vs one-below, negative peer median, incompatible peer period_type/duration_kind/unit/formula-version excluded with minimum not reduced, unknown period identity one side excluded, missing peer result excluded with reason while others compare",
+      "existing": "161 passed across tests/unit/m4_risk, tests/unit/m5_peers, tests/unit/m3_analysis/test_cash_flow.py before additions",
+      "id": "B5",
+      "task": "Risk/peer boundary tests",
+      "verdict": "verified_with_added_tests"
+    }
+  ],
+  "not_done": [
+    "No commit, push or deploy",
+    "No threshold activated; D103 remains a supervisor decision",
+    "No golden expected value changed by this slice; owner approval of RM-06 fixture changes still pending",
+    "RM-08 untouched; no PSX or new features"
+  ],
+  "production_readiness_claimed": false,
+  "slice": "RM-02..RM-07 closure slice B (financial / risk / peer)",
+  "tests": {
+    "affected_suites": "290 passed (tests/unit/m3_analysis, tests/unit/m4_risk, tests/unit/m5_peers, tests/unit/test_rm06_rm07_regression.py, tests/golden)",
+    "closure_plus_regression_plus_golden_after_format": "86 passed",
+    "full_backend_excluding_evaluation": "attempted with -x under parallel-slice CPU contention: stopped at 115 passed, 6 skipped, 1 ERROR in tests/integration/test_m7_explain_verify_flow.py::test_explain_finding_end_to_end; that test passes standalone (1 passed), so the error is not attributed to this slice; full run not repeated. Targeted integration instead: test_m3_analysis_flow + test_m5_peers_flow + test_rm04_rm05_regressions = 103 passed.",
+    "golden_calculator_check": "10/10 fixtures CHECK OK",
+    "lint_typecheck": "ruff check + format clean on changed files; mypy clean on durations.py and inputs.py",
+    "new_file": "backend/tests/unit/test_financial_closure.py",
+    "new_tests_passed": 40
+  },
+  "tree": "main 2600d95 plus uncommitted RM working tree preserved; nothing committed, pushed or deployed by this slice; RM-08 frozen; no PSX or new features"
+}

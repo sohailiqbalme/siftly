@@ -69,6 +69,9 @@ class DisplayContext:
     metric_id: str = ""
     unit: str = ""
     currency: str = ""
+    metric_name: str = ""
+    period_type: str = ""
+    issuer: str = ""
 
 
 def normalize_digits(text: str) -> str:

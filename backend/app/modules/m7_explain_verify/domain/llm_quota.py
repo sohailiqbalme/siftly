@@ -7,6 +7,15 @@ and no unverified text is ever shown. The cap lives in
 config/providers.yaml (`llm.daily_call_quota`, provisional —
 TODO(supervisor) to confirm the number); the clock is injectable so
 tests never wait for midnight.
+
+Counting semantics (RM-03): one unit per logical generation admitted
+through a default (configured-provider) adapter path, acquired before
+the first provider attempt. Retries and failover attempts inside that
+one generation do not recount; a generation that then fails, is
+blocked by the verifier, or falls back still counts, because provider
+work was started. Deterministic answers and explicitly injected test
+adapters acquire nothing. When the cap is exhausted the caller returns
+the deterministic fallback without calling any provider.
 """
 
 import threading

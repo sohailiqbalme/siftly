@@ -11,18 +11,16 @@ writes new rows under a new snapshot id.
 import json
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
-from typing import cast
+from typing import Literal, cast
 from uuid import uuid4
-from weakref import WeakKeyDictionary
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Engine, RowMapping
+from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.orm import Session
 
 from app.contracts.evidence import Evidence, OutputLabel
-from app.contracts.risk import FindingLabel, RiskFinding, ThresholdDistance
+from app.contracts.risk import FindingLabel, FindingStatus, RiskFinding, ThresholdDistance
 
-_TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _M4_TABLE_NAMES = ("analysis_snapshots", "evidence_records", "risk_findings")
 
 
@@ -39,12 +37,11 @@ def _ensure_utc(value: datetime) -> datetime:
 def _get_tables(db: Session) -> dict[str, sa.Table]:
     bind = db.get_bind()
     engine = bind.engine if isinstance(bind, Connection) else bind
-    cached = _TABLE_CACHE.get(engine)
-    if cached is not None:
-        return cached
+    # AUD-040: no permanent reflected-table cache. Reflection is fresh on
+    # every call so a live migration/DDL change is seen immediately
+    # instead of serving a stale table shape for the process lifetime.
     metadata = sa.MetaData()
     tables = {name: sa.Table(name, metadata, autoload_with=engine) for name in _M4_TABLE_NAMES}
-    _TABLE_CACHE[engine] = tables
     return tables
 
 
@@ -99,6 +96,8 @@ def save_findings(db: Session, company_id: str, findings: Sequence[RiskFinding])
             "reason": finding.reason,
             "created_at": now,
         }
+        if "period_type" in tables["risk_findings"].c:
+            finding_values["period_type"] = finding.period_type
         # T10A distances persist as JSON (migration 0009). A database that
         # has not run 0009 yet is tolerated: the finding still saves, and
         # reads return no distances rather than failing.
@@ -146,6 +145,11 @@ def _row_to_finding(finding_row: RowMapping, evidence_row: RowMapping) -> RiskFi
         name=str(finding_row["name"]),
         company_id=str(finding_row["company_id"]),
         period_end=cast(date, finding_row["period_end"]),
+        period_type=(
+            cast("Literal['annual', 'quarterly'] | None", finding_row["period_type"])
+            if "period_type" in finding_row
+            else None
+        ),
         label=cast(FindingLabel, str(finding_row["label"])),
         triggered=bool(finding_row["triggered"]),
         threshold_version=str(finding_row["threshold_version"]),
@@ -153,6 +157,19 @@ def _row_to_finding(finding_row: RowMapping, evidence_row: RowMapping) -> RiskFi
         reason=str(finding_row["reason"]),
         evidence=evidence,
         threshold_distances=distances,
+        # Status/duration persist in evidence inputs (RM-07); legacy rows
+        # without them read as cannot_judge, never a favourable pass.
+        status=cast(
+            FindingStatus,
+            evidence.inputs.get(
+                "finding_status",
+                "triggered" if bool(finding_row["triggered"]) else "cannot_judge",
+            ),
+        ),
+        duration_kind=cast(
+            "Literal['annual', 'quarterly', 'cumulative', 'point_in_time'] | None",
+            evidence.inputs.get("duration_kind"),
+        ),
     )
 
 

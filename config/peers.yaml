@@ -1,0 +1,12 @@
+# Peer comparison policy (FR-7/FR-8, AUD-021/022/029, RM-07).
+# Median and range only — never ranking, never a best company.
+version: "1.1.0"
+# Minimum eligible peers for a median (spec M5-03, D22: three is the
+# smallest set whose median is a middle value). Provisional until the
+# supervisor confirms; the count is of ELIGIBLE peers after exclusions,
+# and it is never silently reduced when a peer lacks data.
+min_peers: 3
+min_peers_status: provisional_tbd # TODO(supervisor): confirm D22
+# A peer whose sector is Unknown cannot be shown comparable: sector
+# applicability (e.g. Altman excluding Financials) cannot be proven.
+require_known_sector: true

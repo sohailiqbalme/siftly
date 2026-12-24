@@ -659,7 +659,7 @@ def test_prune_empty_8k_statements_removes_only_empty_8k_rows(
 def test_insert_statements_refreshes_changed_items_and_skips_identical_duplicates(
     m1_db_session: Session,
 ) -> None:
-    """M-P3-19: a changed re-ingest refreshes items in place; identical rows are skipped."""
+    """AUD-024: a changed re-ingest inserts a new version; identical rows are skipped."""
     repository.upsert_company(m1_db_session, _test_company())
     original = _statement_for(statement_id="stmt-2026", items={"revenue": Decimal("1000")})
     assert repository.insert_statements_if_absent(m1_db_session, [original]) == (1, 0)
@@ -673,21 +673,29 @@ def test_insert_statements_refreshes_changed_items_and_skips_identical_duplicate
     assert repository.insert_statements_if_absent(m1_db_session, [changed]) == (1, 0)
     m1_db_session.commit()
     stored = repository.list_statements_for_company(m1_db_session, "sec:0000000001")
-    assert len(stored) == 1
-    assert stored[0].statement_id == "stmt-2026"
-    assert stored[0].items == {"revenue": Decimal("2000")}
-    assert stored[0].filed_at == datetime(2026, 10, 20, 12, 0, 0, tzinfo=UTC)
+    # History is retained: original v1 plus restated v2 superseding it.
+    assert len(stored) == 2
+    by_version = {stmt.version: stmt for stmt in stored}
+    assert by_version[1].statement_id == "stmt-2026"
+    assert by_version[1].items == {"revenue": Decimal("1000")}
+    assert by_version[2].items == {"revenue": Decimal("2000")}
+    assert by_version[2].supersedes_statement_id == "stmt-2026"
+    assert by_version[2].filed_at == datetime(2026, 10, 20, 12, 0, 0, tzinfo=UTC)
+    latest = repository.list_statements_for_company(
+        m1_db_session, "sec:0000000001", latest_only=True
+    )
+    assert [stmt.version for stmt in latest] == [2]
 
     identical = _statement_for(statement_id="stmt-2026-v3", items={"revenue": Decimal("2000")})
     assert repository.insert_statements_if_absent(m1_db_session, [identical]) == (0, 1)
     m1_db_session.commit()
-    assert len(repository.list_statements_for_company(m1_db_session, "sec:0000000001")) == 1
+    assert len(repository.list_statements_for_company(m1_db_session, "sec:0000000001")) == 2
 
 
 def test_insert_statements_bulk_refresh_leaves_other_companies_untouched(
     m1_db_session: Session,
 ) -> None:
-    """M-P3-19: one bulk refresh updates several changed rows; other companies untouched."""
+    """AUD-024: bulk re-ingest versions several lineages; other companies untouched."""
     repository.upsert_company(m1_db_session, _test_company())
     repository.upsert_company(m1_db_session, _other_test_company())
     repository.insert_statements_if_absent(
@@ -722,12 +730,15 @@ def test_insert_statements_bulk_refresh_leaves_other_companies_untouched(
     assert refreshed == (2, 0)
     m1_db_session.commit()
 
-    stored = {
-        stmt.statement_id: stmt
-        for stmt in repository.list_statements_for_company(m1_db_session, "sec:0000000001")
-    }
-    assert stored["stmt-a"].items == {"revenue": Decimal("1100")}
-    assert stored["stmt-b"].items == {"revenue": Decimal("550")}
+    stored = repository.list_statements_for_company(
+        m1_db_session, "sec:0000000001", latest_only=True
+    )
+    latest_items = {stmt.period_end: stmt.items for stmt in stored}
+    assert latest_items[date(2026, 9, 30)] == {"revenue": Decimal("1100")}
+    assert latest_items[date(2026, 6, 30)] == {"revenue": Decimal("550")}
+    # Both originals are retained as v1 rows.
+    all_rows = repository.list_statements_for_company(m1_db_session, "sec:0000000001")
+    assert len(all_rows) == 4
     other = repository.list_statements_for_company(m1_db_session, "sec:0000000002")
     assert [stmt.items for stmt in other] == [{"revenue": Decimal("700")}]
 
@@ -756,8 +767,12 @@ def test_edgar_parser_skips_unsupported_s1_filing() -> None:
     assert statements == []
 
 
-def test_edgar_parser_unparseable_dates_use_sentinel_and_fallback() -> None:
-    """T35: unparseable filingDate -> 1970 sentinel; bad reportDate -> filingDate fallback."""
+def test_edgar_parser_unparseable_dates_skip_and_flag_never_fabricate() -> None:
+    """AUD-027: bad filingDate/reportDate skip the filing with a flag.
+
+    No 1970-01-01 sentinel and no filingDate-as-period-end fallback:
+    missing dates are explicit, never invented.
+    """
     submissions = make_synthetic_submissions(
         name="Test Synthetic Tech Corp",
         sic_description="Technology",
@@ -765,6 +780,7 @@ def test_edgar_parser_unparseable_dates_use_sentinel_and_fallback() -> None:
         recent_filings=[
             ("10-K", "not-a-date", "2026-09-30", "0000000001-26-000010"),
             ("10-Q", "2026-07-30", "bad-report-date", "0000000001-26-000007"),
+            ("10-Q", "2026-04-30", "2026-03-31", "0000000001-26-000003"),
         ],
     )
     facts = make_synthetic_company_facts(
@@ -774,19 +790,17 @@ def test_edgar_parser_unparseable_dates_use_sentinel_and_fallback() -> None:
         equity_facts=[],
         ocf_facts=[],
     )
-    _company, _inst, statements, _flags = parse_submissions_and_facts(
+    _company, _inst, statements, flags = parse_submissions_and_facts(
         cik10="0000000001",
         ticker="TEST",
         submissions_payload=submissions,
         facts_payload=facts,
     )
-    assert len(statements) == 2
-    by_accn = {stmt.filing_reference: stmt for stmt in statements}
-    bad_filing_date = by_accn["0000000001-26-000010"]
-    assert bad_filing_date.period_end == date(2026, 9, 30)
-    assert bad_filing_date.filed_at == datetime(1970, 1, 1, tzinfo=UTC)
-    bad_report_date = by_accn["0000000001-26-000007"]
-    assert bad_report_date.period_end == date(2026, 7, 30)
+    assert [stmt.filing_reference for stmt in statements] == ["0000000001-26-000003"]
+    codes = {flag.code for flag in flags}
+    assert "MISSING_FILING_DATE" in codes
+    assert "MISSING_PERIOD_END" in codes
+    assert all(stmt.filed_at.year != 1970 for stmt in statements)
 
 
 def test_sec_edgar_client_close_is_safe(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -892,7 +906,8 @@ def test_edgar_parser_maps_sic_description_to_canonical_sector() -> None:
 
 
 def test_edgar_parser_falls_back_to_raw_sector_for_unmapped_sic_description() -> None:
-    """BUG-003: an unmapped SIC description is stored as the sector (previous behaviour)."""
+    """AUD-006: Pharmaceutical Preparations maps to canonical Health Care;
+    the raw SIC description stays as provenance, never as the sector."""
     facts = make_synthetic_company_facts(
         revenue_facts=[],
         net_income_facts=[],
@@ -912,7 +927,7 @@ def test_edgar_parser_falls_back_to_raw_sector_for_unmapped_sic_description() ->
         submissions_payload=submissions,
         facts_payload=facts,
     )
-    assert company.sector == "Pharmaceutical Preparations"
+    assert company.sector == "Health Care"
     assert company.external_ids["sic_description"] == "Pharmaceutical Preparations"
 
     missing = make_synthetic_submissions(
@@ -927,7 +942,7 @@ def test_edgar_parser_falls_back_to_raw_sector_for_unmapped_sic_description() ->
         submissions_payload=missing,
         facts_payload=facts,
     )
-    assert unknown.sector == "Unclassified"
+    assert unknown.sector == "Unknown"  # explicit unknown (AUD-006)
     assert unknown.external_ids["sic_description"] == "Unclassified"
 
 
@@ -997,10 +1012,11 @@ def test_directory_search_index_exact_ticker_first_and_limit() -> None:
 
 
 def test_sec_pacing_rechecks_after_waking() -> None:
-    """m-P16: a request made by another thread during the sleep is honoured on re-check."""
-    # The fake clock starts at 0.0 (not 100.0): adding 0.1 twice to 100.0
-    # leaves a ~3e-15s remainder that a float clock can never advance past,
-    # so the pacing loop would spin forever on a sub-ULP sleep.
+    """m-P16: a request made by another thread during the sleep is honoured on re-check.
+
+    Pacing lives in the shared ProviderHttpClient transport (AUD-026);
+    this exercises it through the public fetch path.
+    """
     now = 0.0
     sleeps: list[float] = []
 
@@ -1015,10 +1031,12 @@ def test_sec_pacing_rechecks_after_waking() -> None:
         now += seconds
         if len(sleeps) == 1:
             # Another thread requested while this one slept.
-            client._last_request_at = now
+            client._http._last_request_at = now
 
     with httpx.Client(
-        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={}))
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, json=SYNTHETIC_DIRECTORY_PAYLOAD)
+        )
     ) as http_client:
         client = SecEdgarClient(
             user_agent=TEST_USER_AGENT,
@@ -1027,20 +1045,19 @@ def test_sec_pacing_rechecks_after_waking() -> None:
             sleep_fn=fake_sleep,
             clock_fn=fake_clock,
         )
-        client._last_request_at = 0.0
-        client._pace_request()
+        client._http._last_request_at = 0.0
+        client.fetch_company_directory()
     assert sleeps == [pytest.approx(0.1), pytest.approx(0.1)]
-    assert client._last_request_at == pytest.approx(0.2)
+    assert client._http._last_request_at == pytest.approx(0.2)
 
 
 def test_sec_pacing_exits_when_clock_does_not_advance() -> None:
     """NFR-8 regression (Round 1 m-P16): a frozen clock must not loop forever.
 
-    Same setup as the NFR-8 evaluation test: the fake clock is fixed at
-    1000.0 and the fake sleep only records, never advancing time. The
-    second _pace_request must sleep exactly once (0.1s) and return; before
-    the fix the while-True loop appended to `sleeps` unboundedly and OOMed
-    the whole test run.
+    The fake clock is fixed at 1000.0 and the fake sleep only records,
+    never advancing time. The second fetch must sleep exactly once
+    (0.1s) and return; before the fix the pacing loop appended to
+    `sleeps` unboundedly and OOMed the whole test run.
     """
     sleeps: list[float] = []
     clock = [1000.0]
@@ -1052,7 +1069,9 @@ def test_sec_pacing_exits_when_clock_does_not_advance() -> None:
         return clock[0]
 
     with httpx.Client(
-        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={}))
+        transport=httpx.MockTransport(
+            lambda _r: httpx.Response(200, json=SYNTHETIC_DIRECTORY_PAYLOAD)
+        )
     ) as http_client:
         client = SecEdgarClient(
             user_agent=TEST_USER_AGENT,
@@ -1060,8 +1079,8 @@ def test_sec_pacing_exits_when_clock_does_not_advance() -> None:
             sleep_fn=_fake_sleep,
             clock_fn=_fake_clock,
         )
-        client._pace_request()
-        client._pace_request()
+        client.fetch_company_directory()
+        client.fetch_company_directory()
     assert len(sleeps) == 1
     assert sleeps[0] == pytest.approx(0.1)
 
@@ -1304,8 +1323,8 @@ def test_fetch_submissions_skips_archive_when_recent_has_five_annuals() -> None:
     assert recent["form"] == ["10-K"] * 5
 
 
-def test_fetch_submissions_fetches_at_most_five_archive_files() -> None:
-    """m-P3-45: 7 archive files -> at most 5 fetched, the rest never requested."""
+def test_fetch_submissions_fetches_at_most_configured_archive_cap() -> None:
+    """AUD-026: 7 archive files with cap 5 -> at most 5 fetched, rest never requested."""
     archive_names = [f"CIK0000000003-submissions-{i:03d}.json" for i in range(1, 8)]
     client, fetched = _make_archive_guard_client(
         submissions=_archive_guard_submissions(
@@ -1317,14 +1336,16 @@ def test_fetch_submissions_fetches_at_most_five_archive_files() -> None:
                 "form": ["10-Q"],
                 "filingDate": ["2025-05-01"],
                 "reportDate": ["2025-03-31"],
-                "accessionNumber": [f"0003-25-{name[25:28]}"],
+                "accessionNumber": [f"0003-25-{name[26:29]}"],
             }
             for name in archive_names
         },
     )
+    client.max_archive_files = 5
     payload = client.fetch_submissions("0000000003")
 
     assert fetched == archive_names[:5]
+    assert client.submissions_truncated is True
     recent = payload["filings"]["recent"]  # type: ignore[index]
     assert recent["form"] == ["10-K"] + ["10-Q"] * 5
 
@@ -1342,8 +1363,18 @@ def test_fetch_submissions_skips_non_dict_and_empty_name_archive_entries() -> No
             ],
         ),
         archive_payloads={
-            "CIK0000000003-submissions-001.json": {"form": ["10-Q"]},
-            "CIK0000000003-submissions-002.json": {"form": ["10-Q"]},
+            "CIK0000000003-submissions-001.json": {
+                "form": ["10-Q"],
+                "filingDate": ["2025-05-01"],
+                "reportDate": ["2025-03-31"],
+                "accessionNumber": ["0003-25-0001"],
+            },
+            "CIK0000000003-submissions-002.json": {
+                "form": ["10-Q"],
+                "filingDate": ["2025-02-01"],
+                "reportDate": ["2024-12-31"],
+                "accessionNumber": ["0003-25-0002"],
+            },
         },
     )
     payload = client.fetch_submissions("0000000003")

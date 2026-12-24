@@ -1,0 +1,851 @@
+{
+  "date": "2026-12-24",
+  "slice": "A of RM-02-RM-07 closure: PostgreSQL disposable verification",
+  "scope": [
+    "AUD-008",
+    "AUD-012",
+    "AUD-024",
+    "AUD-025",
+    "AUD-040 (DB/cache part)"
+  ],
+  "baseline": "main 2600d95 plus uncommitted RM-02..RM-07 working tree; nothing committed/pushed/deployed; RM-08 frozen",
+  "postgres": {
+    "version": "PostgreSQL 18.7 (Ubuntu 18.7-1.pgdg24.04+5) on x86_64-pc-linux-gnu",
+    "is_postgresql_18": true,
+    "source": "PGDG apt pool debs for noble (postgresql-18 18.7-1.pgdg24.04+5, postgresql-client-18 18.7-1.pgdg24.04+5, libpq5 18.7-1.pgdg24.04+2) plus Ubuntu noble liburing2 2.5-1build1; every .deb SHA256-verified against its repository Packages index before extraction",
+    "install": "dpkg -x extract to /tmp/pgdg/root only; no sudo, no system install, no docker/podman",
+    "cluster": "disposable initdb in /tmp/pgdg/data, run as user nobody, 127.0.0.1:55432, trust auth (localhost only), fsync=off/full_page_writes=off (disposable only; durability/crash recovery NOT verified)",
+    "databases": [
+      "aidss_fresh",
+      "aidss_legacy",
+      "aidss_blocked",
+      "aidss_down_clean",
+      "aidss_down_refuse14",
+      "aidss_down_refuse13",
+      "aidss_down_refuse12",
+      "aidss_down_refuse11"
+    ],
+    "app_config": "backend/.venv python; DATABASE_URL env var per command pointing only at disposable DBs; .env never read or edited (no repo .env present)"
+  },
+  "acquisition_attempts": [
+    {
+      "route": "pip download pgserver (embedded Postgres wheel)",
+      "outcome": "downloaded but NOT installed or run: execution-risk check flagged the download; wheel deleted. Recorded as blocked route, not used."
+    },
+    {
+      "route": "apt-get download postgresql-16 (no sudo)",
+      "outcome": "failed: no apt package lists in VM (Unable to locate package)"
+    },
+    {
+      "route": "apt-get update with lists/cache redirected to /tmp",
+      "outcome": "very slow on configured mirrors; killed after PGDG route succeeded; lists deleted to free /tmp"
+    },
+    {
+      "route": "PGDG pool .deb download + SHA256 verify + dpkg -x (postgresql-18)",
+      "outcome": "success: real PostgreSQL 18.7 server/client binaries; only missing shared lib was liburing.so.2, supplied by SHA256-verified Ubuntu noble liburing2 deb"
+    }
+  ],
+  "defect_found_and_fixed": {
+    "id": "PG-TRIG-001",
+    "aud": "AUD-024",
+    "severity": "wrong-error, fail-closed: mutations were blocked but with UndefinedColumn instead of the immutability exception",
+    "detail": "Migration 0013 shared trigger function aidss_block_immutable_mutation() referenced OLD.created_by_user_id / OLD.supersedes_id in IF conditions guarded by TG_TABLE_NAME. PL/pgSQL resolves record fields even when the guard does not match, so UPDATE/DELETE on immutable tables lacking that column raised 'record \"old\" has no field ...'. Bypass (SET LOCAL) and the two FK SET NULL paths still worked.",
+    "fix": "backend/alembic/versions/0013_rm04_integrity_versioning.py: read table-specific columns via to_jsonb(OLD) ->> '<column>' (missing key = NULL on any table); docstring updated with verification record. Migration is uncommitted/unapplied, so no applied-migration history was rewritten.",
+    "regression_test": "backend/tests/unit/test_rm04_postgres_trigger_sql.py (2 tests, pins SQL shape; live behaviour verified by this matrix, not claimed from SQLite)",
+    "run1_before_fix": {
+      "total": 77,
+      "pass": 65,
+      "fail": 12,
+      "failed_ids": [
+        "PG-IMM-financial_statements",
+        "PG-IMM-analysis_snapshots",
+        "PG-IMM-evidence_records",
+        "PG-IMM-metric_results",
+        "PG-IMM-risk_findings",
+        "PG-IMM-peer_comparisons",
+        "PG-IMM-reports",
+        "PG-IMM-assistant_history",
+        "PG-IMM-filing_event_checks",
+        "PG-IMM-filing_events",
+        "PG-18",
+        "PG-B03"
+      ]
+    },
+    "run1_note": "11 of 12 run-1 failures were this defect (10 immutable tables + bypass-leak check); the 12th (PG-B03) was a wrong matrix expectation: on PG the whole alembic command rolls back to the starting revision 0010, stricter than SQLite stopping at 0012. Expectation corrected, behaviour recorded as all-or-nothing.",
+    "run2_after_fix": {
+      "total": 77,
+      "pass": 77,
+      "fail": 0,
+      "failed_ids": []
+    }
+  },
+  "matrix_run2": [
+    {
+      "id": "PG-01",
+      "aud": "AUD-008/012/024/025/040",
+      "item": "fresh upgrade 0001->0014 on PostgreSQL 18",
+      "status": "pass",
+      "detail": "exit=0"
+    },
+    {
+      "id": "PG-02",
+      "aud": "-",
+      "item": "server version is PostgreSQL 18.x",
+      "status": "pass",
+      "detail": "PostgreSQL 18.7 (Ubuntu 18.7-1.pgdg24.04+5) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit"
+    },
+    {
+      "id": "PG-03",
+      "aud": "-",
+      "item": "alembic_version at head",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-04",
+      "aud": "AUD-024",
+      "item": "10 immutability triggers installed",
+      "status": "pass",
+      "detail": "count=10"
+    },
+    {
+      "id": "PG-05",
+      "aud": "AUD-012",
+      "item": "evidence widths varchar(1000/1000/256)",
+      "status": "pass",
+      "detail": "[('character varying', 1000, None), ('character varying', 1000, None), ('character varying', 256, None)]"
+    },
+    {
+      "id": "PG-06",
+      "aud": "AUD-025",
+      "item": "Numeric(38,12) metric/peer, Numeric(28,8) OHLC",
+      "status": "pass",
+      "detail": "metric=('numeric', None, '38,12') price=('numeric', None, '28,8')"
+    },
+    {
+      "id": "PG-07",
+      "aud": "AUD-025",
+      "item": "snapshot user FK ON DELETE SET NULL (confdeltype=n)",
+      "status": "pass",
+      "detail": "confdeltype=n"
+    },
+    {
+      "id": "PG-08",
+      "aud": "AUD-025",
+      "item": "0013 unique/check/FK constraints present",
+      "status": "pass",
+      "detail": "missing=[]"
+    },
+    {
+      "id": "PG-09",
+      "aud": "AUD-012",
+      "item": "max-size evidence 1000/1000/256 round-trip",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-10",
+      "aud": "AUD-012",
+      "item": "evidence source 1001 chars rejected by PG varchar",
+      "status": "pass",
+      "detail": "(psycopg.errors.StringDataRightTruncation) value too long for type character varying(1000) [SQL: INSERT INTO evidence_records VALUES ('ev-over','snap-pg',%(s)s,'f','formula',CAST('{}' AS json),%(n)s,'1','100','system_calculated','1',%(n)s)] [parameters: {'s': 'sssssssssssssssssssssssssssssssssssssss"
+    },
+    {
+      "id": "PG-11",
+      "aud": "AUD-008",
+      "item": "metric annual/quarterly/cumulative/point_in_time/legacy-NULL coexist",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-12",
+      "aud": "AUD-025",
+      "item": "Numeric(38,12) exact round-trip 26 int + 12 frac digits",
+      "status": "pass",
+      "detail": "12345678901234567890123456.123456789012"
+    },
+    {
+      "id": "PG-13",
+      "aud": "AUD-025",
+      "item": "peer Numeric(38,12) exact round-trip",
+      "status": "pass",
+      "detail": "98765432109876543210987654.123456789012"
+    },
+    {
+      "id": "PG-14",
+      "aud": "AUD-025",
+      "item": "OHLC Numeric(28,8) exact round-trip 20 int + 8 frac",
+      "status": "pass",
+      "detail": "12345678901234567890.87654321"
+    },
+    {
+      "id": "PG-15",
+      "aud": "AUD-025",
+      "item": "Numeric(38,12) integer overflow rejected (27 int digits)",
+      "status": "pass",
+      "detail": "(psycopg.errors.NumericValueOutOfRange) numeric field overflow DETAIL:  A field with precision 38, scale 12 must round to an absolute value less than 10^26. [SQL: INSERT INTO metric_results (id,snapshot_id,company_id,evidence_id,metric_id,name,period_end,status,value,unit,reason,version,created_at,p"
+    },
+    {
+      "id": "PG-16",
+      "aud": "AUD-025",
+      "item": "OHLC Numeric(28,8) overflow rejected (21 int digits)",
+      "status": "pass",
+      "detail": "(psycopg.errors.NumericValueOutOfRange) numeric field overflow DETAIL:  A field with precision 28, scale 8 must round to an absolute value less than 10^20. [SQL: INSERT INTO price_bars (id,instrument_id,company_id,trade_date,currency,open,high,low,close,volume,provider,created_at,adjustment,retrieve"
+    },
+    {
+      "id": "PG-17",
+      "aud": "AUD-025",
+      "item": "DB rounds 13th fractional digit (documented); app validate_decimal_fits rejects",
+      "status": "pass",
+      "detail": "stored=1.123456789012 app_rejects=True"
+    },
+    {
+      "id": "PG-IMM-financial_statements",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on financial_statements",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) financial_statements is immutable: UPDATE blocked; insert  delete:(psycopg.errors.RaiseException) financial_statements is immutable: DELETE blocked; insert "
+    },
+    {
+      "id": "PG-IMM-analysis_snapshots",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on analysis_snapshots",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) analysis_snapshots is immutable: UPDATE blocked; insert a  delete:(psycopg.errors.RaiseException) analysis_snapshots is immutable: DELETE blocked; insert a "
+    },
+    {
+      "id": "PG-IMM-evidence_records",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on evidence_records",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) evidence_records is immutable: UPDATE blocked; insert a ne delete:(psycopg.errors.RaiseException) evidence_records is immutable: DELETE blocked; insert a ne"
+    },
+    {
+      "id": "PG-IMM-metric_results",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on metric_results",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) metric_results is immutable: UPDATE blocked; insert a new  delete:(psycopg.errors.RaiseException) metric_results is immutable: DELETE blocked; insert a new "
+    },
+    {
+      "id": "PG-IMM-risk_findings",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on risk_findings",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) risk_findings is immutable: UPDATE blocked; insert a new v delete:(psycopg.errors.RaiseException) risk_findings is immutable: DELETE blocked; insert a new v"
+    },
+    {
+      "id": "PG-IMM-peer_comparisons",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on peer_comparisons",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) peer_comparisons is immutable: UPDATE blocked; insert a ne delete:(psycopg.errors.RaiseException) peer_comparisons is immutable: DELETE blocked; insert a ne"
+    },
+    {
+      "id": "PG-IMM-reports",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on reports",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) reports is immutable: UPDATE blocked; insert a new version delete:(psycopg.errors.RaiseException) reports is immutable: DELETE blocked; insert a new version"
+    },
+    {
+      "id": "PG-IMM-assistant_history",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on assistant_history",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) assistant_history is immutable: UPDATE blocked; insert a n delete:(psycopg.errors.RaiseException) assistant_history is immutable: DELETE blocked; insert a n"
+    },
+    {
+      "id": "PG-IMM-filing_event_checks",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on filing_event_checks",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) filing_event_checks is immutable: UPDATE blocked; insert a delete:(psycopg.errors.RaiseException) filing_event_checks is immutable: DELETE blocked; insert a"
+    },
+    {
+      "id": "PG-IMM-filing_events",
+      "aud": "AUD-024",
+      "item": "trigger blocks UPDATE and DELETE on filing_events",
+      "status": "pass",
+      "detail": "update:(psycopg.errors.RaiseException) filing_events is immutable: UPDATE blocked; insert a new v delete:(psycopg.errors.RaiseException) filing_events is immutable: DELETE blocked; insert a new v"
+    },
+    {
+      "id": "PG-18",
+      "aud": "AUD-024",
+      "item": "SET LOCAL bypass allows mutation, does not leak to next txn",
+      "status": "pass",
+      "detail": "(psycopg.errors.RaiseException) evidence_records is immutable: UPDATE blocked; insert a new versioned row instead (migration/recovery/account deletion must SET LOCAL aidss.immutable_bypass = 'on' for the transaction) CONTEXT:  PL/pgSQL function aidss_block_immutable_mutation() line 28 at RAISE [SQL:"
+    },
+    {
+      "id": "PG-19",
+      "aud": "AUD-024/025",
+      "item": "deleting user SET NULLs snapshot owner, snapshot retained (no bypass)",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-20",
+      "aud": "AUD-024",
+      "item": "deleting superseded statement SET NULLs supersedes_id, amendment retained",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-21",
+      "aud": "AUD-024",
+      "item": "app delete_user_and_tokens on PG: user+history gone, snapshot anonymised, evidence retained",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-C01",
+      "aud": "AUD-025",
+      "item": "duplicate statement lineage version rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint \"uq_statements_lineage_version\" DETAIL:  Key (company_id, filing_family, period_type, period_end, provider, version)=(comp-pg, 10-K, annual, 2025-12-31, SEC_EDGAR, 2) already exists. [SQL: INSERT INTO financial_statement"
+    },
+    {
+      "id": "PG-C02",
+      "aud": "AUD-025",
+      "item": "duplicate metric identity rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint \"uq_metric_results_snapshot_metric_identity\" DETAIL:  Key (snapshot_id, metric_id, period_end, period_type, duration_kind, version)=(snap-pg, MET-PG, 2025-12-31, annual, annual, 1) already exists. [SQL: INSERT INTO metri"
+    },
+    {
+      "id": "PG-C03",
+      "aud": "AUD-025",
+      "item": "duplicate risk identity rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint \"uq_risk_snapshot_rule_period\" DETAIL:  Key (snapshot_id, rule_id, period_end, period_type, threshold_version)=(snap-pg, RULE-1, 2025-12-31, annual, 1) already exists. [SQL: INSERT INTO risk_findings (id,snapshot_id,comp"
+    },
+    {
+      "id": "PG-C04",
+      "aud": "AUD-025",
+      "item": "duplicate peer identity rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint \"uq_peer_snapshot_target_metric\" DETAIL:  Key (snapshot_id, target_company_id, metric_id)=(snap-pg, comp-peer, MET-PG) already exists. [SQL: INSERT INTO peer_comparisons (id,snapshot_id,target_company_id,evidence_id,metr"
+    },
+    {
+      "id": "PG-C05",
+      "aud": "AUD-025",
+      "item": "duplicate price-bar identity (same adjustment) rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.UniqueViolation) duplicate key value violates unique constraint \"uq_price_bars_identity\" DETAIL:  Key (instrument_id, trade_date, provider, adjustment)=(inst-pg, 2026-12-22, provider-a, unadjusted) already exists. [SQL: INSERT INTO price_bars (id,instrument_id,company_id,trade_date,c"
+    },
+    {
+      "id": "PG-C06",
+      "aud": "AUD-025",
+      "item": "snapshot with unknown company FK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.ForeignKeyViolation) insert or update on table \"analysis_snapshots\" violates foreign key constraint \"analysis_snapshots_company_id_fkey\" DETAIL:  Key (company_id)=(nope) is not present in table \"companies\". [SQL: INSERT INTO analysis_snapshots VALUES ('snap-bad','nope',NULL,'1','1',%"
+    },
+    {
+      "id": "PG-C07",
+      "aud": "AUD-025",
+      "item": "snapshot with unknown user FK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.ForeignKeyViolation) insert or update on table \"analysis_snapshots\" violates foreign key constraint \"fk_snapshots_created_by_user\" DETAIL:  Key (created_by_user_id)=(ghost) is not present in table \"users\". [SQL: INSERT INTO analysis_snapshots VALUES ('snap-bad2','comp-pg','ghost','1'"
+    },
+    {
+      "id": "PG-C08",
+      "aud": "AUD-025",
+      "item": "evidence with unknown snapshot FK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.ForeignKeyViolation) insert or update on table \"evidence_records\" violates foreign key constraint \"evidence_records_snapshot_id_fkey\" DETAIL:  Key (snapshot_id)=(nope) is not present in table \"analysis_snapshots\". [SQL: INSERT INTO evidence_records VALUES ('ev-bad','nope','s','f','fo"
+    },
+    {
+      "id": "PG-C09",
+      "aud": "AUD-025",
+      "item": "metric with unknown evidence FK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.ForeignKeyViolation) insert or update on table \"metric_results\" violates foreign key constraint \"metric_results_evidence_id_fkey\" DETAIL:  Key (evidence_id)=(nope) is not present in table \"evidence_records\". [SQL: INSERT INTO metric_results (id,snapshot_id,company_id,evidence_id,metr"
+    },
+    {
+      "id": "PG-C10",
+      "aud": "AUD-025",
+      "item": "statement supersedes unknown id FK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.ForeignKeyViolation) insert or update on table \"financial_statements\" violates foreign key constraint \"fk_statements_supersedes\" DETAIL:  Key (supersedes_id)=(ghost) is not present in table \"financial_statements\". [SQL: INSERT INTO financial_statements (id,company_id,filing_type,peri"
+    },
+    {
+      "id": "PG-C11",
+      "aud": "AUD-025",
+      "item": "OHLC envelope CHECK rejected (high < close)",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"price_bars\" violates check constraint \"ck_price_ohlc_envelope\" DETAIL:  Failing row contains (bar-bad, inst-pg, comp-pg, 2026-12-21, USD, 10.00000000, 10.00000000, 9.00000000, 11.00000000, 1, provider-a, 2026-12-24 12:00:00+00, unadjusted, 2026-1"
+    },
+    {
+      "id": "PG-C12",
+      "aud": "AUD-025",
+      "item": "unknown adjustment basis CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"price_bars\" violates check constraint \"ck_price_adjustment_basis\" DETAIL:  Failing row contains (bar-bad2, inst-pg, comp-pg, 2026-12-21, USD, 10.00000000, 11.00000000, 9.00000000, 10.00000000, 1, provider-a, 2026-12-24 12:00:00+00, magic, 2026-12"
+    },
+    {
+      "id": "PG-C13",
+      "aud": "AUD-025",
+      "item": "price version < 1 CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"price_bars\" violates check constraint \"ck_price_version_positive\" DETAIL:  Failing row contains (bar-bad3, inst-pg, comp-pg, 2026-12-21, USD, 10.00000000, 11.00000000, 9.00000000, 10.00000000, 1, provider-a, 2026-12-24 12:00:00+00, unadjusted, 20"
+    },
+    {
+      "id": "PG-C14",
+      "aud": "AUD-025",
+      "item": "unknown duration_kind CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"metric_results\" violates check constraint \"ck_metric_duration_kind\" DETAIL:  Failing row contains (m-baddk, snap-pg, comp-pg, ev-2, MET-DK, M, 2025-12-31, computed, 1.000000000000, ratio, , 1, 2026-12-24 12:00:00+00, annual, weekly). [SQL: INSERT"
+    },
+    {
+      "id": "PG-C15",
+      "aud": "AUD-025",
+      "item": "unknown metric period_type CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"metric_results\" violates check constraint \"ck_metric_period_type\" DETAIL:  Failing row contains (m-badpt, snap-pg, comp-pg, ev-2, MET-PT, M, 2025-12-31, computed, 1.000000000000, ratio, , 1, 2026-12-24 12:00:00+00, monthly, null). [SQL: INSERT IN"
+    },
+    {
+      "id": "PG-C16",
+      "aud": "AUD-025",
+      "item": "statement period_start after period_end CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"financial_statements\" violates check constraint \"ck_statement_period_bounds\" DETAIL:  Failing row contains (stmt-bad2, comp-pg, 10-K, 2024-12-31, annual, USD, SEC_EDGAR, r, 2026-12-24 12:00:00+00, {}, 2026-12-24 12:00:00+00, null, 10-K, 2025-01-0"
+    },
+    {
+      "id": "PG-C17",
+      "aud": "AUD-025",
+      "item": "unknown filing_type CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"financial_statements\" violates check constraint \"ck_statement_filing_type\" DETAIL:  Failing row contains (stmt-bad3, comp-pg, 10-Z, 2024-12-31, annual, USD, SEC_EDGAR, r, 2026-12-24 12:00:00+00, {}, 2026-12-24 12:00:00+00, null, 10-Z, null, null,"
+    },
+    {
+      "id": "PG-C18",
+      "aud": "AUD-025",
+      "item": "unknown token purpose CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"one_time_tokens\" violates check constraint \"ck_one_time_token_purpose\" DETAIL:  Failing row contains (tok-bad, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, user-tok, magic, 2026-12-24 12:00:00+00, null, 2026-12-24 12:00:00+00"
+    },
+    {
+      "id": "PG-C19",
+      "aud": "AUD-025",
+      "item": "unknown filing check status CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"filing_event_checks\" violates check constraint \"ck_filing_event_check_status\" DETAIL:  Failing row contains (chk-bad, comp-pg, OBS-001, 1, maybe, null, null, null, SEC_EDGAR, 2026-12-24 12:00:00+00). [SQL: INSERT INTO filing_event_checks VALUES ("
+    },
+    {
+      "id": "PG-C20",
+      "aud": "AUD-025",
+      "item": "filing kind/item mismatch CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"filing_events\" violates check constraint \"ck_filing_event_kind_item\" DETAIL:  Failing row contains (fev-bad, chk-pg, comp-pg, auditor_change, 8-K, 4.02, 2026-01-03, null, accn-bad, https://example.test/f, SEC_EDGAR, 2026-12-24 12:00:00+00). [SQL:"
+    },
+    {
+      "id": "PG-C21",
+      "aud": "AUD-025",
+      "item": "unknown risk period_type CHECK rejected",
+      "status": "pass",
+      "detail": "(psycopg.errors.CheckViolation) new row for relation \"risk_findings\" violates check constraint \"ck_risk_period_type\" DETAIL:  Failing row contains (risk-bad, snap-pg, comp-pg, ev-2, RULE-2, R, 2025-12-31, watch, f, 1, [], , 2026-12-24 12:00:00+00, null, monthly). [SQL: INSERT INTO risk_findings (id,"
+    },
+    {
+      "id": "PG-22",
+      "aud": "AUD-024/025",
+      "item": "concurrent identical statement insert: one winner, one unique violation",
+      "status": "pass",
+      "detail": "['committed', 'unique-violation']"
+    },
+    {
+      "id": "PG-23",
+      "aud": "AUD-025",
+      "item": "concurrent distinct statement inserts both commit",
+      "status": "pass",
+      "detail": "['committed', 'committed']"
+    },
+    {
+      "id": "PG-24",
+      "aud": "AUD-024",
+      "item": "transaction rollback leaves no partial snapshot/evidence",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-25",
+      "aud": "AUD-024",
+      "item": "immutability error mid-transaction rolls back earlier insert in same txn",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-26",
+      "aud": "AUD-024",
+      "item": "savepoint rollback undoes only nested work",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-27",
+      "aud": "AUD-040",
+      "item": "fresh SQLAlchemy reflection sees live DDL without restart (no permanent cache)",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-L01",
+      "aud": "AUD-008/012",
+      "item": "upgrade to 0010 (pre-RM-04 schema)",
+      "status": "pass",
+      "detail": "exit=0"
+    },
+    {
+      "id": "PG-L02",
+      "aud": "AUD-008/012/024/025",
+      "item": "upgrade 0010->0014 with representative legacy records",
+      "status": "pass",
+      "detail": "exit=0 ['INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007).']"
+    },
+    {
+      "id": "PG-L03",
+      "aud": "AUD-008/012",
+      "item": "legacy row counts preserved across upgrade",
+      "status": "pass",
+      "detail": "{'financial_statements': 3, 'metric_results': 2, 'evidence_records': 1, 'analysis_snapshots': 1, 'price_bars': 1, 'users': 1} -> {'financial_statements': 3, 'metric_results': 2, 'evidence_records': 1, 'analysis_snapshots': 1, 'price_bars': 1, 'users': 1}"
+    },
+    {
+      "id": "PG-L04",
+      "aud": "AUD-008",
+      "item": "ambiguous legacy metric period_type stays NULL, unambiguous backfilled annual, duration_kind NULL for both",
+      "status": "pass",
+      "detail": "{'metric-ambiguous': (None, None), 'metric-unambiguous': ('annual', None)}"
+    },
+    {
+      "id": "PG-L05",
+      "aud": "AUD-024",
+      "item": "legacy statements gain filing_family + version=1, item_durations NULL",
+      "status": "pass",
+      "detail": "{'stmt-old-annual': ('10-K', 1, None), 'stmt-old-quarterly': ('10-Q', 1, None), 'stmt-old-unamb': ('10-K', 1, None)}"
+    },
+    {
+      "id": "PG-L06",
+      "aud": "AUD-012/025",
+      "item": "legacy evidence text, metric value and price preserved exactly",
+      "status": "pass",
+      "detail": "ev=[(120, 255, 64)] metric=1.250000000000 open=10.12340000"
+    },
+    {
+      "id": "PG-L07",
+      "aud": "AUD-012",
+      "item": "post-upgrade max-size evidence insert accepted",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "id": "PG-L08",
+      "aud": "AUD-024",
+      "item": "triggers installed by legacy upgrade path",
+      "status": "pass",
+      "detail": "count=10"
+    },
+    {
+      "id": "PG-B01",
+      "aud": "AUD-025",
+      "item": "0013 preflight fails closed on orphan/duplicate/envelope/vocab legacy rows",
+      "status": "pass",
+      "detail": "exit=1"
+    },
+    {
+      "id": "PG-B02",
+      "aud": "AUD-025",
+      "item": "preflight names every blocker class with counts",
+      "status": "pass",
+      "detail": "named=['no matching users.id', 'duplicate peer_comparisons', 'OHLC envelope', 'unknown adjustment', 'version < 1', 'unknown purpose', 'unknown status', 'kind/item']"
+    },
+    {
+      "id": "PG-B03",
+      "aud": "AUD-025",
+      "item": "failed upgrade rolls back whole command: stays at 0010, no 0011 widening, no 0013 columns (transactional DDL)",
+      "status": "pass",
+      "detail": "version=0010_m11_api_keys evidence_source_len=120"
+    },
+    {
+      "id": "PG-D01",
+      "aud": "AUD-024",
+      "item": "clean downgrade head->0012 removes triggers/duration_kind",
+      "status": "pass",
+      "detail": "exit=0 triggers=0"
+    },
+    {
+      "id": "PG-D02",
+      "aud": "AUD-024",
+      "item": "re-upgrade to head restores triggers",
+      "status": "pass",
+      "detail": "exit=0 triggers=10"
+    },
+    {
+      "id": "PG-D03",
+      "aud": "AUD-024",
+      "item": "0014 downgrade refuses to destroy item_durations, stays at head",
+      "status": "pass",
+      "detail": "exit=1 version=0014_rm06_item_durations"
+    },
+    {
+      "id": "PG-D04",
+      "aud": "AUD-024/025",
+      "item": "0013 downgrade refuses data-losing downgrade naming blockers",
+      "status": "pass",
+      "detail": "exit=1"
+    },
+    {
+      "id": "PG-D05",
+      "aud": "AUD-024/025",
+      "item": "0013 refusal names the data classes at risk",
+      "status": "pass",
+      "detail": "named=['versioned statements', 'supersession links', 'amendment statements', 'duration_kind', 'risk period_type', 'exceed Numeric(20,6)']"
+    },
+    {
+      "id": "PG-D06",
+      "aud": "AUD-024",
+      "item": "refused downgrade rolls back whole command: still head, item_durations intact",
+      "status": "pass",
+      "detail": "version=0014_rm06_item_durations"
+    },
+    {
+      "id": "PG-D07",
+      "aud": "AUD-008",
+      "item": "0012 downgrade refuses to merge annual/quarterly rows, stays at head",
+      "status": "pass",
+      "detail": "exit=1 version=0014_rm06_item_durations"
+    },
+    {
+      "id": "PG-D08",
+      "aud": "AUD-012",
+      "item": "0011 downgrade refuses narrowing oversized evidence; rollback restores head+triggers",
+      "status": "pass",
+      "detail": "exit=1 version=0014_rm06_item_durations triggers=10"
+    }
+  ],
+  "alembic_commands_run2": [
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_fresh .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_legacy .venv/bin/python -m alembic upgrade 0010_m11_api_keys  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0007_statement_item_sources -> 0008_filing_event_evidence, Add OBS-001 filing-event evidence tables (night run T5).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0008_filing_event_evidence -> 0009_threshold_distances, Add T10A threshold-distance JSON to risk_findings (night run T10).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0009_threshold_distances -> 0010_m11_api_keys, Add api_keys table for per-user API keys (FR-22.4, issue D59)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_legacy .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_blocked .venv/bin/python -m alembic upgrade 0010_m11_api_keys  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0007_statement_item_sources -> 0008_filing_event_evidence, Add OBS-001 filing-event evidence tables (night run T5).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0008_filing_event_evidence -> 0009_threshold_distances, Add T10A threshold-distance JSON to risk_findings (night run T10).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0009_threshold_distances -> 0010_m11_api_keys, Add api_keys table for per-user API keys (FR-22.4, issue D59)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_blocked .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 1,
+      "last_lines": [
+        "  File \"/home/hatch/workspace/fyp-ai-investment-analysis/backend/alembic/versions/0013_rm04_integrity_versioning.py\", line 163, in _preflight",
+        "    raise RuntimeError(",
+        "RuntimeError: 0013 preflight failed; resolve these rows before upgrading (nothing was changed): analysis_snapshots.created_by_user_id rows with no matching users.id: 1; duplicate peer_comparisons (snapshot, target, metric) groups: 1; price_bars violating the OHLC envelope: 1; price_bars with an unknown adjustment basis: 1; price_bars with version < 1: 1; one_time_tokens with an unknown purpose: 1; filing_event_checks with an unknown status: 1; filing_events with an unknown kind/item pairing: 1"
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_clean .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_clean .venv/bin/python -m alembic downgrade 0012_metric_period_type  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running downgrade 0014_rm06_item_durations -> 0013_rm04_integrity_versioning, RM-06 per-item statement durations (AUD-007).",
+        "INFO  [alembic.runtime.migration] Running downgrade 0013_rm04_integrity_versioning -> 0012_metric_period_type, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_clean .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse14 .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse14 .venv/bin/python -m alembic downgrade 0013_rm04_integrity_versioning  (cwd=backend)",
+      "exit_code": 1,
+      "last_lines": [
+        "  File \"/home/hatch/workspace/fyp-ai-investment-analysis/backend/alembic/versions/0014_rm06_item_durations.py\", line 42, in downgrade",
+        "    raise RuntimeError(",
+        "RuntimeError: refusing downgrade: 1 statement(s) carry item_durations metadata that would be destroyed"
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse13 .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse13 .venv/bin/python -m alembic downgrade 0012_metric_period_type  (cwd=backend)",
+      "exit_code": 1,
+      "last_lines": [
+        "  File \"/home/hatch/workspace/fyp-ai-investment-analysis/backend/alembic/versions/0013_rm04_integrity_versioning.py\", line 388, in downgrade",
+        "    raise RuntimeError(\"cannot downgrade 0013 without losing data: \" + \"; \".join(blockers))",
+        "RuntimeError: cannot downgrade 0013 without losing data: versioned statements (version > 1) exist; supersession links exist; amendment statements exist; statement date provenance would be lost; metric duration_kind values would be lost; risk period_type values would be lost; metric values exceed Numeric(20,6) scale; peer values exceed Numeric(20,6) scale"
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse12 .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse12 .venv/bin/python -m alembic downgrade 0011_evidence_capacity  (cwd=backend)",
+      "exit_code": 1,
+      "last_lines": [
+        "  File \"/home/hatch/workspace/fyp-ai-investment-analysis/backend/alembic/versions/0012_metric_period_type.py\", line 53, in downgrade",
+        "    raise RuntimeError(\"cannot remove metric period_type: old unique key would collide\")",
+        "RuntimeError: cannot remove metric period_type: old unique key would collide"
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse11 .venv/bin/python -m alembic upgrade head  (cwd=backend)",
+      "exit_code": 0,
+      "last_lines": [
+        "INFO  [alembic.runtime.migration] Running upgrade 0012_metric_period_type -> 0013_rm04_integrity_versioning, RM-04 database integrity: versioned statements, constraints, precision,",
+        "and Postgres immutability triggers (AUD-008/012/024/025/040).",
+        "INFO  [alembic.runtime.migration] Running upgrade 0013_rm04_integrity_versioning -> 0014_rm06_item_durations, RM-06 per-item statement durations (AUD-007)."
+      ]
+    },
+    {
+      "command": "DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_down_refuse11 .venv/bin/python -m alembic downgrade 0010_m11_api_keys  (cwd=backend)",
+      "exit_code": 1,
+      "last_lines": [
+        "  File \"/home/hatch/workspace/fyp-ai-investment-analysis/backend/alembic/versions/0011_evidence_capacity.py\", line 33, in downgrade",
+        "    raise RuntimeError(\"cannot narrow evidence columns while oversized records exist\")",
+        "RuntimeError: cannot narrow evidence columns while oversized records exist"
+      ]
+    }
+  ],
+  "setup_and_check_commands": [
+    {
+      "command": "pip3 download pgserver --no-deps",
+      "exit_code": 0,
+      "note": "wheel deleted unused after execution-risk flag"
+    },
+    {
+      "command": "apt-get download postgresql-16 postgresql-client-16 libpq5",
+      "exit_code": 0,
+      "note": "apt reported Unable to locate package (no lists); no debs obtained"
+    },
+    {
+      "command": "curl PGDG noble-pgdg Packages.gz + 3 debs; sha256sum -c",
+      "exit_code": 0,
+      "note": "all 3 OK"
+    },
+    {
+      "command": "curl azure.archive.ubuntu.com noble Packages.gz + liburing2 deb; sha256sum -c",
+      "exit_code": 0,
+      "note": "OK"
+    },
+    {
+      "command": "dpkg -x *.deb /tmp/pgdg/root; postgres --version; psql --version",
+      "exit_code": 0,
+      "note": "PostgreSQL 18.7 both; ldd no missing libs after liburing2"
+    },
+    {
+      "command": "su nobody -c 'initdb -D /tmp/pgdg/data -U aidss --auth=trust --encoding=UTF8 --locale=C.UTF-8'",
+      "exit_code": 0
+    },
+    {
+      "command": "su nobody -c 'pg_ctl -D /tmp/pgdg/data -o \"-k /tmp/pgdg/run -p 55432 -c listen_addresses=127.0.0.1 -c fsync=off -c full_page_writes=off\" -w start'",
+      "exit_code": 0
+    },
+    {
+      "command": "createdb aidss_fresh; DATABASE_URL=postgresql+psycopg://aidss@127.0.0.1:55432/aidss_fresh .venv/bin/python -m alembic upgrade head (cwd=backend, manual first run)",
+      "exit_code": 0
+    },
+    {
+      "command": "DATABASE_URL=...aidss_fresh .venv/bin/python /tmp/pgdg/verify.py (run 1, before trigger fix)",
+      "exit_code": 1,
+      "note": "77 items: 65 pass, 12 fail (see defect)"
+    },
+    {
+      "command": "DATABASE_URL=...aidss_fresh .venv/bin/python /tmp/pgdg/verify.py (run 2, after trigger fix)",
+      "exit_code": 0,
+      "note": "77 items: 77 pass, 0 fail"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/unit/test_rm04_postgres_trigger_sql.py -q",
+      "exit_code": 0,
+      "note": "2 passed"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/unit/test_rm04_postgres_trigger_sql.py tests/integration/test_rm04_rm05_regressions.py -k 'migration or trigger_sql' -q",
+      "exit_code": 0,
+      "note": "6 passed, 83 deselected (SQLite migration paths still green after fix)"
+    },
+    {
+      "command": ".venv/bin/ruff check + ruff format --check on 0013 migration and new test",
+      "exit_code": 0
+    },
+    {
+      "command": ".venv/bin/mypy on 0013 migration and new test",
+      "exit_code": 0,
+      "note": "no issues in 2 source files"
+    }
+  ],
+  "aud_outcomes_db_part": {
+    "AUD-008": "Postgres-verified: period_type+duration_kind identity, annual/quarterly/cumulative/point_in_time/legacy-NULL coexist, ambiguous legacy stays NULL on 0010->head upgrade, 0012 downgrade collision refusal.",
+    "AUD-012": "Postgres-verified: varchar(1000/1000/256), max-size round-trip, 1001-char rejection, 0011 narrowing downgrade refusal.",
+    "AUD-024": "Postgres-verified after PG-TRIG-001 fix: triggers block UPDATE/DELETE on all 10 immutable tables with intended error, SET LOCAL bypass scoped to transaction, FK SET NULL allowances, app delete_user_and_tokens. Remaining non-DB limit unchanged: price-bar corrections bump version in place, prior values not retained row-wise.",
+    "AUD-025": "Postgres-verified: lineage/metric/risk/peer/price uniqueness, FKs incl. snapshot-user SET NULL, CHECK vocabularies/envelope, Numeric(38,12)/(28,8) exactness and overflow rejection, fail-closed preflight naming all blocker classes, data-losing downgrade refusals. DB silently rounds excess fractional scale (documented); app validate_decimal_fits rejects it.",
+    "AUD-040": "DB/cache part Postgres-verified: fresh SQLAlchemy reflection sees live DDL without restart; no _TABLE_CACHE in backend/app. BEA live verification remains open (not DB), so AUD-040 overall stays partial."
+  },
+  "not_verified": [
+    "production/docker-compose PostgreSQL 18 image, TLS, backup/restore, crash durability (fsync off, disposable)",
+    "hosted staging, real provider data, BEA live tables (AUD-040 remainder)",
+    "full backend test suite re-run (only migration/trigger subset re-run after fix; parent gate owns full run)",
+    "price-bar prior-value row retention (known AUD-024 design limit, unchanged)"
+  ],
+  "production_readiness_claimed": false
+}

@@ -161,7 +161,7 @@ def test_analysis_endpoints_calculate_persist_and_read_back(
     latest = {r["metric_id"]: r for r in body["results"] if r["period_end"] == "2024-09-30"}
     assert latest["MET-005"]["value"] == "0.12"
     assert latest["MET-005"]["direction"] == "up"
-    assert latest["MET-024"]["value"] == "7"
+    assert latest["MET-024"]["value"] == "8"  # RM-06 original signal 5 (leverage falls)
     assert latest["MET-014"]["evidence"]["output_label"] == "provider_retrieved"
 
     fetched = client.get(f"/api/v1/analysis/companies/{COMPANY_ID}")
@@ -265,4 +265,4 @@ def test_save_metric_results_bulk_persists_a_full_run(
     latest = {r.metric_id: r for r in stored if r.period_end == date(2024, 9, 30)}
     assert latest["MET-005"].value == Decimal("0.12")
     assert latest["MET-005"].direction == "up"
-    assert latest["MET-024"].value == Decimal("7")
+    assert latest["MET-024"].value == Decimal("8")

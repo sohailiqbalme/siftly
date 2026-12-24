@@ -1,58 +1,100 @@
-# Risk rule thresholds (FR-6, docs/04-specs/risk-rules.md).
-# Provisional thresholds are null until confirmed with supervisor; no threshold is invented.
-threshold_version: "0.1.0-provisional"
+# Risk rule thresholds (FR-6, docs/04-specs/risk-rules.md, RM-07, D103).
+# The seven RULE-001–RULE-005 values below are project-defined screening
+# parameters, decided internally under D103 (2026-12-24) from the
+# recommendations in docs/remediation/closure-d103-threshold-recommendations.md.
+# They are early-warning screening floors/maxima for this educational
+# system only — NOT regulatory requirements and NOT universal "healthy
+# company" standards. Final values, rationale and sensitivity check:
+# docs/decisions/D103_RISK_THRESHOLDS.md. A null/absent value remains the
+# explicit not_configured state: that leg is not evaluated and never
+# fires, and missing data is never treated as favourable. Each threshold
+# carries its unit and source; each rule carries enabled + sector
+# applicability. Bump threshold_version on every change; findings record
+# the version they were judged against and snapshots retain it.
+#
+# Sector applicability is an allow-list of canonical sectors
+# (config/sic_sectors.yaml). RULE-001/003/004 list every canonical sector
+# except Financials: current/quick ratios, interest-bearing
+# debt-to-equity, interest coverage and FCF margin are not meaningful
+# constructs for banks/financial firms, so those rules return an explicit
+# not_applicable finding for Financials (whole rule, including its
+# threshold-free legs — the engine has no per-leg sector switch).
+# "Unknown" stays listed so an unclassified company is still judged
+# rather than silently skipped. A future canonical sector must be added
+# here deliberately or those three rules will not apply to it.
+threshold_version: "1.0.0-project-defined"
+threshold_source: "config/risk_rules.yaml (D103 project-defined screening parameters; docs/decisions/D103_RISK_THRESHOLDS.md)"
 
 rules:
   - id: RULE-001
     name: Liquidity risk
+    enabled: true
+    applicable_sectors: ["Technology", "Health Care", "Consumer Discretionary", "Industrials", "Unknown"]
     thresholds:
-      min_current_ratio: null # TODO(supervisor)
-      min_quick_ratio: null # TODO(supervisor)
-    status: provisional_tbd
+      min_current_ratio: { value: 1.2, unit: "x", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+      min_quick_ratio: { value: 0.8, unit: "x", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+    status: project_defined_screening
   - id: RULE-002
     name: Profitability risk
+    enabled: true
+    applicable_sectors: ["*"]
     thresholds:
-      min_net_margin: null # TODO(supervisor)
-    status: provisional_tbd
+      min_net_margin: { value: 0.02, unit: "ratio", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+    status: project_defined_screening
   - id: RULE-003
     name: Leverage risk
+    enabled: true
+    applicable_sectors: ["Technology", "Health Care", "Consumer Discretionary", "Industrials", "Unknown"]
     thresholds:
-      max_debt_to_equity: null # TODO(supervisor)
-      min_interest_coverage: null # TODO(supervisor)
-    status: provisional_tbd
+      max_debt_to_equity: { value: 2.0, unit: "x", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+      min_interest_coverage: { value: 2.0, unit: "x", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+    status: project_defined_screening
   - id: RULE-004
     name: Free cash flow risk
+    enabled: true
+    applicable_sectors: ["Technology", "Health Care", "Consumer Discretionary", "Industrials", "Unknown"]
     thresholds:
-      min_fcf_margin: null # TODO(supervisor)
-    status: provisional_tbd
+      min_fcf_margin: { value: 0.02, unit: "ratio", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+    status: project_defined_screening
   - id: RULE-005
     name: Margin pressure
+    enabled: true
+    applicable_sectors: ["*"]
     thresholds:
-      consecutive_declining_periods: null # TODO(supervisor)
-    status: provisional_tbd
+      consecutive_declining_periods: { value: 2, unit: "periods", source: "D103 project-defined screening parameter, not a regulatory/universal standard (docs/decisions/D103_RISK_THRESHOLDS.md)" }
+    status: project_defined_screening
   - id: RULE-006
     name: Divergence - profit up, cash down
+    enabled: true
+    applicable_sectors: ["*"]
     thresholds: {}
     status: directional_rule
   - id: RULE-007
     name: Divergence - sales up, cash down
+    enabled: true
+    applicable_sectors: ["*"]
     thresholds: {}
     status: directional_rule
   - id: RULE-008
     name: Data quality
+    enabled: true
+    applicable_sectors: ["*"]
     thresholds: {}
     status: validation_rule
 
 # OBS-001 filing-event observation (night run T5, docs/04-specs/risk-rules.md).
 # NOT one of the 8 SRS risk rules above and never scored: dated evidence from
 # SEC submissions feed fields only (NT 10-K/NT 10-Q, 8-K Item 4.01/4.02).
-# Supervisor approval for this observation is still pending.
+# D102 decided internally (2026-12-24): lookback_days 365, so only filing
+# events dated within the last 365 days are reported and the checked range
+# shown to the user is bounded to that window. Wording stays neutral: an
+# event is dated filing evidence, never labelled as distress or fraud.
 filing_event_observation:
   id: OBS-001
   name: Filing-event evidence
-  version: "0.1.0-provisional" # TODO(supervisor)
-  status: provisional_tbd # TODO(supervisor): approve observation scope + wording
+  version: "1.0.0-internal"
+  status: internal_decided
   late_notice_forms: ["NT 10-K", "NT 10-K/A", "NT 10-Q", "NT 10-Q/A"]
   item_forms: ["8-K", "8-K/A"]
   items: ["4.01", "4.02"]
-  lookback_days: null # TODO(supervisor): null = every feed row returned is checked
+  lookback_days: 365

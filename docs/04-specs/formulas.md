@@ -198,10 +198,10 @@ file wins — report the conflict.
 ## Named models
 ### Piotroski F-Score
 **What it measures:** Nine simple yes/no signals from past statements. A higher score means a stronger company on these signals. Each signal is 1 point if true, 0 if false. Score 0-9.
-**Formula:** F-Score = sum of 9 signals: (1) Return on assets > 0; (2) Operating cash flow > 0; (3) Return on assets higher than last period; (4) Operating cash flow > Net income; (5) Long-term debt lower than last period; (6) Current ratio higher than last period; (7) No new shares issued; (8) Gross margin higher than last period; (9) Asset turnover higher than last period.
+**Formula:** F-Score = sum of 9 signals: (1) Return on assets > 0; (2) Operating cash flow > 0; (3) Return on assets higher than last period; (4) Operating cash flow > Net income; (5) Leverage lower than last period (long-term debt / average total assets — Piotroski's original signal); (6) Current ratio higher than last period; (7) No new shares issued; (8) Gross margin higher than last period; (9) Asset turnover higher than last period.
 **Inputs:** Net income, total assets, operating cash flow, long-term debt, current assets, current liabilities, shares outstanding, gross profit and revenue, this period and last period.
 **Source:** [5] Piotroski (2000).
-**Example — illustrative numbers, not a real company:** In the example the company scores 7 of 9. It passes signals 1, 2, 3, 4, 6, 8 and 9. It fails signal 5 (debt rose from $380m to $400m) and signal 7 (shares rose from 9.5m to 10.0m).
+**Example — illustrative numbers, not a real company:** In the example the company scores 8 of 9. It passes signals 1, 2, 3, 4, 5, 6, 8 and 9: signal 5 passes because leverage fell (380/1,350 ≈ 0.281 to 400/1,450 ≈ 0.276) even though debt rose. It fails signal 7 (shares rose from 9.5m to 10.0m).
 ### Altman Z-Score
 **What it measures:** A combined score that estimates the chance of financial distress. Higher is safer. Above 2.99 is the safe zone, 1.81 to 2.99 is the grey zone, below 1.81 is the distress zone. Built for manufacturing companies; it does not apply to banks and other financial companies.
 **Formula:** Z = 1.2 x X1 + 1.4 x X2 + 3.3 x X3 + 0.6 x X4 + 1.0 x X5, where X1 = Working capital / Total assets, X2 = Retained earnings / Total assets, X3 = EBIT / Total assets, X4 = Market value of equity / Total liabilities, X5 = Revenue / Total assets.
@@ -224,3 +224,50 @@ Not every metric fits every company. A bank and a software firm are not judged
 by the same set of ratios. Altman Z-Score does not apply to banks and other
 financial companies. Where a metric does not fit, the system returns
 "not applicable" with a reason (FR-4).
+
+
+## RM-06 conventions (formula version 1.1.0, 2026-12-23)
+
+- **Duration is explicit per line item** (`item_durations`): annual,
+  quarterly (standalone), cumulative (year-to-date), point-in-time, or
+  unknown (legacy, never assumed). A standalone quarter is derived only
+  as cumulative minus the compatible cumulative predecessor (Q2 = H1 − Q1,
+  Q3 = 9M − H1) with same company/currency/provider/source concept and
+  fiscal-year start; the derivation is named in Evidence. Without a
+  compatible predecessor the flow is withheld and dependent metrics are
+  `insufficient_data`. Balance-sheet items, DPS and tax rate are never
+  subtracted. Quarterly figures are quarter rates, never annualised, and
+  never trended against annual or cumulative figures.
+- **Gaps are never bridged:** growth, averages, Piotroski and trends need
+  immediately consecutive periods (annual 300–430 days, quarterly 60–120);
+  a missing intervening period is `insufficient_data` with the gap named.
+  Annual growth is year-on-year; quarterly growth is quarter-on-quarter.
+- **Negative/zero denominators fail closed:** equity, assets, revenue,
+  current liabilities, interest expense, EPS, book value per share,
+  EBITDA, enterprise value, invested capital and prior-period growth
+  bases must be positive, otherwise `insufficient_data` — a negative
+  debt-to-equity or P/E is never shown as a meaningful ratio. Loss
+  numerators (negative margin, negative EBIT coverage, negative OCF/FCF)
+  still compute. Magnitude items (capex, debt, inventory) reported
+  negative are rejected, never `abs()`-corrected.
+- **Tax rate is never clamped:** a direct or derived rate outside
+  [0, 1], or derived from non-positive pre-tax income, makes ROIC
+  `insufficient_data`.
+- **Named models:** Piotroski and Altman are annual-only. Piotroski
+  signal 5 is the original leverage test (above); signal 7 restates
+  prior shares by a reported split factor when one exists — without
+  split data a split cannot be distinguished from issuance (documented
+  limitation). Altman does not apply to Financials (`not_applicable`);
+  an Unknown sector is `insufficient_data` because non-financial
+  applicability cannot be proven. Total liabilities are derived as
+  assets − equity (the equity tag may include non-controlling interests;
+  the tag is disclosed in Evidence) — an adaptation of the original.
+  ROIC uses ending invested capital per this catalogue (adaptation).
+- **Sector:** canonical sectors come from `config/sic_sectors.yaml`
+  (SEC SIC code/range/description; JPM/BAC 6021 → Financials). Unmapped
+  or ambiguous classifications are explicit `Unknown`, never the raw
+  description; the config carries an empty `psx_sector` extension block
+  so a Pakistan adapter adds its own labels without inheriting SEC
+  meanings.
+- **Versioning:** the formula version lives in `config/metrics.yaml`
+  (1.1.0); snapshots retain the version they were computed with.

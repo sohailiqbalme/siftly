@@ -236,7 +236,8 @@ def test_annual_statement_takes_annual_duration_not_quarter() -> None:
 
 
 def test_quarterly_income_takes_quarter_and_cash_flow_takes_year_to_date() -> None:
-    """Synthetic, unverified against filing: 10-Q period fit by statement part."""
+    """AUD-007: standalone quarter cash flow is preferred over YTD when the
+    filer reports both; YTD is only kept (labelled cumulative) otherwise."""
     statements, _codes = _parse(
         {
             "us-gaap": {
@@ -261,7 +262,8 @@ def test_quarterly_income_takes_quarter_and_cash_flow_takes_year_to_date() -> No
     )
     quarterly = statements["10-Q"]
     assert quarterly.items["revenue"] == Decimal("500")
-    assert quarterly.items["operating_cash_flow"] == Decimal("150")
+    assert quarterly.items["operating_cash_flow"] == Decimal("80")
+    assert quarterly.item_durations["operating_cash_flow"].kind == "quarterly"
 
 
 def test_instant_item_rejects_duration_fact() -> None:

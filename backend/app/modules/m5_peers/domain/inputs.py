@@ -16,12 +16,18 @@ from app.contracts.metrics import MetricResult
 
 @dataclass(frozen=True)
 class PeerMetricInput:
-    """One peer company with its matched metric result and market-data date."""
+    """One peer company with its matched metric result and market-data date.
+
+    ``result`` is None when the peer has no usable data at all: the peer
+    is excluded with ``unavailable_reason`` instead of aborting the
+    whole comparison (AUD-022).
+    """
 
     company: Company
     ticker: str
-    result: MetricResult
+    result: MetricResult | None
     price_date: date | None
+    unavailable_reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -34,3 +40,8 @@ class PeerMetricInputs:
     target_result: MetricResult | None
     target_price_date: date | None
     peers: tuple[PeerMetricInput, ...]
+    # Price-metric quote freshness limit from config/providers.yaml
+    # (metric_max_close_age_days); None disables the age check only
+    # when the caller could not read config — never a guessed number.
+    max_price_age_days: int | None = None
+    require_known_sector: bool = True

@@ -54,7 +54,16 @@ macro:
   # them market_code=US and any other market fails closed unsupported_market.
   market_code: US
   cache_ttl_seconds: 21600 # 6h; macro series move daily at most
-  negative_cache_ttl_seconds: 300 # partial/failed snapshots retry after 5 min, not 6h
+  # Per-source cache TTLs by failure class (AUD-013). A transient failure
+  # retries after 5 min; permanent states (stale/implausible/not
+  # configured/...) and quota/auth states cache long so a quota-limited
+  # source (BLS 25/day unregistered) is never refetched every 5 minutes
+  # because another source failed.
+  negative_cache_ttl_seconds: 300 # transient failures only
+  permanent_cache_ttl_seconds: 21600
+  rate_limited_cache_ttl_seconds: 3600
+  authentication_cache_ttl_seconds: 21600
+  quota_cache_ttl_seconds: 21600
   timeout_seconds: 10
   max_retries: 1
   max_response_bytes: 5242880 # 5 MiB cap on any provider response body
@@ -96,6 +105,12 @@ macro:
   bea:
     base_url: "https://apps.bea.gov/api/data"
     daily_call_quota: 200 # self-imposed guard
+    # NIPA table ids. Verified against repo fixtures/docs only
+    # (test_macro_adapters fixtures + adapters README); NOT yet verified
+    # against a live BEA key — confirm via GetParameterValues once a key
+    # is activated, then update this comment (AUD-040).
+    gdp_table: "T10101" # Percent Change From Preceding Period in Real GDP
+    pce_table: "T20804" # Price Indexes for PCE by Major Type of Product
 
 llm:
   # Gemini free primary, Groq free backup. No keys = deterministic fallback.
@@ -151,3 +166,13 @@ voice:
   # Audio disclosure: recorded audio is sent to Groq for transcription;
   # Groq states no training on data, logs possible up to 30 days unless
   # zero-retention is enabled on the account.
+
+sec_edgar:
+  # Bounded SEC response body (companyfacts for heavy filers is large;
+  # the cap is a safety bound, not a target). Archive submission chunks
+  # are fetched per-chunk with isolation until enough annual filings are
+  # found or this hard cap is reached (provenance records truncation).
+  max_response_bytes: 67108864 # 64 MiB
+  max_archive_files: 20
+  timeout_seconds: 10
+  max_retries: 2

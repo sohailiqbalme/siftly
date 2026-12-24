@@ -167,7 +167,8 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
     Proved from the call path, not by assertion: a recording adapter
     captures the exact prompt `explain_report` sends, and the prompt has
     no field that could hold user identity (its fields are subject,
-    question, evidence, findings, language, evidence_context only).
+    question, evidence, findings, language, evidence_context and
+    required deterministic correction notes only).
     """
     # language = explicit en/ur selection; evidence_context aligns by
     # index with evidence. Neither can hold user identity.
@@ -178,6 +179,7 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
         "findings",
         "language",
         "evidence_context",
+        "required_notes",  # deterministic corrections, never user data
     }
     adapter = RecordingAdapter()
     with eval_env.session_factory() as db:

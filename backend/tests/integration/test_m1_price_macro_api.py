@@ -147,7 +147,7 @@ def _mark_bars_validated(db: Session, instrument_id: str, trade_dates: list[date
                 run_id="run-test-1",
                 company_id="sec:0000000001",
                 record_type="price_bar",
-                record_id=f"{instrument_id}:{trade_date.isoformat()}:twelve_data",
+                record_id=f"{instrument_id}:{trade_date.isoformat()}:twelve_data:unknown",
                 is_valid=True,
                 flags_json=[],
                 validated_at=RETRIEVED,
@@ -394,8 +394,8 @@ def test_ingest_rewrites_adapter_placeholder_ids_before_storage(
         statuses = repository._get_tables(db)["record_validation_statuses"]
         db.execute(
             statuses.update()
-            .where(statuses.c.record_id.like("%:twelve_data"))
-            .values(record_id=f"{outcome.instrument.instrument_id}:2026-12-11:massive")
+            .where(statuses.c.record_id.like("%:twelve_data:unknown"))
+            .values(record_id=f"{outcome.instrument.instrument_id}:2026-12-11:massive:unadjusted")
         )
         db.commit()
         latest = repository.get_latest_price_bar(db, outcome.company.company_id)

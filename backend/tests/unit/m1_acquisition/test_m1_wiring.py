@@ -5,7 +5,6 @@ Offline only: SecEdgarClient instances use httpx MockTransport; no live SEC.
 """
 
 from collections.abc import Generator
-from datetime import date
 from pathlib import Path
 
 import httpx
@@ -288,8 +287,8 @@ def test_parse_submissions_skips_filings_with_no_period_end_or_accession() -> No
     assert statements == []
 
 
-def test_parse_submissions_non_string_date_falls_back_to_filing_date() -> None:
-    """m-T07: a non-string report date is ignored; the filing date is used."""
+def test_parse_submissions_non_string_report_date_skips_and_flags() -> None:
+    """AUD-027: a non-string report date skips the filing; no date is invented."""
     submissions = make_synthetic_submissions(
         name="Test Synthetic Tech Corp",
         sic_description="Technology",
@@ -298,15 +297,14 @@ def test_parse_submissions_non_string_date_falls_back_to_filing_date() -> None:
     )
     recent = submissions["filings"]["recent"]  # type: ignore[index]
     recent["reportDate"] = [20260930]
-    _company, _instrument, statements, _flags = parse_submissions_and_facts(
+    _company, _instrument, statements, flags = parse_submissions_and_facts(
         cik10="0000000001",
         ticker="TEST",
         submissions_payload=submissions,
         facts_payload={"facts": {}},
     )
-    assert len(statements) == 1
-    # The non-string report date is ignored; the filing date (2026-10-30) is used.
-    assert statements[0].period_end == date(2026, 10, 30)
+    assert statements == []
+    assert {flag.code for flag in flags} == {"MISSING_PERIOD_END"}
 
 
 def test_parse_submissions_non_string_report_and_filing_dates_skip_the_filing() -> None:

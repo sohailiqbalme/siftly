@@ -82,10 +82,12 @@ def test_load_bundle_keeps_a_corrupt_statement_row_as_a_dict_payload(
         FinancialStatementRow(
             id=f"{COMPANY_ID}:10-K:2026-09-30",
             company_id=COMPANY_ID,
-            filing_type="BOGUS",
+            filing_type="10-K",
             period_end=date(2026, 9, 30),
             period_type="annual",
-            currency="USD",
+            # DB vocabulary checks now reject a bogus filing_type; a
+            # 4-letter currency is the remaining contract-corrupt shape.
+            currency="USDD",
             provider="SEC_EDGAR",
             filing_reference="0001-26-0001",
             filed_at=datetime(2026, 10, 20, tzinfo=UTC),

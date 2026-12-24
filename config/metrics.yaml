@@ -1,5 +1,9 @@
 # Metric registry and applicability rules (SSOT matching docs/04-specs/formulas.md and SRS section 3.9).
-version: "0.1.0"
+# Formula version: bump on every formula/convention change. Recorded on
+# every MetricResult and its Evidence; snapshots retain the version they
+# were computed with. 1.1.0 = RM-06 explicit negative-denominator,
+# duration, gap and named-model conventions (docs/04-specs/formulas.md).
+version: "1.1.0"
 
 # Input sourcing rule (decision D9(b), night run T1): every input line is
 # stored as reported; no line is derived from other lines. An alternate XBRL

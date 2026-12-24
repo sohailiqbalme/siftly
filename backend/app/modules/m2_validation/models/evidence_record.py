@@ -24,12 +24,12 @@ class EvidenceRecordRow(Base):
         nullable=True,
         index=True,
     )
-    source: Mapped[str] = mapped_column(String(120), nullable=False)
-    filing_or_field: Mapped[str] = mapped_column(String(255), nullable=False)
+    source: Mapped[str] = mapped_column(String(1000), nullable=False)
+    filing_or_field: Mapped[str] = mapped_column(String(1000), nullable=False)
     formula: Mapped[str] = mapped_column(Text, nullable=False)
     inputs: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    version: Mapped[str] = mapped_column(String(256), nullable=False)
     result: Mapped[str] = mapped_column(Text, nullable=False)
     output_label: Mapped[str] = mapped_column(String(32), nullable=False)
     contract_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")

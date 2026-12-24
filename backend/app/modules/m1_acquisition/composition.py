@@ -223,6 +223,18 @@ def build_macro_service(
     market_code = (_text(macro_cfg.get("market_code")) or "US").upper()
     cache_ttl = _number(macro_cfg.get("cache_ttl_seconds"), minimum=0, maximum=7 * 86400)
     negative_ttl = _number(macro_cfg.get("negative_cache_ttl_seconds"), minimum=0, maximum=86400)
+    # Optional failure-class TTLs (AUD-013); absent/invalid falls back to
+    # MacroService defaults rather than disabling the whole service.
+    permanent_ttl = _number(
+        macro_cfg.get("permanent_cache_ttl_seconds"), minimum=0, maximum=7 * 86400
+    )
+    rate_limited_ttl = _number(
+        macro_cfg.get("rate_limited_cache_ttl_seconds"), minimum=0, maximum=86400
+    )
+    authentication_ttl = _number(
+        macro_cfg.get("authentication_cache_ttl_seconds"), minimum=0, maximum=7 * 86400
+    )
+    quota_ttl = _number(macro_cfg.get("quota_cache_ttl_seconds"), minimum=0, maximum=7 * 86400)
     timeout = _number(macro_cfg.get("timeout_seconds"), minimum=0.1, maximum=120)
     max_retries = _integer(macro_cfg.get("max_retries"), minimum=0, maximum=5)
     max_response_bytes = _integer(
@@ -289,6 +301,8 @@ def build_macro_service(
     bea_cfg = _mapping(macro_cfg.get("bea")) or {}
     bea_url = _valid_https_url(bea_cfg.get("base_url"))
     bea_quota = _integer(bea_cfg.get("daily_call_quota"), minimum=1, maximum=1_000_000)
+    bea_gdp_table = _text(bea_cfg.get("gdp_table"))
+    bea_pce_table = _text(bea_cfg.get("pce_table"))
     bea: MacroDataSource = (
         BeaMacroSource(
             base_url=bea_url,
@@ -297,6 +311,8 @@ def build_macro_service(
             max_retries=max_retries,
             max_response_bytes=max_response_bytes,
             daily_call_quota=bea_quota,
+            gdp_table=bea_gdp_table or "T10101",
+            pce_table=bea_pce_table or "T20804",
         )
         if bea_url is not None and bea_quota is not None
         else UnavailableMacroSource("BEA", BEA_INDICATOR_IDS)
@@ -307,6 +323,12 @@ def build_macro_service(
         market_code=market_code,
         cache_ttl_seconds=cache_ttl,
         negative_cache_ttl_seconds=negative_ttl,
+        permanent_cache_ttl_seconds=permanent_ttl,
+        rate_limited_cache_ttl_seconds=(
+            rate_limited_ttl if rate_limited_ttl is not None else 3600.0
+        ),
+        authentication_cache_ttl_seconds=authentication_ttl,
+        quota_cache_ttl_seconds=quota_ttl if quota_ttl is not None else 21600.0,
         freshness_days=freshness,
         plausible_ranges=ranges,
     )

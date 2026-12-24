@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "baseline": "audit e32e7b5 (docs/audit/14_TEST_EXECUTION_REPORT.md)",
+  "valid_deterministic_measurement": false,
+  "reason": "runner ignored --out and hit live .env LLM keys (AUD-005); 62/62 reported with 2 strict flags from scorer repeat false positives; CSV restored",
+  "reported": {
+    "questions": 65,
+    "automatic_pass": "62/62",
+    "strict_pass": "62/62",
+    "unsupported_numbers": 0,
+    "manual_rows": [
+      "C03",
+      "C06",
+      "C08"
+    ],
+    "groups": {
+      "A": "28/28",
+      "B": "12/12",
+      "C": "7/7 automatic + 3 manual",
+      "D": "15/15"
+    },
+    "abstention": "14/14",
+    "false_premise_caught": "10/10",
+    "urdu_english_consistency": "15/15",
+    "refusal_on_answerable": "0/51"
+  },
+  "note": "No before/after percentage improvement claimed from an invalid baseline."
+}

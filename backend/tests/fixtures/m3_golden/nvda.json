@@ -225,14 +225,10 @@
         "value": "0.1023322283264416825779849828"
       },
       "MET-008": {
-        "reason": "",
-        "status": "computed",
-        "trend": {
-          "change": "-0.1287571853701181915922316044",
-          "direction": "down",
-          "previous_value": "0.2622636664044579028837369834"
-        },
-        "value": "0.1335064810343397112915053790"
+        "reason": "effective tax rate -0.04472614207127481463764649605 is outside [0, 1] for MET-008; NOPAT is not meaningful and the rate is never clamped",
+        "status": "insufficient_data",
+        "trend": null,
+        "value": null
       },
       "MET-009": {
         "reason": "",
@@ -469,11 +465,7 @@
       "MET-008": {
         "reason": "",
         "status": "computed",
-        "trend": {
-          "change": "0.4172084201252980641034444509",
-          "direction": "up",
-          "previous_value": "0.1335064810343397112915053790"
-        },
+        "trend": null,
         "value": "0.5507149011596377753949498299"
       },
       "MET-009": {
@@ -654,7 +646,7 @@
       }
     }
   },
-  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09.",
+  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09. RM-06 2026-12-23: entries changed only where the documented negative-denominator/tax/Piotroski-leverage conventions change the hand calculation, recomputed with the independent calculator (no engine code).",
   "notes": [
     "Money in $ millions as reported in the filing, except shares_outstanding in millions of shares and dividends_per_share in $ per share.",
     "shares_outstanding is the period-end count from the balance sheet (in millions in the filing).",

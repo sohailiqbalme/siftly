@@ -144,6 +144,8 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
                 "evidence_index": index,
                 "metric_name": (context.metric_name if context else "") or _NOT_AVAILABLE,
                 "period": (context.period if context else "") or _NOT_AVAILABLE,
+                "period_type": (context.period_type if context else "") or _NOT_AVAILABLE,
+                "issuer": (context.issuer if context else "") or _NOT_AVAILABLE,
                 "unit": (context.unit if context else "") or _NOT_AVAILABLE,
                 "currency": (context.currency if context else "") or _NOT_AVAILABLE,
                 "source": record.source,
@@ -185,6 +187,14 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
         ensure_ascii=False,
     )
     question = prompt.question.strip() if prompt.question else ""
+    required_notes = ""
+    if prompt.required_notes:
+        notes = "\n".join(f"- {note}" for note in prompt.required_notes)
+        required_notes = (
+            "Required deterministic corrections/notes — include each of "
+            "these statements EXACTLY as written, before your explanation; "
+            "never omit, soften or contradict them:\n" + notes + "\n"
+        )
     return (
         "You are a friendly financial assistant explaining verified company "
         "figures to a beginner with no finance background. Write in simple, "
@@ -240,6 +250,7 @@ def build_prompt_text(prompt: LlmPrompt) -> str:
         "- If the specific figure asked about is missing or not available in "
         "the fact pack, say so plainly in simple words and briefly summarize "
         "what verified figures are available.\n"
+        f"{required_notes}"
         f"Verified fact pack: {fact_pack}\n"
         f"User question: {question if question else '(none — explain the figures simply)'}"
     )

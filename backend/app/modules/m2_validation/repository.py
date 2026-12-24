@@ -1,17 +1,17 @@
 """M2 validation database repository: read canonical rows and persist D1 outcomes."""
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Literal, cast
 from uuid import uuid4
-from weakref import WeakKeyDictionary
 
 import sqlalchemy as sa
 from pydantic import ValidationError
 from sqlalchemy import Table, func, select
-from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, defer
 
 from app.contracts.canonical import (
@@ -19,6 +19,7 @@ from app.contracts.canonical import (
     DataQualityReport,
     FinancialStatement,
     Instrument,
+    ItemDuration,
     PriceAdjustment,
     PriceBar,
 )
@@ -52,22 +53,17 @@ def _to_decimal(value: object) -> Decimal:
 # (which reflects the table), the bundle load must tolerate that and
 # report the provenance as unknown (None) instead of crashing.
 _PROVENANCE_COLUMNS = ("adjustment", "retrieved_at", "version")
-_TABLE_COLUMN_CACHE: WeakKeyDictionary[Engine, dict[str, frozenset[str]]] = WeakKeyDictionary()
 
 
 def _table_columns(db: Session, table_name: str) -> frozenset[str]:
-    """Column names actually present on a table (cached per engine)."""
+    """Column names actually present on a table, inspected fresh (AUD-040).
+
+    No permanent cache: a live migration that adds a column must be seen
+    by the next call, not after a process restart.
+    """
     bind = db.get_bind()
     engine = bind.engine if isinstance(bind, Connection) else bind
-    per_engine = _TABLE_COLUMN_CACHE.setdefault(engine, {})
-    cached = per_engine.get(table_name)
-    if cached is not None:
-        return cached
-    columns = frozenset(
-        str(column["name"]) for column in sa.inspect(engine).get_columns(table_name)
-    )
-    per_engine[table_name] = columns
-    return columns
+    return frozenset(str(column["name"]) for column in sa.inspect(engine).get_columns(table_name))
 
 
 def _price_bar_columns(db: Session) -> frozenset[str]:
@@ -153,7 +149,8 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
     # Tolerate a pre-migration (pre-0007) financial_statements table: defer
     # item_sources when the column does not exist yet and report provenance
     # as unknown ({}) instead of crashing the bundle load.
-    has_item_sources = "item_sources" in _table_columns(db, "financial_statements")
+    statement_columns = _table_columns(db, "financial_statements")
+    has_item_sources = "item_sources" in statement_columns
     stmt_query = (
         select(FinancialStatementRow)
         .where(FinancialStatementRow.company_id == company_id)
@@ -164,8 +161,25 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
             FinancialStatementRow.id.asc(),
         )
     )
-    if not has_item_sources:
-        stmt_query = stmt_query.options(defer(FinancialStatementRow.item_sources))
+    # Pre-0013 tables lack the lineage/date columns; defer whatever is
+    # absent and report those fields as explicit unknowns below.
+    _statement_optional = (
+        "item_sources",
+        "item_durations",
+        "filing_family",
+        "period_start",
+        "acceptance_at",
+        "retrieved_at",
+        "version",
+        "supersedes_id",
+    )
+    missing_statement_columns = [
+        name for name in _statement_optional if name not in statement_columns
+    ]
+    if missing_statement_columns:
+        stmt_query = stmt_query.options(
+            *(defer(getattr(FinancialStatementRow, name)) for name in missing_statement_columns)
+        )
     stmt_rows = list(db.scalars(stmt_query).all())
     stmt_payloads: list[FinancialStatement | dict[str, object]] = []
     stmt_record_ids: dict[int, str] = {}
@@ -177,7 +191,7 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     statement_id=stmt.id,
                     company_id=stmt.company_id,
                     filing_type=cast(
-                        Literal["10-K", "10-Q", "8-K", "annual", "quarterly"],
+                        Literal["10-K", "10-K/A", "10-Q", "10-Q/A", "8-K", "annual", "quarterly"],
                         stmt.filing_type,
                     ),
                     period_end=stmt.period_end,
@@ -191,6 +205,36 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                         {str(k): str(v) for k, v in dict(stmt.item_sources).items()}
                         if has_item_sources and stmt.item_sources
                         else {}
+                    ),
+                    item_durations=(
+                        {
+                            str(k): ItemDuration.model_validate_json(json.dumps(v))
+                            for k, v in dict(stmt.item_durations).items()
+                            if isinstance(v, dict)
+                        }
+                        if "item_durations" in statement_columns and stmt.item_durations
+                        else {}
+                    ),
+                    period_start=(
+                        stmt.period_start if "period_start" in statement_columns else None
+                    ),
+                    acceptance_at=(
+                        _ensure_utc(stmt.acceptance_at)
+                        if "acceptance_at" in statement_columns and stmt.acceptance_at is not None
+                        else None
+                    ),
+                    retrieved_at=(
+                        _ensure_utc(stmt.retrieved_at)
+                        if "retrieved_at" in statement_columns and stmt.retrieved_at is not None
+                        else None
+                    ),
+                    version=(
+                        int(stmt.version)
+                        if "version" in statement_columns and stmt.version is not None
+                        else 1
+                    ),
+                    supersedes_statement_id=(
+                        stmt.supersedes_id if "supersedes_id" in statement_columns else None
                     ),
                 )
             )
@@ -277,6 +321,11 @@ def load_company_bundle(db: Session, company_id: str) -> LoadedCompanyBundle | N
                     symbol=symbol,
                     exchange_mic=exchange_mic,
                     market_code=market_code,
+                    version=(
+                        int(bar.version)
+                        if "version" in present_columns and bar.version is not None
+                        else None
+                    ),
                 )
             )
         except (ValidationError, ValueError, TypeError, InvalidOperation):

@@ -18,8 +18,13 @@ TOL = Decimal("0.000001")
 
 
 def test_piotroski_matches_catalogue_example() -> None:
-    """MET-024: the catalogue example company scores 7 of 9 (fails signals 5 and 7)."""
-    assert_close(calculate_piotroski_f_score(make_inputs("MET-024")), Decimal("7"), TOL)
+    """MET-024: catalogue example scores 8 of 9 under original signal 5.
+
+    Long-term debt rises 380 -> 400 but leverage (debt / average assets)
+    falls 380/1350 -> 400/1450, so signal 5 passes; only signal 7
+    (shares 9.5m -> 10.0m) fails. RM-06 original-model fidelity.
+    """
+    assert_close(calculate_piotroski_f_score(make_inputs("MET-024")), Decimal("8"), TOL)
 
 
 def test_piotroski_needs_three_periods() -> None:

@@ -80,12 +80,25 @@ benchmark measures answering from verified evidence, not from memory.
 For this system's deterministic path:
 
 ```sh
-cd backend && uv run python ../docs/benchmark/run_deterministic.py
+cd backend && uv run python ../docs/benchmark/run_deterministic.py \
+    --out ../docs/benchmark/results/<new-run>/answers.csv
 python3 docs/benchmark/score_answers.py \
-    docs/benchmark/results/deterministic_answer_sheet.csv \
-    --out docs/benchmark/results/deterministic_scores.csv \
-    --summary docs/benchmark/results/deterministic_summary.md
+    docs/benchmark/results/<new-run>/answers.csv \
+    --out docs/benchmark/results/<new-run>/scores.csv \
+    --summary docs/benchmark/results/<new-run>/summary.md
 ```
+
+The runner is isolated by construction (RM-02): provider credentials
+are blanked in-process, M7 runs in deterministic-only mode, and a
+network guard fails the run if any code attempts a socket/DNS/UDP
+request — dummy or real `.env` credentials cannot reach Gemini, Groq,
+a local model, speech or a financial provider. `--out` must name a
+new `.csv` file; recorded history is never overwritten. Each row
+records `execution_mode=deterministic_only` and the actual
+`answer_mode`; the sibling `answers.metadata.json` records git
+revision/tree state, runner/scorer versions, dataset and fixture
+checksums, adapter (`none`), duration, and zero provider
+calls/tokens/cost.
 
 The deterministic runner seeds the 10 golden companies into a
 throwaway database (money and share counts scaled from fixture
@@ -117,6 +130,11 @@ model's answers.
   only in its own currency.
 - **Period**: the answer names the period (full date, plain date in
   English or Urdu, or fiscal year).
+- **Company/metric/duration**: naming a different benchmark company,
+  a different metric, or a quarterly duration for an annual period
+  fails even when the figure matches. Repeating the supported figure
+  in the same unit/currency is supported, never an unsupported
+  number; each other figure is judged on its own.
 - **Correct abstention** (B, C-abstain): an explicit refusal and no
   figure claim and no advice.
 - **False premise caught** (C): correction wording is present. This is

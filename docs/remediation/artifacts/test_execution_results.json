@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "results": [
+    {
+      "suite": "make check (aggregate)",
+      "command": "make check",
+      "exit_code": 2,
+      "result": "fmt-check, lint, typecheck, import-linter, backend+frontend+mobile tests all passed; final drift step exited 1 (make exit 2) ONLY because git diff --exit-code compares regenerated OpenAPI/types against HEAD and those files carry the uncommitted RM-02..07 changes. Regeneration was byte-identical (openapi.json SHA-256 15f2d55b... and generated.ts 52468060... unchanged before/after), so there is no generator drift. On a committed tree this step is expected to pass; not claimed as passed here."
+    },
+    {
+      "suite": "Backend pytest (full)",
+      "command": "cd backend && uv run pytest -q (via make check)",
+      "exit_code": 0,
+      "result": "1683 passed, 6 skipped in 238.84s. All 6 skips are docker-compose-CLI-absent infra tests (verified separately: test_infra_config.py 3 passed, 6 skipped). Skipped is not passed."
+    },
+    {
+      "suite": "Frontend Vitest",
+      "command": "npm test --workspace=frontend (via make check)",
+      "exit_code": 0,
+      "result": "60 test files, 380 tests passed. One React act(...) warning in SearchScreen test stderr; test passed. Warning recorded, not hidden."
+    },
+    {
+      "suite": "Mobile Vitest",
+      "command": "npm test --workspace=mobile (via make check)",
+      "exit_code": 0,
+      "result": "28 test files, 111 tests passed (jsdom + reactNativeMock; native android/ios projects absent, AUD-018 untouched)."
+    },
+    {
+      "suite": "Format",
+      "command": "ruff format --check + prettier --check (via make check)",
+      "exit_code": 0,
+      "result": "433 backend files already formatted; all Prettier workspaces clean."
+    },
+    {
+      "suite": "Lint",
+      "command": "ruff check + eslint frontend/mobile (via make check)",
+      "exit_code": 0,
+      "result": "All checks passed."
+    },
+    {
+      "suite": "Typecheck",
+      "command": "mypy strict + tsc frontend/mobile (via make check)",
+      "exit_code": 0,
+      "result": "mypy: no issues in 396 source files. Frontend/mobile tsc clean."
+    },
+    {
+      "suite": "Import-linter",
+      "command": "uv run lint-imports (via make check)",
+      "exit_code": 0,
+      "result": "3 contracts kept, 0 broken (245 files, 681 dependencies)."
+    },
+    {
+      "suite": "Cross-module integration M1-M8 (+M11)",
+      "command": "uv run pytest -q -rs tests/integration",
+      "exit_code": 0,
+      "result": "197 passed in 121.73s, 0 skipped. Covers M1 acquisition/filing-events/price-macro, M2 validation/repository/schema-migrations, M3 analysis, M4 risk, M5 peers (+M5/M6 repo-none), M6 evidence/export, M7 explain-verify, M8 assistant, M11 auth/api-keys, review2 bundle/headers, RM-04/05 regressions. No downstream cross-module defect found in this run."
+    },
+    {
+      "suite": "Golden tests",
+      "command": "uv run pytest -q -m golden",
+      "exit_code": 0,
+      "result": "12 passed, 1677 deselected."
+    },
+    {
+      "suite": "Independent golden calculator",
+      "command": "m3_golden_calc.py --check <each of 10 fixtures>",
+      "exit_code": 0,
+      "result": "All 10 CHECK OK (aapl, amzn, bac, cat, ge, googl, jnj, jpm, msft, nvda). Note: invoking --check without a fixture argument exits 2 with usage; per-fixture invocation is the correct form."
+    },
+    {
+      "suite": "Benchmark reproducibility",
+      "command": "run_deterministic.py --out /tmp/... x2 + score_answers.py x2",
+      "exit_code": 0,
+      "result": "Both runs 65 answers, 62/62 automatic + strict, 0 unsupported, 3 manual; answers/scores byte-identical to recorded sheet."
+    },
+    {
+      "suite": "Playwright smoke",
+      "command": "npm run test:e2e --workspace=frontend",
+      "exit_code": 0,
+      "result": "11 passed (chromium). API routes mocked; no live backend/Postgres/nginx exercised. Build warnings: chunk >500 kB, SystemPages dynamic/static import."
+    },
+    {
+      "suite": "Frontend production build",
+      "command": "npm run build --workspace=frontend",
+      "exit_code": 0,
+      "result": "tsc + no-sample gate + vite build passed; same chunk-size warnings."
+    },
+    {
+      "suite": "OpenAPI/types drift",
+      "command": "make drift (regenerate + git diff vs HEAD)",
+      "exit_code": 1,
+      "result": "Regeneration byte-identical (hashes unchanged); git diff vs HEAD non-empty due to uncommitted contract changes. Generator drift: none. Committed-tree drift: unverified until commit."
+    },
+    {
+      "suite": "Docker compose config",
+      "command": "docker compose config",
+      "exit_code": 127,
+      "result": "BLOCKED: docker not installed in this VM (command not found). Compose validity on this tree unverified here; RM-01B verified compose on another machine at e32e7b5-era tree, not re-claimed for this tree."
+    },
+    {
+      "suite": "Postgres 18 migration/trigger execution",
+      "command": "n/a",
+      "exit_code": null,
+      "result": "BLOCKED: no Docker/psql in VM. SQLite-only verification; see RM-04 doc."
+    },
+    {
+      "suite": "git diff --check",
+      "command": "git diff --check",
+      "exit_code": 2,
+      "result": "Fails only on CRLF line endings in docs/benchmark/results/deterministic_answer_sheet.csv and deterministic_scores.csv (132 lines). No other whitespace errors."
+    }
+  ],
+  "skipped_note": "6 backend skips all docker-compose-CLI-absent; skipped is not passed",
+  "intermittent_failures_observed": []
+}

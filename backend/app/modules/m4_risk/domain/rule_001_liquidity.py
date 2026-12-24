@@ -17,7 +17,7 @@ from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
 def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     """Fire when the current or quick ratio falls below its config value.
 
-    Both legs need a threshold: with both thresholds null (TODO(supervisor))
+    Both legs need a threshold: with both thresholds null (not set in config)
     the rule returns a neutral observation and makes no risk judgement.
     With one threshold null, that leg is reported not evaluated with
     its reason and never fires; the set leg is still judged, and a
@@ -44,7 +44,8 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
             inputs=inputs,
             triggered=False,
             reason=(
-                "Liquidity thresholds are not set (TODO(supervisor)), so this rule "
+                "Liquidity thresholds are not set (not_configured, "
+                "not set in config), so this rule "
                 "was not evaluated and no risk judgement was made. Current ratio "
                 f"{current if current is not None else 'unavailable'}; quick ratio "
                 f"{quick if quick is not None else 'unavailable'}."
@@ -62,8 +63,8 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     not_evaluated: list[str] = []
     if thresholds.min_current_ratio is None:
         not_evaluated.append(
-            "current ratio leg (threshold min_current_ratio is not set, "
-            "TODO(supervisor), so no judgement was made on that leg)"
+            "current ratio leg (threshold min_current_ratio is not set (not_configured), "
+            "so no judgement was made on that leg)"
         )
     if thresholds.min_current_ratio is not None:
         if current is None:
@@ -75,7 +76,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     if thresholds.min_quick_ratio is None:
         not_evaluated.append(
             "quick ratio leg (threshold min_quick_ratio is not set, "
-            "TODO(supervisor), so no judgement was made on that leg)"
+            "so no judgement was made on that leg)"
         )
     if thresholds.min_quick_ratio is not None:
         if quick is None:

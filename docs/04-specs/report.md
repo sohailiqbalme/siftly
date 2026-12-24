@@ -63,11 +63,11 @@ the producing module defines one — a computed metric's result is
 comparison's result is `str(peer_median)` when a median exists and its
 status otherwise. (A finding's result is the rule's free-text result, so no
 value match is asserted for findings.) The match is compared as values at
-the system's stored precision (NUMERIC(20,6), Step 1), not as strings:
-Evidence records the exact computed result while the stored figure is that
-result at 6 decimal places, so "0.12" vs "0.120000" and "0.1111111111..." vs
-"0.111111" are the same stored figure; anything further apart is a real
-mismatch. A figure with missing or incomplete provenance is listed as a
+the legacy 6-decimal comparison precision, not as strings. Since RM-04
+(migration 0013) stored metric/peer figures are NUMERIC(38,12) and M3/M5
+quantize the result and Evidence together at build time, so new rows match
+exactly; the 6-place comparison remains only as a tolerance for pre-0013
+rows whose evidence carried full precision against a NUMERIC(20,6) figure. A figure with missing or incomplete provenance is listed as a
 `ProvenanceGap` (`figure_id`, `reason`) in the report's data-quality
 section. The default is stored-with-gaps-listed: the report is stored with
 its gaps listed, never silently filled in, never a guessed value.
@@ -147,12 +147,12 @@ M5 invariant tests.
 
 ## 10. Precision note (D29, FR-9)
 
-M3/M5 Evidence results carry the full-precision computed value while the
-stored figure is NUMERIC(20,6), so the strings never match exactly (for
-example evidence `0.1111111111...` vs stored figure `0.111111`). M6
-compares them as values at the stored precision (§3). Whether M3/M5 should
-quantize evidence results to the stored precision at build time so the
-strings match exactly is recorded as D29 for the end of the project.
+Resolved by RM-04 (migration 0013): stored metric/peer figures are
+NUMERIC(38,12), and M3/M5 quantize deterministically to 12 fractional
+digits (ROUND_HALF_UP) before building the result and its Evidence, so
+displayed value = evidence result = stored value for new rows. M6 still
+compares at legacy 6-decimal precision (§3) solely to keep pre-0013 rows
+verifiable.
 
 ## 11. Evidence bundle export (night run T7, FR-9, FR-10, FR-22)
 

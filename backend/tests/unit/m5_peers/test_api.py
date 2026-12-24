@@ -123,12 +123,14 @@ def test_matched_result_uses_the_index() -> None:
         make_metric("MET-006", Decimal("3"), period_end=date(2024, 9, 30)),
     ]
     index = m5_api._index_peer_results(results)
-    assert m5_api._matched_result(index, "MET-005", date(2024, 9, 30)).value == Decimal("2")
-    assert m5_api._matched_result(index, "MET-005", date(2025, 9, 30)).value == Decimal("2")
-    assert m5_api._matched_result(index, "MET-006", date(2023, 9, 30)).value == Decimal("3")
-    with pytest.raises(PeerDomainError) as exc_info:
-        m5_api._matched_result(index, "MET-999", date(2024, 9, 30))
-    assert exc_info.value.code == "insufficient_data"
+    exact = m5_api._matched_result(index, "MET-005", date(2024, 9, 30))
+    assert exact is not None and exact.value == Decimal("2")
+    fallback = m5_api._matched_result(index, "MET-005", date(2025, 9, 30))
+    assert fallback is not None and fallback.value == Decimal("2")
+    other = m5_api._matched_result(index, "MET-006", date(2023, 9, 30))
+    assert other is not None and other.value == Decimal("3")
+    # AUD-022: a missing metric excludes that peer, never aborts.
+    assert m5_api._matched_result(index, "MET-999", date(2024, 9, 30)) is None
 
 
 def test_matched_result_keeps_the_first_result_on_a_duplicate_period() -> None:

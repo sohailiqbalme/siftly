@@ -242,7 +242,10 @@ def rule_val_004_canonical_linkage(
             )
 
     for bar in price_bars:
-        bar_key = f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+        bar_key = (
+            f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+            f":{bar.adjustment or 'unknown'}"
+        )
         if bar.company_id != company.company_id or bar.instrument_id not in instrument_ids:
             bad_bar_keys.add(bar_key)
             flags.append(

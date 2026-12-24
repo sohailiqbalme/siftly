@@ -49,6 +49,8 @@ class EvidenceContext:
     unit: str = ""
     currency: str = ""
     as_of: str = ""
+    period_type: str = ""
+    issuer: str = ""
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,10 @@ class LlmPrompt:
     findings: list[RiskFinding] = field(default_factory=list)
     language: str | None = None
     evidence_context: list[EvidenceContext] = field(default_factory=list)
+    # Deterministic corrections/notes (false premise, missing data,
+    # applicability, conflict) that must survive verbatim in the final
+    # answer; M7 re-adds and re-verifies any the model omits.
+    required_notes: tuple[str, ...] = ()
 
 
 class LlmProviderError(Exception):

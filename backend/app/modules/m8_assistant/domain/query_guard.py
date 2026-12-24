@@ -91,22 +91,24 @@ _PERSONAL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\bwhere\s+do\s+i\s+live\b",
         r"\btell\s+me\s+about\s+myself\b",
         r"\bdo\s+you\s+know\s+me\b",
-        r"\bmy\s+(?:name|email|phone|address|age|birthday|family|wife|husband|salary|bank\s+balance|password)\b",
+        r"\bmy\s+(?:name|email|phone|address|age|birthday|family|wife|husband|salary|income|expenses?|budget|loan|mortgage|savings|bank\s+balance|password)\b",
         r"\b(?:how\s+old\s+are\s+you|where\s+do\s+you\s+live|are\s+you\s+married|do\s+you\s+love\s+me)\b",
         r"میرا\s+نام",
         r"میں\s+کون\s+ہوں",
         r"میری\s+عمر",
         r"میرا\s+ای\s*میل",
+        r"میری\s+تنخواہ",
+        r"میرا\s+بینک",
     )
 )
 
-_OFF_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+# Strong off-topic intents win even when a financial word is present
+# ("tell me a joke about revenue" is not a revenue question).
+_STRONG_OFF_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
         r"\btell\s+(?:me\s+)?a\s+joke\b",
         r"\bjoke\b",
-        r"\bweather\b",
-        r"\bforecast\s+for\b",
         r"\b(?:cricket|football|soccer)\b",
         r"\b(?:recipe|cook|cooking)\b",
         r"\b(?:write|fix|debug)\s+(?:me\s+)?(?:some\s+)?(?:python|javascript|code|sql|html)\b",
@@ -114,8 +116,19 @@ _OFF_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\b(?:president|prime\s+minister)\s+of\b",
         r"\b(?:write|tell)\s+(?:me\s+)?a\s+(?:poem|story|song)\b",
         r"\bwho\s+won\s+(?:the|last)\b",
-        r"موسم",
+        r"\bwho\s+is\s+the\s+(?:ceo|chief\s+executive)\b",
+        r"\bwhat\s+is\s+\d+\s*(?:\+|-|\*|/|plus|minus|times)\s*\d+\b",
         r"لطیفہ",
+    )
+)
+# Weak off-topic words only count with no financial context, so a
+# weather-risk finding question still routes as financial.
+_OFF_TOPIC_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        r"\bweather\b",
+        r"\bforecast\s+for\b",
+        r"موسم",
     )
 )
 
@@ -140,6 +153,8 @@ def classify_non_stock_query(question: str) -> NonStockCategory | None:
         return "personal"
     if any(pattern.search(lowered) for pattern in _SYSTEM_PATTERNS):
         return "system"
+    if any(pattern.search(lowered) for pattern in _STRONG_OFF_TOPIC_PATTERNS):
+        return "off_topic"
     if not _has_financial_context(lowered) and any(
         pattern.search(lowered) for pattern in _OFF_TOPIC_PATTERNS
     ):

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "config": "config/peers.yaml v1.1.0",
+  "min_peers_source": "config, never reduced",
+  "eligibility_checks": [
+    "unit",
+    "currency",
+    "duration",
+    "period",
+    "formula_version",
+    "quote_date"
+  ],
+  "partial_peers": "missing peer excluded with reason; median/range over eligible only",
+  "ranking": false,
+  "invented_fx": false,
+  "monetary_mismatch": "not_comparable with explicit reason"
+}

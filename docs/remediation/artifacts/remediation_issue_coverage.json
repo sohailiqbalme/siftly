@@ -1,0 +1,268 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "issues": [
+    {
+      "milestones": [
+        "RM-02"
+      ],
+      "id": "AUD-005",
+      "severity": "P1",
+      "title": "run_deterministic.py ignores --out and hits live .env LLM keys",
+      "status": "verified_local",
+      "evidence": "Provider credentials blanked in-process, deterministic-only M7, network guard (connect/connect_ex/sendto/sendmsg/DNS); validated --out/--questions; atomic no-overwrite answers+metadata; per-row execution_mode/answer_mode; metadata git/tree/runner v3/scorer v2/dataset+fixture SHA-256/adapter none/provider_calls=0/tokens=0/cost=0. Final phase: 2 fresh runs byte-identical to recorded sheet (answers SHA-256 5b70eee9..., scores c8556400...), 62/62 automatic, 0 unsupported."
+    },
+    {
+      "milestones": [
+        "RM-02"
+      ],
+      "id": "AUD-041",
+      "severity": "P2",
+      "title": "score_answers.py double-count false positive and documentation drift",
+      "status": "verified_local",
+      "evidence": "Scorer v2: repeated supported values supported (A05, A11 unsupported=0); each other claim judged on company/metric/period/duration/currency/unit/scale/sign/value incl. accounting-parentheses negatives. Benchmark README synced. Wider doc drift outside benchmark remains RM-14 scope."
+    },
+    {
+      "milestones": [
+        "RM-02"
+      ],
+      "id": "AUD-049",
+      "severity": "P3",
+      "title": "4 pytest DeprecationWarnings in test_w4_backend_security.py",
+      "status": "verified_local",
+      "evidence": "Already fixed at HEAD; verified 18 passed under -W error::DeprecationWarning (RM-02 checkpoint)."
+    },
+    {
+      "milestones": [
+        "RM-03"
+      ],
+      "id": "AUD-002",
+      "severity": "P1",
+      "title": "Daily LLM quota bypassed for all M8 assistant calls",
+      "status": "verified_local",
+      "evidence": "Every default-adapter generation (explain, assistant, line-item, follow-up, summary, unmatched, failover/retries within one generation) acquires exactly one quota unit before first provider attempt; counting semantics documented in llm_quota.py; failed/blocked count, deterministic/injected acquire nothing, exhausted returns deterministic fallback with no provider call. Controlled-adapter tests, no credits."
+    },
+    {
+      "milestones": [
+        "RM-03"
+      ],
+      "id": "AUD-003",
+      "severity": "P1",
+      "title": "False-premise corrections and missing-metric notes dropped on LLM response",
+      "status": "verified_local",
+      "evidence": "required_notes carried through prompt, omitted notes re-added as plain statements, complete final text re-verified, else deterministic fallback carrying the notes. C01-C10 shapes tested with omitting controlled adapter; benchmark C rows pass (7/7 automatic, 3 manual)."
+    },
+    {
+      "milestones": [
+        "RM-03"
+      ],
+      "id": "AUD-004",
+      "severity": "P1",
+      "title": "query_guard only on unmatched intent; bypass / summary dump",
+      "status": "verified_local",
+      "evidence": "Non-stock query guard + scope guard run before financial routing/evidence loads; strong off-topic/personal patterns win over financial words (EN/UR/mixed); unmatched falls back to unmatched_text, never summary, on no-LLM/quota/provider-failure paths."
+    },
+    {
+      "milestones": [
+        "RM-03"
+      ],
+      "id": "AUD-030",
+      "severity": "P2",
+      "title": "_answer_line_items bypasses LLM; _verify omits periods; *_source breaks period types",
+      "status": "verified_local",
+      "evidence": "Line items use LLM-or-fallback path; _verify passes per-evidence periods; *_source stripped in matching and not verifier observations; verification period/duration/metric/currency/scale/sign aware (wrong variants block)."
+    },
+    {
+      "milestones": [
+        "RM-04"
+      ],
+      "id": "AUD-008",
+      "severity": "P1",
+      "title": "metric_results lacks period_type; DB reload mixes annual/quarterly trends",
+      "status": "partial_local",
+      "evidence": "Migration 0012 period_type + 0013 duration_kind; app writes/reads both; trends never mix annual/quarterly/cumulative/point-in-time/unknown; ambiguous legacy stays NULL. SQLite-verified only; Postgres execution unverified (no Docker/psql in VM)."
+    },
+    {
+      "milestones": [
+        "RM-04"
+      ],
+      "id": "AUD-012",
+      "severity": "P1",
+      "title": "evidence_records widths smaller than Evidence contract max_length",
+      "status": "partial_local",
+      "evidence": "Migration 0011 widens to 1000/1000/256; max-size round-trip + explicit over-limit rejection tests. SQLite does not enforce varchar; Postgres round-trip unverified."
+    },
+    {
+      "milestones": [
+        "RM-04"
+      ],
+      "id": "AUD-024",
+      "severity": "P2",
+      "title": "Immutability ORM-only; M1 overwrites statements in place",
+      "status": "partial_local",
+      "evidence": "Versioned statement rows + supersession + cutoff selection (no future leakage), identical re-ingest idempotent, snapshots retain original evidence; ORM before_update/before_delete; Postgres triggers in 0013 with SET LOCAL bypass. Trigger execution Postgres-unverified. Price-bar corrections bump version in place; prior values not retained row-wise (snapshot evidence retains displayed figures)."
+    },
+    {
+      "milestones": [
+        "RM-04"
+      ],
+      "id": "AUD-025",
+      "severity": "P2",
+      "title": "Uniqueness/FK/precision gaps in canonical schema",
+      "status": "partial_local",
+      "evidence": "0013 lineage/risk/peer/price uniqueness, snapshot user FK ON DELETE SET NULL, composite indexes, OHLC-envelope + vocabulary CHECKs, Numeric(38,12) metric/peer + Numeric(28,8) OHLC with deterministic quantization (ROUND_HALF_UP, 12dp) and fit validation, fail-closed preflight. SQLite-verified; Postgres unverified."
+    },
+    {
+      "milestones": [
+        "RM-04",
+        "RM-05",
+        "RM-06"
+      ],
+      "id": "AUD-040",
+      "severity": "P2",
+      "title": "Permanent table caches, unverified BEA tables, unsigned line items, Piotroski 5/7",
+      "status": "partial_local",
+      "evidence": "Permanent _TABLE_CACHE eliminated M1-M6 (fresh reflection, live-DDL test); unsigned items documented per item, no blind abs(); Piotroski signal 5/7 fixed in RM-06. BEA T10101/T20804 config-driven and fixture/docs-verified only, NOT live-verified (key activation + live check pending) - this keeps AUD-040 partial."
+    },
+    {
+      "milestones": [
+        "RM-05"
+      ],
+      "id": "AUD-013",
+      "severity": "P1",
+      "title": "MacroService 300s negative cache can exhaust BLS quota",
+      "status": "partial_local",
+      "evidence": "Per-source cache, TTL by failure class (permanent/rate-limit/auth/quota configurable in config/providers.yaml), single-flight, recovery tests; backend codes rate_limited/authentication_failed/quota_exhausted. Frontend labels for new codes still fall back to unknown (follow-up; no redesign in scope) - keeps AUD-013 partial."
+    },
+    {
+      "milestones": [
+        "RM-05"
+      ],
+      "id": "AUD-014",
+      "severity": "P1",
+      "title": "DUPLICATE_PRICE_BAR ignores provider/instrument; VAL-015 flags near-breakeven swings",
+      "status": "verified_local",
+      "evidence": "Duplicate identity instrument+date+provider+basis (version = correction counter), exact-occurrence flagging; VAL-015 signed-swing scope with zero/small/large/multiplier tests. Note: AUD-014 was not listed under RM-05 in roadmap 18; implemented in RM-05 per progress matrix (deviation recorded)."
+    },
+    {
+      "milestones": [
+        "RM-05"
+      ],
+      "id": "AUD-026",
+      "severity": "P2",
+      "title": "SEC EDGAR float JSON, no body cap, unguarded archive chunks",
+      "status": "verified_local",
+      "evidence": "Decimal-safe JSON (parse_float=Decimal), 64 MiB config body cap, timeout/bounded retries/Retry-After, pacing <=10 req/s, per-archive-chunk isolation+alignment+dedupe+truncation flag, provenance log (URL/status/bytes/SHA-256/time). Fake-transport matrix 200/404/429/500/503/timeout/malformed/empty/oversized/partial/concurrent. No live SEC calls."
+    },
+    {
+      "milestones": [
+        "RM-05"
+      ],
+      "id": "AUD-027",
+      "severity": "P2",
+      "title": "edgar_parser skips 10-K/A & 10-Q/A, 1970/filingDate fallbacks; filing_events list items",
+      "status": "verified_local",
+      "evidence": "10-K/A + 10-Q/A parsed and versioned via RM-04 lineage; no 1970/fabricated dates, missing report/filing date skips+flags; period_start/acceptance_at/retrieved_at explicit-or-None; filing_events list items accepted, OBS-001 scope retained. Live SEC submissions check not run (no live calls in scope)."
+    },
+    {
+      "milestones": [
+        "RM-06"
+      ],
+      "id": "AUD-006",
+      "severity": "P1",
+      "title": "sic_sectors.yaml lacks Financials; MET-025 exclusion fails on real banks",
+      "status": "verified_local",
+      "evidence": "config/sic_sectors.yaml v1.1.0 canonical sectors, ranges/exact/description; JPM/BAC 6021 and GS/MS 6211 Financials, MET-025 not_applicable; explicit Unknown; empty psx_sector extension; sector_classification.py strict validation. Visa 7389 Unknown by design (not guessed)."
+    },
+    {
+      "milestones": [
+        "RM-06"
+      ],
+      "id": "AUD-007",
+      "severity": "P1",
+      "title": "10-Q cash flows store 6m/9m YTD alongside 3m income items",
+      "status": "partial_local",
+      "evidence": "Per-item durations contract+parser+migration 0014; standalone derivation Q2=H1-Q1, Q3=9M-H1 compatible-only with evidence; cumulative withheld -> insufficient_data. Legacy rows without durations pass as unknown; old quarterly flows cannot be proven standalone - keeps AUD-007 partial."
+    },
+    {
+      "milestones": [
+        "RM-06",
+        "RM-07"
+      ],
+      "id": "AUD-009",
+      "severity": "P1",
+      "title": "M3 prior lookup and M4 RULE-005 bridge missing/gap periods",
+      "status": "verified_local",
+      "evidence": "Consecutive-only prior/prior2/trends (annual 300-430d, quarterly 60-120d), gap reasons named, QoQ/YoY/annual/cumulative distinct; RULE-005 gap-aware consecutive runs + threshold distance same counting; M4 prior only when consecutive."
+    },
+    {
+      "milestones": [
+        "RM-07"
+      ],
+      "id": "AUD-010",
+      "severity": "P1",
+      "title": "RULE-007 suppresses revenue-vs-OCF leg when receivables missing",
+      "status": "verified_local",
+      "evidence": "RULE-007 legs evaluate independently; missing receivables named not-judged, cash leg still fires."
+    },
+    {
+      "milestones": [
+        "RM-06",
+        "RM-07"
+      ],
+      "id": "AUD-011",
+      "severity": "P1",
+      "title": "Unchecked negative denominators/equity/EPS/EBITDA/prior NI, unclamped tax_rate",
+      "status": "verified_local",
+      "evidence": "All-26 formula edge audit: positive-denominator conventions, tax rate [0,1] no clamp, prior-loss growth uncomputed, loss numerators compute; RULE-003 negative/zero equity fires threshold-free; boundary equality never fires; missing never favourable. Conventions in docs/04-specs/formulas.md."
+    },
+    {
+      "milestones": [
+        "RM-07"
+      ],
+      "id": "AUD-021",
+      "severity": "P2",
+      "title": "M5 peer comparison omits currency/unit alignment",
+      "status": "verified_local",
+      "evidence": "Per-peer unit/currency/duration/period/formula-version/quote-date eligibility; dimensionless not rejected for currency; monetary mismatch not_comparable with reason; no invented FX."
+    },
+    {
+      "milestones": [
+        "RM-07"
+      ],
+      "id": "AUD-022",
+      "severity": "P2",
+      "title": "M5 aborts whole comparison/metric if one peer lacks data",
+      "status": "verified_local",
+      "evidence": "Partial peers: missing peer excluded with reason, median/range over eligible >= config min_peers (never reduced), counts/reasons/values/periods preserved, persistence reconstruction tested."
+    },
+    {
+      "milestones": [
+        "RM-07"
+      ],
+      "id": "AUD-028",
+      "severity": "P2",
+      "title": "RULE-008 false findings under price.provider=none; M4 period_end-only match",
+      "status": "verified_local",
+      "evidence": "RULE-008 provider_disabled/missing_credentials = not_configured; unavailable/stale/invalid/corrupt = data_quality. M4 matches metric_id+period_end+period_type+duration from one run."
+    },
+    {
+      "milestones": [
+        "RM-06",
+        "RM-07"
+      ],
+      "id": "AUD-029",
+      "severity": "P2",
+      "title": "Hardcoded thresholds/versions violate Rule 10",
+      "status": "verified_local",
+      "evidence": "Formula version 1.1.0 config/metrics.yaml SSOT; config/validation.yaml + config/peers.yaml (v1.1.0) new; risk threshold config enabled/sector/unit/source/range validation, D103 nulls preserved, test_only labelled; M8 suggested count from config; invalid config fails closed; snapshots retain version."
+    }
+  ],
+  "counts": {
+    "total_unique": 25,
+    "verified_local": 18,
+    "partial_local": 7
+  }
+}

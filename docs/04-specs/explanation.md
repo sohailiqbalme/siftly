@@ -72,10 +72,11 @@ the verifier does not change.
 
 - `number`: supported only when `evidence_index` is in range and the value
   matches that Evidence record's `result` as a value at the stored
-  NUMERIC(20,6) precision — both sides parsed as `Decimal` and compared
-  after quantizing to 6 places (`domain/number_match.py`, the Step 8 D29
-  rule: "0.12" vs "0.120000" match; anything further apart is a real
-  mismatch). A non-decimal evidence result, an out-of-range index, or a
+  legacy NUMERIC(20,6) comparison precision — both sides parsed as
+  `Decimal` and compared after quantizing to 6 places
+  (`domain/number_match.py`, the Step 8 D29 rule, retained as a tolerance
+  for pre-0013 rows; storage is NUMERIC(38,12) since RM-04 and new
+  evidence results match stored figures exactly). A non-decimal evidence result, an out-of-range index, or a
   mismatch blocks the claim with a reason.
 - `evaluative`: supported only when a finding with the claimed `finding_id`
   exists in the findings given and its label equals the claimed label.

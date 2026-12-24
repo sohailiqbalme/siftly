@@ -6,8 +6,8 @@ figure sits from the limit configured in `config/risk_rules.yaml`:
 the absolute gap, and the gap as a percent of the limit where that is
 meaningful (never for a zero limit or a count of periods).
 
-Thresholds are supervisor-owned. Every shipped threshold is currently
-null (TODO(supervisor)), so every threshold leg honestly reports
+Thresholds are config-owned project-defined screening parameters
+(D103). A leg whose threshold is null honestly reports
 `limit_not_set` with no distance — a threshold is never invented here.
 RULE-006–RULE-008 use no threshold at all and report
 `no_limit_for_this_check`. The threshold-free legs of RULE-002 (net
@@ -19,6 +19,7 @@ This is arithmetic on a reported figure and a set limit only: no
 advice, no score, no ranking, no prediction.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from app.contracts.risk import (
@@ -99,24 +100,47 @@ def _distance(
     )
 
 
-def _consecutive_declines(inputs: RuleInputs, metric_id: str) -> tuple[int, int]:
-    """Return (falls in a row ending at the latest value, computed count).
+def _is_consecutive(previous_end: date, current_end: date, period_type: str) -> bool:
+    """One-period spacing (mirrors M3 trend windows; M4 cannot import M3 domain)."""
+    low, high = (300, 430) if period_type == "annual" else (60, 120)
+    return low <= (current_end - previous_end).days <= high
 
-    Same counting as RULE-005 itself: computed values only, oldest first.
+
+def consecutive_declines(inputs: RuleInputs, metric_id: str) -> tuple[int, int, list[date], bool]:
+    """(falls in a row ending at the latest period, computed count, run, latest computed).
+
+    Gap-aware (AUD-009): only immediately consecutive periods of the
+    same type/duration count; a missing or uncomputed intervening
+    period breaks the run instead of bridging it.
     """
-    history = inputs.metric_history.get(metric_id, ())
-    values = [
-        result.value
-        for result in sorted(history, key=lambda r: r.period_end)
-        if result.status == "computed" and result.value is not None
+    history = [
+        result
+        for result in sorted(inputs.metric_history.get(metric_id, ()), key=lambda r: r.period_end)
+        if result.period_type in (None, inputs.period_type)
+        and result.duration_kind in (None, inputs.duration_kind)
     ]
+    computed = [r for r in history if r.status == "computed" and r.value is not None]
+    if not history or history[-1].status != "computed" or history[-1].value is None:
+        return 0, len(computed), [], False
     count = 0
-    for index in range(len(values) - 1, 0, -1):
-        if values[index] < values[index - 1]:
+    run = [history[-1].period_end]
+    for index in range(len(history) - 1, 0, -1):
+        current, previous = history[index], history[index - 1]
+        if previous.status != "computed" or previous.value is None or current.value is None:
+            break
+        if not _is_consecutive(previous.period_end, current.period_end, inputs.period_type):
+            break
+        if current.value < previous.value:
             count += 1
+            run.append(previous.period_end)
         else:
             break
-    return count, len(values)
+    return count, len(computed), sorted(run), True
+
+
+def _consecutive_declines(inputs: RuleInputs, metric_id: str) -> tuple[int, int]:
+    count, computed_count, _run, _latest = consecutive_declines(inputs, metric_id)
+    return count, computed_count
 
 
 def _margin_pressure_distances(inputs: RuleInputs) -> list[ThresholdDistance]:
@@ -206,7 +230,7 @@ def distance_evidence_inputs(distances: list[ThresholdDistance]) -> dict[str, st
                 f"({distance.direction}{percent})"
             )
         elif distance.status == "limit_not_set":
-            lines[key] = "limit not set yet (TODO(supervisor)); no distance shown"
+            lines[key] = "limit not set in config; no distance shown"
         elif distance.status == "figure_not_available":
             lines[key] = f"figure not available; set limit {distance.threshold}; no distance shown"
         elif distance.status == "not_enough_periods":

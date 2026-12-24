@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { en, ur } from "@siftly/i18n";
+import { KNOWN_MACRO_REASON_CODES } from "@siftly/shared";
 
 /**
  * Every i18n key the v3 code uses must exist in English and Urdu. The
@@ -106,6 +107,27 @@ describe("v3 i18n keys", () => {
 
   it("has the same top-level keys in both languages", () => {
     expect(Object.keys(ur).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it("macro reason labels: exact EN/UR parity and every known code labelled (AUD-013)", () => {
+    const enReasons = lookup(en, "market.macroReasons") as Record<string, unknown>;
+    const urReasons = lookup(ur, "market.macroReasons") as Record<string, unknown>;
+    expect(Object.keys(urReasons).sort()).toEqual(Object.keys(enReasons).sort());
+    for (const code of KNOWN_MACRO_REASON_CODES) {
+      expect(typeof enReasons[code], `en macroReasons.${code}`).toBe("string");
+      expect((enReasons[code] as string).length).toBeGreaterThan(0);
+      expect(typeof urReasons[code], `ur macroReasons.${code}`).toBe("string");
+      expect((urReasons[code] as string).length).toBeGreaterThan(0);
+      if (code !== "unknown") {
+        // A specific state must not silently reuse the generic label.
+        expect(enReasons[code]).not.toBe(enReasons.unknown);
+        expect(urReasons[code]).not.toBe(urReasons.unknown);
+      }
+    }
+    // RM-05 backend codes specifically (backend MACRO_REASON_CODES).
+    for (const code of ["rate_limited", "authentication_failed", "quota_exhausted"]) {
+      expect(KNOWN_MACRO_REASON_CODES.has(code)).toBe(true);
+    }
   });
 
   it("has eight source cards in both languages (incl. news tone, D81)", () => {

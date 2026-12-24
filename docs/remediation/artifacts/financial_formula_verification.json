@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "formula_version": "1.1.0",
+  "golden_fixtures_checked": 10,
+  "golden_calculator": "all 10 CHECK OK",
+  "golden_tests": "12 passed",
+  "golden_expected_changed": [
+    "amzn",
+    "msft",
+    "nvda"
+  ],
+  "golden_change_review": "pending owner review (do-not-touch files)",
+  "edge_audit": "all-26 formulas; positive-denominator conventions; tax rate [0,1] no clamp; prior-loss growth uncomputed",
+  "sic": "config/sic_sectors.yaml v1.1.0; JPM/BAC 6021 + GS/MS 6211 Financials; Visa 7389 Unknown by design",
+  "durations": "migration 0014; Q2=H1-Q1, Q3=9M-H1 compatible-only; legacy unknown partial",
+  "piotroski": "signal 5 original leverage, signal 7 split-aware, annual-only; MSFT benchmark 5->6"
+}

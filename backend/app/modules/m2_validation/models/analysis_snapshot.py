@@ -21,7 +21,14 @@ class AnalysisSnapshotRow(Base):
     company_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    created_by_user_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # FK added in migration 0013 (AUD-025): account deletion SET NULL
+    # anonymises the snapshot; evidence itself is never deleted with a user.
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     schema_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
     contract_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
     created_at: Mapped[datetime] = mapped_column(

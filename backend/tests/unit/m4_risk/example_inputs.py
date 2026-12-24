@@ -1,7 +1,7 @@
 # m4_risk — shared synthetic TEST inputs for risk-rule unit tests (FR-5).
 """One made-up company, labelled "TEST": illustrative numbers, not a real
 company. Threshold-set cases build their ThresholdSet here only — the real
-config/risk_rules.yaml stays null."""
+the shipped config values are exercised separately."""
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -54,7 +54,7 @@ THRESHOLD_VERSION = "0.1.0-provisional"
 
 
 def null_thresholds() -> ThresholdSet:
-    """The real config state: every threshold null (TODO(supervisor))."""
+    """A test-only null set: every threshold unset (not_configured legs)."""
     return ThresholdSet(version=THRESHOLD_VERSION)
 
 

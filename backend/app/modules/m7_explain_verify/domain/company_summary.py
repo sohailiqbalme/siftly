@@ -217,6 +217,7 @@ class SummaryDraft:
     evidence: list[Evidence]
     findings: list[RiskFinding] = field(default_factory=list)
     contexts: list[DisplayContext] = field(default_factory=list)
+    periods: list[date | None] = field(default_factory=list)
 
     @property
     def text(self) -> str:
@@ -317,6 +318,7 @@ def build_company_summary(
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | None] = []
     if period is not None and shown:
         annual = period_type_of is not None and any(
             period_type_of(computed[metric_id]) == "annual" for metric_id in shown
@@ -336,7 +338,10 @@ def build_company_summary(
                 continue
             index = len(evidence)
             evidence.append(result.evidence)
-            contexts.append(DisplayContext(metric_id=metric_id, unit=result.unit))
+            contexts.append(
+                DisplayContext(metric_id=metric_id, unit=result.unit, metric_name=result.name)
+            )
+            periods.append(result.period_end)
             sentence = _METRIC_SENTENCES[lang][metric_id].format(
                 value=format_metric_value(metric_id, result.unit, result.value, lang)
             )
@@ -378,7 +383,8 @@ def build_company_summary(
         triggered = [finding for finding in findings if finding.triggered]
         for finding in triggered:
             evidence.append(finding.evidence)
-            contexts.append(DisplayContext())
+            contexts.append(DisplayContext(metric_name=finding.name))
+            periods.append(finding.period_end)
             statements.append(
                 ExplanationStatement(
                     kind="evaluative",
@@ -397,5 +403,9 @@ def build_company_summary(
         if not triggered and not not_judged - {None}:
             statements.append(ExplanationStatement(kind="plain", text=text["risk_none"]))
     return SummaryDraft(
-        statements=statements, evidence=evidence, findings=list(findings), contexts=contexts
+        statements=statements,
+        evidence=evidence,
+        findings=list(findings),
+        contexts=contexts,
+        periods=periods,
     )

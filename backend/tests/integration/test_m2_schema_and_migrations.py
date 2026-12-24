@@ -65,13 +65,15 @@ def test_alembic_0002_upgrade_downgrade_upgrade_cycle(
     # Verify Decimal column precisions and constraints on key tables
     price_cols = {c["name"]: c for c in inspect(engine).get_columns("price_bars")}
     assert isinstance(price_cols["close"]["type"], Numeric)
-    assert price_cols["close"]["type"].precision == 20
-    assert price_cols["close"]["type"].scale == 4
+    # RM-04 precision review (migration 0013): OHLC Numeric(28,8),
+    # metric values Numeric(38,12) — no silent rounding of exact figures.
+    assert price_cols["close"]["type"].precision == 28
+    assert price_cols["close"]["type"].scale == 8
 
     metric_cols = {c["name"]: c for c in inspect(engine).get_columns("metric_results")}
     assert isinstance(metric_cols["value"]["type"], Numeric)
-    assert metric_cols["value"]["type"].precision == 20
-    assert metric_cols["value"]["type"].scale == 6
+    assert metric_cols["value"]["type"].precision == 38
+    assert metric_cols["value"]["type"].scale == 12
 
     # Downgrade to 0001 leaves M11 untouched and removes all Step 1 tables
     command.downgrade(alembic_cfg, "0001_m11_accounts")

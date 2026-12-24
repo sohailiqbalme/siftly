@@ -11,22 +11,31 @@ from app.modules.m4_risk.domain.thresholds import load_thresholds, parse_thresho
 pytestmark = pytest.mark.unit
 
 
-def test_parse_thresholds_reads_nulls_as_unset() -> None:
-    """The real config state parses: every threshold None, version kept."""
+def test_parse_thresholds_reads_shipped_project_defined_values() -> None:
+    """The shipped config parses: D103 project-defined values, version kept."""
     raw = yaml.safe_load(
         (Path(__file__).resolve().parents[4] / "config" / "risk_rules.yaml").read_text(
             encoding="utf-8"
         )
     )
     parsed = parse_thresholds(raw)
-    assert parsed.version == "0.1.0-provisional"
-    assert parsed.min_current_ratio is None
-    assert parsed.min_quick_ratio is None
-    assert parsed.min_net_margin is None
-    assert parsed.max_debt_to_equity is None
-    assert parsed.min_interest_coverage is None
-    assert parsed.min_fcf_margin is None
-    assert parsed.consecutive_declining_periods is None
+    assert parsed.version == "1.0.0-project-defined"
+    assert parsed.min_current_ratio == Decimal("1.2")
+    assert parsed.min_quick_ratio == Decimal("0.8")
+    assert parsed.min_net_margin == Decimal("0.02")
+    assert parsed.max_debt_to_equity == Decimal("2.0")
+    assert parsed.min_interest_coverage == Decimal("2.0")
+    assert parsed.min_fcf_margin == Decimal("0.02")
+    assert parsed.consecutive_declining_periods == 2
+    # Financials excluded from RULE-001/003/004; Unknown still judged.
+    for rule_id in ("RULE-001", "RULE-003", "RULE-004"):
+        assert not parsed.applies_to_sector(rule_id, "Financials")
+        assert parsed.applies_to_sector(rule_id, "Unknown")
+        assert parsed.applies_to_sector(rule_id, "Technology")
+    for rule_id in ("RULE-002", "RULE-005", "RULE-006", "RULE-007", "RULE-008"):
+        assert parsed.applies_to_sector(rule_id, "Financials")
+    for rule_id in ("RULE-001", "RULE-002", "RULE-003", "RULE-004", "RULE-005"):
+        assert parsed.rule_status[rule_id] == "project_defined_screening"
 
 
 def test_parse_thresholds_reads_set_values() -> None:

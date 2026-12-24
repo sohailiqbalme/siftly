@@ -211,6 +211,49 @@ describe("MarketScreen", () => {
     expect(screen.queryByText(/not configured|percentage points|some_unrecognised/)).toBeNull();
   });
 
+  test("AUD-013 provider states show specific EN then UR labels, never unknown", async () => {
+    mockedGetMacro.mockResolvedValue({
+      indicators: [],
+      unavailable: [
+        {
+          id: "real_gdp_growth",
+          source: "BEA",
+          reasonCode: "authentication_failed",
+          retrievedAt: "",
+          attribution: null,
+        },
+        {
+          id: "pce_yoy",
+          source: "BEA",
+          reasonCode: "quota_exhausted",
+          retrievedAt: "",
+          attribution: null,
+        },
+        {
+          id: "core_pce_yoy",
+          source: "BEA",
+          reasonCode: "rate_limited",
+          retrievedAt: "",
+          attribution: null,
+        },
+      ],
+      retrievedAt: "",
+      attribution: null,
+    });
+    const { unmount } = render(<MarketScreen />);
+    expect(await screen.findByText(/the source did not accept our access key/)).toBeDefined();
+    expect(screen.getByText(/daily limit for our requests is used up/)).toBeDefined();
+    expect(screen.getByText(/asked us to slow down/)).toBeDefined();
+    expect(screen.queryByText(/could not be loaded from its source/)).toBeNull();
+    unmount();
+    await i18n.changeLanguage("ur");
+    render(<MarketScreen />);
+    expect(await screen.findByText(/ماخذ نے ہماری رسائی کلید قبول نہیں کی/)).toBeDefined();
+    expect(screen.getByText(/روزانہ حد پوری ہو گئی ہے/)).toBeDefined();
+    expect(screen.getByText(/رفتار کم کرنے کو کہا ہے/)).toBeDefined();
+    expect(screen.queryByText(/access key|daily limit|slow down/)).toBeNull();
+  });
+
   test("an empty macro response says so plainly, with no invented figure", async () => {
     mockedGetMacro.mockResolvedValueOnce({
       indicators: [],

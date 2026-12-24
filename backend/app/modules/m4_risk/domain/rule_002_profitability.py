@@ -19,8 +19,8 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
     """Fire when net margin falls below its config value or net income is negative.
 
     The net-income leg needs no threshold, so it is still judged when the
-    margin threshold is null (TODO(supervisor)); the margin leg is not
-    judged until the supervisor confirms a number (spec D1 refinement).
+    margin threshold is null (not set in config); the margin leg is not
+    judged while it is null (spec D1 refinement).
     """
     thresholds = inputs.thresholds
     margin = computed_value(inputs, "MET-005")
@@ -41,7 +41,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
                 inputs=inputs,
                 triggered=False,
                 reason=(
-                    "Net margin threshold is not set (TODO(supervisor)) and net "
+                    "Net margin threshold is not set (not_configured, D103) and net "
                     "income was not reported, so this rule cannot judge."
                 ),
                 result="neutral observation: threshold not set",
@@ -59,7 +59,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
                 triggered=True,
                 reason=(
                     f"Net income is negative ({net_income}). The net margin "
-                    "threshold is not set (TODO(supervisor)), so the margin leg "
+                    "threshold is not set (not_configured, D103), so the margin leg "
                     "was not judged."
                 ),
                 result="risk finding: rule fired",
@@ -76,7 +76,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
             triggered=False,
             reason=(
                 f"Net income is not negative ({net_income}). The net margin "
-                "threshold is not set (TODO(supervisor)), so the margin leg "
+                "threshold is not set (not_configured, D103), so the margin leg "
                 "was not judged."
             ),
             result="neutral observation: threshold not set",

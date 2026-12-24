@@ -394,3 +394,75 @@ def test_bea_parses_live_t20804_pce_descriptions() -> None:
     assert by_id["pce_yoy"].value == "3.0"
     assert by_id["core_pce_yoy"].value == "3.0"
     assert snapshot.unavailable == []
+
+
+@pytest.mark.parametrize(
+    ("status", "reason"),
+    [(401, "authentication_failed"), (403, "authentication_failed"), (429, "rate_limited")],
+)
+def test_bea_http_failure_class_reaches_all_indicators(status: int, reason: str) -> None:
+    """AUD-013: auth/rate-limit class survives for PCE too, not just GDP.
+
+    The body is deliberately non-JSON: the HTTP status class must win
+    over payload parsing, and no key material may appear in the result.
+    """
+    seen_tables: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_tables.append(str(request.url.params.get("TableName")))
+        return httpx.Response(status, content=b"not json")
+
+    source = BeaMacroSource(
+        api_key=SECRET,
+        http_client=_client(handler),
+        max_retries=0,
+        sleep_fn=lambda _s: None,
+    )
+    snapshot = source.fetch_snapshot(RETRIEVED)
+    assert snapshot.indicators == []
+    assert {u.id: u.reason_code for u in snapshot.unavailable} == {
+        "real_gdp_growth": reason,
+        "pce_yoy": reason,
+        "core_pce_yoy": reason,
+    }
+    assert set(seen_tables) == {"T10101", "T20804"}
+    assert all(SECRET not in u.reason_code for u in snapshot.unavailable)
+
+
+def test_bea_daily_quota_exhaustion_is_quota_exhausted_for_all_indicators() -> None:
+    """AUD-013: the self-imposed daily quota guard reports quota_exhausted.
+
+    Quota of 1 lets the shared T20804 call through; T10101 then hits the
+    guard. A second fetch hits it on T20804 first, and both PCE
+    indicators must keep the quota class (not a generic transient).
+    """
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_bea_rows(
+                [
+                    ("Personal consumption expenditures (PCE)", "2025M10", "120.000"),
+                    ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
+                    ("PCE excluding food and energy", "2025M10", "125.000"),
+                    ("PCE excluding food and energy", "2026M10", "128.750"),
+                ]
+            ),
+        )
+
+    source = BeaMacroSource(
+        api_key=SECRET,
+        http_client=_client(handler),
+        max_retries=0,
+        daily_call_quota=1,
+        sleep_fn=lambda _s: None,
+    )
+    first = source.fetch_snapshot(RETRIEVED)
+    assert {i.id for i in first.indicators} == {"pce_yoy", "core_pce_yoy"}
+    assert {u.id: u.reason_code for u in first.unavailable} == {
+        "real_gdp_growth": "quota_exhausted"
+    }
+    second = source.fetch_snapshot(RETRIEVED)
+    assert second.indicators == []
+    assert {u.reason_code for u in second.unavailable} == {"quota_exhausted"}
+    assert len(second.unavailable) == 3

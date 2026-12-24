@@ -49,7 +49,10 @@ from app.modules.m7_explain_verify.domain.number_match import (
     displayed_form_traces,
     values_match_at_stored_precision,
 )
-from app.modules.m7_explain_verify.domain.period_guard import period_claim_failure
+from app.modules.m7_explain_verify.domain.period_guard import (
+    duration_claim_failure,
+    period_claim_failure,
+)
 from app.modules.m7_explain_verify.domain.text_guard import (
     advice_or_prediction_in,
     causal_claim_in,
@@ -84,14 +87,22 @@ def _record_tokens(record: Evidence) -> set[str]:
     still blocks.
     """
     tokens: set[str] = set()
+    # `*_source` inputs are provenance labels (the source concept tag),
+    # never observations: their digits must not support a displayed
+    # figure (RM-03 / AUD-030).
+    observation_inputs = [
+        item
+        for key, value in record.inputs.items()
+        if not key.endswith("_source")
+        for item in (key, value)
+    ]
     for field in (
         record.result,
         record.source,
         record.filing_or_field,
         record.formula,
         record.version,
-        *record.inputs.keys(),
-        *record.inputs.values(),
+        *observation_inputs,
     ):
         tokens.update(numeric_tokens(field))
     return tokens
@@ -231,6 +242,56 @@ def _record_periods(
     return frozenset(periods)
 
 
+# Catalogue metric names (config/metrics.yaml is the registry; these
+# plain labels mirror templates.py). A number statement naming a
+# different metric than its evidence context blocks: the right figure
+# under the wrong metric name is a wrong claim (RM-03).
+_METRIC_NAMES = (
+    "revenue growth",
+    "net income growth",
+    "gross margin",
+    "operating margin",
+    "net margin",
+    "return on equity",
+    "return on assets",
+    "return on invested capital",
+    "current ratio",
+    "quick ratio",
+    "debt-to-equity",
+    "debt-to-assets",
+    "interest coverage",
+    "operating cash flow",
+    "free cash flow margin",
+    "free cash flow",
+    "asset turnover",
+    "inventory turnover",
+    "receivables turnover",
+    "price-to-earnings",
+    "price-to-book",
+    "dividend yield",
+    "piotroski f-score",
+    "altman z-score",
+    "sloan accrual ratio",
+)
+
+
+def _metric_name_failure(text: str, expected_name: str) -> str | None:
+    """Failure when text names a catalogue metric other than the expected one."""
+    if not expected_name:
+        return None
+    lowered = text.lower()
+    expected = expected_name.lower()
+    if not any(name in expected for name in _METRIC_NAMES):
+        return None  # unknown/registry label: nothing honest to check against
+    matched = [name for name in _METRIC_NAMES if name in lowered]
+    if not matched:
+        return None
+    longest = max(matched, key=len)
+    if longest not in expected:
+        return f"statement text names {longest!r} but the evidence is {expected_name!r}"
+    return None
+
+
 def _check_number(
     statement: ExplanationStatement,
     evidence: list[Evidence],
@@ -271,6 +332,14 @@ def _check_number(
     period_failure = period_claim_failure(statement.text, allowed_periods)
     if period_failure is not None:
         return _blocked(statement, period_failure, index)
+    context = contexts[index] if contexts is not None and index < len(contexts) else None
+    if context is not None:
+        duration_failure = duration_claim_failure(statement.text, {context.period_type})
+        if duration_failure is not None:
+            return _blocked(statement, duration_failure, index)
+        metric_failure = _metric_name_failure(statement.text, context.metric_name)
+        if metric_failure is not None:
+            return _blocked(statement, metric_failure, index)
     spans = displayed_number_spans(statement.text)
     if not spans:
         return _blocked(
@@ -278,7 +347,6 @@ def _check_number(
             "statement text does not contain the verified value",
             index,
         )
-    context = contexts[index] if contexts is not None and index < len(contexts) else None
     if any(not displayed_form_traces(span, record.result, context) for span in spans):
         return _blocked(
             statement,
@@ -345,6 +413,7 @@ def _check_causal(
     forms: frozenset[str],
     contexts: list[DisplayContext | None] | None = None,
     allowed_periods: frozenset[date] = frozenset(),
+    allowed_types: frozenset[str] = frozenset(),
 ) -> ClaimCheckResult:
     """A causal claim is supported only when flagged as a hypothesis.
 
@@ -360,6 +429,8 @@ def _check_causal(
     failure = _text_guard_failure(statement, linked, forms)
     if failure is None:
         failure = period_claim_failure(statement.text, allowed_periods)
+    if failure is None:
+        failure = duration_claim_failure(statement.text, allowed_types)
     if failure is not None:
         return _blocked(statement, failure)
     return ClaimCheckResult(
@@ -376,6 +447,7 @@ def _check_plain(
     forms: frozenset[str],
     contexts: list[DisplayContext | None] | None = None,
     allowed_periods: frozenset[date] = frozenset(),
+    allowed_types: frozenset[str] = frozenset(),
 ) -> ClaimCheckResult:
     """A plain statement is checked, never auto-passed.
 
@@ -386,6 +458,8 @@ def _check_plain(
     failure = _text_guard_failure(statement, linked, forms)
     if failure is None:
         failure = period_claim_failure(statement.text, allowed_periods)
+    if failure is None:
+        failure = duration_claim_failure(statement.text, allowed_types)
     if failure is None and causal_claim_in(statement.text):
         failure = "plain statement text makes an unchecked causal claim"
     if failure is not None:
@@ -445,6 +519,16 @@ def verify_statements(
     shared_periods: frozenset[date] = (
         frozenset().union(*record_periods) if all_periods_known else frozenset()
     )
+    record_types = [
+        (context.period_type if context is not None else "")
+        for context in (
+            contexts[index] if contexts is not None and index < len(contexts) else None
+            for index in range(len(evidence))
+        )
+    ]
+    shared_types: frozenset[str] = (
+        frozenset(record_types) if record_types and all(record_types) else frozenset()
+    )
     checks: list[ClaimCheckResult] = []
     for statement in statements:
         if statement.kind == "number":
@@ -459,11 +543,15 @@ def verify_statements(
             checks.append(_check_evaluative(statement, evidence, chosen_findings, linked, forms))
         elif statement.kind == "causal":
             checks.append(
-                _check_causal(statement, evidence, linked, forms, contexts, shared_periods)
+                _check_causal(
+                    statement, evidence, linked, forms, contexts, shared_periods, shared_types
+                )
             )
         elif statement.kind == "plain":
             checks.append(
-                _check_plain(statement, evidence, linked, forms, contexts, shared_periods)
+                _check_plain(
+                    statement, evidence, linked, forms, contexts, shared_periods, shared_types
+                )
             )
         else:
             checks.append(_blocked(statement, f"unknown statement kind {statement.kind!r}"))

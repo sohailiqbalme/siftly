@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Numeric, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -17,6 +17,14 @@ class PeerComparisonRow(Base):
     """Peer comparison record (`peer_comparisons` table) — median and range only."""
 
     __tablename__ = "peer_comparisons"
+    __table_args__ = (
+        UniqueConstraint(
+            "snapshot_id",
+            "target_company_id",
+            "metric_id",
+            name="uq_peer_snapshot_target_metric",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     snapshot_id: Mapped[str] = mapped_column(
@@ -37,9 +45,9 @@ class PeerComparisonRow(Base):
     metric_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     target_position: Mapped[str] = mapped_column(String(32), nullable=False)
-    peer_median: Mapped[Decimal | None] = mapped_column(Numeric(20, 6), nullable=True)
-    peer_min: Mapped[Decimal | None] = mapped_column(Numeric(20, 6), nullable=True)
-    peer_max: Mapped[Decimal | None] = mapped_column(Numeric(20, 6), nullable=True)
+    peer_median: Mapped[Decimal | None] = mapped_column(Numeric(38, 12), nullable=True)
+    peer_min: Mapped[Decimal | None] = mapped_column(Numeric(38, 12), nullable=True)
+    peer_max: Mapped[Decimal | None] = mapped_column(Numeric(38, 12), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
     fiscal_year_mismatch_flagged: Mapped[bool] = mapped_column(

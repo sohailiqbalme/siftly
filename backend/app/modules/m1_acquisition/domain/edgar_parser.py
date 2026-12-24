@@ -3,15 +3,26 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
-from functools import lru_cache
 from typing import Literal
 
-from app.contracts.canonical import Company, FinancialStatement, Instrument, QualityFlag
-from app.core.config import load_domain_config
+from app.contracts.canonical import (
+    Company,
+    FinancialStatement,
+    Instrument,
+    ItemDuration,
+    QualityFlag,
+)
 from app.modules.m1_acquisition.domain.data_quality import CORE_STATEMENT_INPUTS
 from app.modules.m1_acquisition.domain.exchange_identity import normalize_exchange_to_mic
+from app.modules.m1_acquisition.domain.sector_classification import classify_sector
 
-SUPPORTED_FORMS: tuple[Literal["10-K", "10-Q", "8-K"], ...] = ("10-K", "10-Q", "8-K")
+SUPPORTED_FORMS: tuple[Literal["10-K", "10-K/A", "10-Q", "10-Q/A", "8-K"], ...] = (
+    "10-K",
+    "10-K/A",
+    "10-Q",
+    "10-Q/A",
+    "8-K",
+)
 
 # Ordered XBRL concept tags mapped to canonical line-item names.
 #
@@ -164,28 +175,6 @@ class DirectoryEntry:
     name: str
 
 
-@lru_cache(maxsize=1)
-def sic_sector_mapping() -> dict[str, str]:
-    """Load the SEC SIC description -> canonical sector mapping (BUG-003).
-
-    Read from config/sic_sectors.yaml once per process; call
-    ``sic_sector_mapping.cache_clear()`` in tests that change the config
-    before parsing again. Only the descriptions listed in the file are
-    mapped — anything else falls back to the raw description (exact match,
-    the previous behaviour). The mapping is seeded with the 3 QA-verified
-    descriptions only; the team extends it for the full 30-company set.
-    """
-    cfg = load_domain_config("sic_sectors.yaml")
-    raw = cfg.get("mappings", {})
-    if not isinstance(raw, dict):
-        raise ValueError("sic_sectors.yaml 'mappings' must be a YAML mapping")
-    return {
-        str(description).strip(): str(sector).strip()
-        for description, sector in raw.items()
-        if str(description).strip() and str(sector).strip()
-    }
-
-
 def _as_dict(value: object) -> dict[str, object]:
     return value if isinstance(value, dict) else {}
 
@@ -212,11 +201,32 @@ def _parse_iso_date(raw: object) -> date | None:
     return None
 
 
-def _parse_filed_at(raw: object) -> datetime:
+def _parse_filed_at(raw: object) -> datetime | None:
+    """Filing date as UTC midnight, or None when missing/invalid.
+
+    No epoch or other fabricated substitute (AUD-027): a filing whose
+    date the feed does not state is skipped and flagged by the caller.
+    """
     parsed = _parse_iso_date(raw)
     if parsed is not None:
         return datetime(parsed.year, parsed.month, parsed.day, tzinfo=UTC)
-    return datetime(1970, 1, 1, tzinfo=UTC)
+    return None
+
+
+def _parse_acceptance_at(raw: object) -> datetime | None:
+    """SEC acceptanceDateTime (publication time) as UTC, or None if unstated."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        # SEC acceptance timestamps are UTC; a naive value is read as UTC,
+        # never local time.
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
 
 
 def parse_company_directory(payload: dict[str, object]) -> list[DirectoryEntry]:
@@ -360,6 +370,7 @@ class _FactCandidate:
     fact_order: int
     value: Decimal
     source: str
+    start_date: date | None = None
 
     @property
     def rank(self) -> tuple[int, int, int, int | None]:
@@ -406,18 +417,52 @@ def _duration_score(
     days = (end_date - start_date).days
     if days <= 0:
         return None
-    if form == "10-K":
+    if form in ("10-K", "10-K/A"):
         return (abs(days - 364), days) if 270 <= days <= 400 else None
-    if form == "10-Q":
+    if form in ("10-Q", "10-Q/A"):
         if canonical_name in _CASH_FLOW_ITEMS:
-            return (-days, days) if 60 <= days <= 300 else None
+            # Prefer a standalone quarter fact when the filer reports
+            # one; otherwise keep the year-to-date cumulative fact and
+            # record it as cumulative (AUD-007) so the engine can derive
+            # the standalone quarter or fail closed — never relabel a
+            # 6m/9m cumulative value as a 3m quarter.
+            if 60 <= days <= 120:
+                return (abs(days - 91), days)
+            return (1000 + days, days) if 121 <= days <= 300 else None
         return (abs(days - 91), days) if 60 <= days <= 120 else None
     # 8-K or a form the submissions list does not name: the period cannot be
     # proven from the form, so accept the duration and prefer the shorter
     # income period / longer cash-flow period, as above.
     if canonical_name in _CASH_FLOW_ITEMS:
-        return (-days, days)
+        return (abs(days - 91), days) if days <= 120 else (1000 + days, days)
     return (abs(days - 91), days)
+
+
+def _item_duration(canonical_name: str, start_date: date | None, end_date: date) -> ItemDuration:
+    """Classify the span one winning fact covers (AUD-007), explicitly.
+
+    Balance-sheet lines are point-in-time. A flow with no stated start
+    is unknown — never assumed to match the statement period. Flow
+    spans: 270-400 days annual, 60-120 one quarter, 121-269
+    year-to-date cumulative; anything else is unknown.
+    """
+    if canonical_name in _INSTANT_ITEMS:
+        return ItemDuration(
+            kind="point_in_time", period_start=end_date, period_end=end_date, duration_days=0
+        )
+    if start_date is None:
+        return ItemDuration(kind="unknown", period_start=None, period_end=end_date)
+    days = (end_date - start_date).days
+    kind: Literal["annual", "quarterly", "cumulative", "unknown"]
+    if 270 <= days <= 400:
+        kind = "annual"
+    elif 60 <= days <= 120:
+        kind = "quarterly"
+    elif 121 <= days <= 269:
+        kind = "cumulative"
+    else:
+        kind = "unknown"
+    return ItemDuration(kind=kind, period_start=start_date, period_end=end_date, duration_days=days)
 
 
 def _extract_xbrl_facts_by_accession(
@@ -426,8 +471,15 @@ def _extract_xbrl_facts_by_accession(
     *,
     currency: str = "USD",
     form_by_accession: dict[str, str] | None = None,
-) -> dict[tuple[str, date], tuple[dict[str, Decimal], dict[str, str]]]:
-    """Index XBRL facts by (accession, period_end) -> (items, item_sources).
+) -> dict[
+    tuple[str, date],
+    tuple[dict[str, Decimal], dict[str, str], date | None, dict[str, ItemDuration]],
+]:
+    """Index XBRL facts by (accession, period_end) -> (items, sources, period_start).
+
+    ``period_start`` is the earliest start date among the winning
+    duration facts for the filing, or None when no winning fact stated
+    one — explicit unknown, never derived from the filing date.
 
     A fact is used only when its unit is exactly the canonical item's unit
     (statement currency, shares, or currency-per-share) and its period fits
@@ -470,10 +522,11 @@ def _extract_xbrl_facts_by_accession(
                             )
                         )
                         continue
+                    fact_start = _parse_iso_date(fact.get("start"))
                     scored = _duration_score(
                         canonical_name,
                         forms.get(accn),
-                        _parse_iso_date(fact.get("start")),
+                        fact_start,
                         end_date,
                     )
                     if scored is None:
@@ -502,10 +555,15 @@ def _extract_xbrl_facts_by_accession(
                             fact_order=fact_order,
                             value=dec_val,
                             source=f"{taxonomy_name}:{tag}",
+                            start_date=fact_start,
                         )
                     )
 
-    by_filing: dict[tuple[str, date], tuple[dict[str, Decimal], dict[str, str]]] = {}
+    by_filing: dict[
+        tuple[str, date],
+        tuple[dict[str, Decimal], dict[str, str], date | None, dict[str, ItemDuration]],
+    ] = {}
+    period_starts: dict[tuple[str, date], date] = {}
     for (accn, end_date, canonical_name), options in candidates.items():
         best_rank = min(option.rank for option in options)
         winners = [option for option in options if option.rank == best_rank]
@@ -524,10 +582,21 @@ def _extract_xbrl_facts_by_accession(
             )
             continue
         winner = min(winners, key=lambda option: option.fact_order)
-        items, sources = by_filing.setdefault((accn, end_date), ({}, {}))
+        items, sources, _start, durations = by_filing.setdefault(
+            (accn, end_date), ({}, {}, None, {})
+        )
         items[canonical_name] = winner.value
         sources[canonical_name] = winner.source
-    return by_filing
+        durations[canonical_name] = _item_duration(canonical_name, winner.start_date, end_date)
+        if winner.start_date is not None and canonical_name not in _INSTANT_ITEMS:
+            key = (accn, end_date)
+            current = period_starts.get(key)
+            if current is None or winner.start_date < current:
+                period_starts[key] = winner.start_date
+    return {
+        key: (items, sources, period_starts.get(key), durations)
+        for key, (items, sources, _start, durations) in by_filing.items()
+    }
 
 
 def submissions_exchange_mic(submissions_payload: dict[str, object], ticker: str) -> str | None:
@@ -572,11 +641,15 @@ def parse_submissions_and_facts(
     company_id = f"sec:{normalized_cik}"
 
     name = str(submissions_payload.get("name", "")).strip() or ticker.upper()
-    sic_desc = str(submissions_payload.get("sicDescription", "")).strip() or "Unclassified"
-    # BUG-003: store the canonical sector so suggest_peers (exact sector
-    # match) finds peers; keep the raw SEC SIC description for provenance.
-    # Unmapped descriptions fall back to the raw description, as before.
-    sector = sic_sector_mapping().get(sic_desc, sic_desc)
+    sic_desc = str(submissions_payload.get("sicDescription", "")).strip()
+    sic_code = str(submissions_payload.get("sic", "")).strip()
+    # AUD-006: store a canonical sector (code first, description as
+    # fallback) so MET-025's Financials exclusion and exact-match peer
+    # suggestion can trust it. Unmapped classifications are the
+    # explicit Unknown sector; the raw SIC code/description stay in
+    # external_ids for provenance.
+    classification = classify_sector("sec_sic", code=sic_code, description=sic_desc)
+    sector = classification.sector
     fye_month, valid_fye = _parse_fiscal_month(submissions_payload.get("fiscalYearEnd"))
     if not valid_fye:
         flags.append(
@@ -597,7 +670,10 @@ def parse_submissions_and_facts(
         external_ids={
             "sec_cik": normalized_cik,
             "ticker": ticker.upper(),
-            "sic_description": sic_desc,
+            "sic_code": sic_code,
+            "sic_description": sic_desc or "Unclassified",
+            "classification_system": "sec_sic",
+            "sector_source": classification.source,
         },
     )
     instrument = (
@@ -617,6 +693,7 @@ def parse_submissions_and_facts(
     filing_dates = _as_list(recent.get("filingDate"))
     report_dates = _as_list(recent.get("reportDate"))
     accessions = _as_list(recent.get("accessionNumber"))
+    acceptance_dates = _as_list(recent.get("acceptanceDateTime"))
     # The form decides which fact duration is the statement's own period
     # (annual flow on a 10-K, quarter flow on a 10-Q income line).
     form_by_accession = {
@@ -632,38 +709,67 @@ def parse_submissions_and_facts(
     )
 
     statements: list[FinancialStatement] = []
-    seen_keys: set[tuple[str, date]] = set()
+    # Dedupe by accession only: an original and its amendment for the
+    # same period are both kept as versions of one lineage (AUD-027).
+    seen_accessions: set[str] = set()
     total = min(len(forms), len(filing_dates), len(accessions))
 
     for idx in range(total):
         form_str = str(forms[idx]).strip()
         if form_str not in SUPPORTED_FORMS:
             continue
-        filing_type: Literal["10-K", "10-Q", "8-K"] = (
-            "10-K" if form_str == "10-K" else ("10-Q" if form_str == "10-Q" else "8-K")
-        )
+        filing_type: Literal["10-K", "10-K/A", "10-Q", "10-Q/A", "8-K"] = form_str
         accn = str(accessions[idx]).strip()
+        if not accn or accn in seen_accessions:
+            continue
+        seen_accessions.add(accn)
+        # Explicit dates only (AUD-027): period_end comes from reportDate
+        # and filed_at from filingDate. A missing/invalid value skips the
+        # filing with a flag — never a filingDate-as-period-end or
+        # 1970-01-01 substitute.
         raw_report = report_dates[idx] if idx < len(report_dates) else None
-        period_end = _parse_iso_date(raw_report) or _parse_iso_date(filing_dates[idx])
-        if period_end is None or not accn:
+        period_end = _parse_iso_date(raw_report)
+        if period_end is None:
+            flags.append(
+                QualityFlag(
+                    code="MISSING_PERIOD_END",
+                    severity="warning",
+                    field=f"filing:{accn}.reportDate",
+                    reason=(
+                        f"{filing_type} filing {accn} has no valid reportDate; "
+                        "the statement is skipped rather than dated by guess."
+                    ),
+                )
+            )
             continue
-        dedup_key = (filing_type, period_end)
-        if dedup_key in seen_keys:
+        filed_at = _parse_filed_at(filing_dates[idx])
+        if filed_at is None:
+            flags.append(
+                QualityFlag(
+                    code="MISSING_FILING_DATE",
+                    severity="warning",
+                    field=f"filing:{accn}.filingDate",
+                    reason=(
+                        f"{filing_type} filing {accn} has no valid filingDate; "
+                        "the statement is skipped rather than dated by guess."
+                    ),
+                )
+            )
             continue
-        seen_keys.add(dedup_key)
 
         period_type: Literal["annual", "quarterly"] = (
-            "annual" if filing_type == "10-K" else "quarterly"
+            "annual" if filing_type in ("10-K", "10-K/A") else "quarterly"
         )
-        items, item_sources = facts_by_accn.get((accn, period_end), ({}, {}))
+        items, item_sources, period_start, item_durations = facts_by_accn.get(
+            (accn, period_end), ({}, {}, None, {})
+        )
         if not items and filing_type == "8-K":
             # An 8-K with no XBRL facts carries no line item the metrics
             # engine can consume, so it is not stored as a statement at all.
-            # 10-K/10-Q filings with no facts are kept (and flagged below):
+            # Periodic filings with no facts are kept (and flagged below):
             # a missing periodic filing is itself a data-quality signal.
-            # An 8-K that does carry facts is kept like any other filing.
             continue
-        if not items and filing_type in ("10-K", "10-Q"):
+        if not items and filing_type in ("10-K", "10-K/A", "10-Q", "10-Q/A"):
             # No fallback across periods: facts filed under this accession for a
             # different period_end must never fill this statement. Flag it
             # missing instead (MISSING_STATEMENT_INPUT).
@@ -677,7 +783,7 @@ def parse_submissions_and_facts(
                             f"Missing '{field_name}' on {filing_type} "
                             f"({period_end.isoformat()}): no XBRL facts for this period."
                         ),
-                    )
+                    ),
                 )
 
         statements.append(
@@ -690,9 +796,16 @@ def parse_submissions_and_facts(
                 currency=currency,
                 provider="SEC_EDGAR",
                 filing_reference=accn,
-                filed_at=_parse_filed_at(filing_dates[idx]),
+                filed_at=filed_at,
                 items=items,
                 item_sources=item_sources,
+                item_durations=item_durations,
+                period_start=period_start,
+                acceptance_at=(
+                    _parse_acceptance_at(acceptance_dates[idx])
+                    if idx < len(acceptance_dates)
+                    else None
+                ),
             )
         )
 

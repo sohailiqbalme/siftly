@@ -72,7 +72,7 @@ def test_one_peer_reports_insufficient_peers() -> None:
     assert outcome.peer_median is None
     assert outcome.peer_min is None
     assert outcome.peer_max is None
-    assert "1 peer(s)" in outcome.reason
+    assert "1 eligible peer(s) of 1 supplied" in outcome.reason
     assert "at least 3" in outcome.reason
 
 
@@ -87,7 +87,7 @@ def test_zero_peers_reports_insufficient_peers() -> None:
     """No peers at all: insufficient_peers with count 0, never a median."""
     outcome = compare_one_metric(make_inputs(Decimal("0.12"), []))
     assert outcome.status == "insufficient_peers"
-    assert "0 peer(s)" in outcome.reason
+    assert "0 eligible peer(s) of 0 supplied" in outcome.reason
 
 
 def test_target_not_applicable_reports_not_comparable() -> None:
@@ -121,7 +121,8 @@ def test_target_insufficient_data_reports_not_comparable() -> None:
 
 
 def test_peer_not_applicable_reports_not_comparable() -> None:
-    """One peer not_applicable: the metric is not_comparable, naming the peer."""
+    """AUD-022: one peer not_applicable is excluded with a reason; with only
+    2 eligible peers left the metric is insufficient_peers, not aborted."""
     outcome = compare_one_metric(
         make_inputs(
             Decimal("0.12"),
@@ -129,14 +130,16 @@ def test_peer_not_applicable_reports_not_comparable() -> None:
             peer_statuses=["computed", "not_applicable", "computed"],
         )
     )
-    assert outcome.status == "not_comparable"
+    assert outcome.status == "insufficient_peers"
     assert outcome.peer_median is None
+    assert outcome.eligible_peer_count == 2
+    assert outcome.excluded_peer_count == 1
     assert "comp-peer-2" in outcome.reason
     assert outcome.peer_values[1].status == "not_comparable"
 
 
 def test_peer_insufficient_data_reports_not_comparable() -> None:
-    """One peer insufficient_data: the metric is not_comparable."""
+    """AUD-022: one peer insufficient_data is excluded; 2 eligible < minimum."""
     outcome = compare_one_metric(
         make_inputs(
             Decimal("0.12"),
@@ -144,7 +147,8 @@ def test_peer_insufficient_data_reports_not_comparable() -> None:
             peer_statuses=["computed", "insufficient_data", "computed"],
         )
     )
-    assert outcome.status == "not_comparable"
+    assert outcome.status == "insufficient_peers"
+    assert outcome.eligible_peer_count == 2
     assert outcome.peer_values[1].status == "insufficient_data"
 
 

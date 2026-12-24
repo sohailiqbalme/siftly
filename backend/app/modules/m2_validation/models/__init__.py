@@ -2,7 +2,10 @@
 
 from sqlalchemy import event
 
-from app.modules.m2_validation.domain.immutability import block_immutable_update
+from app.modules.m2_validation.domain.immutability import (
+    block_immutable_delete,
+    block_immutable_update,
+)
 from app.modules.m2_validation.models.analysis_snapshot import AnalysisSnapshotRow
 from app.modules.m2_validation.models.company import CompanyRow, InstrumentRow
 from app.modules.m2_validation.models.evidence_record import EvidenceRecordRow
@@ -20,11 +23,13 @@ from app.modules.m2_validation.models.validation_outcome import (
 for _immutable_model in (
     AnalysisSnapshotRow,
     EvidenceRecordRow,
+    FinancialStatementRow,
     MetricResultRow,
     PeerComparisonRow,
     RiskFindingRow,
 ):
     event.listen(_immutable_model, "before_update", block_immutable_update)
+    event.listen(_immutable_model, "before_delete", block_immutable_delete)
 
 __all__ = [
     "AnalysisSnapshotRow",

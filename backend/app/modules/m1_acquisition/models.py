@@ -7,7 +7,16 @@ inserts new rows; history is never edited in place.
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, UniqueConstraint, event
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    event,
+)
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Mapped, Mapper, mapped_column
 
@@ -26,7 +35,7 @@ def _block_update(mapper: Mapper[object], connection: Connection, target: object
     """SQLAlchemy before_update listener: evidence rows are append-only."""
     del mapper, connection
     raise FilingEventImmutabilityError(
-        f"{type(target).__name__} is immutable and cannot be updated in place; "
+        f"{type(target).__name__} is immutable and cannot be changed in place; "
         "insert a new check instead."
     )
 
@@ -35,6 +44,12 @@ class FilingEventCheckRow(Base):
     """One OBS-001 feed check for a company (`filing_event_checks` table)."""
 
     __tablename__ = "filing_event_checks"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('events_found', 'none_found', 'not_available')",
+            name="ck_filing_event_check_status",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     company_id: Mapped[str] = mapped_column(
@@ -59,6 +74,12 @@ class FilingEventRow(Base):
     __table_args__ = (
         UniqueConstraint(
             "check_id", "accession_number", "kind", name="uq_filing_events_check_event"
+        ),
+        CheckConstraint(
+            "(kind = 'late_filing_notice' AND item IS NULL) OR "
+            "(kind = 'auditor_change' AND item = '4.01') OR "
+            "(kind = 'non_reliance_restatement' AND item = '4.02')",
+            name="ck_filing_event_kind_item",
         ),
     )
 
@@ -87,5 +108,7 @@ class FilingEventRow(Base):
 
 event.listen(FilingEventCheckRow, "before_update", _block_update)
 event.listen(FilingEventRow, "before_update", _block_update)
+event.listen(FilingEventCheckRow, "before_delete", _block_update)
+event.listen(FilingEventRow, "before_delete", _block_update)
 
 __all__ = ["FilingEventCheckRow", "FilingEventImmutabilityError", "FilingEventRow"]

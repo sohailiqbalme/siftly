@@ -52,15 +52,18 @@ def test_nfr8_requests_are_paced_below_the_limit() -> None:
     def _fake_clock() -> float:
         return clock[0]
 
-    with httpx.Client(trust_env=False) as http_client:
+    transport = httpx.MockTransport(
+        lambda _request: httpx.Response(200, json={"0": {"cik_str": 1, "ticker": "TEST"}})
+    )
+    with httpx.Client(transport=transport, trust_env=False) as http_client:
         client = SecEdgarClient(
             user_agent=TEST_USER_AGENT,
             http_client=http_client,
             sleep_fn=_fake_sleep,
             clock_fn=_fake_clock,
         )
-        client._pace_request()
-        client._pace_request()
+        client.fetch_company_directory()
+        client.fetch_company_directory()
     assert len(sleeps) == 1
     assert sleeps[0] == pytest.approx(0.1)
     print("\nEVAL-RESULT nfr8 pacing: pass (second request slept 0.1s)")

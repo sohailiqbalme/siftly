@@ -10,6 +10,17 @@ from app.contracts.evidence import Evidence
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal
 
 FindingLabel = Literal["risk_finding", "neutral_observation"]
+# Explicit evaluation outcome (RM-07): missing data and unconfigured
+# thresholds are never presented as a favourable "did not fire".
+FindingStatus = Literal[
+    "triggered",
+    "not_triggered",
+    "insufficient_data",
+    "not_configured",
+    "not_applicable",
+    "data_quality",
+    "cannot_judge",
+]
 
 ThresholdDistanceStatus = Literal[
     "distance_available",
@@ -120,6 +131,9 @@ class RiskFinding(BaseModel):
     name: str = Field(min_length=1)
     company_id: str = Field(min_length=1)
     period_end: date
+    # Annual/quarterly identity of the evaluated period (migration 0013);
+    # None only for findings stored before it was recorded.
+    period_type: Literal["annual", "quarterly"] | None = None
     label: FindingLabel
     triggered: bool
     threshold_version: str = Field(min_length=1)
@@ -130,4 +144,9 @@ class RiskFinding(BaseModel):
     # findings stored before this field existed, or a rule that could
     # not be judged at all.
     threshold_distances: list[ThresholdDistance] = Field(default_factory=list)
+    # RM-07 explicit outcome + period duration identity. Defaults keep
+    # findings stored before these fields readable as cannot_judge/None
+    # rather than inventing a favourable status for them.
+    status: FindingStatus = "cannot_judge"
+    duration_kind: Literal["annual", "quarterly", "cumulative", "point_in_time"] | None = None
     contract_version: str = Field(default="1.0.0", min_length=1)

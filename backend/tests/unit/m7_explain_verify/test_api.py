@@ -256,7 +256,7 @@ def test_explain_evidence_returns_verified_llm_and_falls_back_safely() -> None:
     )
     fallback = VerifiedExplanation(
         answer_text="Deterministic fallback net margin.",
-        mode="llm_verified",
+        mode="deterministic_fallback",
         language="en",
         cited_evidence=evidence,
         generated_at=datetime.now(UTC),

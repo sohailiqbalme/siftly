@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from app.contracts.evidence import Evidence
-from app.contracts.risk import RiskFinding
+from app.contracts.risk import FindingStatus, RiskFinding
 from app.modules.m4_risk.domain.inputs import RuleInputs
 from app.modules.m4_risk.domain.threshold_distance import (
     distance_evidence_inputs,
@@ -44,6 +44,15 @@ def build_finding(
     distances = threshold_distances_for(rule_id, inputs) if include_threshold_distances else []
     merged_inputs = dict(evidence_inputs)
     merged_inputs.update(distance_evidence_inputs(distances))
+    # Threshold provenance + period identity on every finding (RM-07):
+    # version, source (config vs test_only), sector and duration.
+    merged_inputs.setdefault("threshold_version", inputs.thresholds.version)
+    merged_inputs.setdefault("threshold_source", inputs.thresholds.source)
+    merged_inputs.setdefault("sector", inputs.sector)
+    merged_inputs.setdefault("period_type", inputs.period_type)
+    merged_inputs.setdefault("duration_kind", inputs.duration_kind)
+    status = _status_for(result, triggered)
+    merged_inputs.setdefault("finding_status", status)
     evidence = Evidence(
         source=source,
         filing_or_field=filing_or_field,
@@ -60,6 +69,9 @@ def build_finding(
         name=name,
         company_id=inputs.company_id,
         period_end=inputs.period_end,
+        period_type=(
+            inputs.current_statement.period_type if inputs.current_statement is not None else None
+        ),
         label="risk_finding" if triggered else "neutral_observation",
         triggered=triggered,
         threshold_version=inputs.thresholds.version,
@@ -67,7 +79,24 @@ def build_finding(
         reason=reason,
         evidence=evidence,
         threshold_distances=distances,
+        status=status,
+        duration_kind=inputs.duration_kind,  # type: ignore[arg-type]
     )
+
+
+def _status_for(result: str, triggered: bool) -> FindingStatus:
+    """Map the rule result wording to the explicit finding status."""
+    if triggered:
+        return "data_quality" if "data quality" in result else "triggered"
+    if "insufficient data" in result:
+        return "insufficient_data"
+    if "threshold not set" in result or "not_configured" in result:
+        return "not_configured"
+    if "not applicable" in result or "not_applicable" in result:
+        return "not_applicable"
+    if "cannot judge" in result:
+        return "cannot_judge"
+    return "not_triggered"
 
 
 def metric_source(inputs: RuleInputs, *metric_ids: str) -> tuple[str, str]:
@@ -101,4 +130,4 @@ def statement_source(inputs: RuleInputs) -> tuple[str, str]:
 
 def threshold_input(value: object) -> str:
     """Stringify one threshold for an Evidence inputs map (null stays visible)."""
-    return "null (TODO(supervisor))" if value is None else str(value)
+    return "null (not_configured, not set in config)" if value is None else str(value)

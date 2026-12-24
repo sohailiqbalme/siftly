@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "migrations": [
+    {
+      "id": "0011_evidence_capacity",
+      "change": "evidence widths 1000/1000/256",
+      "sqlite": "verified",
+      "postgres": "unverified"
+    },
+    {
+      "id": "0012_metric_period_type",
+      "change": "metric period_type, ambiguous legacy NULL",
+      "sqlite": "verified",
+      "postgres": "unverified"
+    },
+    {
+      "id": "0013_rm04_integrity_versioning",
+      "change": "lineage/versioning, duration_kind, FK SET NULL, uniqueness/CHECKs/indexes, Numeric(38,12)/(28,8), PG immutability triggers",
+      "sqlite": "verified incl. upgrade-from-0010, downgrade/re-upgrade, preflight and downgrade-refusal paths",
+      "postgres": "unverified - triggers/FK/varchar/Numeric"
+    },
+    {
+      "id": "0014_rm06_item_durations",
+      "change": "per-item statement durations",
+      "sqlite": "verified via suites + benchmark migration run",
+      "postgres": "unverified"
+    }
+  ],
+  "postgres_blocker": "no Docker/psql in VM",
+  "production_safety_claimed": false
+}

@@ -6,7 +6,11 @@ in pure Decimal arithmetic. Never imports engine code. Mirrors the engine's
 documented edge semantics:
 
 - missing input -> insufficient_data (never a guess);
-- zero denominator -> insufficient_data;
+- zero or negative denominator -> insufficient_data (RM-06 convention:
+  sign-flipping bases are not meaningful ratios);
+- effective tax rate outside [0, 1] -> insufficient_data, never clamped;
+- Piotroski signal 5 is original leverage (long-term debt / average
+  total assets falling), signal 7 no share issuance;
 - no inventory in either period -> not_applicable for quick ratio,
   inventory turnover and receivables turnover;
 - Financials sector -> not_applicable for Altman Z-Score (MET-025);
@@ -65,10 +69,11 @@ def avg(current: Decimal, prior_value: Decimal) -> Decimal:
 
 
 def div(numerator: Decimal, denominator: Decimal, metric_id: str, denominator_name: str) -> Decimal:
-    if denominator == ZERO:
+    if denominator <= ZERO:
         raise Unavailable(
             "insufficient_data",
-            f"denominator '{denominator_name}' is zero for {metric_id}",
+            f"denominator '{denominator_name}' is not positive ({denominator}) "
+            f"for {metric_id}, so the ratio is not meaningful",
         )
     return numerator / denominator
 
@@ -91,19 +96,30 @@ def resolve_debt(items: Items, metric_id: str) -> Decimal:
 def resolve_tax_rate(items: Items, metric_id: str) -> Decimal:
     direct = items.get("tax_rate")
     if direct is not None:
-        return direct
-    tax_expense = items.get("income_tax_expense")
-    pre_tax_income = items.get("pre_tax_income")
-    if tax_expense is None or pre_tax_income is None:
+        rate = direct
+    else:
+        tax_expense = items.get("income_tax_expense")
+        pre_tax_income = items.get("pre_tax_income")
+        if tax_expense is None or pre_tax_income is None:
+            raise Unavailable(
+                "insufficient_data",
+                f"missing input 'tax_rate' (or income_tax_expense / pre_tax_income) "
+                f"for {metric_id}",
+            )
+        if pre_tax_income <= ZERO:
+            raise Unavailable(
+                "insufficient_data",
+                f"denominator 'pre_tax_income' is not positive ({pre_tax_income}) "
+                f"for {metric_id}, so an effective tax rate is not meaningful",
+            )
+        rate = tax_expense / pre_tax_income
+    if rate < ZERO or rate > ONE:
         raise Unavailable(
             "insufficient_data",
-            f"missing input 'tax_rate' (or income_tax_expense / pre_tax_income) for {metric_id}",
+            f"effective tax rate {rate} is outside [0, 1] for {metric_id}; "
+            "NOPAT is not meaningful and the rate is never clamped",
         )
-    if pre_tax_income == ZERO:
-        raise Unavailable(
-            "insufficient_data", f"denominator 'pre_tax_income' is zero for {metric_id}"
-        )
-    return tax_expense / pre_tax_income
+    return rate
 
 
 def resolve_dps(items: Items, metric_id: str) -> Decimal:
@@ -446,12 +462,24 @@ def calc_met_024(
     asset_turnover = calc_asset_turnover(cur, prior, metric_id)
     asset_turnover_last = calc_asset_turnover(prior, prior2, metric_id)
 
+    total_assets = req(cur, "total_assets", metric_id)
+    total_assets_last = req_prior(prior, "total_assets", metric_id)
+    total_assets_last2 = req_prior(prior2, "total_assets", metric_id)
+    leverage = div(
+        long_term_debt, avg(total_assets, total_assets_last), metric_id, "average total assets"
+    )
+    leverage_last = div(
+        long_term_debt_last,
+        avg(total_assets_last, total_assets_last2),
+        metric_id,
+        "average total assets",
+    )
     signals = (
         roa > ZERO,
         operating_cash_flow > ZERO,
         roa > roa_last,
         operating_cash_flow > net_income,
-        long_term_debt < long_term_debt_last,
+        leverage < leverage_last,
         current_ratio > current_ratio_last,
         shares <= shares_last,
         gross_margin > gross_margin_last,

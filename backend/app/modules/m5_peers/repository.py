@@ -13,17 +13,16 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
-from weakref import WeakKeyDictionary
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Engine, RowMapping
+from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company
 from app.contracts.evidence import Evidence, OutputLabel
 from app.contracts.peers import PeerComparison, PeerMetricComparison, PeerValue
+from app.core.decimal_precision import normalize_decimal, validate_decimal_fits
 
-_TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _M5_TABLE_NAMES = (
     "analysis_snapshots",
     "companies",
@@ -46,12 +45,11 @@ def _ensure_utc(value: datetime) -> datetime:
 def _get_tables(db: Session) -> dict[str, sa.Table]:
     bind = db.get_bind()
     engine = bind.engine if isinstance(bind, Connection) else bind
-    cached = _TABLE_CACHE.get(engine)
-    if cached is not None:
-        return cached
+    # AUD-040: no permanent reflected-table cache. Reflection is fresh on
+    # every call so a live migration/DDL change is seen immediately
+    # instead of serving a stale table shape for the process lifetime.
     metadata = sa.MetaData()
     tables = {name: sa.Table(name, metadata, autoload_with=engine) for name in _M5_TABLE_NAMES}
-    _TABLE_CACHE[engine] = tables
     return tables
 
 
@@ -90,36 +88,63 @@ def get_ticker(db: Session, company_id: str) -> str | None:
     return str(row[0]) if row is not None else None
 
 
-def _peer_value_to_json(value: PeerValue) -> dict[str, str | None]:
-    """Serialise one PeerValue for the JSON `peer_values` column."""
+def _peer_value_to_json(value: PeerValue) -> dict[str, str | int | None]:
+    """Serialise one PeerValue for the JSON `peer_values` column (RM-07 identity)."""
     return {
         "company_id": value.company_id,
         "ticker": value.ticker,
-        "period_end": value.period_end.isoformat(),
+        "period_end": value.period_end.isoformat() if value.period_end else None,
         "price_date": value.price_date.isoformat() if value.price_date else None,
         "value": str(value.value) if value.value is not None else None,
         "status": value.status,
         "reason": value.reason,
+        "sector": value.sector,
+        "period_type": value.period_type,
+        "duration_kind": value.duration_kind,
+        "unit": value.unit,
+        "formula_version": value.formula_version,
+        "fiscal_year_end_month": value.fiscal_year_end_month,
     }
 
 
-def _peer_value_from_json(data: dict[str, str | None]) -> PeerValue:
-    """Rebuild one PeerValue from its stored JSON form."""
+def _peer_value_from_json(data: dict[str, str | int | None]) -> PeerValue:
+    """Rebuild one PeerValue from its stored JSON form (legacy keys optional)."""
     raw_value = data.get("value")
     raw_price_date = data.get("price_date")
+    raw_period_end = data.get("period_end")
+    raw_month = data.get("fiscal_year_end_month")
     return PeerValue(
         company_id=str(data["company_id"]),
         ticker=str(data["ticker"]),
-        period_end=date.fromisoformat(str(data["period_end"])),
-        price_date=date.fromisoformat(raw_price_date) if raw_price_date else None,
-        value=Decimal(raw_value) if raw_value is not None else None,
+        period_end=date.fromisoformat(str(raw_period_end)) if raw_period_end else None,
+        price_date=date.fromisoformat(str(raw_price_date)) if raw_price_date else None,
+        value=Decimal(str(raw_value)) if raw_value is not None else None,
         status=cast(str, data["status"]),  # type: ignore[arg-type]
         reason=str(data.get("reason") or ""),
+        sector=str(data.get("sector") or ""),
+        period_type=str(data["period_type"]) if data.get("period_type") else None,
+        duration_kind=str(data["duration_kind"]) if data.get("duration_kind") else None,
+        unit=str(data.get("unit") or ""),
+        formula_version=str(data.get("formula_version") or ""),
+        fiscal_year_end_month=int(raw_month) if isinstance(raw_month, int) else None,
     )
 
 
 def save_comparison(db: Session, comparison: PeerComparison) -> str:
     """Persist one comparison run under its comparison id; never edits rows."""
+    for metric in comparison.comparisons:
+        for field_name, value in (
+            ("peer_median", metric.peer_median),
+            ("peer_min", metric.peer_min),
+            ("peer_max", metric.peer_max),
+        ):
+            if value is not None:
+                validate_decimal_fits(
+                    value,
+                    precision=38,
+                    scale=12,
+                    field=f"peer {metric.metric_id} {field_name}",
+                )
     tables = _get_tables(db)
     snapshot_id = comparison.comparison_id
     now = _utc_now()
@@ -201,26 +226,39 @@ def _row_to_metric_comparison(
         target_company_id=target_company_id,
         target_position=cast(str, comparison_row["target_position"]),  # type: ignore[arg-type]
         peer_median=(
-            Decimal(str(comparison_row["peer_median"]))
+            normalize_decimal(Decimal(str(comparison_row["peer_median"])))
             if comparison_row["peer_median"] is not None
             else None
         ),
         peer_min=(
-            Decimal(str(comparison_row["peer_min"]))
+            normalize_decimal(Decimal(str(comparison_row["peer_min"])))
             if comparison_row["peer_min"] is not None
             else None
         ),
         peer_max=(
-            Decimal(str(comparison_row["peer_max"]))
+            normalize_decimal(Decimal(str(comparison_row["peer_max"])))
             if comparison_row["peer_max"] is not None
             else None
         ),
         status=cast(str, comparison_row["status"]),  # type: ignore[arg-type]
         reason=str(comparison_row["reason"]),
         fiscal_year_mismatch_flagged=bool(comparison_row["fiscal_year_mismatch_flagged"]),
+        eligible_peer_count=int(evidence.inputs.get("eligible_peer_count", "0") or 0),
+        excluded_peer_count=int(evidence.inputs.get("excluded_peer_count", "0") or 0),
+        min_peers=int(evidence.inputs.get("threshold:min_peers", "0") or 0),
+        target_value=(
+            Decimal(evidence.inputs["target_value"])
+            if evidence.inputs.get("target_value") not in (None, "not available")
+            else None
+        ),
+        difference_from_median=(
+            Decimal(evidence.inputs["difference"])
+            if evidence.inputs.get("difference") not in (None, "not available")
+            else None
+        ),
         peer_values=[
             _peer_value_from_json(item)
-            for item in cast(Sequence[dict[str, str | None]], comparison_row["peer_values"])
+            for item in cast(Sequence[dict[str, str | int | None]], comparison_row["peer_values"])
         ],
         evidence=evidence,
     )

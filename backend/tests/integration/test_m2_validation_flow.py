@@ -196,7 +196,8 @@ def _seed_synthetic_company(
     )
 
     if include_invalid_seeded_rows:
-        # 1. Duplicate statement across different provider (D3)
+        # 1. Same period from a different provider: legitimate under AUD-014,
+        # not a duplicate (exact duplicates are prevented by DB lineage UQ).
         db.add(
             FinancialStatementRow(
                 id=f"{company_id}:10-K:2026-09-30:DUP",
@@ -244,7 +245,7 @@ def _seed_synthetic_company(
                 items={"revenue": "-10.0000"},
             )
         )
-        # 4. Duplicate price bar across second provider (D3)
+        # 4. Same date from a second provider: legitimate under AUD-014.
         db.add(
             PriceBarRow(
                 id=f"{inst_id}:2026-11-20:ALT_PRICE",
@@ -315,8 +316,6 @@ def test_validation_api_endpoints_fail_closed_and_preserve_canonical_rows(
     assert reports["sec:0000000002"]["passed"] is False
     bad_codes = {f["code"] for f in reports["sec:0000000002"]["flags"]}
     assert {
-        "DUPLICATE_STATEMENT",
-        "DUPLICATE_PRICE_BAR",
         "SUSPECTED_SCALE_ERROR",
         "NEGATIVE_UNSIGNED_LINE_ITEM",
         "FILING_BEFORE_PERIOD_END",
@@ -328,17 +327,18 @@ def test_validation_api_endpoints_fail_closed_and_preserve_canonical_rows(
             is_record_valid(db, "price_bar", "us:XNAS:TEST:2026-11-20:FAKE_TEST_PROVIDER") is True
         )
 
-        # Clean rows on sec:0000000002 stay valid; all 4 seeded invalid rows stay False
+        # Clean/multi-provider rows stay valid; seeded invalid rows stay False
         assert is_record_valid(db, "statement", "sec:0000000002:10-K:2026-09-30") is True
-        assert is_record_valid(db, "statement", "sec:0000000002:10-K:2026-09-30:DUP") is False
+        assert is_record_valid(db, "statement", "sec:0000000002:10-K:2026-09-30:DUP") is True
         assert is_record_valid(db, "statement", "sec:0000000002:10-K:2024-09-30:SCALED") is False
         assert is_record_valid(db, "statement", "sec:0000000002:10-K:2023-09-30:BAD") is False
-        assert is_record_valid(db, "price_bar", "us:XNAS:TSTB:2026-11-20:ALT_PRICE") is False
+        assert is_record_valid(db, "price_bar", "us:XNAS:TSTB:2026-11-20:ALT_PRICE") is True
 
         valid_ids = list_valid_statement_ids(db, "sec:0000000002")
         assert set(valid_ids) == {
             "sec:0000000002:10-K:2025-09-30",
             "sec:0000000002:10-K:2026-09-30",
+            "sec:0000000002:10-K:2026-09-30:DUP",
         }
 
         # Validation never mutates stored canonical data

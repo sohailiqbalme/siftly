@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "rules_audited": 8,
+  "finding_statuses": [
+    "triggered",
+    "not_triggered",
+    "insufficient_data",
+    "not_configured",
+    "not_applicable",
+    "data_quality",
+    "cannot_judge"
+  ],
+  "fixes": [
+    "RULE-003 negative/zero equity threshold-free",
+    "RULE-005 gap-aware consecutive runs",
+    "RULE-007 independent legs",
+    "RULE-008 provider_disabled/missing_credentials=not_configured",
+    "M4 metric+period_end+period_type+duration match",
+    "boundary equality never fires",
+    "missing never favourable"
+  ],
+  "d103_thresholds": null,
+  "d103_note": "null awaiting supervisor; no values invented; test_only labelled"
+}

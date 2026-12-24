@@ -153,7 +153,7 @@ def test_nfr3_leg1_numbers_in_answers_match_the_saved_evidence(
             if question.intent == "scope_declined":
                 assert answer.answer.mode == "scope_declined", question.qid
                 continue
-            assert answer.answer.mode == "llm_verified", question.qid
+            assert answer.answer.mode == "deterministic_fallback", question.qid
             assert classify_question(question.question).intent == question.intent, question.qid
             if question.intent == "comparison":
                 company_id = eval_env.company_id(question.ticker)

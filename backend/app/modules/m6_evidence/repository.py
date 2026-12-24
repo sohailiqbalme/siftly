@@ -9,28 +9,25 @@ once written (M6-04). A new run writes new rows under a new snapshot id.
 """
 
 import json
-from weakref import WeakKeyDictionary
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Engine, RowMapping
+from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.orm import Session
 
 from app.contracts.report import CompanyReport
 from app.modules.m6_evidence import models as m6_models
 
-_TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _M6_TABLE_NAMES = ("analysis_snapshots", "reports")
 
 
 def _get_tables(db: Session) -> dict[str, sa.Table]:
     bind = db.get_bind()
     engine = bind.engine if isinstance(bind, Connection) else bind
-    cached = _TABLE_CACHE.get(engine)
-    if cached is not None:
-        return cached
+    # AUD-040: no permanent reflected-table cache. Reflection is fresh on
+    # every call so a live migration/DDL change is seen immediately
+    # instead of serving a stale table shape for the process lifetime.
     metadata = sa.MetaData()
     tables = {name: sa.Table(name, metadata, autoload_with=engine) for name in _M6_TABLE_NAMES}
-    _TABLE_CACHE[engine] = tables
     return tables
 
 

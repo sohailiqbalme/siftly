@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "defects": [
+    {
+      "id": "DEF-01",
+      "issue": "AUD-007",
+      "description": "Legacy statements without per-item durations pass as unknown; old quarterly flows not provably standalone",
+      "status": "partial"
+    },
+    {
+      "id": "DEF-02",
+      "issue": "AUD-013",
+      "description": "Frontend labels for rate_limited/authentication_failed/quota_exhausted fall back to unknown",
+      "status": "partial"
+    },
+    {
+      "id": "DEF-03",
+      "issue": "AUD-024",
+      "description": "Price-bar corrections bump version in place; prior values not retained row-wise",
+      "status": "partial"
+    },
+    {
+      "id": "DEF-04",
+      "issue": "AUD-040",
+      "description": "BEA fixture-only, not live-verified",
+      "status": "partial"
+    },
+    {
+      "id": "DEF-05",
+      "issue": "AUD-006",
+      "description": "Visa SIC 7389 remains Unknown by design (not guessed)",
+      "status": "by_design"
+    },
+    {
+      "id": "DEF-06",
+      "issue": "AUD-040/RM-06",
+      "description": "Piotroski split handling needs split data; absent data cannot prove signal 7 adjustment",
+      "status": "partial"
+    },
+    {
+      "id": "DEF-07",
+      "issue": "new",
+      "description": "Benchmark generated CSVs CRLF; git diff --check exit 2 (132 lines, those files only)",
+      "status": "newly_discovered_minor"
+    },
+    {
+      "id": "DEF-08",
+      "issue": "new",
+      "description": "Frontend build chunk-size warnings (>500 kB) and SystemPages dynamic/static import warning; React act(...) warning in SearchScreen test",
+      "status": "newly_observed_warning"
+    },
+    {
+      "id": "DEF-09",
+      "issue": "AUD-008/012/024/025",
+      "description": "Postgres-specific behaviour unverified (SQLite only)",
+      "status": "blocked_external"
+    }
+  ],
+  "open_audit_issues_outside_rm02_07": "AUD-015, AUD-016, AUD-018, AUD-020, AUD-023, AUD-031..AUD-039, AUD-042, AUD-044..AUD-048, AUD-050..AUD-053 (RM-08..RM-14)"
+}

@@ -25,7 +25,7 @@ Outputs: a `VerifiedExplanation` (mode `llm_verified` /
 - The claim verifier (`domain/verifier.py` + `domain/text_guard.py`) is
   deterministic code, never a model, and checks the displayed text as
   well as the structured fields: a number statement must match an
-  Evidence result at the stored NUMERIC(20,6) precision (Step 8 D29
+  Evidence result at legacy NUMERIC(20,6) comparison precision (Step 8 D29; storage is NUMERIC(38,12) since RM-04
   rule) and its text must contain the exact verified value and no other
   numeric token; evaluative statements must match a finding id + label;
   causal statements must be flagged as hypotheses (shown with

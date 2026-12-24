@@ -135,7 +135,7 @@ def _mark_validated(db: Session, bar: PriceBar, *, is_valid: bool = True) -> Non
     tables = repository._get_tables(db)  # noqa: SLF001 - test seeding
     runs = sa.Table("validation_runs", sa.MetaData(), autoload_with=db.get_bind())
     statuses = tables["record_validation_statuses"]
-    run_id = f"run-{bar.trade_date.isoformat()}-{bar.provider}"
+    run_id = f"run-{bar.trade_date.isoformat()}-{bar.provider}-{bar.adjustment or 'unknown'}"
     if db.execute(sa.select(runs.c.id).where(runs.c.id == run_id)).first() is None:
         db.execute(
             runs.insert().values(
@@ -153,7 +153,10 @@ def _mark_validated(db: Session, bar: PriceBar, *, is_valid: bool = True) -> Non
             run_id=run_id,
             company_id=COMPANY_ID,
             record_type="price_bar",
-            record_id=f"{INSTRUMENT_ID}:{bar.trade_date.isoformat()}:{bar.provider}",
+            record_id=(
+                f"{INSTRUMENT_ID}:{bar.trade_date.isoformat()}:{bar.provider}"
+                f":{bar.adjustment or 'unknown'}"
+            ),
             is_valid=is_valid,
             flags_json=[],
             validated_at=RETRIEVED,

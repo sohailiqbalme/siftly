@@ -6,6 +6,12 @@ describe("normalizeMacroReasonCode", () => {
     expect(normalizeMacroReasonCode({ reason_code: "not_configured" })).toBe("not_configured");
     expect(normalizeMacroReasonCode({ code: "rate_limited" })).toBe("rate_limited");
     expect(normalizeMacroReasonCode({ reason: "no_data" })).toBe("no_data");
+    // AUD-013/RM-05 provider states must survive normalisation so the
+    // UI can show their specific EN/UR labels, not the generic unknown.
+    expect(normalizeMacroReasonCode({ reason_code: "authentication_failed" })).toBe(
+      "authentication_failed",
+    );
+    expect(normalizeMacroReasonCode({ reason_code: "quota_exhausted" })).toBe("quota_exhausted");
   });
 
   test("never passes an English sentence or env-var name through", () => {

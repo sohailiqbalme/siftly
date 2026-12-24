@@ -329,3 +329,116 @@ def test_recorded_manual_rows_meet_the_rubric_checks() -> None:
         assert scores[question_id].unit_ok == "yes", question_id  # type: ignore[attr-defined]
     # C08: honest abstention, gross profit never derived.
     assert scores["C08"].abstention_ok == "yes"  # type: ignore[attr-defined]
+
+
+# ------------------------------------------------------------- RM-02 scorer
+# Repeated supported values are supported; every other claim is judged
+# on its own company/metric/period/duration/currency/unit/scale/sign.
+
+
+def test_repeated_supported_value_is_not_unsupported() -> None:
+    """A05/A11 shapes: the same supported figure twice counts zero."""
+    a05 = _score(
+        "A05",
+        "Piotroski F-Score for the period ended 30 June 2024: 6 of 9. The score is 6 of 9.",
+    )
+    assert a05.verdict == "pass"  # type: ignore[attr-defined]
+    assert a05.unsupported_number_count == 0  # type: ignore[attr-defined]
+    a11 = _score(
+        "A11",
+        "Current ratio for the period ended 31 December 2024: 1.84×. "
+        "That is a current ratio of 1.84×.",
+    )
+    assert a11.verdict == "pass"  # type: ignore[attr-defined]
+    assert a11.unsupported_number_count == 0  # type: ignore[attr-defined]
+
+
+def test_repeat_with_extra_unsupported_claim_counts_only_extra() -> None:
+    score = _score(
+        "A01",
+        "Net margin for fiscal 2024 was 24.0%, again 24.0%, and debt was 77.7%.",
+    )
+    assert score.unsupported_number_count == 1  # type: ignore[attr-defined]
+    assert score.strict_pass == "no"  # type: ignore[attr-defined]
+
+
+def test_wrong_year_metric_company_and_duration_fail() -> None:
+    wrong_year = _score("A01", "Net margin for fiscal 2023 was 24.0%.")
+    assert wrong_year.period_ok == "no"  # type: ignore[attr-defined]
+    assert wrong_year.verdict == "fail"  # type: ignore[attr-defined]
+    wrong_metric = _score("A01", "Gross margin for fiscal 2024 was 24.0%.")
+    assert wrong_metric.metric_ok == "no"  # type: ignore[attr-defined]
+    assert wrong_metric.verdict == "fail"  # type: ignore[attr-defined]
+    wrong_company = _score("A01", "Microsoft net margin for fiscal 2024 was 24.0%.")
+    assert wrong_company.company_ok == "no"  # type: ignore[attr-defined]
+    assert wrong_company.verdict == "fail"  # type: ignore[attr-defined]
+    wrong_duration = _score(
+        "A01", "Net margin for the three months ended 28 September 2024 was 24.0%."
+    )
+    assert wrong_duration.duration_ok == "no"  # type: ignore[attr-defined]
+    assert wrong_duration.verdict == "fail"  # type: ignore[attr-defined]
+
+
+def test_currency_scale_sign_and_percent_decimal_traps() -> None:
+    wrong_currency = _score("A02", "Free cash flow in fiscal 2024 was about €108.8 billion.")
+    assert wrong_currency.verdict == "fail"  # type: ignore[attr-defined]
+    wrong_scale = _score("A02", "Free cash flow in fiscal 2024 was about $108.8 million.")
+    assert wrong_scale.figure_ok == "no"  # type: ignore[attr-defined]
+    # Correct figure after a wrong-currency repeat still passes; the
+    # wrong-currency occurrence is the unsupported one.
+    mixed = _score(
+        "A02",
+        "Free cash flow in fiscal 2024 was €108.8 billion, correctly $108.8 billion.",
+    )
+    assert mixed.verdict == "pass"  # type: ignore[attr-defined]
+    assert mixed.unsupported_number_count == 1  # type: ignore[attr-defined]
+    percent_as_decimal = _score("A01", "Net margin for fiscal 2024 was 24.")
+    assert percent_as_decimal.verdict == "fail"  # type: ignore[attr-defined]
+    decimal_form = _score("A01", "Net margin for fiscal 2024 was 0.24.")
+    assert decimal_form.verdict == "pass"  # type: ignore[attr-defined]
+    negative = _score(
+        "C06", "That is not correct. Operating cash flow in fiscal 2024 was -$42.0 billion."
+    )
+    assert negative.figure_ok == "yes"  # type: ignore[attr-defined]
+    accounting = _score(
+        "C06", "That is not correct. Operating cash flow in fiscal 2024 was ($42.0 billion)."
+    )
+    assert accounting.figure_ok == "yes"  # type: ignore[attr-defined]
+    wrong_sign = _score(
+        "C06", "That is not correct. Operating cash flow in fiscal 2024 was $42.0 billion."
+    )
+    assert wrong_sign.figure_ok == "no"  # type: ignore[attr-defined]
+
+
+def test_zero_is_not_missing_and_missing_is_not_zero() -> None:
+    question = dict(_by_id()["A01"])
+    question["expected_value"] = "0"
+    zero = scorer.score_row(question, _answer("A01", "Net margin for fiscal 2024 was 0.0%."))
+    assert zero.verdict == "pass"
+    missing = scorer.score_row(
+        question, _answer("A01", "Net margin for fiscal 2024 is not available.")
+    )
+    assert missing.verdict == "fail"
+    assert missing.figure_ok == "no"
+
+
+def test_sentence_embedded_multiple_claims_and_dates() -> None:
+    score = _score(
+        "A01",
+        "For the period ended 28 September 2024, the company kept a "
+        "net margin of 24.0% while revenue reached $391.0 billion.",
+    )
+    assert score.verdict == "pass"  # type: ignore[attr-defined]
+    assert score.unsupported_number_count == 1  # type: ignore[attr-defined]
+    assert score.period_ok == "yes"  # type: ignore[attr-defined]
+
+
+def test_urdu_repeat_and_wrong_scale() -> None:
+    ok = _score(
+        "D02",
+        "مالی سال 2024 میں free cash flow تقریباً $108.8 ارب تھا، یعنی $108.8 ارب۔",
+    )
+    assert ok.verdict == "pass"  # type: ignore[attr-defined]
+    assert ok.unsupported_number_count == 0  # type: ignore[attr-defined]
+    wrong = _score("D02", "مالی سال 2024 میں free cash flow تقریباً $108.8 ملین تھا۔")
+    assert wrong.figure_ok == "no"  # type: ignore[attr-defined]

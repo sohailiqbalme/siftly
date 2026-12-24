@@ -2,7 +2,17 @@
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -16,6 +26,20 @@ class RiskFindingRow(Base):
     """Structured deterministic risk or divergence finding (`risk_findings` table)."""
 
     __tablename__ = "risk_findings"
+    __table_args__ = (
+        UniqueConstraint(
+            "snapshot_id",
+            "rule_id",
+            "period_end",
+            "period_type",
+            "threshold_version",
+            name="uq_risk_snapshot_rule_period",
+        ),
+        CheckConstraint(
+            "period_type IS NULL OR period_type IN ('annual', 'quarterly')",
+            name="ck_risk_period_type",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     snapshot_id: Mapped[str] = mapped_column(
@@ -36,6 +60,7 @@ class RiskFindingRow(Base):
     rule_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    period_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     label: Mapped[str] = mapped_column(String(32), nullable=False)
     triggered: Mapped[bool] = mapped_column(Boolean, nullable=False)
     threshold_version: Mapped[str] = mapped_column(String(64), nullable=False)

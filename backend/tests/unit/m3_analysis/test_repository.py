@@ -51,6 +51,8 @@ def _result(metric_id: str, value: Decimal, *, period_end: date) -> MetricResult
         value=value,
         reason="",
         version="1.0.0",
+        period_type="annual",
+        duration_kind="annual",
         evidence=Evidence(
             source="SEC_EDGAR",
             filing_or_field="accn-test",

@@ -102,7 +102,9 @@ class ProviderHttpClient:
                 self._quota_used = 0
             if self._quota_used >= self._daily_call_quota:
                 raise ProviderFetchError(
-                    self._provider, "daily provider call quota reached; try again tomorrow"
+                    self._provider,
+                    "daily provider call quota reached; try again tomorrow",
+                    kind="quota_exhausted",
                 )
             self._quota_used += 1
 
@@ -184,7 +186,9 @@ class ProviderHttpClient:
                 total += len(chunk)
                 if total > self._max_response_bytes:
                     raise ProviderFetchError(
-                        self._provider, "provider response exceeded the size cap"
+                        self._provider,
+                        "provider response exceeded the size cap",
+                        kind="oversized_response",
                     )
                 chunks.append(chunk)
             # iter_bytes() yields decoded bytes, so drop content-encoding and

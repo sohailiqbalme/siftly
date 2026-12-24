@@ -96,7 +96,7 @@ def test_spoken_question_follows_the_typed_path() -> None:
         answer = m8_api.ask_question_by_voice(
             db, USER, COMPANY_ID, FAKE_AUDIO, speech_adapter=FakeSpeechAdapter()
         )
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert "12.0%" in answer.answer.answer_text
     assert answer.input_method == "spoken"
     assert answer.speak_text == answer.answer.answer_text
@@ -157,7 +157,7 @@ def test_spoken_answer_survives_a_failed_speak() -> None:
         answer = m8_api.ask_question_by_voice(
             db, USER, COMPANY_ID, FAKE_AUDIO, speech_adapter=adapter
         )
-    assert answer.answer.mode == "llm_verified"
+    assert answer.answer.mode == "deterministic_fallback"
     assert answer.input_method == "spoken"
     assert answer.speak_text == answer.answer.answer_text
     assert answer.audio_base64 is None

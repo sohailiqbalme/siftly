@@ -131,7 +131,7 @@ def test_bundle_carries_figures_formulas_inputs_and_provenance() -> None:
     )
     assert margin.value == "0.12"
     assert margin.formula == "Net income / Revenue"
-    assert margin.formula_version == "1.0.0"
+    assert margin.formula_version == "1.1.0"
     revenue = next(i for i in margin.inputs if i.name == "revenue" and i.role == "current")
     assert revenue.value == "1000"
     assert revenue.source_filing == "accn-test-2024"
@@ -193,7 +193,7 @@ def test_csv_is_flat_with_header_and_input_rows() -> None:
     margin_rows = [r for r in rows if r["id"] == "MET-005" and r["period_end"] == "2024-09-30"]
     assert margin_rows
     assert all(r["value"] == "0.12" for r in margin_rows)
-    assert all(r["version"] == "1.0.0" for r in margin_rows)
+    assert all(r["version"] == "1.1.0" for r in margin_rows)
     revenue_row = next(
         r for r in margin_rows if r["input_name"] == "revenue" and r["input_role"] == "current"
     )

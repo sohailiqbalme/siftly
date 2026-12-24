@@ -7,10 +7,14 @@ from decimal import Decimal
 from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence, OutputLabel
 from app.contracts.metrics import MetricResult, MetricStatus
+from app.core.decimal_precision import quantize_decimal
 from app.modules.m3_analysis.domain.inputs import PRICE_METRIC_IDS, PricedClose
-from app.modules.m3_analysis.domain.registry import MetricDefinition
+from app.modules.m3_analysis.domain.registry import MetricDefinition, formula_version
 
-FORMULA_VERSION = "1.0.0"
+# Formula version lives in config/metrics.yaml (AUD-029); this name is
+# kept for existing importers. Builders call formula_version() so a
+# config bump is stamped on new results while old snapshots keep theirs.
+FORMULA_VERSION = formula_version()
 
 
 def _result_unit(definition: MetricDefinition, statement: FinancialStatement) -> str:
@@ -26,6 +30,7 @@ def _evidence_inputs(
     share_price: Decimal | None,
     current_sources: Mapping[str, str] | None = None,
     prior_sources: Mapping[str, str] | None = None,
+    extra_inputs: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """Stringify every available input so the evidence record is complete.
 
@@ -51,6 +56,8 @@ def _evidence_inputs(
         for key, source in (prior_sources or {}).items():
             if key in prior:
                 inputs[f"prior.{key}_source"] = source
+    if extra_inputs:
+        inputs.update(extra_inputs)
     if share_price is not None:
         inputs["share_price"] = "withheld"
         provenance = share_price.provenance if isinstance(share_price, PricedClose) else None
@@ -113,7 +120,7 @@ def _build_evidence(
         formula=definition.formula,
         inputs=inputs,
         timestamp=datetime.now(UTC),
-        version=FORMULA_VERSION,
+        version=formula_version(),
         result=result,
         output_label=output_label,
     )
@@ -128,6 +135,7 @@ def build_computed_result(
     share_price: Decimal | None,
     current_sources: Mapping[str, str] | None = None,
     prior_sources: Mapping[str, str] | None = None,
+    extra_inputs: Mapping[str, str] | None = None,
 ) -> MetricResult:
     """Build a computed MetricResult with its Evidence record.
 
@@ -147,10 +155,15 @@ def build_computed_result(
             share_price,
             current_sources,
             prior_sources,
+            extra_inputs,
         )
     output_label: OutputLabel = (
         "provider_retrieved" if definition.metric_id == "MET-014" else "system_calculated"
     )
+    # Documented storage precision (AUD-025): quantize once, before the
+    # result and Evidence are built, so value == evidence result ==
+    # stored Numeric(38,12) figure. No database-side silent rounding.
+    value = quantize_decimal(value)
     return MetricResult(
         metric_id=definition.metric_id,
         name=definition.name,
@@ -159,12 +172,16 @@ def build_computed_result(
         status="computed",
         value=value,
         unit=_result_unit(definition, statement),
-        version=FORMULA_VERSION,
+        period_type=statement.period_type,
+        duration_kind="annual" if statement.period_type == "annual" else "quarterly",
+        version=formula_version(),
         evidence=_build_evidence(
             definition,
             statement,
             str(value),
-            _evidence_inputs(current, prior, share_price, current_sources, prior_sources),
+            _evidence_inputs(
+                current, prior, share_price, current_sources, prior_sources, extra_inputs
+            ),
             output_label=output_label,
         ),
     )
@@ -180,6 +197,7 @@ def build_unavailable_result(
     share_price: Decimal | None,
     current_sources: Mapping[str, str] | None = None,
     prior_sources: Mapping[str, str] | None = None,
+    extra_inputs: Mapping[str, str] | None = None,
 ) -> MetricResult:
     """Build a fail-closed MetricResult: value None, reason required, evidence kept."""
     return MetricResult(
@@ -191,12 +209,16 @@ def build_unavailable_result(
         value=None,
         reason=reason,
         unit=_result_unit(definition, statement),
-        version=FORMULA_VERSION,
+        period_type=statement.period_type,
+        duration_kind="annual" if statement.period_type == "annual" else "quarterly",
+        version=formula_version(),
         evidence=_build_evidence(
             definition,
             statement,
             status,
-            _evidence_inputs(current, prior, share_price, current_sources, prior_sources),
+            _evidence_inputs(
+                current, prior, share_price, current_sources, prior_sources, extra_inputs
+            ),
             output_label="system_calculated",
         ),
     )

@@ -155,12 +155,13 @@ def test_risk_endpoints_evaluate_persist_and_read_back(
     assert len(body["findings"]) == 8
     by_rule = {finding["rule_id"]: finding for finding in body["findings"]}
     assert sorted(by_rule) == [f"RULE-00{index}" for index in range(1, 9)]
-    # Thresholds are null in config: RULE-001–RULE-005 judge nothing on
-    # their threshold legs; RULE-007 fires on receivables outgrowing revenue;
+    # D103 project-defined thresholds are active in config: the seeded
+    # company passes RULE-001 (current 2 >= 1.2, quick 1.4 >= 0.8) and
+    # RULE-002; RULE-007 fires on receivables outgrowing revenue;
     # RULE-008 fires because the latest filing (2024-09-30) is stale by the
     # 400-day VAL-009 rule, even though validation passed overall.
     assert by_rule["RULE-001"]["triggered"] is False
-    assert "not set" in by_rule["RULE-001"]["reason"]
+    assert "current ratio 2 is not below 1.2" in by_rule["RULE-001"]["reason"]
     assert by_rule["RULE-002"]["triggered"] is False
     assert by_rule["RULE-007"]["triggered"] is True
     assert by_rule["RULE-007"]["label"] == "risk_finding"
@@ -168,19 +169,26 @@ def test_risk_endpoints_evaluate_persist_and_read_back(
     assert by_rule["RULE-008"]["triggered"] is True
     assert "stale input '10-K:2024-09-30'" in by_rule["RULE-008"]["reason"]
     for finding in body["findings"]:
-        assert finding["threshold_version"] == "0.1.0-provisional"
+        assert finding["threshold_version"] == "1.0.0-project-defined"
         assert finding["period_end"] == "2024-09-30"
         assert finding["evidence"]["output_label"] == "rule_produced"
-        assert finding["evidence"]["version"] == "0.1.0-provisional"
+        assert finding["evidence"]["version"] == "1.0.0-project-defined"
 
-    # T10A: shipped thresholds are null, so every threshold leg honestly
-    # reports limit_not_set with no distance; RULE-006–008 use no limit.
+    # T10A: shipped D103 thresholds are set, so RULE-001–005 legs report
+    # a real distance to the set limit (or not_enough_periods for
+    # RULE-005 history); RULE-006–008 use no limit.
     for finding in body["findings"]:
         assert finding["threshold_distances"]
         for distance in finding["threshold_distances"]:
-            assert distance["status"] in ("limit_not_set", "no_limit_for_this_check")
-            assert distance["threshold"] is None
-            assert distance["difference"] is None
+            assert distance["status"] in (
+                "distance_available",
+                "not_enough_periods",
+                "figure_not_available",
+                "no_limit_for_this_check",
+            )
+            if distance["status"] == "distance_available":
+                assert distance["threshold"] is not None
+                assert distance["difference"] is not None
 
     fetched = client.get(f"/api/v1/risk/companies/{COMPANY_ID}")
     assert fetched.status_code == 200

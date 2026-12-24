@@ -164,6 +164,8 @@ def _generate_explanation(
     fallback_text: str,
     adapter: LlmAdapter | None,
     fallback_cited: list[Evidence] | None = None,
+    *,
+    quota_required: bool | None = None,
 ) -> VerifiedExplanation:
     """Run one adapter call, verify the draft, assemble the answer.
 
@@ -179,10 +181,16 @@ def _generate_explanation(
     )
     if chosen_adapter is None:
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
-    if adapter is None and not _llm_quota.try_acquire():
-        # Daily quota guard: the deterministic fallback answers past
-        # the cap. An explicitly injected adapter (tests) is exempt —
-        # it makes no real provider call.
+    # Quota (AUD-002): every default-adapter generation acquires one
+    # unit before the first provider attempt, however the adapter was
+    # resolved. Callers that resolved the default adapter themselves
+    # pass quota_required=True explicitly; an explicitly injected
+    # adapter (tests, no real provider call) is exempt. Retries and
+    # failover inside this one generation do not recount — see
+    # domain/llm_quota.py for the counting semantics.
+    if quota_required is None:
+        quota_required = adapter is None
+    if quota_required and not _llm_quota.try_acquire():
         logger.warning("llm daily quota reached; using fallback")
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     started = time.perf_counter()
@@ -200,7 +208,14 @@ def _generate_explanation(
     response_ms = (time.perf_counter() - started) * 1000
     _log_attempts(chosen_adapter, prompt, draft, response_ms)
     contexts: list[DisplayContext | None] = [
-        DisplayContext(metric_id=context.metric_id, unit=context.unit, currency=context.currency)
+        DisplayContext(
+            metric_id=context.metric_id,
+            unit=context.unit,
+            currency=context.currency,
+            metric_name=context.metric_name,
+            period_type=context.period_type,
+            issuer=context.issuer,
+        )
         if context is not None
         else None
         for context in (
@@ -216,8 +231,24 @@ def _generate_explanation(
         for index in range(len(prompt.evidence))
     ]
     checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts, periods)
-    return assemble_explanation(
+    explanation = assemble_explanation(
         draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
+    )
+    if explanation.mode != "llm_verified" or not prompt.required_notes:
+        return explanation
+    missing_notes = [note for note in prompt.required_notes if note not in explanation.answer_text]
+    if not missing_notes:
+        return explanation
+    # Deterministic corrections/notes must survive the LLM path
+    # (AUD-003): prepend any the model omitted as plain statements
+    # and re-verify the complete final text; if that fails, the
+    # deterministic fallback (which already carries the notes) wins.
+    final_statements = [
+        ExplanationStatement(kind="plain", text=note) for note in missing_notes
+    ] + list(draft.statements)
+    final_checks = _verify(final_statements, prompt.evidence, prompt.findings, contexts, periods)
+    return assemble_explanation(
+        final_statements, final_checks, prompt.evidence, fallback_text, fallback_cited
     )
 
 
@@ -274,10 +305,15 @@ def plain_finding_sentence(language: str, finding: RiskFinding) -> str:
 
 
 def _items_match(items: dict[str, Decimal], inputs: dict[str, str]) -> bool:
-    """Return True when the Evidence `current.*` inputs are exactly `items`."""
-    if set(items) != set(inputs):
+    """Return True when the Evidence `current.*` inputs are exactly `items`.
+
+    `*_source` inputs are provenance labels, not statement items, so
+    they are stripped before comparison (AUD-030).
+    """
+    observations = {key: value for key, value in inputs.items() if not key.endswith("_source")}
+    if set(items) != set(observations):
         return False
-    return all(str(value) == inputs[key] for key, value in items.items())
+    return all(str(value) == observations[key] for key, value in items.items())
 
 
 def result_period_types(
@@ -312,7 +348,7 @@ def result_period_types(
         current_inputs = {
             key.removeprefix("current."): value
             for key, value in result.evidence.inputs.items()
-            if key.startswith("current.")
+            if key.startswith("current.") and not key.endswith("_source")
         }
         if not current_inputs:
             period_types[id(result)] = None
@@ -570,6 +606,8 @@ def _enrich_contexts(
                 unit=ctx.unit,
                 currency=ctx.currency or currency,
                 as_of=ctx.as_of or filed_date or ctx.period,
+                period_type=ctx.period_type,
+                issuer=ctx.issuer or company_id,
             )
         )
     return enriched
@@ -589,6 +627,7 @@ def explain_evidence(
     db: Session | None = None,
     company_id: str | None = None,
     adapter: LlmAdapter | None = None,
+    required_notes: tuple[str, ...] = (),
 ) -> VerifiedExplanation:
     """Explain caller-supplied verified evidence with an LLM, falling back safely.
 
@@ -613,6 +652,7 @@ def explain_evidence(
         return assemble_explanation(
             [], [], [], resolved_fallback_text, resolved_fallback_cited
         ).model_copy(update={"language": resolved_language})
+    uses_default_adapter = adapter is None
     chosen_adapter = None if _deterministic_only.get() else (adapter or _default_adapter())
     if chosen_adapter is None:
         if fallback_explanation is not None:
@@ -628,9 +668,14 @@ def explain_evidence(
         findings=list(findings) if findings is not None else [],
         language=resolved_language,
         evidence_context=enriched_contexts,
+        required_notes=tuple(required_notes),
     )
     explanation = _generate_explanation(
-        prompt, resolved_fallback_text, chosen_adapter, resolved_fallback_cited
+        prompt,
+        resolved_fallback_text,
+        chosen_adapter,
+        resolved_fallback_cited,
+        quota_required=uses_default_adapter,
     )
     return explanation.model_copy(update={"language": resolved_language})
 

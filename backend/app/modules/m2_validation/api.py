@@ -1,7 +1,7 @@
 """M2 validation public Python facade. Other modules import only this file."""
 
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.contracts.canonical import (
     MarketDataSource,
     PriceBar,
 )
+from app.core.statement_lineage import select_latest_statement_versions
 from app.modules.m2_validation import repository
 from app.modules.m2_validation.domain.errors import ValidationDomainError
 from app.modules.m2_validation.domain.immutability import ImmutabilityError
@@ -133,6 +134,7 @@ def list_valid_statements(
     company_id: str,
     *,
     bundle: LoadedCompanyBundle | None = None,
+    cutoff: datetime | None = None,
 ) -> list[FinancialStatement]:
     """Return only statements explicitly marked valid for `company_id`, oldest first.
 
@@ -140,6 +142,11 @@ def list_valid_statements(
     with no passing validation status is refused here and never reaches a formula.
     Pass a bundle loaded once via `load_company_bundle` to share it with the
     matching `list_valid_price_bars` call; when omitted the bundle is loaded here.
+
+    Restatements/amendments are versioned rows: only the latest valid
+    version per lineage is returned. ``cutoff`` bounds selection to
+    versions filed at or before that moment (no future leakage into a
+    historical view); superseded versions remain stored for audit.
     """
     loaded = bundle if bundle is not None else load_company_bundle(db, company_id)
     valid_ids = set(repository.get_company_valid_statement_ids(db, company_id))
@@ -151,8 +158,9 @@ def list_valid_statements(
         parsed, _flags = rule_val_002_statement_shape(payload, label=record_id)
         if parsed is not None:
             valid.append(parsed)
-    valid.sort(key=lambda stmt: (stmt.period_end, stmt.filed_at, stmt.statement_id))
-    return valid
+    selected = select_latest_statement_versions(valid, cutoff=cutoff)
+    selected.sort(key=lambda stmt: (stmt.period_end, stmt.filed_at, stmt.statement_id))
+    return selected
 
 
 def list_valid_price_bars(

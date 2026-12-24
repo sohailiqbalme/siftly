@@ -86,11 +86,26 @@ UNSCALED_ITEMS = frozenset({"dividends_per_share"})
 # A test account for the throwaway database, never a real person.
 BENCH_USER_EMAIL = "benchmark-user@example.com"
 BENCH_USER_PASSWORD = "benchmark-test-password-1"  # noqa: S105 - test-only
+RUNNER_VERSION = "3"
+SCORER_VERSION = "2"  # keep in sync with score_answers.SCORER_VERSION
+_PROVIDER_SETTING_FIELDS = (
+    "gemini_api_key",
+    "groq_api_key",
+    "local_server_api_key",
+    "twelve_data_api_key",
+    "massive_api_key",
+    "bls_api_key",
+    "bea_api_key",
+)
 
 
 def _scaled_items(items: dict[str, object]) -> dict[str, str]:
     return {
-        key: str(Decimal(str(value)) if key in UNSCALED_ITEMS else Decimal(str(value)) * SCALE)
+        key: str(
+            Decimal(str(value))
+            if key in UNSCALED_ITEMS
+            else Decimal(str(value)) * SCALE
+        )
         for key, value in items.items()
     }
 
@@ -101,7 +116,9 @@ def _seed(db: Session) -> dict[str, str]:
     db.add(ExchangeRow(mic="XNAS", name="NASDAQ", market_code="US"))
     company_ids: dict[str, str] = {}
     for ticker in TICKERS:
-        fixture = json.loads((GOLDEN_DIR / f"{ticker}.json").read_text(encoding="utf-8"))
+        fixture = json.loads(
+            (GOLDEN_DIR / f"{ticker}.json").read_text(encoding="utf-8")
+        )
         company = fixture["company"]
         company_id = str(company["company_id"])
         company_ids[ticker.upper()] = company_id
@@ -173,20 +190,61 @@ def _seed(db: Session) -> dict[str, str]:
 
 @contextmanager
 def offline_network_guard() -> Iterator[None]:
-    """Fail clearly if any code attempts a socket connection."""
-    original_connect = socket.socket.connect
-    original_create_connection = socket.create_connection
+    """Fail clearly if any code attempts network access (RM-02).
+
+    Covers TCP connect, DNS resolution and UDP send paths, so a
+    generative, speech or financial provider call cannot slip through
+    a side channel; the failure names the benchmark isolation rule.
+    """
 
     def blocked(*_args: object, **_kwargs: object) -> None:
-        raise RuntimeError("offline benchmark attempted an external network request")
+        raise RuntimeError(
+            "offline benchmark attempted an external network request; "
+            "deterministic benchmark isolation forbids provider calls"
+        )
 
-    socket.socket.connect = blocked  # type: ignore[method-assign,assignment]
-    socket.create_connection = blocked  # type: ignore[assignment]
+    patched = [
+        (socket.socket, "connect"),
+        (socket.socket, "connect_ex"),
+        (socket.socket, "sendto"),
+        (socket.socket, "sendmsg"),
+        (socket, "create_connection"),
+        (socket, "getaddrinfo"),
+        (socket, "gethostbyname"),
+    ]
+    originals = [(obj, name, getattr(obj, name)) for obj, name in patched]
+    for obj, name in patched:
+        setattr(obj, name, blocked)
     try:
         yield
     finally:
-        socket.socket.connect = original_connect  # type: ignore[method-assign,assignment]
-        socket.create_connection = original_create_connection  # type: ignore[assignment]
+        for obj, name, original in originals:
+            setattr(obj, name, original)
+
+
+@contextmanager
+def provider_isolation() -> Iterator[None]:
+    """Blank every provider credential in-process for the run (RM-02).
+
+    Explicit configuration, not environment luck: even with dummy or
+    real credentials in `.env`, the settings object the app reads has
+    no Gemini/Groq/local/speech/financial key and no price provider
+    for the duration of the benchmark. Original values are restored
+    afterwards; `.env` itself is never read or edited here.
+    """
+    from pydantic import SecretStr
+
+    saved = {field: getattr(settings, field) for field in _PROVIDER_SETTING_FIELDS}
+    saved_price_provider = settings.price_provider
+    for field in _PROVIDER_SETTING_FIELDS:
+        setattr(settings, field, SecretStr(""))
+    settings.price_provider = "none"
+    try:
+        yield
+    finally:
+        for field, value in saved.items():
+            setattr(settings, field, value)
+        settings.price_provider = saved_price_provider
 
 
 def _checksum(path: Path) -> str:
@@ -194,40 +252,121 @@ def _checksum(path: Path) -> str:
 
 
 def _write_new(path: Path, data: bytes) -> None:
-    """Install a complete file atomically and refuse to replace an old run."""
+    """Install a complete file atomically and refuse to replace an old run.
+
+    The bytes are written and fsynced under a temporary name in the
+    same directory, then hard-linked into place: readers only ever
+    see the complete file, and an existing history file makes the
+    link fail instead of being overwritten.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         temporary = Path(handle.name)
         handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
     try:
         os.link(temporary, path)
     finally:
-        temporary.unlink()
+        temporary.unlink(missing_ok=True)
+
+
+def _write_pair(out_path: Path, answer_bytes: bytes, metadata_bytes: bytes) -> None:
+    """Write answers + metadata as one history record, or neither."""
+    metadata_path = out_path.with_name(f"{out_path.stem}.metadata.json")
+    _write_new(out_path, answer_bytes)
+    try:
+        _write_new(metadata_path, metadata_bytes)
+    except BaseException:
+        out_path.unlink(missing_ok=True)
+        raise
+
+
+def _load_questions(
+    parser: argparse.ArgumentParser, path: Path
+) -> list[dict[str, str]]:
+    """Load and validate the question CSV, failing with a clear message."""
+    if not path.is_file():
+        parser.error(f"questions file not found: {path}")
+    try:
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            fieldnames = reader.fieldnames or []
+            if len(fieldnames) != len(set(fieldnames)):
+                parser.error("question CSV has duplicate columns")
+            required = {"id", "company", "question", "language"}
+            if not required.issubset(fieldnames):
+                parser.error(
+                    f"question CSV requires columns: {', '.join(sorted(required))}"
+                )
+            questions = list(reader)
+    except UnicodeDecodeError:
+        parser.error(f"questions file is not valid UTF-8: {path}")
+    except OSError as exc:
+        parser.error(f"cannot read questions file {path}: {exc}")
+    if not questions:
+        parser.error("question CSV has no questions")
+    for row in questions:
+        if None in row or any(value is None for value in row.values()):
+            parser.error("question CSV row has wrong number of fields")
+        for field in ("id", "company", "question", "language"):
+            if not row[field].strip():
+                parser.error(f"question CSV row is missing {field}: {row.get('id')!r}")
+        if row["language"] not in {"en", "ur"}:
+            parser.error(f"question {row['id']} language must be en or ur")
+    ids = [row["id"] for row in questions]
+    if len(ids) != len(set(ids)):
+        parser.error("question CSV must contain unique IDs")
+    return questions
+
+
+def _validate_out_path(
+    parser: argparse.ArgumentParser, out_path: Path, questions_path: Path
+) -> Path:
+    """Validate the output path; history is never overwritten."""
+    if out_path.suffix != ".csv":
+        parser.error("--out must name a .csv file")
+    if out_path.is_dir():
+        parser.error("--out must name a CSV file, not a directory")
+    if out_path.resolve() == questions_path.resolve():
+        parser.error("--out must not overwrite the questions file")
+    parent = out_path.parent
+    if parent.exists() and not parent.is_dir():
+        parser.error(f"--out parent is not a directory: {parent}")
+    metadata_path = out_path.with_name(f"{out_path.stem}.metadata.json")
+    if out_path.exists() or metadata_path.exists():
+        parser.error(
+            f"output already exists (history is never overwritten): {out_path}"
+        )
+    return metadata_path
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the offline deterministic benchmark")
-    parser.add_argument("--questions", type=Path, default=Path(__file__).with_name("questions.csv"))
-    parser.add_argument("--out", type=Path, default=None, help="new answer-sheet CSV path")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run the offline deterministic benchmark. No generative, speech "
+            "or financial provider is called, even if credentials are "
+            "configured; output history is never overwritten."
+        )
+    )
+    parser.add_argument(
+        "--questions",
+        type=Path,
+        default=Path(__file__).with_name("questions.csv"),
+        help="question CSV path (UTF-8, unique ids)",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="new answer-sheet CSV path (must not already exist)",
+    )
     args = parser.parse_args(argv)
     questions_path = args.questions
-    with questions_path.open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        required = {"id", "company", "question", "language"}
-        if not reader.fieldnames or not required.issubset(reader.fieldnames):
-            parser.error(f"question CSV requires columns: {', '.join(sorted(required))}")
-        questions = list(reader)
-    ids = [row["id"] for row in questions]
-    if not ids or len(ids) != len(set(ids)) or any(not item for item in ids):
-        parser.error("question CSV must contain unique nonempty IDs")
-    if any(not row["question"] or row["language"] not in {"en", "ur"} for row in questions):
-        parser.error("each question needs text and language en or ur")
+    questions = _load_questions(parser, questions_path)
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out_path = args.out or Path(__file__).with_name("results") / run_id / "answers.csv"
-    if out_path.exists() or out_path.with_suffix(".metadata.json").exists():
-        parser.error(f"output already exists: {out_path}")
-    if out_path.is_dir():
-        parser.error("--out must name a CSV file")
+    _validate_out_path(parser, out_path, questions_path)
     today = datetime.now(UTC).date().isoformat()
     started = time.perf_counter()
 
@@ -244,7 +383,12 @@ def main(argv: list[str] | None = None) -> int:
                 yield session
 
         app.dependency_overrides[get_db] = _override_db
-        with offline_network_guard(), deterministic_execution(), TestClient(app) as client:
+        with (
+            provider_isolation(),
+            offline_network_guard(),
+            deterministic_execution(),
+            TestClient(app) as client,
+        ):
             with session_factory() as db:
                 company_ids = _seed(db)
             registered = client.post(
@@ -256,7 +400,9 @@ def main(argv: list[str] | None = None) -> int:
                 },
             )
             if registered.status_code != 201:
-                raise RuntimeError(f"register failed: {registered.status_code} {registered.text}")
+                raise RuntimeError(
+                    f"register failed: {registered.status_code} {registered.text}"
+                )
             user = User(**registered.json()["user"])
             rows = []
             with session_factory() as db:
@@ -269,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
                             "Not available: this company is not in the seeded "
                             "evidence universe, so no verified figure is available."
                         )
+                        answer_mode = "unavailable"
                     else:
                         answer = ask_question(
                             db,
@@ -278,7 +425,11 @@ def main(argv: list[str] | None = None) -> int:
                             language=question["language"],
                         )
                         answer_text = answer.answer.answer_text
-                        if answer.answer.mode not in {"deterministic_fallback", "scope_declined"}:
+                        answer_mode = answer.answer.mode
+                        if answer_mode not in {
+                            "deterministic_fallback",
+                            "scope_declined",
+                        }:
                             raise RuntimeError(
                                 f"unexpected benchmark execution mode: {answer.answer.mode}"
                             )
@@ -286,12 +437,11 @@ def main(argv: list[str] | None = None) -> int:
                         {
                             "question_id": question["id"],
                             "model_name": "deterministic-assistant",
-                            "model_version": "night-run-1",
+                            "model_version": f"deterministic-runner-{RUNNER_VERSION}",
                             "date": today,
                             "tools_enabled": "verified_evidence+verifier",
-                            "execution_mode": "deterministic_fallback"
-                            if company_id
-                            else "unavailable",
+                            "execution_mode": "deterministic_only",
+                            "answer_mode": answer_mode,
                             "answer_text": answer_text,
                         }
                     )
@@ -300,25 +450,39 @@ def main(argv: list[str] | None = None) -> int:
 
     buffer = io.StringIO(newline="")
     with buffer as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
         answer_bytes = handle.getvalue().encode("utf-8")
     revision = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        ["git", "rev-parse", "HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
     tree_state = subprocess.run(
-        ["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        ["git", "status", "--porcelain"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     fixture_hash = hashlib.sha256(
         "".join(_checksum(path) for path in sorted(GOLDEN_DIR.glob("*.json"))).encode()
     ).hexdigest()
+    from collections import Counter
+
     metadata = {
         "git_revision": revision,
         "working_tree_clean": not bool(tree_state),
-        "runner_version": "2",
-        "scorer_version": "1",
+        "runner_version": RUNNER_VERSION,
+        "scorer_version": SCORER_VERSION,
         "execution_mode": "deterministic_only",
+        "answer_modes": dict(
+            sorted(Counter(row["answer_mode"] for row in rows).items())
+        ),
+        "question_count": len(rows),
         "dataset_sha256": _checksum(questions_path),
         "fixture_sha256": fixture_hash,
         "model_adapter": "none",
@@ -328,9 +492,9 @@ def main(argv: list[str] | None = None) -> int:
         "direct_api_cost_usd": "0",
         "answer_sha256": hashlib.sha256(answer_bytes).hexdigest(),
     }
-    _write_new(out_path, answer_bytes)
-    _write_new(
-        out_path.with_suffix(".metadata.json"),
+    _write_pair(
+        out_path,
+        answer_bytes,
         (json.dumps(metadata, indent=2) + "\n").encode("utf-8"),
     )
     print(f"wrote {len(rows)} answers to {out_path}")

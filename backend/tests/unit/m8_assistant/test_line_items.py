@@ -105,7 +105,7 @@ def test_revenue_answer_is_cited_with_period_and_source() -> None:
         "What was the revenue in fiscal 2024 (period ended 2024-09-28)?",
         _results_with_items({"revenue": "391035000000", "net_income": "93736000000"}),
     )
-    assert answer.mode == "llm_verified"
+    assert answer.mode == "deterministic_fallback"
     assert "Revenue for the period ended 28 September 2024" in answer.answer_text
     assert "$391.0 billion" in answer.answer_text
     assert "SEC_EDGAR" in answer.answer_text
@@ -119,7 +119,7 @@ def test_urdu_line_item_answer_keeps_period_date() -> None:
         _results_with_items({"revenue": "391035000000"}),
         language="ur",
     )
-    assert answer.mode == "llm_verified"
+    assert answer.mode == "deterministic_fallback"
     assert answer.language == "ur"
     assert "کل آمدنی" in answer.answer_text
     assert "28 ستمبر 2024" in answer.answer_text

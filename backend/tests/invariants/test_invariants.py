@@ -305,6 +305,11 @@ def test_peer_comparison_never_returns_a_ranking() -> None:
             "reason",
             "fiscal_year_mismatch_flagged",
             "peer_values",
+            "eligible_peer_count",
+            "excluded_peer_count",
+            "min_peers",
+            "target_value",
+            "difference_from_median",
             "evidence",
             "contract_version",
         }

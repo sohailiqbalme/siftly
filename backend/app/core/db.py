@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import Engine, Table, create_engine
+from sqlalchemy import Engine, Table, create_engine, text
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -31,6 +31,20 @@ def dialect_insert(table: Table, dialect_name: str) -> postgresql.Insert | sqlit
     if dialect_name == "postgresql":
         return postgresql.insert(table)
     return sqlite.insert(table)
+
+
+def allow_immutable_mutation(db: Session) -> None:
+    """Allow immutable-table UPDATE/DELETE for this transaction only.
+
+    Postgres immutability triggers (migration 0013) block in-place edits
+    of evidence-bearing rows. Legitimate paths — account deletion
+    (assistant-history cascade), pruning legacy empty 8-K rows,
+    migration/recovery — call this first; ``SET LOCAL`` scopes the
+    bypass to the current transaction and it can never leak to another
+    request. No-op on SQLite, where ORM guards cover application writes.
+    """
+    if session_dialect_name(db) == "postgresql":
+        db.execute(text("SET LOCAL aidss.immutable_bypass = 'on'"))
 
 
 class Base(DeclarativeBase):

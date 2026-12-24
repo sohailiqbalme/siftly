@@ -59,7 +59,7 @@ def test_liquidity_null_threshold_returns_no_judgement() -> None:
     assert finding.label == "neutral_observation"
     assert finding.triggered is False
     assert "not set" in finding.reason
-    assert "TODO(supervisor)" in finding.reason
+    assert "not set in config" in finding.reason
     assert "no risk judgement was made" in finding.reason
     assert finding.threshold_version == "0.1.0-provisional"
 
@@ -118,7 +118,7 @@ def test_liquidity_one_null_threshold_leg_is_not_evaluated() -> None:
     assert "did not fire" not in finding.evidence.result
     assert "Not evaluated" in finding.reason
     assert "min_quick_ratio" in finding.reason
-    assert "TODO(supervisor)" in finding.reason
+    assert "is not set, so no judgement was made" in finding.reason
 
 
 def test_liquidity_fired_leg_still_names_the_not_evaluated_leg() -> None:

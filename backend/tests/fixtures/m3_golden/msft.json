@@ -622,7 +622,7 @@
         "reason": "",
         "status": "computed",
         "trend": null,
-        "value": "5"
+        "value": "6"
       },
       "MET-025": {
         "reason": "",
@@ -646,7 +646,7 @@
       }
     }
   },
-  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09.",
+  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09. RM-06 2026-12-23: entries changed only where the documented negative-denominator/tax/Piotroski-leverage conventions change the hand calculation, recomputed with the independent calculator (no engine code).",
   "notes": [
     "Money in $ millions as reported in the filing, except shares_outstanding in millions of shares and dividends_per_share in $ per share.",
     "shares_outstanding is the period-end count from the balance sheet (in millions in the filing).",

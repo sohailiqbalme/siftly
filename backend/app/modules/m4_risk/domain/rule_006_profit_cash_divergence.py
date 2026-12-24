@@ -2,7 +2,7 @@
 
 from app.contracts.risk import RiskFinding
 from app.modules.m4_risk.domain.errors import RiskDomainError
-from app.modules.m4_risk.domain.inputs import RuleInputs, statement_item
+from app.modules.m4_risk.domain.inputs import RuleInputs, statement_flow_blocker, statement_item
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
 from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
 
@@ -35,6 +35,21 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
     }
     source, filing_or_field = statement_source(inputs)
     affected = [prior.period_end, inputs.period_end] if prior is not None else [inputs.period_end]
+    blocker = statement_flow_blocker(inputs, "net_income", "operating_cash_flow")
+    if blocker is not None:
+        return build_finding(
+            rule_id="RULE-006",
+            name="Divergence - profit up, cash down",
+            inputs=inputs,
+            triggered=False,
+            reason=f"Insufficient data: {blocker}.",
+            result="neutral observation: insufficient data",
+            affected_periods=affected,
+            evidence_inputs=evidence_inputs,
+            formula=RULE_TEST_TEXT["RULE-006"],
+            source=source,
+            filing_or_field=filing_or_field,
+        )
     missing: list[str] = []
     if current is None:
         missing.append("no current-period statement")

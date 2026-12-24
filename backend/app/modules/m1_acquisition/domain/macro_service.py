@@ -8,11 +8,17 @@ as unavailable, stamp market + attribution metadata, order by the canonical
 display order, and cache the snapshot. No database storage — fetch-through
 with cache, per spec.
 
-Cache behaviour: single-flight (one fetch at a time; the lock is never held
-across a fetch, concurrent callers wait for the in-flight result), a full
-snapshot is cached for the configured TTL, a partial/failed snapshot only
-for the short negative-cache TTL, and the cache timestamp is stamped when
-the fetch completes, not when it starts.
+Cache behaviour (AUD-013): caching is per source, never whole-snapshot.
+Each source's partial result carries its own TTL chosen by failure class
+— success and permanent states (not configured, unsupported, stale,
+implausible, invalid, duplicate, future, insufficient data) cache for
+the long TTL, transient failures for the short negative TTL, and
+rate-limit / authentication / quota states for their own configurable
+TTLs — so one source's transient failure can never force refetching a
+quota-limited source (BLS: 25 calls/day) every few minutes. Fetching is
+single-flight (the lock is never held across a fetch; concurrent
+callers wait for the in-flight result) and timestamps are stamped when
+a fetch completes, not when it starts.
 """
 
 import logging
@@ -30,7 +36,32 @@ from app.contracts.macro import (
     MacroSnapshot,
     MacroUnavailable,
 )
+from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 from app.modules.m1_acquisition.domain.macro_port import SOURCE_ATTRIBUTIONS, MacroDataSource
+
+# Reason codes whose upstream state will not change within minutes:
+# refetching them on the transient TTL only burns provider quota.
+_PERMANENT_REASONS = frozenset(
+    {
+        "not_configured",
+        "unsupported_market",
+        "stale_observation",
+        "implausible_value",
+        "invalid_observation",
+        "duplicate_series",
+        "future_observation",
+        "insufficient_data",
+    }
+)
+# ProviderFetchError.kind -> stable unavailable reason_code.
+_ERROR_KIND_REASONS = {
+    "rate_limited": "rate_limited",
+    "authentication_failed": "authentication_failed",
+    "quota_exhausted": "quota_exhausted",
+    "not_found": "insufficient_data",
+    "invalid_response": "invalid_observation",
+    "oversized_response": "invalid_observation",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +89,10 @@ class MacroService:
         market_code: str = "US",
         cache_ttl_seconds: float = 21600.0,
         negative_cache_ttl_seconds: float = 300.0,
+        permanent_cache_ttl_seconds: float | None = None,
+        rate_limited_cache_ttl_seconds: float = 3600.0,
+        authentication_cache_ttl_seconds: float | None = None,
+        quota_cache_ttl_seconds: float = 21600.0,
         freshness_days: Mapping[str, int] | None = None,
         plausible_ranges: Mapping[str, tuple[Decimal, Decimal]] | None = None,
         clock_fn: Callable[[], float] = time.monotonic,
@@ -67,14 +102,26 @@ class MacroService:
         self._market_code = market_code.strip().upper()
         self._cache_ttl = max(0.0, cache_ttl_seconds)
         self._negative_cache_ttl = max(0.0, negative_cache_ttl_seconds)
+        self._permanent_cache_ttl = (
+            self._cache_ttl
+            if permanent_cache_ttl_seconds is None
+            else max(0.0, permanent_cache_ttl_seconds)
+        )
+        self._rate_limited_cache_ttl = max(0.0, rate_limited_cache_ttl_seconds)
+        self._authentication_cache_ttl = (
+            self._cache_ttl
+            if authentication_cache_ttl_seconds is None
+            else max(0.0, authentication_cache_ttl_seconds)
+        )
+        self._quota_cache_ttl = max(0.0, quota_cache_ttl_seconds)
         self._freshness_days = dict(freshness_days or {})
         self._plausible_ranges = dict(plausible_ranges or {})
         self._clock = clock_fn
         self._now = now_fn
         self._lock = threading.Lock()
-        self._cached: MacroSnapshot | None = None
-        self._cached_at: float | None = None
-        self._cached_ttl = 0.0
+        # Per-source partial cache: source_name -> (partial, cached_at, ttl).
+        self._source_cache: dict[str, tuple[MacroSnapshot, float, float]] = {}
+        self._assembled: MacroSnapshot | None = None
         self._inflight: threading.Event | None = None
 
     @property
@@ -89,24 +136,49 @@ class MacroService:
             if callable(close):
                 close()
 
+    def _reason_ttl(self, reason_code: str) -> float:
+        """Cache TTL for one unavailable reason, by failure class."""
+        if reason_code in _PERMANENT_REASONS:
+            return self._permanent_cache_ttl
+        if reason_code == "rate_limited":
+            return self._rate_limited_cache_ttl
+        if reason_code == "authentication_failed":
+            return self._authentication_cache_ttl
+        if reason_code == "quota_exhausted":
+            return self._quota_cache_ttl
+        return self._negative_cache_ttl
+
+    def _partial_ttl(self, partial: MacroSnapshot) -> float:
+        """TTL for one source partial: success is long, gaps by class."""
+        if not partial.unavailable:
+            return self._cache_ttl
+        return min(self._reason_ttl(entry.reason_code) for entry in partial.unavailable)
+
+    def _expired_sources(self, now: float) -> list[MacroDataSource]:
+        """Sources with no cached partial or an expired one."""
+        expired = []
+        for source in self._sources:
+            entry = self._source_cache.get(source.source_name)
+            if entry is None or now - entry[1] >= entry[2]:
+                expired.append(source)
+        return expired
+
     def get_snapshot(self, market_code: str | None = None) -> MacroSnapshot:
-        """Return the cached snapshot for `market_code`, refreshing after TTL.
+        """Return the cached snapshot for `market_code`, refreshing expired sources.
 
         A market this service has no sources for fails closed per-indicator
         with ``unsupported_market`` and never fetches or relabels US data.
+        Only expired sources are refetched; a quota-limited source in a
+        permanent state is never refetched because another source failed.
         """
         requested = (market_code or self._market_code).strip().upper()
         if requested != self._market_code:
             return self._unsupported_market_snapshot(requested)
         while True:
             with self._lock:
-                now = self._clock()
-                if (
-                    self._cached is not None
-                    and self._cached_at is not None
-                    and now - self._cached_at < self._cached_ttl
-                ):
-                    return self._cached
+                expired = self._expired_sources(self._clock())
+                if not expired and self._assembled is not None:
+                    return self._assembled
                 if self._inflight is None:
                     event = threading.Event()
                     self._inflight = event
@@ -114,28 +186,92 @@ class MacroService:
                 event = self._inflight
             # Follower: wait outside the lock for the leader's fetch.
             event.wait()
-            with self._lock:
-                if self._cached is not None:
-                    return self._cached
-            # Leader failed without caching; loop to become the next leader.
         try:
-            snapshot = self._fetch_all()
-        except Exception:  # _fetch_all is fail-closed; this is belt-and-braces
+            self._refresh_sources(expired)
+        except Exception:  # _refresh_sources is fail-closed; belt-and-braces
             logger.warning("macro snapshot fetch failed unexpectedly")
-            snapshot = self._all_unavailable_snapshot("source_unavailable")
+            with self._lock:
+                for source in expired:
+                    partial = MacroSnapshot(
+                        indicators=[],
+                        unavailable=[
+                            self._unavailable(
+                                indicator_id, source.source_name, "source_unavailable"
+                            )
+                            for indicator_id in source.indicator_ids
+                        ],
+                        market_code=self._market_code,
+                        retrieved_at=self._now(),
+                    )
+                    self._source_cache[source.source_name] = (
+                        partial,
+                        self._clock(),
+                        self._negative_cache_ttl,
+                    )
         with self._lock:
-            self._cached = snapshot
-            # Stamp after the fetch completes, never at fetch start.
-            self._cached_at = self._clock()
-            # A snapshot whose only gaps are permanent not_configured entries
-            # (e.g. no BEA key yet) keeps the full TTL so quota-limited
-            # sources are not refetched every few minutes; transient
-            # failures use the short negative-cache TTL.
-            transient = any(entry.reason_code != "not_configured" for entry in snapshot.unavailable)
-            self._cached_ttl = self._negative_cache_ttl if transient else self._cache_ttl
+            snapshot = self._assemble()
+            self._assembled = snapshot
             self._inflight = None
             event.set()
         return snapshot
+
+    def _refresh_sources(self, sources: list[MacroDataSource]) -> None:
+        """Fetch each expired source once and cache its partial by class."""
+        retrieved_at = self._now()
+        for source in sources:
+            if getattr(source, "market_code", self._market_code) != self._market_code:
+                partial = MacroSnapshot(
+                    indicators=[],
+                    unavailable=[
+                        self._unavailable(indicator_id, source.source_name, "unsupported_market")
+                        for indicator_id in source.indicator_ids
+                    ],
+                    market_code=self._market_code,
+                    retrieved_at=retrieved_at,
+                )
+            else:
+                try:
+                    partial = source.fetch_snapshot(retrieved_at)
+                except ProviderFetchError as exc:
+                    reason = _ERROR_KIND_REASONS.get(exc.kind, "source_unavailable")
+                    logger.warning("macro source %s unavailable (%s)", source.source_name, exc.kind)
+                    partial = MacroSnapshot(
+                        indicators=[],
+                        unavailable=[
+                            self._unavailable(indicator_id, source.source_name, reason)
+                            for indicator_id in source.indicator_ids
+                        ],
+                        market_code=self._market_code,
+                        retrieved_at=retrieved_at,
+                    )
+                except Exception as exc:  # one source down != all down (FR-24)
+                    logger.warning(
+                        "macro source %s unavailable (%s)",
+                        source.source_name,
+                        type(exc).__name__,
+                    )
+                    partial = MacroSnapshot(
+                        indicators=[],
+                        unavailable=[
+                            self._unavailable(
+                                indicator_id, source.source_name, "source_unavailable"
+                            )
+                            for indicator_id in source.indicator_ids
+                        ],
+                        market_code=self._market_code,
+                        retrieved_at=retrieved_at,
+                    )
+            # Validation failures (stale/implausible/invalid/future) are
+            # permanent-class states of the fetched data, so the TTL is
+            # chosen after validation, not from the raw partial.
+            validated = self._validate_partial(source, partial, retrieved_at)
+            with self._lock:
+                # Stamp after the fetch completes, never at fetch start.
+                self._source_cache[source.source_name] = (
+                    validated,
+                    self._clock(),
+                    self._partial_ttl(validated),
+                )
 
     def _unsupported_market_snapshot(self, market_code: str) -> MacroSnapshot:
         owners = self._owners()
@@ -151,19 +287,6 @@ class MacroService:
                 for indicator_id in MACRO_INDICATOR_IDS
             ],
             market_code=market_code,
-            retrieved_at=self._now(),
-            attributions=self._attributions(),
-        )
-
-    def _all_unavailable_snapshot(self, reason_code: str) -> MacroSnapshot:
-        owners = self._owners()
-        return MacroSnapshot(
-            indicators=[],
-            unavailable=[
-                self._unavailable(indicator_id, owners.get(indicator_id, "unknown"), reason_code)
-                for indicator_id in MACRO_INDICATOR_IDS
-            ],
-            market_code=self._market_code,
             retrieved_at=self._now(),
             attributions=self._attributions(),
         )
@@ -234,48 +357,61 @@ class MacroService:
             updates["disclaimer"] = attribution.disclaimer
         return indicator.model_copy(update=updates) if updates else indicator
 
-    def _fetch_all(self) -> MacroSnapshot:
-        retrieved_at = self._now()
+    def _validate_partial(
+        self,
+        source: MacroDataSource,
+        partial: MacroSnapshot,
+        retrieved_at: datetime,
+    ) -> MacroSnapshot:
+        """Validate one source partial; bad figures become unavailable entries."""
+        indicators: dict[str, MacroIndicator] = {}
+        unavailable: dict[str, MacroUnavailable] = {}
+        for indicator in partial.indicators:
+            if indicator.id not in source.indicator_ids:
+                continue
+            reason = self._validate_indicator(indicator, retrieved_at)
+            if reason is not None:
+                if indicator.id not in indicators:
+                    unavailable[indicator.id] = self._unavailable(
+                        indicator.id, source.source_name, reason
+                    )
+                continue
+            indicators[indicator.id] = self._stamp(indicator)
+            unavailable.pop(indicator.id, None)
+        for entry in partial.unavailable:
+            if entry.id in source.indicator_ids and entry.id not in indicators:
+                unavailable[entry.id] = self._unavailable(
+                    entry.id, source.source_name, entry.reason_code
+                )
+        for indicator_id in source.indicator_ids:
+            if indicator_id not in indicators and indicator_id not in unavailable:
+                unavailable[indicator_id] = self._unavailable(
+                    indicator_id, source.source_name, "insufficient_data"
+                )
+        return MacroSnapshot(
+            indicators=list(indicators.values()),
+            unavailable=list(unavailable.values()),
+            market_code=self._market_code,
+            retrieved_at=retrieved_at,
+        )
+
+    def _assemble(self) -> MacroSnapshot:
+        """Assemble the canonical snapshot from per-source cached partials."""
         indicators: dict[str, MacroIndicator] = {}
         unavailable: dict[str, MacroUnavailable] = {}
         owner = self._owners()
+        retrieved_at = self._now()
         for source in self._sources:
-            if getattr(source, "market_code", self._market_code) != self._market_code:
-                for indicator_id in source.indicator_ids:
-                    unavailable[indicator_id] = self._unavailable(
-                        indicator_id, source.source_name, "unsupported_market"
-                    )
+            entry = self._source_cache.get(source.source_name)
+            if entry is None:
                 continue
-            try:
-                partial = source.fetch_snapshot(retrieved_at)
-            except Exception as exc:  # one source down != all down (FR-24)
-                logger.warning(
-                    "macro source %s unavailable (%s)",
-                    source.source_name,
-                    type(exc).__name__,
-                )
-                for indicator_id in source.indicator_ids:
-                    unavailable[indicator_id] = self._unavailable(
-                        indicator_id, source.source_name, "source_unavailable"
-                    )
-                continue
+            partial = entry[0]
             for indicator in partial.indicators:
-                if indicator.id not in source.indicator_ids:
-                    continue
-                reason = self._validate_indicator(indicator, retrieved_at)
-                if reason is not None:
-                    if indicator.id not in indicators:
-                        unavailable[indicator.id] = self._unavailable(
-                            indicator.id, source.source_name, reason
-                        )
-                    continue
-                indicators[indicator.id] = self._stamp(indicator)
+                indicators[indicator.id] = indicator
                 unavailable.pop(indicator.id, None)
-            for entry in partial.unavailable:
-                if entry.id in source.indicator_ids and entry.id not in indicators:
-                    unavailable[entry.id] = self._unavailable(
-                        entry.id, source.source_name, entry.reason_code
-                    )
+            for item in partial.unavailable:
+                if item.id not in indicators:
+                    unavailable[item.id] = item
         for indicator_id in MACRO_INDICATOR_IDS:
             if indicator_id not in indicators and indicator_id not in unavailable:
                 unavailable[indicator_id] = self._unavailable(

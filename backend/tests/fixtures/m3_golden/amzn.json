@@ -55,10 +55,10 @@
         "value": null
       },
       "MET-008": {
-        "reason": "",
-        "status": "computed",
+        "reason": "denominator 'pre_tax_income' is not positive (-5936) for MET-008, so an effective tax rate is not meaningful",
+        "status": "insufficient_data",
         "trend": null,
-        "value": "0.02502421033222967144834654624"
+        "value": null
       },
       "MET-009": {
         "reason": "",
@@ -127,10 +127,10 @@
         "value": null
       },
       "MET-020": {
-        "reason": "",
-        "status": "computed",
+        "reason": "denominator 'earnings per share' is not positive (-0.2657684046084749072446787737) for MET-020, so the ratio is not meaningful",
+        "status": "insufficient_data",
         "trend": null,
-        "value": "-316.0646583394562821454812637"
+        "value": null
       },
       "MET-021": {
         "reason": "",
@@ -177,10 +177,10 @@
         "value": "0.1182957412988367319541696904"
       },
       "MET-002": {
-        "reason": "",
-        "status": "computed",
+        "reason": "denominator 'net income last period' is not positive (-2722) for MET-002, so the ratio is not meaningful",
+        "status": "insufficient_data",
         "trend": null,
-        "value": "-12.17744305657604702424687730"
+        "value": null
       },
       "MET-003": {
         "reason": "missing input 'gross_profit' for MET-003",
@@ -223,11 +223,7 @@
       "MET-008": {
         "reason": "",
         "status": "computed",
-        "trend": {
-          "change": "0.08607073014194188403401891536",
-          "direction": "up",
-          "previous_value": "0.02502421033222967144834654624"
-        },
+        "trend": null,
         "value": "0.1110949404741715554823654616"
       },
       "MET-009": {
@@ -331,11 +327,7 @@
       "MET-020": {
         "reason": "",
         "status": "computed",
-        "trend": {
-          "change": "367.9165242392097743394007378",
-          "direction": "up",
-          "previous_value": "-316.0646583394562821454812637"
-        },
+        "trend": null,
         "value": "51.85186589975349219391947412"
       },
       "MET-021": {
@@ -397,11 +389,7 @@
       "MET-002": {
         "reason": "",
         "status": "computed",
-        "trend": {
-          "change": "13.12478898919724669556980253",
-          "direction": "up",
-          "previous_value": "-12.17744305657604702424687730"
-        },
+        "trend": null,
         "value": "0.9473459326211996713229252260"
       },
       "MET-003": {
@@ -630,7 +618,7 @@
       }
     }
   },
-  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09.",
+  "expected_computed_by": "Independent calculator /tmp/m3_golden_calc.py from docs/04-specs/formulas.md (Decimal arithmetic, no engine code), run 2026-12-09. RM-06 2026-12-23: entries changed only where the documented negative-denominator/tax/Piotroski-leverage conventions change the hand calculation, recomputed with the independent calculator (no engine code).",
   "notes": [
     "Money in $ millions as reported in the filing, except shares_outstanding in millions of shares.",
     "gross_profit is NOT stored: Amazon reports no gross profit line (decision (b)). MET-003 and Piotroski signal 4 (gross margin) are therefore insufficient_data for Amazon.",

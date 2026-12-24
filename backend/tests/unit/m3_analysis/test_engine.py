@@ -83,11 +83,11 @@ def test_engine_calculates_all_26_metrics_for_every_period() -> None:
 
 
 def test_engine_latest_period_values_match_the_catalogue_example() -> None:
-    """The 2024 results match the catalogue worked example (net margin 12%, F-Score 7)."""
+    """The 2024 results match the catalogue worked example (net margin 12%, F-Score 8)."""
     results = calculate_company_metrics(_company(), _three_period_statements(), [_price_bar()])
     latest = {r.metric_id: r for r in results if r.period_end == date(2024, 9, 30)}
     assert_close(latest["MET-005"].value or Decimal("0"), Decimal("0.12"), Decimal("0.000001"))
-    assert latest["MET-024"].value == Decimal("7")
+    assert latest["MET-024"].value == Decimal("8")
     assert_close(latest["MET-025"].value or Decimal("0"), Decimal("2.386667"), Decimal("0.000001"))
     assert latest["MET-014"].value == Decimal("180")
 

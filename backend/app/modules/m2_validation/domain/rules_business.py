@@ -12,24 +12,53 @@ from app.modules.m1_acquisition.api import (
     DEFAULT_STALE_ANNUAL_DAYS,
 )
 
-UNSIGNED_LINE_ITEMS: tuple[str, ...] = (
-    "revenue",
-    "cost_of_goods_sold",
-    "total_assets",
-    "current_assets",
-    "current_liabilities",
-    "inventory",
-    "trade_receivables",
-    "long_term_debt",
-    "cash_and_equivalents",
-    "shares_outstanding",
-    "dividends_per_share",
-)
+# Sign semantics per canonical line item (AUD-040). An item is unsigned
+# only when the reported line itself cannot be negative; values are
+# never abs()-ed into compliance — a negative unsigned value is flagged
+# as corrupt/mis-mapped data. Every canonical item is documented in
+# exactly one of the two maps below (a regression test partitions them
+# against the parser's canonical item set), so a new item cannot arrive
+# with undocumented sign semantics.
+UNSIGNED_LINE_ITEM_SEMANTICS: dict[str, str] = {
+    "revenue": "reported sales/income line; negative revenue is not a presentation",
+    "cost_of_goods_sold": "cost magnitude subtracted from revenue",
+    "total_assets": "balance-sheet stock of assets",
+    "current_assets": "balance-sheet stock of current assets",
+    "current_liabilities": "balance-sheet stock of current liabilities",
+    "inventory": "balance-sheet stock of inventory",
+    "trade_receivables": "balance-sheet stock of receivables (gross reported line)",
+    "long_term_debt": "debt principal outstanding (non-current)",
+    "short_term_debt": "debt principal outstanding (current)",
+    "cash_and_equivalents": "balance-sheet stock of cash",
+    "capital_expenditure": "positive cash outflow amount (payments to acquire PP&E)",
+    "depreciation_and_amortisation": "non-cash charge magnitude added back in cash flow",
+    "dividends_paid": "positive cash outflow amount (payments of dividends)",
+    "shares_outstanding": "share count",
+    "dividends_per_share": "declared dividend per share",
+}
+UNSIGNED_LINE_ITEMS: tuple[str, ...] = tuple(UNSIGNED_LINE_ITEM_SEMANTICS)
+
+# Signed items: a negative reported value is legitimate and must never
+# be flagged by VAL-007 or abs()-ed away.
+SIGNED_LINE_ITEM_SEMANTICS: dict[str, str] = {
+    "gross_profit": "can be a gross loss when cost of goods sold exceeds revenue",
+    "operating_income": "can be an operating loss",
+    "net_income": "can be a net loss",
+    "pre_tax_income": "can be a pre-tax loss",
+    "income_tax_expense": "can be a tax benefit (negative expense)",
+    "interest_expense": "can be net interest income",
+    "shareholders_equity": "can be negative in distress (liabilities exceed assets)",
+    "retained_earnings": "can be an accumulated deficit",
+    "operating_cash_flow": "can be a net cash outflow from operations",
+}
 
 
 def rule_val_005_price_bounds(price_bar: PriceBar) -> list[QualityFlag]:
     """VAL-005: Reuse canonical PriceBar bounds check (OHLC >= 0, high >= low, volume >= 0)."""
-    bar_key = f"{price_bar.instrument_id}:{price_bar.trade_date.isoformat()}:{price_bar.provider}"
+    bar_key = (
+        f"{price_bar.instrument_id}:{price_bar.trade_date.isoformat()}"
+        f":{price_bar.provider}:{price_bar.adjustment or 'unknown'}"
+    )
     try:
         PriceBar.model_validate(price_bar.model_dump())
     except ValidationError as exc:
@@ -74,7 +103,11 @@ def rule_val_006_dataset_completeness(
         )
         missing_inputs.append("price_bars")
 
-    periodic = [s for s in statements if s.filing_type in ("10-K", "10-Q", "annual", "quarterly")]
+    periodic = [
+        s
+        for s in statements
+        if s.filing_type in ("10-K", "10-K/A", "10-Q", "10-Q/A", "annual", "quarterly")
+    ]
     if periodic:
         latest = max(periodic, key=lambda s: (s.period_end, s.filed_at))
         for field_name in CORE_STATEMENT_INPUTS:
@@ -169,7 +202,10 @@ def rule_val_008_date_logic(
 
     for bar in price_bars:
         if bar.trade_date > reference_date:
-            bar_key = f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+            bar_key = (
+                f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+                f":{bar.adjustment or 'unknown'}"
+            )
             bad_bar_keys.add(bar_key)
             flags.append(
                 QualityFlag(
@@ -193,7 +229,11 @@ def rule_val_009_stale_filings(
     stale_annual_days: int = DEFAULT_STALE_ANNUAL_DAYS,
 ) -> tuple[list[QualityFlag], list[str]]:
     """VAL-009: Flag when latest periodic filing is older than stale_annual_days."""
-    periodic = [s for s in statements if s.filing_type in ("10-K", "10-Q", "annual", "quarterly")]
+    periodic = [
+        s
+        for s in statements
+        if s.filing_type in ("10-K", "10-K/A", "10-Q", "10-Q/A", "annual", "quarterly")
+    ]
     if not periodic:
         return [], []
     latest = max(periodic, key=lambda s: (s.period_end, s.filed_at))
@@ -217,7 +257,7 @@ def rule_val_010_filing_period_type_consistency(
     statement: FinancialStatement,
 ) -> list[QualityFlag]:
     """VAL-010: Verify filing_type aligns with period_type."""
-    if statement.filing_type in ("10-K", "annual") and statement.period_type != "annual":
+    if statement.filing_type in ("10-K", "10-K/A", "annual") and statement.period_type != "annual":
         return [
             QualityFlag(
                 code="FILING_PERIOD_TYPE_MISMATCH",
@@ -229,7 +269,10 @@ def rule_val_010_filing_period_type_consistency(
                 ),
             )
         ]
-    if statement.filing_type in ("10-Q", "quarterly") and statement.period_type != "quarterly":
+    if (
+        statement.filing_type in ("10-Q", "10-Q/A", "quarterly")
+        and statement.period_type != "quarterly"
+    ):
         return [
             QualityFlag(
                 code="FILING_PERIOD_TYPE_MISMATCH",

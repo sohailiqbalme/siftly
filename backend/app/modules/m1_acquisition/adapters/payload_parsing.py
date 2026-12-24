@@ -23,16 +23,33 @@ def parse_json_object(provider: str, response: httpx.Response) -> dict[str, obje
     except (ValueError, UnicodeDecodeError):
         payload = None
     if payload is None:
-        raise ProviderFetchError(provider, "response was not valid JSON")
+        raise ProviderFetchError(provider, "response was not valid JSON", kind="invalid_response")
     if not isinstance(payload, dict):
-        raise ProviderFetchError(provider, "response was not a JSON object")
+        raise ProviderFetchError(
+            provider, "response was not a JSON object", kind="invalid_response"
+        )
     return {str(key): value for key, value in payload.items()}
+
+
+def http_status_kind(status_code: int) -> str:
+    """Failure class for an HTTP status (RM-05 cache/quota policy)."""
+    if status_code == 429:
+        return "rate_limited"
+    if status_code in (401, 403):
+        return "authentication_failed"
+    if status_code == 404:
+        return "not_found"
+    return "transient"
 
 
 def require_ok_status(provider: str, response: httpx.Response) -> None:
     """Raise a safe ProviderFetchError for HTTP error statuses."""
     if response.status_code >= 400:
-        raise ProviderFetchError(provider, f"request failed (HTTP {response.status_code})")
+        raise ProviderFetchError(
+            provider,
+            f"request failed (HTTP {response.status_code})",
+            kind=http_status_kind(response.status_code),
+        )
 
 
 def as_dict(value: object) -> dict[str, object] | None:

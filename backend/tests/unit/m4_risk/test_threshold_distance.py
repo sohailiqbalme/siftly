@@ -1,6 +1,6 @@
 # m4_risk — T10A threshold-distance tests (synthetic TEST company only).
 """Distances exist only where a threshold is configured. The shipped
-config thresholds are all null (TODO(supervisor)); set-threshold cases
+null-threshold cases use a test-only null set; set-threshold cases
 build their ThresholdSet in the test only, never in config."""
 
 from decimal import Decimal
@@ -163,7 +163,7 @@ def test_evidence_inputs_back_every_distance() -> None:
     assert "value 2" in line
     assert "set limit 1.5" in line
     assert "difference 0.5" in line
-    assert "limit not set yet" in finding.evidence.inputs["distance:min_quick_ratio"]
+    assert "limit not set in config" in finding.evidence.inputs["distance:min_quick_ratio"]
 
 
 def test_contract_rejects_dishonest_distance_shapes() -> None:

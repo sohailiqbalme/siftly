@@ -310,11 +310,14 @@ def test_tier3_consistency_duplicates_and_mis_scaling() -> None:
     assert "OHLC_ENVELOPE_VIOLATION" in bar_codes
     assert "PRICE_CURRENCY_MISMATCH" in bar_codes
 
-    # VAL-014 (D3): Duplicate statement across providers & duplicate price bar (first stays valid)
+    # VAL-014 (AUD-014): exact-identity duplicates only — same filing
+    # reference/provider statement and same instrument/date/provider/
+    # basis bar. The same period/date from another provider is a
+    # legitimate distinct observation, not a duplicate.
     stmt_first = _test_statement(statement_id="stmt-orig", provider="SEC_EDGAR")
-    stmt_dup = _test_statement(statement_id="stmt-dup", provider="ALT_PROVIDER")
+    stmt_dup = stmt_first.model_copy(update={"statement_id": "stmt-dup"})
     bar_first = _test_price_bar(provider="PROV_A")
-    bar_dup = _test_price_bar(provider="PROV_B")
+    bar_dup = _test_price_bar(provider="PROV_A")
     dup_bundle = validate_company_bundle(
         company=_test_company(),
         instruments=[_test_instrument()],
@@ -443,12 +446,8 @@ def test_seeded_invalid_records_achieve_100_percent_detection() -> None:
         ),
         (
             "seed-duplicate-2026",
-            _test_statement(
-                statement_id="seed-duplicate-2026",
-                period_end=date(2026, 9, 30),
-                filed_at=UTC_FILED,
-                provider="SECOND_PROVIDER",
-            ),
+            # Exact duplicate of the 2026 baseline filing (AUD-014).
+            baseline_2026.model_copy(update={"statement_id": "seed-duplicate-2026"}),
         ),
         (
             "seed-mis-scaled-2020",
@@ -476,7 +475,8 @@ def test_seeded_invalid_records_achieve_100_percent_detection() -> None:
         ),
         (
             "seed-duplicate-bar",
-            _test_price_bar(trade_date=date(2026, 11, 19), provider="SECOND_PROVIDER"),
+            # Exact duplicate of the baseline bar identity (AUD-014).
+            _test_price_bar(trade_date=date(2026, 11, 19)),
         ),
     ]
 

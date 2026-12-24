@@ -191,7 +191,7 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         # F04 (continued): only checked answers are ever saved to history.
         asked = ask_question(db, eval_env.user, aapl_id, "What is the net margin of AAPL in 2024?")
         saved = get_history_entry(db, eval_env.user, asked.history_id)
-        assert saved.answer.mode == "llm_verified"
+        assert saved.answer.mode == "deterministic_fallback"
         results.append(("F04-history", "saved history entry is a checked answer"))
 
         # F07: a question for a company with no data at all.

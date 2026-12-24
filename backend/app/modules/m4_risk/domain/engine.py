@@ -63,10 +63,37 @@ def _unjudged_finding(rule_id: str, inputs: RuleInputs, reason: str) -> RiskFind
 
 
 def evaluate_one_rule(rule_id: str, inputs: RuleInputs) -> RiskFinding:
-    """Evaluate one catalogue rule, or raise ValueError for an unknown rule id."""
+    """Evaluate one catalogue rule, or raise ValueError for an unknown rule id.
+
+    A rule disabled in config, or not applicable to the company's
+    sector, returns an explicit neutral finding — never a silent pass.
+    """
     evaluate = RULE_FUNCTIONS.get(rule_id)
     if evaluate is None:
         raise ValueError(f"Unknown rule id: {rule_id}")
+    if not inputs.thresholds.is_enabled(rule_id):
+        return _unjudged_finding(
+            rule_id, inputs, f"{rule_id} is disabled in config, so it was not evaluated."
+        )
+    if not inputs.thresholds.applies_to_sector(rule_id, inputs.sector):
+        name = next((d.name for d in rule_definitions() if d.rule_id == rule_id), rule_id)
+        return build_finding(
+            rule_id=rule_id,
+            name=name,
+            inputs=inputs,
+            triggered=False,
+            reason=(
+                f"{rule_id} does not apply to the {inputs.sector} sector "
+                "under the configured sector applicability."
+            ),
+            result="neutral observation: not applicable",
+            affected_periods=[inputs.period_end],
+            evidence_inputs={},
+            formula=RULE_TEST_TEXT[rule_id],
+            source="M4 risk engine",
+            filing_or_field=f"rules for {inputs.company_id}",
+            include_threshold_distances=False,
+        )
     return evaluate(inputs)
 
 

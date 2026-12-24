@@ -50,6 +50,12 @@ class CitedDraft:
     evidence: list[Evidence]
     findings: list[RiskFinding] = field(default_factory=list)
     contexts: list[DisplayContext] = field(default_factory=list)
+    # Reporting period per evidence record, aligned by index, so the
+    # verifier can block a figure shown under the wrong period.
+    periods: list[date | str | None] = field(default_factory=list)
+    # Deterministic corrections/notes that must survive verbatim in
+    # the final answer on both LLM and fallback paths (AUD-003).
+    required_notes: tuple[str, ...] = ()
 
 
 def _is_decimal(text: str) -> bool:
@@ -67,6 +73,8 @@ def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
     evidence: list[Evidence] = []
     findings: list[RiskFinding] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
+    required_notes: list[str] = []
     for draft in drafts:
         offset = len(evidence)
         for statement in draft.statements:
@@ -84,8 +92,18 @@ def merge_drafts(*drafts: CitedDraft) -> CitedDraft:
         # which trace plainly only — never a guessed family.
         contexts.extend(draft.contexts)
         contexts.extend([DisplayContext()] * (len(evidence) - len(contexts)))
+        periods.extend(draft.periods)
+        periods.extend([None] * (len(evidence) - len(periods)))
+        for note in draft.required_notes:
+            if note not in required_notes:
+                required_notes.append(note)
     return CitedDraft(
-        statements=statements, evidence=evidence, findings=findings, contexts=contexts
+        statements=statements,
+        evidence=evidence,
+        findings=findings,
+        contexts=contexts,
+        periods=periods,
+        required_notes=tuple(required_notes),
     )
 
 
@@ -96,7 +114,11 @@ def draft_for_note(text: str) -> CitedDraft:
     passes them through unchanged — the note is part of the verified
     draft, never text appended to the answer after verification.
     """
-    return CitedDraft(statements=[ExplanationStatement(kind="plain", text=text)], evidence=[])
+    return CitedDraft(
+        statements=[ExplanationStatement(kind="plain", text=text)],
+        evidence=[],
+        required_notes=(text,),
+    )
 
 
 def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
@@ -104,10 +126,19 @@ def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
+    required_notes: list[str] = []
     for result in results:
         index = len(evidence)
         evidence.append(result.evidence)
-        contexts.append(DisplayContext(metric_id=result.metric_id, unit=result.unit))
+        contexts.append(
+            DisplayContext(
+                metric_id=result.metric_id,
+                unit=result.unit,
+                metric_name=templates.metric_label("en", result.metric_id, result.name),
+            )
+        )
+        periods.append(result.period_end)
         if result.status == "computed":
             statements.append(
                 ExplanationStatement(
@@ -124,13 +155,17 @@ def draft_for_metrics(language: str, results: list[MetricResult]) -> CitedDraft:
                 )
             )
         else:
-            statements.append(
-                ExplanationStatement(
-                    kind="plain",
-                    text=templates.metric_unavailable_line(language, result),
-                )
-            )
-    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
+            unavailable = templates.metric_unavailable_line(language, result)
+            statements.append(ExplanationStatement(kind="plain", text=unavailable))
+            # Missing-data / applicability note must survive the LLM path.
+            required_notes.append(unavailable)
+    return CitedDraft(
+        statements=statements,
+        evidence=evidence,
+        contexts=contexts,
+        periods=periods,
+        required_notes=tuple(required_notes),
+    )
 
 
 @dataclass(frozen=True)
@@ -185,19 +220,21 @@ def draft_for_line_items(language: str, answers: list[LineItemAnswer]) -> CitedD
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
+    required_notes: list[str] = []
     for answer in answers:
         if answer.value is None or answer.period_end is None or answer.source_result is None:
-            statements.append(
-                ExplanationStatement(
-                    kind="plain",
-                    text=templates.line_item_unavailable_line(language, answer.item),
-                )
-            )
+            unavailable = templates.line_item_unavailable_line(language, answer.item)
+            statements.append(ExplanationStatement(kind="plain", text=unavailable))
+            required_notes.append(unavailable)
             continue
         index = len(evidence)
         evidence.append(_line_item_evidence(answer))
         unit = answer.currency if answer.item.kind in ("money", "per_share") else ""
-        contexts.append(DisplayContext(unit=unit, currency=answer.currency))
+        contexts.append(
+            DisplayContext(unit=unit, currency=answer.currency, metric_name=answer.item.label_en)
+        )
+        periods.append(answer.period_end)
         statements.append(
             ExplanationStatement(
                 kind="number",
@@ -216,7 +253,13 @@ def draft_for_line_items(language: str, answers: list[LineItemAnswer]) -> CitedD
                 ),
             )
         )
-    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
+    return CitedDraft(
+        statements=statements,
+        evidence=evidence,
+        contexts=contexts,
+        periods=periods,
+        required_notes=tuple(required_notes),
+    )
 
 
 def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDraft:
@@ -224,9 +267,17 @@ def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDr
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
     for result in results:
         evidence.append(result.evidence)
-        contexts.append(DisplayContext(metric_id=result.metric_id, unit=result.unit))
+        contexts.append(
+            DisplayContext(
+                metric_id=result.metric_id,
+                unit=result.unit,
+                metric_name=templates.metric_label("en", result.metric_id, result.name),
+            )
+        )
+        periods.append(result.period_end)
         statements.append(
             ExplanationStatement(
                 kind="plain",
@@ -235,7 +286,7 @@ def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDr
                 ),
             )
         )
-    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts, periods=periods)
 
 
 def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft:
@@ -243,10 +294,12 @@ def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
     for finding in findings:
         index = len(evidence)
         evidence.append(finding.evidence)
-        contexts.append(DisplayContext())
+        contexts.append(DisplayContext(metric_name=finding.name))
+        periods.append(finding.period_end)
         statements.append(
             ExplanationStatement(
                 kind="evaluative",
@@ -267,7 +320,11 @@ def draft_for_findings(language: str, findings: list[RiskFinding]) -> CitedDraft
                 )
             )
     return CitedDraft(
-        statements=statements, evidence=evidence, findings=list(findings), contexts=contexts
+        statements=statements,
+        evidence=evidence,
+        findings=list(findings),
+        contexts=contexts,
+        periods=periods,
     )
 
 
@@ -298,6 +355,8 @@ def draft_for_comparison(
     statements: list[ExplanationStatement] = []
     evidence: list[Evidence] = []
     contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
+    required_notes: list[str] = []
     for comparison in comparisons:
         target = target_results.get(comparison.metric_id)
         if (
@@ -315,14 +374,11 @@ def draft_for_comparison(
                 reason = target.reason
             else:
                 reason = "the peer range does not match the peer values"
-            statements.append(
-                ExplanationStatement(
-                    kind="plain",
-                    text=templates.comparison_unavailable_text(
-                        language, comparison.name, comparison.metric_id, reason
-                    ),
-                )
+            unavailable = templates.comparison_unavailable_text(
+                language, comparison.name, comparison.metric_id, reason
             )
+            statements.append(ExplanationStatement(kind="plain", text=unavailable))
+            required_notes.append(unavailable)
             # Citation travels with the not-comparable line so the
             # comparison Evidence stays cited in the verified answer.
             statements.append(
@@ -336,22 +392,32 @@ def draft_for_comparison(
                 DisplayContext(
                     metric_id=comparison.metric_id,
                     unit=target.unit if target is not None else "",
+                    metric_name=templates.metric_label("en", comparison.metric_id, comparison.name),
                 )
             )
+            periods.append(target.period_end if target is not None else None)
             continue
-        peer_context = DisplayContext(metric_id=comparison.metric_id, unit=target.unit)
+        peer_context = DisplayContext(
+            metric_id=comparison.metric_id,
+            unit=target.unit,
+            metric_name=templates.metric_label("en", comparison.metric_id, comparison.name),
+        )
         target_index = len(evidence)
         evidence.append(target.evidence)
         contexts.append(peer_context)
+        periods.append(target.period_end)
         comparison_index = len(evidence)
         evidence.append(comparison.evidence)
         contexts.append(peer_context)
+        periods.append(target.period_end)
         min_index = len(evidence)
         evidence.append(_range_evidence(comparison, "minimum", comparison.peer_min))
         contexts.append(peer_context)
+        periods.append(target.period_end)
         max_index = len(evidence)
         evidence.append(_range_evidence(comparison, "maximum", comparison.peer_max))
         contexts.append(peer_context)
+        periods.append(target.period_end)
         statements.append(
             ExplanationStatement(
                 kind="number",
@@ -390,7 +456,13 @@ def draft_for_comparison(
                 text=templates.comparison_citation_line(language, comparison),
             )
         )
-    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts)
+    return CitedDraft(
+        statements=statements,
+        evidence=evidence,
+        contexts=contexts,
+        periods=periods,
+        required_notes=tuple(required_notes),
+    )
 
 
 def _range_evidence(comparison: PeerMetricComparison, end: str, value: Decimal | None) -> Evidence:

@@ -38,7 +38,9 @@
       "file_path": "backend/app/modules/m7_explain_verify/api.py",
       "line": "157,579-597",
       "root_cause": "explain_evidence resolves _default_adapter() and passes non-None adapter into _generate_explanation, skipping if adapter is None and not _llm_quota.try_acquire().",
-      "acceptance_criteria": "All default-adapter LLM calls pass through _llm_quota.try_acquire()."
+      "acceptance_criteria": "All default-adapter LLM calls pass through _llm_quota.try_acquire().",
+      "status": "VERIFIED (RM-03, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-003",
@@ -52,7 +54,9 @@
       "file_path": "backend/app/modules/m8_assistant/api.py",
       "line": "272-298,431-443",
       "root_cause": "_with_premise_correction and missing notes modify only fallback draft, never passed to explain_evidence/prompt_builder.",
-      "acceptance_criteria": "Premise corrections and missing-metric notes persist in both llm_verified and deterministic_fallback modes."
+      "acceptance_criteria": "Premise corrections and missing-metric notes persist in both llm_verified and deterministic_fallback modes.",
+      "status": "VERIFIED (RM-03, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-004",
@@ -66,7 +70,9 @@
       "file_path": "backend/app/modules/m8_assistant/api.py",
       "line": "854-888",
       "root_cause": "classify_non_stock_query is only called in _answer_unmatched; personal queries with financial words bypass guard and unmatched questions overwrite fallback with summary_draft.",
-      "acceptance_criteria": "Non-stock/personal guard runs before financial intent routing and failed LLM unmatched calls return unmatched_text."
+      "acceptance_criteria": "Non-stock/personal guard runs before financial intent routing and failed LLM unmatched calls return unmatched_text.",
+      "status": "VERIFIED (RM-03, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-005",
@@ -80,7 +86,9 @@
       "file_path": "docs/benchmark/run_deterministic.py",
       "line": "1-end",
       "root_cause": "Script does not clear LLM API keys or honor --out, mixing live Gemini/Groq outputs (A04-A11, A13-A14, A16-A19) under deterministic-assistant.",
-      "acceptance_criteria": "Script disables external LLM keys by default, honors --out, and records actual mode per row."
+      "acceptance_criteria": "Script disables external LLM keys by default, honors --out, and records actual mode per row.",
+      "status": "VERIFIED (RM-02, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-006",
@@ -94,7 +102,9 @@
       "file_path": "config/sic_sectors.yaml",
       "line": "16-18",
       "root_cause": "Only 3 Technology SIC codes are mapped; SEC-ingested banks keep raw SIC descriptions so exclude_sectors=['Financials'] never matches.",
-      "acceptance_criteria": "All target SIC groups map to canonical sectors and JPM/BAC Altman Z returns not_applicable."
+      "acceptance_criteria": "All target SIC groups map to canonical sectors and JPM/BAC Altman Z returns not_applicable.",
+      "status": "VERIFIED (RM-06, local uncommitted; Visa 7389 Unknown by design)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-007",
@@ -108,7 +118,9 @@
       "file_path": "backend/app/modules/m1_acquisition/domain/edgar_parser.py",
       "line": "412-413",
       "root_cause": "Preference (-days, days) for 60<=days<=300 picks YTD cumulative cash flows with no YTD metadata, distorting quarterly FCF margin, EV/EBITDA, Piotroski, Sloan, RULE-004/006/007.",
-      "acceptance_criteria": "Standalone 3m vs YTD duration is tracked explicitly and flows with mismatched durations are never mixed."
+      "acceptance_criteria": "Standalone 3m vs YTD duration is tracked explicitly and flows with mismatched durations are never mixed.",
+      "status": "PARTIAL (RM-06, local uncommitted; legacy duration-unknown)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-008",
@@ -122,7 +134,9 @@
       "file_path": "backend/alembic/versions/0002_m2_canonical_model.py",
       "line": "194-213",
       "root_cause": "metric_results schema omits period_type; repository trend re-derivation queries only by period_end desc.",
-      "acceptance_criteria": "Migration adds period_type and trend reads stay strictly within matching period_type."
+      "acceptance_criteria": "Migration adds period_type and trend reads stay strictly within matching period_type.",
+      "status": "PARTIAL (RM-04, local uncommitted; Postgres unverified)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-009",
@@ -136,7 +150,9 @@
       "file_path": "backend/app/modules/m3_analysis/domain/engine.py",
       "line": "44-48",
       "root_cause": "Index-based group[index-1] and filtered computed-only list in rule_005_margin_pressure.py:27-42 / threshold_distance.py:100-116 ignore period gaps.",
-      "acceptance_criteria": "Missing intervening periods break consecutive runs and growth comparisons return insufficient_data."
+      "acceptance_criteria": "Missing intervening periods break consecutive runs and growth comparisons return insufficient_data.",
+      "status": "VERIFIED (RM-06/07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-010",
@@ -150,7 +166,9 @@
       "file_path": "backend/app/modules/m4_risk/domain/rule_007_sales_cash_divergence.py",
       "line": "62-73",
       "root_cause": "Early return on missing trade_receivables skips evaluating revenue_now > revenue_prior and cash_now < cash_prior.",
-      "acceptance_criteria": "Each divergence leg evaluates independently and unavailable legs are reported explicitly."
+      "acceptance_criteria": "Each divergence leg evaluates independently and unavailable legs are reported explicitly.",
+      "status": "VERIFIED (RM-07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-011",
@@ -164,7 +182,9 @@
       "file_path": "backend/app/modules/m3_analysis/domain/growth.py",
       "line": "26-34",
       "root_cause": "Missing guards in growth.py, profitability.py:37-75, leverage.py:13-17, valuation.py:15-69 allow sign-flipped growth, positive ROE on negative equity+loss, negative D/E passing RULE-003, and distorted ROIC.",
-      "acceptance_criteria": "All negative-denominator/equity cases match explicit financial conventions and RULE-003 catches negative equity."
+      "acceptance_criteria": "All negative-denominator/equity cases match explicit financial conventions and RULE-003 catches negative equity.",
+      "status": "VERIFIED (RM-06/07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-012",
@@ -178,7 +198,9 @@
       "file_path": "backend/alembic/versions/0002_m2_canonical_model.py",
       "line": "177-181",
       "root_cause": "source(120)/filing_or_field(255)/version(64) vs Evidence contract 1000/1000/256.",
-      "acceptance_criteria": "Migration widens columns to match contract bounds with Postgres round-trip test."
+      "acceptance_criteria": "Migration widens columns to match contract bounds with Postgres round-trip test.",
+      "status": "PARTIAL (RM-04, local uncommitted; Postgres unverified)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-013",
@@ -192,7 +214,9 @@
       "file_path": "backend/app/modules/m1_acquisition/domain/macro_service.py",
       "line": "134",
       "root_cause": "stale_observation and implausible_value share 300s transient TTL instead of positive/long TTL.",
-      "acceptance_criteria": "Non-transient upstream states cache for full positive TTL or separate long TTL."
+      "acceptance_criteria": "Non-transient upstream states cache for full positive TTL or separate long TTL.",
+      "status": "PARTIAL (RM-05, local uncommitted; frontend labels pending)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-014",
@@ -206,7 +230,9 @@
       "file_path": "backend/app/modules/m2_validation/domain/rules_consistency.py",
       "line": "201-212,293-330",
       "root_cause": "Key (company_id, trade_date) collides across providers/dual-class shares; VAL-015 applies 1000x ratio check to volatile signed lines like net_income.",
-      "acceptance_criteria": "Deduplicate per (instrument_id, trade_date, provider) using precedence; scope VAL-015 safely."
+      "acceptance_criteria": "Deduplicate per (instrument_id, trade_date, provider) using precedence; scope VAL-015 safely.",
+      "status": "VERIFIED (RM-05, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-015",
@@ -308,7 +334,9 @@
       "file_path": "backend/app/modules/m5_peers/domain/comparison.py",
       "line": "85-95",
       "root_cause": "No check verifying target and peers share unit/currency before median/min/max.",
-      "acceptance_criteria": "Mixed-currency/unit peer metrics marked not_comparable with explicit reason."
+      "acceptance_criteria": "Mixed-currency/unit peer metrics marked not_comparable with explicit reason.",
+      "status": "VERIFIED (RM-07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-022",
@@ -322,7 +350,9 @@
       "file_path": "backend/app/modules/m5_peers/api.py",
       "line": "121-122",
       "root_cause": "All-or-nothing peer inclusion instead of excluding unavailable peers with reasons.",
-      "acceptance_criteria": "Eligible peers still produce median/range if MIN_PEERS remain; excluded peers listed with reasons."
+      "acceptance_criteria": "Eligible peers still produce median/range if MIN_PEERS remain; excluded peers listed with reasons.",
+      "status": "VERIFIED (RM-07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-023",
@@ -350,7 +380,9 @@
       "file_path": "backend/app/modules/m1_acquisition/repository.py",
       "line": "322-375",
       "root_cause": "ORM before_update listeners do not stop Core/raw SQL writes; M1 mutates financial_statements rows on re-ingest.",
-      "acceptance_criteria": "Restatements create versioned rows; immutable tables protected by Postgres triggers/privileges."
+      "acceptance_criteria": "Restatements create versioned rows; immutable tables protected by Postgres triggers/privileges.",
+      "status": "PARTIAL (RM-04, local uncommitted; Postgres triggers unverified)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-025",
@@ -364,7 +396,9 @@
       "file_path": "backend/alembic/versions/0002_m2_canonical_model.py",
       "line": "98,153,239,265",
       "root_cause": "Missing period_type/filing_reference in statements UQ, missing FK on created_by_user_id, missing snapshot UQs on risk_findings/peer_comparisons, Numeric(20,6) vs 28-digit Decimal.",
-      "acceptance_criteria": "Alembic migration adds constraints/FK/composite index and documents/widens precision."
+      "acceptance_criteria": "Alembic migration adds constraints/FK/composite index and documents/widens precision.",
+      "status": "PARTIAL (RM-04, local uncommitted; Postgres unverified)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-026",
@@ -378,7 +412,9 @@
       "file_path": "backend/app/modules/m1_acquisition/adapters/sec_edgar_client.py",
       "line": "129,194",
       "root_cause": "Does not reuse ProviderHttpClient Decimal parsing/byte cap; 5-chunk cap misses history on heavy filers.",
-      "acceptance_criteria": "Decimal-safe bounded parsing and per-chunk error isolation."
+      "acceptance_criteria": "Decimal-safe bounded parsing and per-chunk error isolation.",
+      "status": "VERIFIED (RM-05, local uncommitted; fake-transport)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-027",
@@ -392,7 +428,9 @@
       "file_path": "backend/app/modules/m1_acquisition/domain/edgar_parser.py",
       "line": "14,219,647",
       "root_cause": "Amendments unsupported; fallback dates hide missing metadata; filing_events.py:155 needs live SEC shape verification.",
-      "acceptance_criteria": "Explicit missing dates fail closed; amendments versioned; OBS-001 verified against live SEC submissions JSON."
+      "acceptance_criteria": "Explicit missing dates fail closed; amendments versioned; OBS-001 verified against live SEC submissions JSON.",
+      "status": "VERIFIED (RM-05, local uncommitted; live SEC not run)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-028",
@@ -406,7 +444,9 @@
       "file_path": "backend/app/modules/m4_risk/domain/rule_008_data_quality.py",
       "line": "55-60",
       "root_cause": "Unconfigured price provider triggers missing_inputs finding; m4_risk/api.py:42-60 collides when annual/quarterly share period_end.",
-      "acceptance_criteria": "Distinguish unconfigured provider from corrupt data; match M4 metrics by (metric_id, period_end, period_type)."
+      "acceptance_criteria": "Distinguish unconfigured provider from corrupt data; match M4 metrics by (metric_id, period_end, period_type).",
+      "status": "VERIFIED (RM-07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-029",
@@ -420,7 +460,9 @@
       "file_path": "backend/app/modules/m2_validation/domain/rules_consistency.py",
       "line": "16,22,26",
       "root_cause": "MIN_PEERS=3, 400 days, 1000, $1 USD rounding tolerance, FORMULA_VERSION='1.0.0' vs metrics.yaml '0.1.0' hardcoded.",
-      "acceptance_criteria": "All thresholds/versions read from config/*.yaml with single source of truth."
+      "acceptance_criteria": "All thresholds/versions read from config/*.yaml with single source of truth.",
+      "status": "VERIFIED (RM-06/07, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-030",
@@ -434,7 +476,9 @@
       "file_path": "backend/app/modules/m8_assistant/api.py",
       "line": "201-206,514-552",
       "root_cause": "Inconsistent LLM path; missing period validation arg; m7 api.py:282-286 includes current.*_source keys in statement comparison.",
-      "acceptance_criteria": "Strip *_source keys in _items_match, pass periods to verify_statements, align line_item path."
+      "acceptance_criteria": "Strip *_source keys in _items_match, pass periods to verify_statements, align line_item path.",
+      "status": "VERIFIED (RM-03, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-031",
@@ -576,7 +620,9 @@
       "file_path": "backend/app/modules/m3_analysis/domain/named_models.py",
       "line": "62,64",
       "root_cause": "Reflected table caches never invalidate on live DDL; BEA T10101/T20804 unverified with live key; 4 unsigned items omitted; Piotroski signal 5/7 simplifications.",
-      "acceptance_criteria": "Document/resolve each during Stage 3-5 backend hardening."
+      "acceptance_criteria": "Document/resolve each during Stage 3-5 backend hardening.",
+      "status": "PARTIAL (RM-04/05/06, local uncommitted; BEA live unverified)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-041",
@@ -590,7 +636,9 @@
       "file_path": "docs/benchmark/score_answers.py",
       "line": "1-end",
       "root_cause": "Repeated exact figures flagged unsupported (A05/A11); rtm.md, evaluation-report.md, api.md, deployment.md, HUMAN_TODO.md, benchmark-method.md contain stale closed issues/counts.",
-      "acceptance_criteria": "Fix scorer deduplication and sync living docs to HEAD."
+      "acceptance_criteria": "Fix scorer deduplication and sync living docs to HEAD.",
+      "status": "VERIFIED (RM-02, local uncommitted)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-042",
@@ -603,7 +651,7 @@
       "module": "docs",
       "file_path": "STATUS.md",
       "line": "41-42",
-      "root_cause": "Rebuilding Word SRS from stale external script would wipe FR-21..24 and \u00a73.9-3.11.",
+      "root_cause": "Rebuilding Word SRS from stale external script would wipe FR-21..24 and §3.9-3.11.",
       "acceptance_criteria": "Sync external build_srs.py before any Word SRS regeneration."
     },
     {
@@ -704,7 +752,9 @@
       "file_path": "backend/tests/security/test_w4_backend_security.py",
       "line": "n/a",
       "root_cause": "Per-request cookies= parameter deprecated by httpx/Starlette.",
-      "acceptance_criteria": "Set cookies on client instance to restore zero warnings."
+      "acceptance_criteria": "Set cookies on client instance to restore zero warnings.",
+      "status": "VERIFIED (RM-02; already fixed at HEAD)",
+      "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
     },
     {
       "id": "AUD-050",

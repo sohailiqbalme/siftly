@@ -10,19 +10,21 @@ from app.contracts.canonical import (
     Instrument,
     PriceBar,
     QualityFlag,
+    filing_family,
 )
+from app.core.validation_config import validation_thresholds
 
-SCALE_FACTOR_THRESHOLD = Decimal("1000")
-# TODO(supervisor): provisional VAL-015 materiality floor (Step 4 G1, Step 5 Phase 0).
-# With only two comparable observations a tiny baseline (e.g. $1 -> $5,000) makes the
-# 1,000x ratio meaningless, so the pair branch below skips flagging when the smaller
-# magnitude is below this floor. The >= 3-observation median branch is unchanged: a
-# 1,000x deviation from a multi-filing median is still flagged.
-VAL_015_BASELINE_FLOOR = Decimal("1000")
-# TODO(supervisor): provisional VAL-012 XBRL rounding tolerance in USD (Step 4 G2,
-# Step 5 Phase 0). Real filings round line items, so gross_profit may differ from
-# revenue - cost_of_goods_sold by up to this amount without flagging.
-VAL_012_ROUNDING_TOLERANCE_USD = Decimal("1")
+# Provisional thresholds live in config/validation.yaml (AUD-029,
+# TODO(supervisor)); these names keep the config values for callers.
+# VAL-015 floor: with only two comparable observations a tiny baseline
+# makes the scale ratio meaningless, so the pair branch skips flagging
+# below the floor. VAL-012 tolerance: filings round line items, so
+# gross_profit may differ from revenue - cost_of_goods_sold by up to
+# this many statement-currency units without flagging.
+_THRESHOLDS = validation_thresholds()
+SCALE_FACTOR_THRESHOLD = _THRESHOLDS.scale_factor_threshold
+VAL_015_BASELINE_FLOOR = _THRESHOLDS.val_015_baseline_floor
+VAL_012_ROUNDING_TOLERANCE_USD = _THRESHOLDS.val_012_rounding_tolerance
 BALANCE_SHEET_STOCK_ITEMS: tuple[str, ...] = (
     "total_assets",
     "current_assets",
@@ -39,7 +41,7 @@ def rule_val_011_fiscal_year_end_match(
     statement: FinancialStatement,
 ) -> list[QualityFlag]:
     """VAL-011: Flag annual filings whose period_end month differs from company FYE month."""
-    if statement.filing_type in ("10-K", "annual"):
+    if statement.filing_type in ("10-K", "10-K/A", "annual"):
         if statement.period_end.month != company.fiscal_year_end_month:
             return [
                 QualityFlag(
@@ -131,7 +133,7 @@ def rule_val_013_currency_and_ohlc_envelope(
     bad_bar_keys: set[str] = set()
 
     for bar in price_bars:
-        bar_key = f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+        bar_key = bar_identity_key(bar)
         if bar.low > min(bar.open, bar.close) or bar.high < max(bar.open, bar.close):
             bad_bar_keys.add(bar_key)
             flags.append(
@@ -178,59 +180,113 @@ def rule_val_013_currency_and_ohlc_envelope(
     return flags, bad_bar_keys
 
 
+# Signed lines that legitimately swing through zero (near-breakeven
+# profit <-> loss). A magnitude-ratio jump across a sign change, or from
+# a near-zero baseline, is ordinary business — not a unit/scale error —
+# so VAL-015 only flags these on same-sign, material-baseline jumps.
+SIGNED_VOLATILE_ITEMS: frozenset[str] = frozenset(
+    {
+        "gross_profit",
+        "operating_income",
+        "net_income",
+        "pre_tax_income",
+        "income_tax_expense",
+        "interest_expense",
+        "operating_cash_flow",
+        "shareholders_equity",
+        "retained_earnings",
+    }
+)
+
+
+def _bar_identity_key(bar: PriceBar) -> tuple[str, date, str, str | None]:
+    """Full price-bar identity (AUD-014): instrument, date, provider, basis.
+
+    Version is the correction counter on the stored row; two bars that
+    differ in provider or adjustment basis are distinct observations
+    resolved by configured provider precedence at read time, never
+    duplicates of each other. Dual-class instruments of one company are
+    distinct instruments and never collide.
+    """
+    return (bar.instrument_id, bar.trade_date, bar.provider, bar.adjustment)
+
+
+def bar_identity_key(bar: PriceBar) -> str:
+    """Canonical price-bar identity string, basis included (AUD-014)."""
+    return (
+        f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+        f":{bar.adjustment or 'unknown'}"
+    )
+
+
 def rule_val_014_detect_duplicates(
     statements: Sequence[FinancialStatement],
     price_bars: Sequence[PriceBar],
-) -> tuple[list[QualityFlag], set[str], set[str]]:
-    """VAL-014 (D3): Flag duplicate statements (company, period_end, filing_type) & price bars."""
-    flags: list[QualityFlag] = []
-    duplicate_statement_ids: set[str] = set()
-    duplicate_bar_keys: set[str] = set()
+) -> tuple[list[QualityFlag], dict[int, QualityFlag], dict[int, QualityFlag]]:
+    """VAL-014 (D3): Flag exact duplicate statements and price bars.
 
-    seen_statements: dict[tuple[str, date, str], str] = {}
-    for stmt in statements:
-        stmt_key = (stmt.company_id, stmt.period_end, stmt.filing_type)
+    A restatement/amendment (different filing reference or version of
+    one lineage) is a version, not a duplicate. A price bar duplicates
+    only on full identity (instrument, date, provider, basis); the same
+    date from another provider/basis/instrument is legitimate.
+
+    Returns occurrence-indexed duplicate flags: exact duplicates share
+    an identity key with the legitimate first copy, so validity must be
+    assigned per occurrence, never per identity.
+    """
+    flags: list[QualityFlag] = []
+    duplicate_statements: dict[int, QualityFlag] = {}
+    duplicate_bars: dict[int, QualityFlag] = {}
+
+    seen_statements: dict[tuple[str, str, str, date, str, str, int], str] = {}
+    for stmt_index, stmt in enumerate(statements):
+        stmt_key = (
+            stmt.company_id,
+            stmt.filing_type,
+            stmt.period_type,
+            stmt.period_end,
+            stmt.provider,
+            stmt.filing_reference,
+            stmt.version,
+        )
         if stmt_key in seen_statements:
-            duplicate_statement_ids.add(stmt.statement_id)
-            flags.append(
-                QualityFlag(
-                    code="DUPLICATE_STATEMENT",
-                    severity="error",
-                    field=f"statement:{stmt.statement_id}",
-                    reason=(
-                        f"Duplicate {stmt.filing_type} statement for period {stmt.period_end} "
-                        f"(first copy: {seen_statements[stmt_key]})."
-                    ),
-                )
+            flag = QualityFlag(
+                code="DUPLICATE_STATEMENT",
+                severity="error",
+                field=f"statement:{stmt.statement_id}",
+                reason=(
+                    f"Duplicate {stmt.filing_type} statement {stmt.filing_reference} "
+                    f"for period {stmt.period_end} "
+                    f"(first copy: {seen_statements[stmt_key]})."
+                ),
             )
+            flags.append(flag)
+            duplicate_statements[stmt_index] = flag
         else:
             seen_statements[stmt_key] = stmt.statement_id
 
-    seen_inst_bars: dict[tuple[str, date], str] = {}
-    seen_company_bars: dict[tuple[str, date], str] = {}
-    for bar in price_bars:
-        bar_key = f"{bar.instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
-        inst_key = (bar.instrument_id, bar.trade_date)
-        comp_key = (bar.company_id, bar.trade_date)
-        if inst_key in seen_inst_bars or comp_key in seen_company_bars:
-            duplicate_bar_keys.add(bar_key)
-            first_ref = seen_inst_bars.get(inst_key) or seen_company_bars[comp_key]
-            flags.append(
-                QualityFlag(
-                    code="DUPLICATE_PRICE_BAR",
-                    severity="error",
-                    field=f"price_bar:{bar_key}",
-                    reason=(
-                        f"Duplicate price bar for {bar.company_id} on "
-                        f"{bar.trade_date.isoformat()} (first copy: {first_ref})."
-                    ),
-                )
+    seen_bars: dict[tuple[str, date, str, str | None], str] = {}
+    for bar_index, bar in enumerate(price_bars):
+        bar_key = bar_identity_key(bar)
+        identity = _bar_identity_key(bar)
+        if identity in seen_bars:
+            flag = QualityFlag(
+                code="DUPLICATE_PRICE_BAR",
+                severity="error",
+                field=f"price_bar:{bar_key}",
+                reason=(
+                    f"Duplicate price bar for instrument {bar.instrument_id} on "
+                    f"{bar.trade_date.isoformat()} from {bar.provider} "
+                    f"(basis {bar.adjustment or 'unknown'}; "
+                    f"first copy: {seen_bars[identity]})."
+                ),
             )
+            flags.append(flag)
+            duplicate_bars[bar_index] = flag
         else:
-            seen_inst_bars[inst_key] = bar_key
-            seen_company_bars[comp_key] = bar_key
+            seen_bars[identity] = bar_key
 
-    return flags, duplicate_statement_ids, duplicate_bar_keys
+    return flags, duplicate_statements, duplicate_bars
 
 
 def _median_decimal(values: Sequence[Decimal]) -> Decimal:
@@ -252,18 +308,36 @@ def _magnitude_ratio(a: Decimal, b: Decimal) -> Decimal:
 def rule_val_015_detect_mis_scaling(
     statements: Sequence[FinancialStatement],
 ) -> tuple[list[QualityFlag], set[str]]:
-    """VAL-015 (D4): Flag >= 1,000x unit/scale jumps across comparable filings of same company."""
+    """VAL-015 (D4): Flag >= 1,000x unit/scale jumps across comparable filings.
+
+    Signed volatile lines (net income and friends) are scoped safely
+    (AUD-014): a swing through zero or from a near-breakeven baseline
+    below the materiality floor is legitimate and never flagged; only
+    same-sign jumps from a material baseline count. Unsigned lines keep
+    the original median/pair behaviour. Only the latest version of each
+    statement lineage is an observation — an amendment beside its
+    original is one period, not two.
+    """
     flags: list[QualityFlag] = []
     flagged_statement_ids: set[str] = set()
     reported_pairs: set[tuple[str, str]] = set()
 
-    deduped_statements: list[FinancialStatement] = []
-    seen_periods: set[tuple[str, date, str]] = set()
+    latest_by_lineage: dict[tuple[str, str, str, date, str], FinancialStatement] = {}
     for stmt in statements:
-        key = (stmt.company_id, stmt.period_end, stmt.filing_type)
-        if key not in seen_periods:
-            seen_periods.add(key)
-            deduped_statements.append(stmt)
+        key = (
+            stmt.company_id,
+            filing_family(stmt.filing_type),
+            stmt.period_type,
+            stmt.period_end,
+            stmt.provider,
+        )
+        existing = latest_by_lineage.get(key)
+        if existing is None or (stmt.filed_at, stmt.version) >= (
+            existing.filed_at,
+            existing.version,
+        ):
+            latest_by_lineage[key] = stmt
+    deduped_statements = list(latest_by_lineage.values())
 
     by_group: dict[str, list[FinancialStatement]] = {"annual": [], "quarterly": []}
     for stmt in deduped_statements:
@@ -288,14 +362,13 @@ def rule_val_015_detect_mis_scaling(
         if len(group_stmts) < 2:
             continue
 
-        # One pass over the group builds every field's non-zero observations
-        # (in group order) and each field's median once, instead of
-        # re-scanning all statements and re-sorting magnitudes per field.
+        # Signed observations keep their sign: magnitude alone cannot
+        # distinguish a scale error from a profit<->loss swing.
         field_obs: dict[str, list[tuple[FinancialStatement, Decimal]]] = {}
         for stmt in group_stmts:
             for field_name, val in stmt.items.items():
                 if val is not None and val != Decimal("0"):
-                    field_obs.setdefault(field_name, []).append((stmt, abs(val)))
+                    field_obs.setdefault(field_name, []).append((stmt, val))
         if allowed_fields is not None:
             field_obs = {
                 field_name: obs
@@ -307,11 +380,17 @@ def rule_val_015_detect_mis_scaling(
             obs = field_obs[field_name]
             if len(obs) < 2:
                 continue
+            signed_volatile = field_name in SIGNED_VOLATILE_ITEMS
 
             if len(obs) >= 3:
-                baseline = _median_decimal([mag for _, mag in obs])
-                for stmt, mag in obs:
-                    ratio = _magnitude_ratio(mag, baseline)
+                baseline = _median_decimal([abs(val) for _, val in obs])
+                median_signed = _median_decimal([val for _, val in obs])
+                if signed_volatile and baseline < VAL_015_BASELINE_FLOOR:
+                    continue
+                for stmt, val in obs:
+                    if signed_volatile and (val > 0) != (median_signed > 0):
+                        continue  # sign swing vs the median: legitimate
+                    ratio = _magnitude_ratio(abs(val), baseline)
                     if ratio >= SCALE_FACTOR_THRESHOLD:
                         pair = (stmt.statement_id, field_name)
                         if pair not in reported_pairs:
@@ -323,15 +402,18 @@ def rule_val_015_detect_mis_scaling(
                                     severity="error",
                                     field=f"statement:{stmt.statement_id}.items.{field_name}",
                                     reason=(
-                                        f"Line item '{field_name}' magnitude ({mag}) deviates by "
-                                        f"{ratio:.1f}x from company median ({baseline}), "
-                                        f"suggesting a unit/scale error."
+                                        f"Line item '{field_name}' magnitude ({abs(val)}) "
+                                        f"deviates by {ratio:.1f}x from company median "
+                                        f"({baseline}), suggesting a unit/scale error."
                                     ),
                                 )
                             )
             else:
-                earlier_stmt, earlier_mag = obs[0]
-                later_stmt, later_mag = obs[1]
+                earlier_stmt, earlier_val = obs[0]
+                later_stmt, later_val = obs[1]
+                if signed_volatile and (earlier_val > 0) != (later_val > 0):
+                    continue  # profit <-> loss swing: legitimate
+                earlier_mag, later_mag = abs(earlier_val), abs(later_val)
                 if min(earlier_mag, later_mag) < VAL_015_BASELINE_FLOOR:
                     continue
                 ratio = _magnitude_ratio(earlier_mag, later_mag)

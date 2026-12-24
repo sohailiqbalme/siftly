@@ -25,7 +25,7 @@ def _block_history_update(mapper: Mapper[object], connection: Connection, target
     """
     del mapper, connection
     raise AssistantHistoryImmutabilityError(
-        f"{type(target).__name__} is immutable and cannot be updated in place; "
+        f"{type(target).__name__} is immutable and cannot be changed in place; "
         "insert a new versioned record instead."
     )
 
@@ -56,5 +56,6 @@ class AssistantHistoryRow(Base):
 
 
 event.listen(AssistantHistoryRow, "before_update", _block_history_update)
+event.listen(AssistantHistoryRow, "before_delete", _block_history_update)
 
 __all__ = ["AssistantHistoryImmutabilityError", "AssistantHistoryRow"]

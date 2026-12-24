@@ -220,6 +220,22 @@ def test_migration_0008_downgrade_upgrade_and_pre_migration_read(
     assert ingest.status_code == 200
 
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    # RM-06: 0014 downgrade refuses to discard item duration metadata.
+    with pytest.raises(RuntimeError, match="item_durations"):
+        command.downgrade(cfg, "0007_statement_item_sources")
+    # This synthetic fixture then clears only that provenance (0014
+    # durations and RM-04 statement dates) so the original 0008
+    # downgrade/pre-migration-read behaviour is exercised.
+    with testing_session() as session:
+        session.execute(
+            text(
+                "UPDATE financial_statements SET period_start=NULL, "
+                "acceptance_at=NULL, retrieved_at=NULL, item_durations=NULL"
+            )
+        )
+        session.commit()
+    # RM-04: 0013 downgrade still refuses while date provenance exists;
+    # it is cleared above, so downgrade now proceeds past 0013/0014.
     command.downgrade(cfg, "0007_statement_item_sources")
     engine = create_engine(db_url)
     tables = set(inspect(engine).get_table_names())

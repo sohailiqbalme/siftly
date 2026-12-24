@@ -7,20 +7,30 @@ latest-price read can require a passing validation outcome without
 importing M2 code.
 """
 
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
-from weakref import WeakKeyDictionary
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import Company, FinancialStatement, Instrument, PriceBar
-from app.core.db import dialect_insert, session_dialect_name
+from app.contracts.canonical import (
+    Company,
+    FilingType,
+    FinancialStatement,
+    Instrument,
+    ItemDuration,
+    PriceBar,
+    filing_family,
+)
+from app.core.db import allow_immutable_mutation, dialect_insert, session_dialect_name
+from app.core.decimal_precision import validate_decimal_fits
+from app.core.statement_lineage import select_latest_statement_versions
 
-_TABLE_CACHE: WeakKeyDictionary[Engine, dict[str, sa.Table]] = WeakKeyDictionary()
 _CANONICAL_TABLE_NAMES = (
     "markets",
     "exchanges",
@@ -35,9 +45,11 @@ EXCLUDED_LATEST_PROVIDERS = ("FAKE_TEST_PROVIDER",)
 # Stored-company search cap, matching the 20-result EDGAR directory cap.
 SEARCH_STORED_COMPANIES_LIMIT = 20
 
-_FILING_TYPES: dict[str, Literal["10-K", "10-Q", "8-K", "annual", "quarterly"]] = {
+_FILING_TYPES: dict[str, FilingType] = {
     "10-K": "10-K",
+    "10-K/A": "10-K/A",
     "10-Q": "10-Q",
+    "10-Q/A": "10-Q/A",
     "8-K": "8-K",
     "annual": "annual",
     "quarterly": "quarterly",
@@ -57,9 +69,9 @@ def _ensure_utc(value: datetime) -> datetime:
 def _get_tables(db: Session) -> dict[str, sa.Table]:
     bind = db.get_bind()
     engine = bind.engine if isinstance(bind, Connection) else bind
-    cached = _TABLE_CACHE.get(engine)
-    if cached is not None:
-        return cached
+    # AUD-040: no permanent reflected-table cache. Reflection is fresh on
+    # every call so a live migration/DDL change is seen immediately
+    # instead of serving a stale table shape for the process lifetime.
     metadata = sa.MetaData()
     tables = {
         name: sa.Table(name, metadata, autoload_with=engine) for name in _CANONICAL_TABLE_NAMES
@@ -68,7 +80,6 @@ def _get_tables(db: Session) -> dict[str, sa.Table]:
     for name in _OPTIONAL_TABLE_NAMES:
         if name in existing:
             tables[name] = sa.Table(name, metadata, autoload_with=engine)
-    _TABLE_CACHE[engine] = tables
     return tables
 
 
@@ -208,15 +219,21 @@ def upsert_instrument(db: Session, instrument: Instrument) -> str:
 
 
 def _statement_values(
-    stmt: FinancialStatement, columns: set[str] | None = None
+    stmt: FinancialStatement,
+    columns: set[str] | None = None,
+    *,
+    row_id: str | None = None,
+    version: int | None = None,
+    supersedes_id: str | None = None,
 ) -> dict[str, object]:
     """Serialize one FinancialStatement into its canonical row values.
 
-    ``item_sources`` (migration 0007) is written only when the reflected
-    table has the column, so a pre-migration database still ingests.
+    Optional columns are written only when the reflected table has them,
+    so a pre-migration database still ingests (fail-closed: see
+    ``insert_statements_if_absent``).
     """
     values: dict[str, object] = {
-        "id": stmt.statement_id,
+        "id": row_id or stmt.statement_id,
         "company_id": stmt.company_id,
         "filing_type": stmt.filing_type,
         "period_end": stmt.period_end,
@@ -228,9 +245,75 @@ def _statement_values(
         "items": {k: str(v) for k, v in stmt.items.items()},
         "created_at": _utc_now(),
     }
-    if columns is None or "item_sources" in columns:
-        values["item_sources"] = dict(stmt.item_sources)
+    optional: dict[str, object] = {
+        "item_sources": dict(stmt.item_sources),
+        "item_durations": {
+            key: duration.model_dump(mode="json") for key, duration in stmt.item_durations.items()
+        },
+        "filing_family": filing_family(stmt.filing_type),
+        "period_start": stmt.period_start,
+        "acceptance_at": (
+            _ensure_utc(stmt.acceptance_at) if stmt.acceptance_at is not None else None
+        ),
+        "retrieved_at": (
+            _ensure_utc(stmt.retrieved_at) if stmt.retrieved_at is not None else _utc_now()
+        ),
+        "version": version if version is not None else stmt.version,
+        "supersedes_id": supersedes_id
+        if supersedes_id is not None
+        else stmt.supersedes_statement_id,
+    }
+    for key, value in optional.items():
+        if columns is None or key in columns:
+            values[key] = value
     return values
+
+
+def _statement_content_key(values: Mapping[str, object]) -> tuple[object, ...]:
+    """Content identity of a statement row for idempotent re-ingestion."""
+    items = values.get("items")
+    sources = values.get("item_sources")
+    durations = values.get("item_durations")
+    return (
+        values.get("filing_type"),
+        values.get("filing_reference"),
+        values.get("currency"),
+        values.get("period_start"),
+        tuple(sorted(items.items())) if isinstance(items, dict) else (),
+        tuple(sorted(sources.items())) if isinstance(sources, dict) else (),
+        tuple(sorted((str(k), str(sorted(v.items()))) for k, v in durations.items()))
+        if isinstance(durations, dict)
+        else (),
+    )
+
+
+def _row_content_key(row: RowMapping) -> tuple[object, ...]:
+    """Content identity of a stored statement row (see _statement_content_key)."""
+    items = row["items"] if isinstance(row["items"], dict) else {}
+    sources = (
+        row["item_sources"]
+        if "item_sources" in row and isinstance(row["item_sources"], dict)
+        else {}
+    )
+    durations = (
+        row["item_durations"]
+        if "item_durations" in row and isinstance(row["item_durations"], dict)
+        else {}
+    )
+    return (
+        row["filing_type"],
+        row["filing_reference"],
+        row["currency"],
+        row["period_start"] if "period_start" in row else None,
+        tuple(sorted((str(k), str(v)) for k, v in items.items())),
+        tuple(sorted((str(k), str(v)) for k, v in sources.items())),
+        tuple(
+            sorted(
+                (str(k), str(sorted(v.items())) if isinstance(v, dict) else str(v))
+                for k, v in durations.items()
+            )
+        ),
+    )
 
 
 def _price_bar_values(
@@ -243,7 +326,12 @@ def _price_bar_values(
     pre-migration database still ingests instead of crashing.
     """
     values: dict[str, object] = {
-        "id": f"{instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}",
+        # Basis is part of bar identity (AUD-014): the same provider may
+        # legitimately store unadjusted and adjusted bars for one date.
+        "id": (
+            f"{instrument_id}:{bar.trade_date.isoformat()}:{bar.provider}"
+            f":{bar.adjustment or 'unknown'}"
+        ),
         "instrument_id": instrument_id,
         "company_id": bar.company_id,
         "trade_date": bar.trade_date,
@@ -263,7 +351,7 @@ def _price_bar_values(
             _ensure_utc(bar.retrieved_at) if bar.retrieved_at is not None else _utc_now()
         )
     if columns is None or "version" in columns:
-        values["version"] = 1
+        values["version"] = bar.version or 1
     return values
 
 
@@ -289,6 +377,8 @@ def prune_empty_8k_statements(db: Session, company_id: str) -> int:
     ]
     if not empty_ids:
         return 0
+    # Legitimate deletion of legacy rows: scoped Postgres trigger bypass.
+    allow_immutable_mutation(db)
     db.execute(statements.delete().where(statements.c.id.in_(empty_ids)))
     return len(empty_ids)
 
@@ -296,94 +386,140 @@ def prune_empty_8k_statements(db: Session, company_id: str) -> int:
 def insert_statements_if_absent(
     db: Session, statements_to_insert: list[FinancialStatement]
 ) -> tuple[int, int]:
-    """Bulk-insert statements, refreshing changed items and skipping identical duplicates."""
+    """Insert statements as versioned rows; never overwrite history (AUD-024).
+
+    Idempotent: re-ingesting identical content for a lineage is skipped.
+    A restatement (same filing reference, changed content), an amendment
+    (10-K/A, 10-Q/A) or any later filing for the same lineage inserts a
+    new row with ``version = max + 1`` and ``supersedes_id`` pointing at
+    the previously latest version; the superseded row is retained
+    unchanged so snapshots built from it keep their original evidence.
+    Concurrent identical ingestion is absorbed by the lineage unique
+    constraint via ON CONFLICT DO NOTHING (one writer wins, the other
+    counts the row as skipped). Returns (inserted, skipped).
+
+    On a pre-0013 schema (no lineage columns) changed content cannot be
+    versioned, so it is skipped rather than overwritten — fail closed
+    until the migration runs.
+    """
     if not statements_to_insert:
         return 0, 0
     statements = _get_tables(db)["financial_statements"]
-    has_sources = "item_sources" in statements.c
-    values_list = [
-        _statement_values(stmt, set(statements.c.keys())) for stmt in statements_to_insert
-    ]
-    inserted_ids = set(
-        db.execute(
-            dialect_insert(statements, session_dialect_name(db))
-            .values(values_list)
-            .on_conflict_do_nothing()
-            .returning(statements.c.id)
-        )
-        .scalars()
-        .all()
+    columns = set(statements.c.keys())
+    versioned = "version" in columns and "filing_family" in columns
+
+    company_ids = {stmt.company_id for stmt in statements_to_insert}
+    existing_rows = list(
+        db.execute(sa.select(statements).where(statements.c.company_id.in_(company_ids))).mappings()
     )
-    refreshed = 0
-    if len(inserted_ids) < len(values_list):
-        company_ids = {str(v["company_id"]) for v in values_list}
-        select_columns = [
-            statements.c.id,
-            statements.c.company_id,
-            statements.c.filing_type,
-            statements.c.period_end,
-            statements.c.provider,
-            statements.c["items"],
-        ]
-        if has_sources:
-            select_columns.append(statements.c["item_sources"])
-        existing_rows = db.execute(
-            sa.select(*select_columns).where(statements.c.company_id.in_(company_ids))
-        ).all()
-        existing_by_key = {
-            (row.company_id, row.filing_type, row.period_end, row.provider): row
-            for row in existing_rows
-        }
-        changed: list[dict[str, object]] = []
-        for val in values_list:
-            if val["id"] in inserted_ids:
+    # Lineage -> stored rows, and every taken row id.
+    by_lineage: dict[tuple[object, ...], list[RowMapping]] = {}
+    taken_ids: set[str] = set()
+    for row in existing_rows:
+        taken_ids.add(str(row["id"]))
+        family = (
+            str(row["filing_family"])
+            if "filing_family" in row and row["filing_family"]
+            else filing_family(str(row["filing_type"]))
+        )
+        key = (row["company_id"], family, row["period_type"], row["period_end"], row["provider"])
+        by_lineage.setdefault(key, []).append(row)
+
+    def _filed_key(row: RowMapping) -> tuple[datetime, int, str]:
+        filed = row["filed_at"]
+        filed_dt = (
+            _ensure_utc(filed)
+            if isinstance(filed, datetime)
+            else _ensure_utc(datetime.fromisoformat(str(filed)))
+        )
+        version = int(row["version"]) if "version" in row and row["version"] else 1
+        return (filed_dt, version, str(row["id"]))
+
+    inserted = 0
+    skipped = 0
+    # Oldest filing first so a batch containing an original and its
+    # amendment versions them in filing order.
+    ordered = sorted(
+        statements_to_insert,
+        key=lambda s: (s.filed_at, s.version, s.statement_id),
+    )
+    for stmt in ordered:
+        key = (
+            stmt.company_id,
+            filing_family(stmt.filing_type),
+            stmt.period_type,
+            stmt.period_end,
+            stmt.provider,
+        )
+        lineage_rows = by_lineage.get(key, [])
+        probe = _statement_values(stmt, columns)
+        content_key = _statement_content_key(probe)
+        identical = any(_row_content_key(row) == content_key for row in lineage_rows)
+        latest = max(lineage_rows, key=_filed_key) if lineage_rows else None
+        if identical:
+            skipped += 1
+            continue
+        if latest is not None and not versioned:
+            # Pre-0013 schema cannot hold a second version; never overwrite.
+            skipped += 1
+            continue
+        if latest is not None:
+            # A stale duplicate (same items/sources, filed no later than
+            # the latest version) adds no information, whatever reference
+            # it arrived under.
+            latest_content = _row_content_key(latest)
+            same_payload = content_key[2:] == latest_content[2:]
+            if same_payload and _ensure_utc(stmt.filed_at) <= _filed_key(latest)[0]:
+                skipped += 1
                 continue
-            key = (val["company_id"], val["filing_type"], val["period_end"], val["provider"])
-            existing = existing_by_key.get(key)
-            if existing is None:
-                continue
-            items_changed = dict(existing.items or {}) != val["items"]
-            sources_changed = has_sources and dict(
-                getattr(existing, "item_sources", None) or {}
-            ) != val.get("item_sources", {})
-            if items_changed or sources_changed:
-                changed.append(
-                    {
-                        "row_id": existing.id,
-                        "items": val["items"],
-                        "item_sources": val.get("item_sources", {}),
-                        "filing_reference": val["filing_reference"],
-                        "filed_at": val["filed_at"],
-                    }
-                )
-        if changed:
-            # One bulk UPDATE for all changed rows (executemany over a
-            # single statement), not one UPDATE per row in a Python loop.
-            update_values: dict[str, object] = {
-                "items": sa.bindparam("upd_items"),
-                "filing_reference": sa.bindparam("upd_filing_reference"),
-                "filed_at": sa.bindparam("upd_filed_at"),
-            }
-            if has_sources:
-                update_values["item_sources"] = sa.bindparam("upd_item_sources")
+        version = 1
+        supersedes_id: str | None = None
+        if lineage_rows:
+            version = max(_filed_key(row)[1] for row in lineage_rows) + 1
+            supersedes_id = str(latest["id"]) if latest is not None else None
+        elif stmt.version > 1:
+            version = stmt.version
+            supersedes_id = stmt.supersedes_statement_id
+        row_id = stmt.statement_id
+        if row_id in taken_ids:
+            row_id = f"{stmt.statement_id}:v{version}"
+        suffix = 2
+        while row_id in taken_ids:
+            row_id = f"{stmt.statement_id}:v{version}:{suffix}"
+            suffix += 1
+        values = _statement_values(
+            stmt, columns, row_id=row_id, version=version, supersedes_id=supersedes_id
+        )
+        result = (
             db.execute(
-                statements.update()
-                .where(statements.c.id == sa.bindparam("row_id"))
-                .values(**update_values),
-                [
-                    {
-                        "row_id": row["row_id"],
-                        "upd_items": row["items"],
-                        "upd_item_sources": row["item_sources"],
-                        "upd_filing_reference": row["filing_reference"],
-                        "upd_filed_at": row["filed_at"],
-                    }
-                    for row in changed
-                ],
+                dialect_insert(statements, session_dialect_name(db))
+                .values(**values)
+                .on_conflict_do_nothing()
+                .returning(statements.c.id)
             )
-            refreshed = len(changed)
-    upserted = len(inserted_ids) + refreshed
-    return upserted, len(statements_to_insert) - upserted
+            .scalars()
+            .all()
+        )
+        if not result:
+            # Lost a concurrent-insert race on the lineage unique key;
+            # the winning row is the stored version, this is a duplicate.
+            skipped += 1
+            continue
+        inserted += 1
+        taken_ids.add(row_id)
+        # Track the new row so later statements in this batch version
+        # against it without another query.
+        stored = dict(values)
+        stored.setdefault("filing_family", filing_family(stmt.filing_type))
+        stored.setdefault("version", version)
+        stored.setdefault("item_sources", dict(stmt.item_sources))
+        stored.setdefault(
+            "item_durations",
+            {k: d.model_dump(mode="json") for k, d in stmt.item_durations.items()},
+        )
+        stored.setdefault("period_start", stmt.period_start)
+        by_lineage.setdefault(key, []).append(stored)  # type: ignore[arg-type]
+    return inserted, skipped
 
 
 def _bar_row_changed(row: object, values: dict[str, object]) -> bool:
@@ -412,27 +548,63 @@ def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> 
     """
     if not bars:
         return 0, 0
+    for bar in bars:
+        for field_name, value in (
+            ("open", bar.open),
+            ("high", bar.high),
+            ("low", bar.low),
+            ("close", bar.close),
+        ):
+            validate_decimal_fits(value, precision=28, scale=8, field=f"price bar {field_name}")
     tables = _get_tables(db)
     price_bars = tables["price_bars"]
     columns = set(price_bars.c.keys())
     values_list = [_price_bar_values(bar, instrument_id, columns) for bar in bars]
-    # Dedupe within the batch by row id (last wins; adapters already reject
-    # conflicting duplicates, this guards direct callers).
-    by_id: dict[str, dict[str, object]] = {str(v["id"]): v for v in values_list}
-    values_list = list(by_id.values())
 
-    existing_rows = db.execute(sa.select(price_bars).where(price_bars.c.id.in_(list(by_id)))).all()
-    existing_by_id = {str(row.id): row for row in existing_rows}
+    def _identity(values: Mapping[str, object]) -> tuple[object, object, object, object | None]:
+        # Full bar identity (AUD-014): instrument, date, provider, basis.
+        # Version is the correction counter on the row, not a separate row.
+        return (
+            values["instrument_id"],
+            values["trade_date"],
+            values["provider"],
+            values.get("adjustment"),
+        )
+
+    # Dedupe within the batch by identity (last wins; adapters already
+    # reject conflicting duplicates, this guards direct callers).
+    by_identity: dict[tuple[object, object, object, object | None], dict[str, object]] = {
+        _identity(v): v for v in values_list
+    }
+    values_list = list(by_identity.values())
+
+    trade_dates = {v["trade_date"] for v in values_list}
+    existing_rows = db.execute(
+        sa.select(price_bars).where(
+            price_bars.c.instrument_id == instrument_id,
+            price_bars.c.trade_date.in_(trade_dates),
+        )
+    ).all()
+    existing_by_identity = {
+        (
+            row.instrument_id,
+            row.trade_date,
+            row.provider,
+            getattr(row, "adjustment", None),
+        ): row
+        for row in existing_rows
+    }
 
     new_values: list[dict[str, object]] = []
     corrections: list[dict[str, object]] = []
     unchanged = 0
     for values in values_list:
-        row = existing_by_id.get(str(values["id"]))
+        row = existing_by_identity.get(_identity(values))
         if row is None:
             new_values.append(values)
         elif _bar_row_changed(row, values):
             correction = dict(values)
+            correction["id"] = str(row.id)  # stored row keeps its identity
             correction.pop("created_at", None)  # first-stored time is kept
             if "version" in columns:
                 correction["version"] = int(getattr(row, "version", 1) or 1) + 1
@@ -570,8 +742,42 @@ def search_stored_companies(db: Session, query: str) -> list[Company]:
     ]
 
 
-def list_statements_for_company(db: Session, company_id: str) -> list[FinancialStatement]:
-    """Return canonical FinancialStatement contracts stored for `company_id`."""
+def _row_date(row: RowMapping, key: str) -> date | None:
+    """Optional date column from a reflected row; None when absent/NULL."""
+    if key not in row or row[key] is None:
+        return None
+    value = row[key]
+    return value if isinstance(value, date) else date.fromisoformat(str(value))
+
+
+def _row_datetime(row: RowMapping, key: str) -> datetime | None:
+    """Optional datetime column from a reflected row; None when absent/NULL."""
+    if key not in row or row[key] is None:
+        return None
+    value = row[key]
+    return (
+        _ensure_utc(value)
+        if isinstance(value, datetime)
+        else _ensure_utc(datetime.fromisoformat(str(value)))
+    )
+
+
+def list_statements_for_company(
+    db: Session,
+    company_id: str,
+    *,
+    cutoff: datetime | None = None,
+    latest_only: bool = False,
+) -> list[FinancialStatement]:
+    """Return stored FinancialStatement contracts for `company_id`.
+
+    By default every version is returned (history is retained). With
+    ``latest_only`` only the latest version per lineage is returned;
+    ``cutoff`` additionally bounds selection to versions filed at or
+    before that moment, so a later restatement cannot leak into a
+    historical view. Unknown stored period_type values fail closed
+    instead of being read as quarterly.
+    """
     statements = _get_tables(db)["financial_statements"]
     rows = (
         db.execute(
@@ -588,8 +794,13 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
         filing_type = _FILING_TYPES.get(raw_ft)
         if filing_type is None:
             raise ValueError(f"Unknown filing_type stored for statement {row['id']!r}: {raw_ft!r}")
+        raw_period_type = str(row["period_type"])
+        if raw_period_type not in ("annual", "quarterly"):
+            raise ValueError(
+                f"Unknown period_type stored for statement {row['id']!r}: {raw_period_type!r}"
+            )
         period_type: Literal["annual", "quarterly"] = (
-            "annual" if str(row["period_type"]) == "annual" else "quarterly"
+            "annual" if raw_period_type == "annual" else "quarterly"
         )
         raw_items = row["items"]
         decimal_items: dict[str, Decimal] = (
@@ -626,8 +837,30 @@ def list_statements_for_company(db: Session, company_id: str) -> list[FinancialS
                     if "item_sources" in row and isinstance(row["item_sources"], dict)
                     else {}
                 ),
+                item_durations=(
+                    {
+                        str(k): ItemDuration.model_validate_json(json.dumps(v))
+                        for k, v in row["item_durations"].items()
+                        if isinstance(v, dict)
+                    }
+                    if "item_durations" in row and isinstance(row["item_durations"], dict)
+                    else {}
+                ),
+                period_start=_row_date(row, "period_start"),
+                acceptance_at=_row_datetime(row, "acceptance_at"),
+                retrieved_at=_row_datetime(row, "retrieved_at"),
+                version=(
+                    int(row["version"]) if "version" in row and row["version"] is not None else 1
+                ),
+                supersedes_statement_id=(
+                    str(row["supersedes_id"])
+                    if "supersedes_id" in row and row["supersedes_id"] is not None
+                    else None
+                ),
             )
         )
+    if latest_only or cutoff is not None:
+        return select_latest_statement_versions(results, cutoff=cutoff)
     return results
 
 

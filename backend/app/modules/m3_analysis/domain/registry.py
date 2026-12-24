@@ -1,5 +1,6 @@
 # m3_analysis — metric registry: config/metrics.yaml names/groups plus units and formulas.
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -115,6 +116,22 @@ METRIC_FUNCTIONS: dict[str, FormulaFunction] = {
 }
 
 
+_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
+
+
+@lru_cache(maxsize=1)
+def formula_version() -> str:
+    """The formula version from config/metrics.yaml (single source, AUD-029).
+
+    Recorded on every MetricResult/Evidence; a malformed or missing
+    version fails loudly instead of stamping results with a guess.
+    """
+    version = load_domain_config("metrics.yaml").get("version")
+    if not isinstance(version, str) or not _VERSION_RE.match(version.strip()):
+        raise ValueError(f"metrics.yaml version must look like MAJOR.MINOR.PATCH, got {version!r}")
+    return version.strip()
+
+
 @dataclass(frozen=True)
 class MetricDefinition:
     """One catalogue metric: registry data plus the formula that calculates it."""
@@ -141,7 +158,25 @@ def metric_definitions() -> tuple[MetricDefinition, ...]:
     fails loudly at load instead of drifting silently.
     """
     cfg = load_domain_config("metrics.yaml")
+    formula_version()  # fail closed on a malformed version before any result
     entries = cfg.get("metrics", [])
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("metrics.yaml must carry a non-empty 'metrics' list")
+    seen_ids: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or not str(entry.get("id", "")).strip():
+            raise ValueError(f"metrics.yaml entry is malformed: {entry!r}")
+        if str(entry["id"]) in seen_ids:
+            raise ValueError(f"metrics.yaml duplicates metric {entry['id']}")
+        seen_ids.add(str(entry["id"]))
+        for text_key in ("name", "group"):
+            if not str(entry.get(text_key, "")).strip():
+                raise ValueError(f"metrics.yaml {entry['id']} needs a {text_key}")
+        exclude = entry.get("exclude_sectors", [])
+        if not isinstance(exclude, list) or not all(
+            isinstance(item, str) and item.strip() for item in exclude
+        ):
+            raise ValueError(f"metrics.yaml {entry['id']} exclude_sectors must be sector names")
     yaml_ids = {str(entry["id"]) for entry in entries}
     extra_units = set(METRIC_UNITS) - yaml_ids
     extra_formulas = set(FORMULA_TEXT) - yaml_ids

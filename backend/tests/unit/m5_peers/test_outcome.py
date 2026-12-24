@@ -21,7 +21,7 @@ def test_evidence_names_source_formula_and_result() -> None:
     assert comparison.evidence.filing_or_field == "accn-2024"
     assert comparison.evidence.formula == "median and range of peer values (FR-8)"
     assert comparison.evidence.result == "0.12"
-    assert comparison.evidence.version == "1.0.0"
+    assert comparison.evidence.version == "1.1.0"  # config/peers.yaml
     assert comparison.evidence.output_label == "system_calculated"
     assert comparison.contract_version == "1.0.0"
 
@@ -106,7 +106,7 @@ def test_insufficient_peers_evidence_records_the_minimum_it_names() -> None:
     inputs = make_inputs(Decimal("0.12"), [Decimal("0.10"), Decimal("0.20")])
     comparison = build_metric_comparison(inputs, compare_one_metric(inputs))
     assert comparison.status == "insufficient_peers"
-    assert "Only 2 peer(s) supplied; at least 3" in comparison.reason
+    assert "Only 2 eligible peer(s) of 2 supplied; at least 3" in comparison.reason
     assert comparison.evidence.inputs["peer_count"] == "2"
     assert comparison.evidence.inputs["threshold:min_peers"] == "3"
 

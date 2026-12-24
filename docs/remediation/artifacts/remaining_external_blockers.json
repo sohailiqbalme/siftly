@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-23",
+  "head": "2600d95",
+  "tree": "uncommitted RM-02..RM-07 implementation preserved; nothing committed/pushed/deployed",
+  "production_readiness_claimed": false,
+  "blockers": [
+    {
+      "id": "BLK-01",
+      "type": "external",
+      "item": "Postgres 18 execution unverified (migrations 0011-0014, triggers, FK, varchar, Numeric)",
+      "why_open": "No Docker/psql in VM",
+      "next_step": "Run upgrade/downgrade/trigger/FK/precision matrix on disposable Postgres 18 before release/commit claim of DB safety."
+    },
+    {
+      "id": "BLK-02",
+      "type": "external",
+      "item": "BEA live table verification (T10101/T20804)",
+      "why_open": "Key activation + live call not done; fixture-only",
+      "next_step": "Activate BEA key, run live shape check, record evidence; AUD-040 stays partial until then."
+    },
+    {
+      "id": "BLK-03",
+      "type": "decision",
+      "item": "D103 risk thresholds null",
+      "why_open": "Supervisor decision pending; no values invented",
+      "next_step": "Supervisor sets thresholds in config/risk_rules.yaml; then re-run risk suites + benchmark."
+    },
+    {
+      "id": "BLK-04",
+      "type": "decision",
+      "item": "Golden expected AMZN/MSFT/NVDA changed",
+      "why_open": "Do-not-touch files; independent-calc verified but needs owner review",
+      "next_step": "Sohail reviews golden diff before any commit."
+    },
+    {
+      "id": "BLK-05",
+      "type": "external",
+      "item": "Live SEC submissions check (OBS-001/amendments) and live LLM behaviour",
+      "why_open": "No live calls in scope (no credits)",
+      "next_step": "Optional controlled live smoke with approval; fake-transport/controlled-adapter evidence stands meanwhile."
+    },
+    {
+      "id": "BLK-06",
+      "type": "decision",
+      "item": "C03/C06/C08 manual benchmark rows",
+      "why_open": "Human judgement required",
+      "next_step": "Human sign-off recorded in deterministic_manual_review.md."
+    },
+    {
+      "id": "BLK-07",
+      "type": "external",
+      "item": "Docker compose config + real-stack E2E on this tree",
+      "why_open": "Docker absent in VM",
+      "next_step": "Verify on Docker machine (RM-14 real-stack E2E)."
+    },
+    {
+      "id": "BLK-08",
+      "type": "decision",
+      "item": "Commit/push of 164+ uncommitted paths",
+      "why_open": "Explicit per-item approval required; nothing committed/pushed/deployed in RM-02..07",
+      "next_step": "Sohail review then explicit commit instruction; drift step then re-run on committed tree."
+    }
+  ]
+}

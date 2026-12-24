@@ -31,7 +31,7 @@ from datetime import date
 
 from app.core.plain_format import normalize_digits
 
-__all__ = ["mask_period_claims", "period_claim_failure"]
+__all__ = ["duration_claim_failure", "mask_period_claims", "period_claim_failure"]
 
 _MONTH_NAMES_EN = (
     "january",
@@ -127,6 +127,54 @@ _CLAIM_PATTERNS = (
     _URDU_QUARTER_RE,
     *_CONTEXT_YEAR_RES,
 )
+
+
+_QUARTERLY_CLAIMS = (
+    "quarterly",
+    "three months",
+    "3 months",
+    "quarter ended",
+    "quarter ending",
+    "سہ ماہی",
+)
+_ANNUAL_CLAIMS = (
+    "annual",
+    "full year",
+    "full-year",
+    "year ended",
+    "year ending",
+    "twelve months",
+    "12 months",
+    "fiscal year",
+    "سالانہ",
+)
+
+
+def duration_claim_failure(text: str, allowed_types: Collection[str]) -> str | None:
+    """Failure when text claims a duration the evidence does not have.
+
+    ``allowed_types`` holds statement period types (``annual`` /
+    ``quarterly``). A quarterly claim ("three months ended ...") against
+    annual evidence, or an annual claim against quarterly evidence,
+    blocks exactly like a wrong period-end date. No known type means
+    the claim stays unjudged, never guessed.
+    """
+    allowed = {item for item in allowed_types if item in ("annual", "quarterly")}
+    if not allowed:
+        return None
+    lowered = normalize_digits(text).lower()
+    claimed: set[str] = set()
+    if any(phrase in lowered for phrase in _QUARTERLY_CLAIMS):
+        claimed.add("quarterly")
+    if any(phrase in lowered for phrase in _ANNUAL_CLAIMS):
+        claimed.add("annual")
+    wrong = claimed - allowed
+    if wrong:
+        return (
+            f"statement text claims a {sorted(wrong)[0]} duration that does not "
+            f"match the evidence period type ({', '.join(sorted(allowed))})"
+        )
+    return None
 
 
 def mask_period_claims(text: str) -> str:

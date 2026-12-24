@@ -24,7 +24,7 @@ def _block_report_update(mapper: Mapper[object], connection: Connection, target:
     """
     del mapper, connection
     raise ReportImmutabilityError(
-        f"{type(target).__name__} is immutable and cannot be updated in place; "
+        f"{type(target).__name__} is immutable and cannot be changed in place; "
         "insert a new versioned record instead."
     )
 
@@ -51,5 +51,6 @@ class ReportRow(Base):
 
 
 event.listen(ReportRow, "before_update", _block_report_update)
+event.listen(ReportRow, "before_delete", _block_report_update)
 
 __all__ = ["ReportImmutabilityError", "ReportRow"]

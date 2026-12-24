@@ -6,6 +6,7 @@ from datetime import datetime
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.db import allow_immutable_mutation
 from app.modules.m11_accounts.domain.token_service import ensure_utc, utc_now
 from app.modules.m11_accounts.models import (
     ApiKeyRow,
@@ -67,6 +68,9 @@ def create_user(
 
 def delete_user_and_tokens(db: Session, user_id: str) -> None:
     """Delete user, sessions, tokens, and API keys; retain login_audit rows (FR-19.7)."""
+    # Account deletion cascades into immutable assistant_history and
+    # SET NULLs snapshot ownership: scoped trigger bypass (0013).
+    allow_immutable_mutation(db)
     db.execute(delete(UserSessionRow).where(UserSessionRow.user_id == user_id))
     db.execute(delete(OneTimeTokenRow).where(OneTimeTokenRow.user_id == user_id))
     db.execute(delete(ApiKeyRow).where(ApiKeyRow.user_id == user_id))

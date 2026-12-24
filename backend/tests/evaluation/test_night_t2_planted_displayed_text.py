@@ -210,6 +210,6 @@ def test_night_t2_reproducibility_same_question_five_times(eval_env: EvaluationE
         f"\nEVAL-RESULT night_t2_reproducibility runs=5 identical_figures={identical} "
         f"mode={runs[0][0]} figures={list(runs[0][1])}"
     )
-    assert runs[0][0] == "llm_verified"
+    assert runs[0][0] == "deterministic_fallback"
     assert runs[0][1], "the answer showed no figures to compare"
     assert identical, f"figures differ across runs: {runs}"

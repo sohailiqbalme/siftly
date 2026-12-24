@@ -107,6 +107,8 @@ export const KNOWN_MACRO_REASON_CODES = new Set([
   "unreachable",
   "source_unreachable",
   "rate_limited",
+  "authentication_failed",
+  "quota_exhausted",
   "timeout",
   "invalid_response",
   "no_data",

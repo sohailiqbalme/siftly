@@ -319,7 +319,7 @@ def test_compare_with_two_peers_is_insufficient(
     for item in response.json()["comparison"]["comparisons"]:
         assert item["status"] == "insufficient_peers"
         assert item["peer_median"] is None
-        assert "2 peer(s)" in item["reason"]
+        assert "2 eligible peer(s) of 2 supplied" in item["reason"]
 
 
 def test_compare_rejects_unknown_self_and_duplicate_peers(

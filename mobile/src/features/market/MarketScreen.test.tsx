@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MarketScreen } from "./MarketScreen";
 import { initI18n } from "@siftly/shared";
 
-initI18n();
+const i18n = initI18n();
 
 /** Clearly synthetic macro fixture: never a real macro figure. */
 const SYNTHETIC_MACRO = {
@@ -30,8 +30,9 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await i18n.changeLanguage("en");
   vi.unstubAllGlobals();
 });
 
@@ -65,6 +66,37 @@ describe("MarketScreen", () => {
     expect(screen.getByText(/do not endorse this product/)).toBeDefined();
     expect(screen.queryByText(/could not be loaded/)).toBeNull();
     expect(screen.queryByText(/FRED/)).toBeNull();
+  });
+
+  test("AUD-013 provider states show specific EN then UR labels, never unknown", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          indicators: [],
+          unavailable: [
+            { id: "real_gdp_growth", source: "BEA", reason_code: "authentication_failed" },
+            { id: "pce_yoy", source: "BEA", reason_code: "quota_exhausted" },
+            { id: "core_pce_yoy", source: "BEA", reason_code: "rate_limited" },
+          ],
+          retrieved_at: "2026-12-12T00:00:00Z",
+        }),
+      })),
+    );
+    const first = render(<MarketScreen />);
+    expect(await screen.findByText(/the source did not accept our access key/)).toBeDefined();
+    expect(screen.getByText(/daily limit for our requests is used up/)).toBeDefined();
+    expect(screen.getByText(/asked us to slow down/)).toBeDefined();
+    expect(screen.queryByText(/could not be loaded from its source/)).toBeNull();
+    first.unmount();
+    await i18n.changeLanguage("ur");
+    render(<MarketScreen />);
+    expect(await screen.findByText(/ماخذ نے ہماری رسائی کلید قبول نہیں کی/)).toBeDefined();
+    expect(screen.getByText(/روزانہ حد پوری ہو گئی ہے/)).toBeDefined();
+    expect(screen.getByText(/رفتار کم کرنے کو کہا ہے/)).toBeDefined();
+    expect(screen.queryByText(/access key|daily limit|slow down/)).toBeNull();
   });
 
   test("a macro failure shows the error with Retry, other sections intact", async () => {

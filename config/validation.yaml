@@ -1,0 +1,17 @@
+# FR-3 validation thresholds (AUD-029, RM-06). These values previously
+# lived as code constants; they are provisional and supervisor-owned.
+# Moving them here changes no value: 400 days, 1000x, floor 1000 and a
+# 1-unit rounding tolerance are exactly the constants the code carried.
+version: "1.0.0"
+# Latest periodic filing older than this many days is stale.
+stale_annual_days: 400 # TODO(supervisor): provisional
+# VAL-015: a line item moving by at least this factor vs its history is
+# flagged as a possible scale error.
+scale_factor_threshold: "1000" # TODO(supervisor): provisional
+# VAL-015 pair branch: below this smaller magnitude the ratio is
+# meaningless (tiny baseline), so the pair is not flagged.
+val_015_baseline_floor: "1000" # TODO(supervisor): provisional
+# VAL-012: gross_profit may differ from revenue - cost_of_goods_sold by
+# up to this many statement-currency units (filing rounding) unflagged.
+# Named USD historically; applied in the statement's own currency.
+val_012_rounding_tolerance: "1" # TODO(supervisor): provisional

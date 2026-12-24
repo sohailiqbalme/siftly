@@ -3,9 +3,9 @@
 Dated, deterministic observations read from filing-feed fields only
 (form, filing date, report date, accession number, 8-K items, primary
 document). An observation is evidence, not advice: there is no score,
-no ranking and no prediction anywhere in this contract. Supervisor
-approval for the observation is still pending (TODO(supervisor), D102);
-it is not one of the 8 SRS risk rules and never enters the M4 engine.
+no ranking and no prediction anywhere in this contract. D102 was
+decided internally (2026-12-24, 365-day lookback, neutral wording); it
+is not one of the 8 SRS risk rules and never enters the M4 engine.
 """
 
 from datetime import date

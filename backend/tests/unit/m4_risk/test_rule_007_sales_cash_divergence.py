@@ -125,12 +125,14 @@ def test_divergence_zero_prior_revenue_leaves_the_growth_leg_unjudged() -> None:
         )
     )
     assert finding.triggered is False
-    assert "Not judged" in finding.reason
+    assert "could not be judged" in finding.reason
     assert "prior-period value is zero" in finding.reason
 
 
 def test_divergence_missing_receivables_is_insufficient_data() -> None:
-    """RULE-007: a missing receivables figure cannot be judged."""
+    """AUD-010: missing receivables no longer suppresses the revenue-vs-cash
+    leg — revenue rose and cash fell here, so the rule fires and names the
+    receivables leg as not judged."""
     finding = evaluate_sales_cash_divergence(
         make_inputs(
             current_items={"revenue": Decimal("1000"), "operating_cash_flow": Decimal("150")},
@@ -139,7 +141,9 @@ def test_divergence_missing_receivables_is_insufficient_data() -> None:
             ),
         )
     )
-    assert finding.label == "neutral_observation"
-    assert finding.triggered is False
-    assert "Insufficient data" in finding.reason
-    assert "trade_receivables this period was not reported" in finding.reason
+    assert finding.label == "risk_finding"
+    assert finding.triggered is True
+    assert finding.status == "triggered"
+    assert "revenue rose" in finding.reason
+    assert "Not judged" in finding.reason
+    assert "trade_receivables this period" in finding.reason

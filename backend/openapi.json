@@ -4416,7 +4416,9 @@
             "type": "string",
             "enum": [
               "10-K",
+              "10-K/A",
               "10-Q",
+              "10-Q/A",
               "8-K",
               "annual",
               "quarterly"
@@ -4470,6 +4472,66 @@
             },
             "type": "object",
             "title": "Item Sources"
+          },
+          "item_durations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ItemDuration"
+            },
+            "type": "object",
+            "title": "Item Durations"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "acceptance_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance At"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "supersedes_statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Statement Id"
           },
           "contract_version": {
             "type": "string",
@@ -4746,6 +4808,67 @@
         ],
         "title": "Instrument",
         "description": "Tradable equity instrument linked to a canonical company and exchange (FR-3)."
+      },
+      "ItemDuration": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "annual",
+              "quarterly",
+              "cumulative",
+              "point_in_time",
+              "unknown"
+            ],
+            "title": "Kind"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "duration_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Days"
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived",
+            "default": false
+          },
+          "derivation": {
+            "type": "string",
+            "title": "Derivation",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "period_end"
+        ],
+        "title": "ItemDuration",
+        "description": "The period one reported line item covers, with derivation provenance.\n\n``kind`` is explicit: ``annual`` (full year), ``quarterly`` (one\nstandalone quarter), ``cumulative`` (year-to-date span longer than\none quarter), ``point_in_time`` (balance-sheet instant) or\n``unknown`` (the source did not state a start date \u2014 never assumed).\n``derived`` marks a standalone value the engine derived by\nsubtracting a compatible cumulative predecessor; ``derivation``\nthen names both cumulative inputs so the figure stays auditable."
       },
       "LatestPriceResponse": {
         "properties": {
@@ -5276,6 +5399,38 @@
             "title": "Contract Version",
             "default": "1.0.0"
           },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly",
+                  "cumulative",
+                  "point_in_time"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
+          },
           "previous_value": {
             "anyOf": [
               {
@@ -5599,6 +5754,43 @@
             "type": "array",
             "title": "Peer Values"
           },
+          "eligible_peer_count": {
+            "type": "integer",
+            "title": "Eligible Peer Count",
+            "default": 0
+          },
+          "excluded_peer_count": {
+            "type": "integer",
+            "title": "Excluded Peer Count",
+            "default": 0
+          },
+          "min_peers": {
+            "type": "integer",
+            "title": "Min Peers",
+            "default": 0
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "difference_from_median": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference From Median"
+          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence"
           },
@@ -5667,8 +5859,15 @@
             "title": "Ticker"
           },
           "period_end": {
-            "type": "string",
-            "format": "date",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Period End"
           },
           "price_date": {
@@ -5707,13 +5906,60 @@
             "type": "string",
             "title": "Reason",
             "default": ""
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "default": ""
+          },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version",
+            "default": ""
+          },
+          "fiscal_year_end_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Year End Month"
           }
         },
         "type": "object",
         "required": [
           "company_id",
           "ticker",
-          "period_end",
           "status"
         ],
         "title": "PeerValue",
@@ -5972,6 +6218,21 @@
             "format": "date",
             "title": "Period End"
           },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
           "label": {
             "type": "string",
             "enum": [
@@ -6011,6 +6272,37 @@
             },
             "type": "array",
             "title": "Threshold Distances"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "triggered",
+              "not_triggered",
+              "insufficient_data",
+              "not_configured",
+              "not_applicable",
+              "data_quality",
+              "cannot_judge"
+            ],
+            "title": "Status",
+            "default": "cannot_judge"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly",
+                  "cumulative",
+                  "point_in_time"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
           },
           "contract_version": {
             "type": "string",
@@ -6062,6 +6354,21 @@
             "format": "date",
             "title": "Period End"
           },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
           "label": {
             "type": "string",
             "enum": [
@@ -6101,6 +6408,37 @@
             },
             "type": "array",
             "title": "Threshold Distances"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "triggered",
+              "not_triggered",
+              "insufficient_data",
+              "not_configured",
+              "not_applicable",
+              "data_quality",
+              "cannot_judge"
+            ],
+            "title": "Status",
+            "default": "cannot_judge"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly",
+                  "cumulative",
+                  "point_in_time"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
           },
           "contract_version": {
             "type": "string",

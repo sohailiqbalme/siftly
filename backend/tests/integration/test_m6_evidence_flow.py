@@ -320,17 +320,17 @@ def test_post_builds_report_and_get_reads_it_back(
         for row in report["metrics"]["results"]
         if row["metric_id"] == "MET-005" and row["period_end"] == "2024-09-30"
     )
-    assert net_margin_2024["value"] == "0.120000"
+    assert net_margin_2024["value"] == "0.12"  # Numeric(38,12), no fake trailing precision
     assert net_margin_2024["evidence"]["output_label"] == "system_calculated"
-    assert net_margin_2024["previous_value"] == "0.111111"
-    assert net_margin_2024["change"] == "0.008889"
+    assert net_margin_2024["previous_value"] == "0.111111111111"
+    assert net_margin_2024["change"] == "0.008888888889"
     assert net_margin_2024["direction"] == "up"
     assert report["metrics"]["chart_series"]
     series = next(
         item for item in report["metrics"]["chart_series"] if item["metric_id"] == "MET-005"
     )
     assert series["periods"] == ["2023-09-30", "2024-09-30"]
-    assert series["values"] == ["0.111111", "0.120000"]
+    assert series["values"] == ["0.111111111111", "0.12"]
     assert series["labels"] == ["2023-09-30", "2024-09-30"]
     assert len(report["findings"]["findings"]) == 8
     assert report["peers"]["comparison"]["target_company_id"] == TARGET_ID

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.contracts.canonical import Company, PriceBar
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
+from app.core.config import load_domain_config
 from app.modules.m2_validation.api import (
     ValidationDomainError,
     get_company,
@@ -21,6 +22,20 @@ from app.modules.m5_peers import repository
 from app.modules.m5_peers.domain.comparison import compare_all_metrics
 from app.modules.m5_peers.domain.errors import PeerDomainError
 from app.modules.m5_peers.domain.inputs import PeerMetricInput, PeerMetricInputs
+from app.modules.m5_peers.domain.peers_config import load_peer_policy
+
+
+def _max_price_age_days() -> int | None:
+    """Quote freshness limit from config/providers.yaml, or None if unreadable."""
+    try:
+        providers = load_domain_config("providers.yaml")
+    except Exception:
+        return None
+    price_cfg = providers.get("price") if isinstance(providers, dict) else None
+    value = price_cfg.get("metric_max_close_age_days") if isinstance(price_cfg, dict) else None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
 
 
 def _validate_peer_list(target_company_id: str, peer_company_ids: list[str]) -> None:
@@ -111,15 +126,17 @@ def _index_peer_results(results: list[MetricResult]) -> _PeerResultsIndex:
 
 def _matched_result(
     index: _PeerResultsIndex, metric_id: str, target_period_end: date
-) -> MetricResult:
+) -> MetricResult | None:
     """Match one metric to the target period, else the latest available period.
 
     Previous-available reading (spec M5-07, D21): a gap does not break the
-    match, and the period difference is flagged on the comparison.
+    match, and the period difference is flagged on the comparison. A peer
+    with no result for the metric returns None and is excluded with a
+    reason instead of aborting the comparison (AUD-022).
     """
     by_period = index.by_metric.get(metric_id)
     if by_period is None:
-        raise PeerDomainError("insufficient_data", 422)
+        return None
     exact = by_period.get(target_period_end)
     if exact is not None:
         return exact
@@ -127,8 +144,14 @@ def _matched_result(
 
 
 def suggest_peers(db: Session, company_id: str) -> list[Company]:
-    """Suggest peers from the target company's stored sector (FR-7)."""
+    """Suggest peers from the target company's stored sector (FR-7).
+
+    An Unknown-sector target gets no suggestions: Unknown companies are
+    never matched to each other as if they shared a sector (AUD-006).
+    """
     company = _load_company(db, company_id)
+    if company.sector.strip().lower() in ("", "unknown"):
+        return []
     return repository.list_sector_companies(db, company.sector, exclude_company_id=company_id)
 
 
@@ -140,10 +163,29 @@ def compare_peers(
     target, target_results, target_bars, target_period_end = _load_validated_inputs(
         db, target_company_id
     )
-    peers: list[tuple[Company, str, _PeerResultsIndex, list[PriceBar]]] = []
+    # One peer with no usable data is excluded per metric with a reason;
+    # it never aborts the whole comparison (AUD-022). An unknown peer id
+    # is still a request error (404 from _load_company).
+    peers: list[tuple[Company, str, _PeerResultsIndex | None, list[PriceBar], str]] = []
     for peer_id in peer_company_ids:
-        peer, peer_results, peer_bars, _peer_period_end = _load_validated_inputs(db, peer_id)
-        peers.append((peer, _ticker_for(db, peer), _index_peer_results(peer_results), peer_bars))
+        peer_company = _load_company(db, peer_id)
+        try:
+            peer, peer_results, peer_bars, _peer_period_end = _load_validated_inputs(db, peer_id)
+            peers.append(
+                (peer, _ticker_for(db, peer), _index_peer_results(peer_results), peer_bars, "")
+            )
+        except PeerDomainError as exc:
+            if exc.code != "insufficient_data":
+                raise
+            peers.append(
+                (
+                    peer_company,
+                    _ticker_for(db, peer_company),
+                    None,
+                    [],
+                    "peer has no validated statements or metric results",
+                )
+            )
     target_period_results = [
         result for result in target_results if result.period_end == target_period_end
     ]
@@ -159,14 +201,24 @@ def compare_peers(
             None,
         )
         peer_inputs: list[PeerMetricInput] = []
-        for peer, ticker, peer_index, peer_bars in peers:
-            matched = _matched_result(peer_index, metric_id, target_period_end)
+        for peer, ticker, peer_index, peer_bars, unavailable_reason in peers:
+            matched = (
+                _matched_result(peer_index, metric_id, target_period_end)
+                if peer_index is not None
+                else None
+            )
             peer_inputs.append(
                 PeerMetricInput(
                     company=peer,
                     ticker=ticker,
                     result=matched,
-                    price_date=_latest_price_date(peer_bars, matched.period_end),
+                    price_date=(
+                        _latest_price_date(peer_bars, matched.period_end)
+                        if matched is not None
+                        else None
+                    ),
+                    unavailable_reason=unavailable_reason
+                    or (f"peer has no {metric_id} result" if matched is None else ""),
                 )
             )
         metric_inputs.append(
@@ -177,6 +229,8 @@ def compare_peers(
                 target_result=target_result,
                 target_price_date=target_price_date,
                 peers=tuple(peer_inputs),
+                max_price_age_days=_max_price_age_days(),
+                require_known_sector=load_peer_policy().require_known_sector,
             )
         )
     comparisons = compare_all_metrics(tuple(metric_inputs))

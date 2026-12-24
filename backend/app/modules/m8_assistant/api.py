@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
@@ -66,9 +66,17 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_HISTORY_LIMIT = 20
 _MAX_HISTORY_LIMIT = 100
-# Peers compared when the request names none: the first suggested peers.
-# TODO(supervisor): confirm 3 (matches M5 MIN_PEERS, D22; D39).
-_SUGGESTED_PEER_COUNT = 3
+
+
+# Peers compared when the request names none: the first suggested peers,
+# count = configured minimum eligible peers (config/peers.yaml, D22/D39).
+def _suggested_peer_count() -> int:
+    from app.core.config import load_domain_config
+
+    value = load_domain_config("peers.yaml").get("min_peers")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"peers.yaml min_peers must be a positive whole number, got {value!r}")
+    return value
 
 
 @dataclass(frozen=True)
@@ -201,7 +209,11 @@ def _scope_check(db: Session, company_id: str, question: str) -> VerifiedExplana
 def _verify(draft: CitedDraft, language: AssistantLanguage) -> VerifiedExplanation:
     """Verify a draft through M7 and set the answer language."""
     verified = verify_statements(
-        draft.statements, draft.evidence, draft.findings, list(draft.contexts)
+        draft.statements,
+        draft.evidence,
+        draft.findings,
+        list(draft.contexts),
+        list(draft.periods),
     )
     return _localize(verified, language).model_copy(update={"mode": "deterministic_fallback"})
 
@@ -251,8 +263,19 @@ def _contexts_for_draft(
             )
             continue
         metric = by_metric.get(metric_id)
-        period = metric.period_end.isoformat() if metric is not None else ""
-        metric_name = metric.name if metric is not None else ""
+        draft_period = draft.periods[index] if index < len(draft.periods) else None
+        period = (
+            metric.period_end.isoformat()
+            if metric is not None
+            else (
+                draft_period.isoformat()
+                if isinstance(draft_period, date)
+                else str(draft_period or "")
+            )
+        )
+        metric_name = (
+            metric.name if metric is not None else (display_ctx.metric_name if display_ctx else "")
+        )
         comp = comp_by_evidence.get(id(record))
         if comp is not None:
             metric_name = f"{comp.name} (peer median)"
@@ -269,6 +292,9 @@ def _contexts_for_draft(
                 period=period,
                 unit=unit,
                 currency=currency,
+                as_of=period,
+                period_type=display_ctx.period_type if display_ctx else "",
+                issuer=display_ctx.issuer if display_ctx else "",
             )
         )
     return contexts
@@ -303,6 +329,7 @@ def _answer_with_llm_or_fallback(
         contexts=contexts,
         language=language,
         fallback_explanation=fallback,
+        required_notes=draft.required_notes,
     )
 
 
@@ -548,7 +575,9 @@ def _answer_line_items(
             language,
             premise.line_item_premise_contradicted(question, answers[0].value),
         )
-    return _verify(draft, language)
+    # Same LLM-or-fallback path as metrics (AUD-030): quota, required
+    # premise/missing notes and period-aware verification all apply.
+    return _answer_with_llm_or_fallback(db, company_id, question, draft, language)
 
 
 def _answer_findings(
@@ -666,7 +695,7 @@ def _answer_comparison(
             suggested = suggest_peers(db, company_id)
         except PeerDomainError as exc:
             raise AssistantDomainError(exc.code, exc.status_code) from exc
-        peer_ids = [peer.company_id for peer in suggested[:_SUGGESTED_PEER_COUNT]]
+        peer_ids = [peer.company_id for peer in suggested[: _suggested_peer_count()]]
     if not peer_ids:
         return _not_available(language, reason="no peer companies are available for comparison")
     comparison = None
@@ -794,6 +823,7 @@ def _answer_summary(
         evidence=summary.evidence,
         findings=summary.findings,
         contexts=list(summary.contexts),
+        periods=list(summary.periods),
     )
     fallback = _verify(draft, language)
     evidence, contexts = _report_llm_payload(metric_results, findings)
@@ -844,28 +874,17 @@ def _answer_unmatched(
     classification: QuestionClassification,
     language: AssistantLanguage,
 ) -> VerifiedExplanation:
-    """Handle greetings/system/personal/off-topic queries, or answer stock questions via LLM."""
-    non_stock = query_guard.classify_non_stock_query(question)
-    if non_stock is not None:
-        return _non_stock_explanation(non_stock, language)
+    """Answer an unmatched stock question via LLM, else unmatched text.
+
+    The fallback is always the unmatched response, never a generic
+    company summary (AUD-004): a question the system cannot match
+    must not be answered with an unrelated summary dump when the LLM
+    is unavailable, exhausted, fails or is blocked.
+    """
     fallback = _unmatched_explanation(language)
     if not has_llm_provider():
         return fallback
     metric_results, findings = _report_evidence_pack(db, company_id, classification.period_year)
-    summary = build_company_summary(
-        metric_results,
-        findings,
-        language,
-        result_period_types(db, company_id, metric_results),
-    )
-    if summary.statements:
-        summary_draft = draft_builder.CitedDraft(
-            statements=summary.statements,
-            evidence=summary.evidence,
-            findings=summary.findings,
-            contexts=list(summary.contexts),
-        )
-        fallback = _verify(summary_draft, language)
     evidence, contexts = _report_llm_payload(metric_results, findings)
     return explain_evidence(
         db=db,
@@ -888,7 +907,16 @@ def _answer_question(
     language: AssistantLanguage,
     peer_company_ids: list[str] | None,
 ) -> VerifiedExplanation:
-    """Answer one classified question (scope guard first, then the intent)."""
+    """Answer one classified question (guards first, then the intent).
+
+    Scope (advice/prediction/personalised) and the non-stock query
+    guard both run before any financial intent routing or evidence
+    load (AUD-004), so a personal/off-topic question that happens to
+    contain a financial word never reaches a metric/line-item path.
+    """
+    non_stock = query_guard.classify_non_stock_query(question)
+    if non_stock is not None:
+        return _non_stock_explanation(non_stock, language)
     declined = _scope_check(db, company_id, question)
     if declined is not None:
         return _localize(declined, language)
