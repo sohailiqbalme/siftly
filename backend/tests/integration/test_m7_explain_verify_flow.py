@@ -166,7 +166,9 @@ def test_explain_finding_end_to_end(
     body = response.json()
     # No provider keys configured: honest deterministic fallback.
     assert body["mode"] == "deterministic_fallback"
-    assert "not judged" in body["answer_text"]
+    # D103 thresholds are active (project-defined): RULE-001 is judged
+    # and the seed raises no finding.
+    assert "did not raise a finding" in body["answer_text"]
     assert "RULE-001" not in body["answer_text"]
     assert body["notice_key"] == "app.educationalNotice"
     assert body["cited_evidence"]
@@ -214,7 +216,7 @@ def test_tampered_explanation_falls_back(
         explanation = m7_api.explain_finding(db, TARGET_ID, "RULE-001", adapter=tampered)
     assert explanation.mode == "deterministic_fallback"
     assert "0.99" not in explanation.answer_text
-    assert "not judged" in explanation.answer_text
+    assert "did not raise a finding" in explanation.answer_text
     assert "RULE-001" not in explanation.answer_text
     assert explanation.claims[0].supported is False
 
