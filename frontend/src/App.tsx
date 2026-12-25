@@ -103,6 +103,7 @@ export default function App() {
   const firstViewRef = useRef(true);
   const pendingViewRef = useRef<View | null>(null);
   const userRef = useRef<UserProfile | null>(null);
+  const lastHashRef = useRef(window.location.hash);
   useEffect(() => {
     userRef.current = user;
   }, [user]);
@@ -115,6 +116,7 @@ export default function App() {
     setMoreOpen(false);
     const hash = hashForView(next, nextTicker);
     const proceed = () => {
+      lastHashRef.current = hash;
       allowNextNavigation(hash);
       if (window.location.hash !== hash) {
         window.location.hash = hash;
@@ -133,12 +135,13 @@ export default function App() {
 
   const goTo = useCallback(
     (next: View) => {
+      console.log("GOTO", next, !!userRef.current, window.location.hash);
       setMoreOpen(false);
       setPaletteOpen(false);
       if (GATED_VIEWS.includes(next) && !userRef.current) {
         pendingViewRef.current = next;
         setGateShown(true);
-        navigate("login");
+        navigate("login", null, true);
         return;
       }
       if (next === "company" && !ticker) {
@@ -158,7 +161,10 @@ export default function App() {
 
   // Hash changes (back/forward, pasted link) drive the view.
   useEffect(() => {
-    const onHashChange = () => {
+    const onHashChange = (event: HashChangeEvent) => {
+      const eventHash = event.newURL ? new URL(event.newURL).hash : window.location.hash;
+      if (eventHash !== window.location.hash || eventHash === lastHashRef.current) return;
+      lastHashRef.current = eventHash;
       // Overlays never survive navigation: a palette left open across
       // a hash change would cover the new screen and intercept its
       // clicks until Escape.
@@ -377,7 +383,7 @@ export default function App() {
       if (!userRef.current) {
         pendingViewRef.current = "company";
         setGateShown(true);
-        navigate("login");
+        navigate("login", null, true);
         return;
       }
       navigate("company", nextTicker);
@@ -403,7 +409,7 @@ export default function App() {
       if (!userRef.current) {
         pendingViewRef.current = "assistant";
         setGateShown(true);
-        navigate("login");
+        navigate("login", null, true);
         return;
       }
       navigate("assistant");
@@ -489,11 +495,16 @@ export default function App() {
           {isAuthView ? (
             <main id="main-content" ref={mainRef} tabIndex={-1}>
               {online ? null : <OfflineBanner message={t("common.offline")} />}
+              {gateShown ? (
+                <p role="status">
+                  <strong>{t("gate.title")}</strong> — {t("gate.message")}
+                </p>
+              ) : null}
               <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
                 <AuthSplitScreen
                   key={view}
                   view={view}
-                  gateShown={gateShown}
+                  gateShown={false}
                   onNavigate={goTo}
                   onSignedIn={handleSignedIn}
                 />
