@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getSources } from "../../api/client";
+import { ApiError, getHealth, getSources } from "../../api/client";
 import type { SourceInfo } from "../../api/types";
 import { ErrorState, EmptyState, LoadingSkeleton } from "../../components/ScreenStates";
 
@@ -22,6 +22,7 @@ export function SourcesScreen() {
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [health, setHealth] = useState<"checking" | "ok" | "down">("checking");
   const neverList = t("sources.neverList", { returnObjects: true }) as unknown as string[];
 
   const handleRetry = () => {
@@ -39,8 +40,11 @@ export function SourcesScreen() {
           setSources(loaded);
         }
       } catch (err) {
-        if (active && err instanceof ApiError) {
-          setError(err);
+        if (active) {
+          // A failure is never presented as an empty source list.
+          setError(
+            err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
+          );
         }
       } finally {
         if (active) {
@@ -53,6 +57,25 @@ export function SourcesScreen() {
     };
   }, [attempt]);
 
+  // Reachability only (ADM-06/DEV-01 inspection): never edits a
+  // provider setting and never claims data was refreshed.
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    void getHealth(controller.signal).then(
+      () => {
+        if (active) setHealth("ok");
+      },
+      () => {
+        if (active) setHealth("down");
+      },
+    );
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt]);
+
   return (
     <section className="screen" aria-label={t("sources.heading")}>
       <div className="page-head">
@@ -61,6 +84,16 @@ export function SourcesScreen() {
         </h1>
         <p className="muted">{t("sources.subheading")}</p>
       </div>
+      <article className="panel stack" aria-label={t("sources.healthHeading")}>
+        <h2>{t("sources.healthHeading")}</h2>
+        <p role="status">
+          {health === "checking"
+            ? t("sources.healthChecking")
+            : health === "ok"
+              ? t("sources.healthOk")
+              : t("sources.healthDown")}
+        </p>
+      </article>
       {loading ? (
         <LoadingSkeleton lines={5} label={t("common.loading")} />
       ) : error ? (

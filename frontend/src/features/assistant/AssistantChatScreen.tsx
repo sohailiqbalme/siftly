@@ -83,7 +83,9 @@ export function AssistantChatScreen({
         if (showLoading) setHistoryLoading(false);
       },
       (err: unknown) => {
-        if (err instanceof ApiError) setHistoryError(err);
+        setHistoryError(
+          err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
+        );
         if (showLoading) setHistoryLoading(false);
       },
     );

@@ -7,7 +7,7 @@ import { useDialogFocus } from "../../components/useDialogFocus";
 /** Admin (brief section 8.10): user list + disable only, against the
  * real M11 admin endpoints. Non-admins get the backend's refusal as a
  * fail-closed error state. */
-export function AdminScreen() {
+export function AdminScreen({ currentUserId }: { currentUserId?: string } = {}) {
   const { t, i18n } = useTranslation();
   const [users, setUsers] = useState<UserProfile[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -15,6 +15,7 @@ export function AdminScreen() {
   const [confirming, setConfirming] = useState<UserProfile | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [disabling, setDisabling] = useState(false);
+  const [query, setQuery] = useState("");
   const dialogRef = useDialogFocus<HTMLDivElement>(() => setConfirming(null), {
     open: confirming !== null,
   });
@@ -53,6 +54,16 @@ export function AdminScreen() {
     }
   };
 
+  const visibleUsers = (users ?? []).filter((user) => {
+    const needle = query.trim().toLowerCase();
+    return (
+      !needle ||
+      user.name.toLowerCase().includes(needle) ||
+      user.email.toLowerCase().includes(needle) ||
+      user.role.toLowerCase().includes(needle)
+    );
+  });
+
   return (
     <section className="screen stack" aria-label={t("admin.heading")}>
       <div>
@@ -60,6 +71,22 @@ export function AdminScreen() {
         <p className="muted">{t("admin.subheading")}</p>
       </div>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
+      {users !== null && !error ? (
+        <>
+          <p role="status">
+            {t("admin.summary", {
+              total: users.length,
+              active: users.filter((user) => user.is_active).length,
+              disabled: users.filter((user) => !user.is_active).length,
+              unverified: users.filter((user) => !user.email_verified).length,
+            })}
+          </p>
+          <label className="ws-field">
+            <span>{t("admin.searchLabel")}</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+        </>
+      ) : null}
       {error ? (
         <ErrorState
           message={`${t("admin.error")} ${error.displayMessage((key: string) => t(key), i18n.language)}`}
@@ -77,6 +104,10 @@ export function AdminScreen() {
         <p role="status" className="panel">
           {t("admin.empty")}
         </p>
+      ) : visibleUsers.length === 0 ? (
+        <p role="status" className="panel">
+          {t("admin.noMatch")}
+        </p>
       ) : (
         <div className="panel table-scroll">
           <table className="data-table">
@@ -91,7 +122,7 @@ export function AdminScreen() {
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
+              {visibleUsers.map((user) => (
                 <tr key={user.id}>
                   <td>{user.name}</td>
                   <td>{user.email}</td>
@@ -99,7 +130,9 @@ export function AdminScreen() {
                   <td>{user.is_active ? t("admin.active") : t("admin.disabled")}</td>
                   <td>{user.email_verified ? t("admin.verified") : t("admin.unverified")}</td>
                   <td>
-                    {user.is_active ? (
+                    {user.id === currentUserId ? (
+                      <span className="muted">{t("admin.you")}</span>
+                    ) : user.is_active ? (
                       <button
                         type="button"
                         className="btn-ghost"

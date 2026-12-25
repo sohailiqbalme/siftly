@@ -10,6 +10,7 @@ import {
   isRequired,
   metricUnit,
   newRule,
+  validateField,
   validateForm,
   validateRules,
   visibleFields,
@@ -75,7 +76,7 @@ const DEFAULT_SECTIONS = ["summary", "evidence", "risk", "report"];
 /** Survives the remount a browser Back/Forward guard causes: the hash
  * is restored, the router returns here, and the dialog reopens with
  * the intended destination. Draft criteria ride in the URL. */
-let pendingHashGuard: { slug: string; hash: string } | null = null;
+let pendingHashGuard: { slug: string; hash: string; at: number } | null = null;
 
 function cloneSnapshot(s: Snapshot): Snapshot {
   return {
@@ -128,7 +129,11 @@ function initialSnapshot(surface: WorkspaceSurface): Snapshot {
   for (const field of visibleFields(surface)) {
     if (fieldSchema(field).sensitive) continue;
     const value = params.get(field);
-    if (value !== null) snapshot.values[field] = value;
+    // Drop hand-edited link values the form itself would reject, so a
+    // restored draft never shows a raw option key or impossible date.
+    if (value !== null && validateField(surface, field, value, {}) === null) {
+      snapshot.values[field] = value;
+    }
   }
   const encodedRules = params.get("rules");
   if (encodedRules && surface.kind === "screener") {
@@ -177,7 +182,11 @@ export function SurfaceShell({
   const [applied, setApplied] = useState<Snapshot | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(() => {
-    if (pendingHashGuard && pendingHashGuard.slug === surface.slug) {
+    if (
+      pendingHashGuard &&
+      pendingHashGuard.slug === surface.slug &&
+      Date.now() - pendingHashGuard.at < 10_000
+    ) {
       const hash = pendingHashGuard.hash;
       pendingHashGuard = null;
       return { type: "hash", hash };
@@ -206,6 +215,7 @@ export function SurfaceShell({
   );
   const rulesRequired =
     surface.kind === "screener" && surface.slug !== "screener-results" && rules.length === 0;
+  const columnsRequired = RESULTS_KINDS.has(surface.kind) && columns.length === 0;
   const related = WORKSPACE_SURFACES.filter(
     (s) => s.family === surface.family && s.slug !== surface.slug,
   ).slice(0, 4);
@@ -255,7 +265,7 @@ export function SurfaceShell({
       }
       const destination = window.location.hash;
       if (destination === ownHashRef.current) return;
-      pendingHashGuard = { slug: surface.slug, hash: destination };
+      pendingHashGuard = { slug: surface.slug, hash: destination, at: Date.now() };
       lastFocusRef.current = document.activeElement as HTMLElement | null;
       setPending({ type: "hash", hash: destination });
       bypassHashRef.current = true;
@@ -263,6 +273,7 @@ export function SurfaceShell({
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
+      event.returnValue = "";
     };
     window.addEventListener("hashchange", onHashChange);
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -348,7 +359,7 @@ export function SurfaceShell({
     setSubmitted(true);
     const firstField = fields.find((f) => fieldErrors[f]);
     const firstRule = rules.find((r) => ruleErrors[r.id]);
-    if (firstField || firstRule || rulesRequired) {
+    if (firstField || firstRule || rulesRequired || columnsRequired) {
       const root = containerRef.current;
       if (firstField) {
         root?.querySelector<HTMLElement>(`[data-field="${firstField}"]`)?.focus();
@@ -358,8 +369,10 @@ export function SurfaceShell({
           ruleRoot?.querySelector<HTMLElement>('input[type="number"]') ??
           ruleRoot?.querySelector<HTMLElement>("select")
         )?.focus();
-      } else {
+      } else if (rulesRequired) {
         root?.querySelector<HTMLElement>("[data-add-rule]")?.focus();
+      } else {
+        root?.querySelector<HTMLElement>("[data-column-checkbox]")?.focus();
       }
       return;
     }
@@ -567,6 +580,8 @@ export function SurfaceShell({
                   <label key={col}>
                     <input
                       type="checkbox"
+                      data-column-checkbox="true"
+                      aria-invalid={submitted && columnsRequired ? true : undefined}
                       checked={columns.includes(col)}
                       onChange={(e) =>
                         setColumns((prev) =>
@@ -583,6 +598,11 @@ export function SurfaceShell({
             </fieldset>
           ) : null}
 
+          {submitted && columnsRequired ? (
+            <p role="alert" className="ws-error">
+              {t("workspace.columnsRequired")}
+            </p>
+          ) : null}
           {submitted && rulesRequired ? (
             <p role="alert" className="ws-error">
               {t("workspace.noRules")}
@@ -625,8 +645,8 @@ export function SurfaceShell({
             <p>{t("workspace.reviewBody")}</p>
             {reviewItems.length > 0 ? (
               <ul className="ws-related">
-                {reviewItems.map((item) => (
-                  <li key={item}>{item}</li>
+                {reviewItems.map((item, index) => (
+                  <li key={`${index}-${item}`}>{item}</li>
                 ))}
               </ul>
             ) : (

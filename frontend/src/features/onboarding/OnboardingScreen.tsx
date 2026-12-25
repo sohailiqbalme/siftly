@@ -5,7 +5,10 @@ import { ApiError, listCompanies } from "../../api/client";
 import type { CompanyListItem } from "../../api/types";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
 import {
+  clearOnboardingStep,
   getExperienceLevel,
+  getOnboardingStep,
+  setOnboardingStep,
   getVoiceLanguage,
   markOnboardingDone,
   setExperienceLevel,
@@ -41,12 +44,16 @@ export function OnboardingScreen({
   onFinish: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [step, setStep] = useState(1);
+  const [step, setStepState] = useState(getOnboardingStep);
   const [voiceLanguage, setVoice] = useState<"en" | "ur">(getVoiceLanguage);
   const [level, setLevel] = useState<ExperienceLevel | null>(getExperienceLevel);
   const [companies, setCompanies] = useState<CompanyListItem[] | null>(null);
   const [companiesError, setCompaniesError] = useState<ApiError | null>(null);
   const [companiesAttempt, setCompaniesAttempt] = useState(0);
+  const setStep = (next: number) => {
+    setStepState(next);
+    setOnboardingStep(next);
+  };
   const interfaceLanguage = normalizeLanguage(i18n.language);
 
   useEffect(() => {
@@ -84,6 +91,7 @@ export function OnboardingScreen({
   }, [companies]);
 
   const finish = () => {
+    clearOnboardingStep();
     markOnboardingDone();
     onFinish();
   };

@@ -127,7 +127,7 @@ export function AppScreen({
         {view === "legal-privacy" ? <LegalScreen page="privacy" onNavigate={goTo} /> : null}
         {view === "legal-terms" ? <LegalScreen page="terms" onNavigate={goTo} /> : null}
         {view === "legal-disclosures" ? <LegalScreen page="disclosures" onNavigate={goTo} /> : null}
-        {view === "admin" ? <AdminScreen /> : null}
+        {view === "admin" ? <AdminScreen currentUserId={user?.id} /> : null}
         {view === "onboarding" ? (
           <OnboardingScreen
             watchlist={watchlist}

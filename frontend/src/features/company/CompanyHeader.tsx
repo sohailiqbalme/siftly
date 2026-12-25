@@ -27,12 +27,19 @@ export function CompanyHeader({
 }) {
   const { t, i18n } = useTranslation();
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<"json" | "csv" | null>(null);
+  const [exportDone, setExportDone] = useState(false);
   const handleExportBundle = (format: "json" | "csv") => {
-    if (!detail.companyId || !detail.reportId) return;
+    if (!detail.companyId || !detail.reportId || exporting !== null) return;
     setExportError(null);
-    downloadEvidenceBundle(detail.companyId, detail.reportId, format).catch(() => {
-      setExportError(t("company.exportBundleError"));
-    });
+    setExportDone(false);
+    setExporting(format);
+    downloadEvidenceBundle(detail.companyId, detail.reportId, format)
+      .then(() => setExportDone(true))
+      .catch(() => {
+        setExportError(t("company.exportBundleError"));
+      })
+      .finally(() => setExporting(null));
   };
   return (
     <div className="clay-card stack">
@@ -109,11 +116,21 @@ export function CompanyHeader({
           </button>
           {detail.companyId && detail.reportId ? (
             <>
-              <button type="button" className="pill" onClick={() => handleExportBundle("json")}>
-                {t("company.exportBundleJson")}
+              <button
+                type="button"
+                className="pill"
+                disabled={exporting !== null}
+                onClick={() => handleExportBundle("json")}
+              >
+                {exporting === "json" ? t("company.exporting") : t("company.exportBundleJson")}
               </button>
-              <button type="button" className="pill" onClick={() => handleExportBundle("csv")}>
-                {t("company.exportBundleCsv")}
+              <button
+                type="button"
+                className="pill"
+                disabled={exporting !== null}
+                onClick={() => handleExportBundle("csv")}
+              >
+                {exporting === "csv" ? t("company.exporting") : t("company.exportBundleCsv")}
               </button>
             </>
           ) : null}
@@ -125,6 +142,11 @@ export function CompanyHeader({
       {saveError !== null ? (
         <p role="status" className="muted">
           {saveError}
+        </p>
+      ) : null}
+      {exportDone ? (
+        <p role="status" className="muted">
+          {t("company.exportBundleDone")}
         </p>
       ) : null}
       {exportError !== null ? (

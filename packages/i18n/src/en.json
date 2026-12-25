@@ -196,7 +196,8 @@
     "authTrust1": "Every figure with its source and filing date.",
     "authTrust2": "No advice, no predictions, no ranking.",
     "authTrust3": "English and Urdu, plain words first.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "sessionsNote": "Signed-in sessions on other devices are not listed here, and there is no control to sign out other devices yet. Changing your password above is the supported security action."
   },
   "common": {
     "rateLimitedWait_one": "Too many tries. Please wait 1 second, then try again.",
@@ -575,7 +576,9 @@
     "glossaryHeading": "Glossary",
     "glossaryIntro": "Tap any term to see what it measures, in the same plain words used in the catalogue above. The definitions come from the formula catalogue and the risk rules — nothing here adds a new meaning.",
     "glossaryFormulas": "Formula terms",
-    "glossaryRiskRules": "Risk rule terms"
+    "glossaryRiskRules": "Risk rule terms",
+    "glossarySearchLabel": "Search terms",
+    "glossaryNoMatch": "No term matches this search."
   },
   "evidence": {
     "filed": "filed {{date}}",
@@ -766,7 +769,11 @@
     "adapterBody": "One data adapter per market feeds the same engines: validation, the published formulas, risk rules, peer comparison and evidence never change. The first dataset is US companies because SEC EDGAR filings are open; any other market is added through its own adapter and its own licence.",
     "adapterCurrency": "Figures stay in the market's local currency. A currency is never silently converted; any conversion would name its rate, source and date.",
     "builtKeyNeeded": "Built — key needed",
-    "partial": "Partially live — key needed for the rest"
+    "partial": "Partially live — key needed for the rest",
+    "healthHeading": "Service health",
+    "healthChecking": "Checking whether the service answers…",
+    "healthOk": "The service answered. This checks reachability only; it does not refresh market data.",
+    "healthDown": "The service did not answer. Source details below may be out of date."
   },
   "voice": {
     "heading": "Voice",
@@ -1000,7 +1007,9 @@
       "rule006": "Profit rose while operating cash flow fell compared with the previous period.",
       "rule007": "Sales rose while operating cash flow fell compared with the previous period.",
       "rule008": "A data-quality finding was raised: some input data was missing or out of date."
-    }
+    },
+    "exportBundleDone": "Evidence bundle download started.",
+    "exporting": "Preparing…"
   },
   "market": {
     "heading": "Is risk building up?",
@@ -1067,7 +1076,8 @@
       "stale_observation": "the latest observation from the source is too old",
       "unsupported_market": "this series is not available for this market",
       "unknown": "it could not be loaded from its source"
-    }
+    },
+    "sessionsHeading": "Market sessions: Pakistan and United States"
   },
   "saved": {
     "deleteConfirm": "Delete the saved analysis for {{company}} ({{ticker}})? This saved copy will be gone for good. The live report will not change.",
@@ -1102,7 +1112,8 @@
     "indexCards": "Not available yet — no index and sector price feed is connected; the free end-of-day price providers do not supply one.",
     "breadth": "Not available yet — advancer and decliner counts need an index and sector price feed, which the free end-of-day price providers do not supply.",
     "earnings": "Not available yet — no earnings-calendar source is connected.",
-    "deskWire": "Not available yet — no dated events feed is connected."
+    "deskWire": "Not available yet — no dated events feed is connected.",
+    "sessions": "No live session feed is connected for the Pakistan Stock Exchange or US exchanges, so session state and cross-market comparison are not shown. Pakistan and US figures are never mixed or converted here."
   },
   "brand": {
     "name": "Siftly",
@@ -1196,7 +1207,11 @@
     "searchLabel": "Search candidate companies",
     "searchPlaceholder": "Type a ticker or name",
     "noMatch": "No candidate company matches that search and sector.",
-    "allSectors": "All sectors"
+    "allSectors": "All sectors",
+    "sortLabel": "Sort companies",
+    "sortName": "Name",
+    "sortTicker": "Ticker",
+    "showing": "Showing {{shown}} of {{total}} companies"
   },
   "notFound": {
     "code": "404",
@@ -1271,7 +1286,9 @@
     "faq4A": "Creating an account is free. There is no payment, billing or trading feature in the product.",
     "finalHeading": "Every figure, with its evidence trace.",
     "finalBody": "Create a free account to search companies, read verified figures and ask the assistant.",
-    "signedInSearch": "Search companies"
+    "signedInSearch": "Search companies",
+    "faqSearchLabel": "Search questions",
+    "faqNoMatch": "No question matches this search."
   },
   "onboarding": {
     "step2Empty": "No companies to pick yet. You can skip this step and add companies later.",
@@ -1340,7 +1357,11 @@
     "disableConfirm": "Disable {{name}}? Their sessions will be revoked.",
     "confirmDisable": "Yes, disable",
     "cancel": "Cancel",
-    "disabledDone": "{{name}} has been disabled."
+    "disabledDone": "{{name}} has been disabled.",
+    "searchLabel": "Search accounts",
+    "noMatch": "No loaded account matches this search.",
+    "summary": "Loaded accounts: {{total}} · Active: {{active}} · Disabled: {{disabled}} · Email not verified: {{unverified}}",
+    "you": "You"
   },
   "learn": {
     "heading": "Learn path",
@@ -2337,7 +2358,7 @@
       },
       "screener": {
         "title": "Company screener",
-        "purpose": "Apply financial filters and see how many companies remain eligible."
+        "purpose": "Apply financial filters. The eligible-company count appears only when the screening service is connected."
       },
       "advanced-screener": {
         "title": "Advanced screener",
@@ -2633,7 +2654,7 @@
       },
       "release-checks": {
         "title": "Release checks",
-        "purpose": "A restricted readiness checklist with genuine results and missing-evidence counts. Nothing here changes release status."
+        "purpose": "A restricted readiness checklist. Genuine check results and missing-evidence counts appear only when a connected service supplies them; nothing here changes release status."
       },
       "offline-recovery": {
         "title": "Connection recovery",
@@ -2695,6 +2716,7 @@
         "title": "Enterprise usage",
         "purpose": "Permitted usage summaries, real limits and supported downloads."
       }
-    }
+    },
+    "columnsRequired": "Choose at least one column to show."
   }
 }

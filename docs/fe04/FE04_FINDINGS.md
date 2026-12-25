@@ -348,3 +348,7 @@ null` for every surface without a special case);
 ## Final status
 
 F01-F11 FIXED with task-based regression tests (workspace.test.tsx 33 tests). F12 PARTIAL: 252 captures desktop+phone, spot inspection, tagline fix; Firefox/WebKit/screen-reader/real-device not run, recorded unverified.
+
+## Verification-closure addendum 2026-12-25
+
+F01-F11 re-verified with 390 per-ID cases; new defects fixed: aria-pressed defaults, calendar locale, empty-column review, invalid URL restore, beforeunload returnValue + stale guard expiry, rollover dates, Sources health vs status, copy-token race, swallowed non-ApiError failures, Market cross-market card, export duplicate-download + filename sanitization, sessions honesty note, admin self-disable guard + search, DEV-20/screener copy honesty, FAQ/glossary/directory search-sort, onboarding resume. F12 PARTIAL: Chromium 780/4680, devices/SR/Urdu-native/live pending.

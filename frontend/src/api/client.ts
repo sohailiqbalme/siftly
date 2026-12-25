@@ -1322,7 +1322,9 @@ export async function downloadEvidenceBundle(
   }
   const blob = await response.blob();
   const disposition = response.headers.get("content-disposition") ?? "";
-  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `evidence-bundle.${format}`;
+  const rawFilename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `evidence-bundle.${format}`;
+  // Never let a server-supplied name carry path separators.
+  const filename = rawFilename.split(/[\\/]/).pop()?.trim() || `evidence-bundle.${format}`;
   const url = URL.createObjectURL(blob);
   try {
     const anchor = document.createElement("a");

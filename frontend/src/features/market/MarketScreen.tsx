@@ -58,9 +58,12 @@ export function MarketScreen() {
           setMacroError(null);
         }
       } catch (err) {
-        if (active && err instanceof ApiError) {
+        if (active) {
+          // A failure is never presented as an empty macro result.
           setMacro(null);
-          setMacroError(err);
+          setMacroError(
+            err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
+          );
         }
       } finally {
         if (active) {
@@ -120,6 +123,7 @@ export function MarketScreen() {
     t(`market.macroReasons.${code}`, { defaultValue: t("market.macroReasons.unknown") });
 
   const unavailableSections = [
+    { heading: t("market.sessionsHeading"), note: t("notAvailable.sessions") },
     { heading: t("market.indexHeading"), note: t("notAvailable.indexCards") },
     { heading: t("market.sectorMovesHeading"), note: t("notAvailable.sectorMoves") },
     { heading: t("market.breadthHeading"), note: t("notAvailable.breadth") },

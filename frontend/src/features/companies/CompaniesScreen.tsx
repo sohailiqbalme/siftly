@@ -18,6 +18,7 @@ export function CompaniesScreen({
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"name" | "ticker">("name");
 
   useEffect(() => {
     let active = true;
@@ -57,8 +58,13 @@ export function CompaniesScreen({
       group.push(company);
       groups.set(company.sector, group);
     }
+    for (const items of groups.values()) {
+      items.sort((a, b) =>
+        sortBy === "ticker" ? a.ticker.localeCompare(b.ticker) : a.name.localeCompare(b.name),
+      );
+    }
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [companies, query, sector]);
+  }, [companies, query, sector, sortBy]);
   const visibleCount = bySector.reduce((total, [, items]) => total + items.length, 0);
   const filtersActive = query.trim() !== "" || sector !== null;
   const clearFilters = () => {
@@ -112,6 +118,19 @@ export function CompaniesScreen({
           <p role="status" className="muted small">
             {t("companies.resultsCount", { count: visibleCount })}
           </p>
+          <p className="muted small">
+            {t("companies.showing", { shown: visibleCount, total: companies.length })}
+          </p>
+          <label className="ws-field">
+            <span>{t("companies.sortLabel")}</span>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as "name" | "ticker")}
+            >
+              <option value="name">{t("companies.sortName")}</option>
+              <option value="ticker">{t("companies.sortTicker")}</option>
+            </select>
+          </label>
           {filtersActive ? (
             <button type="button" className="pill" onClick={clearFilters}>
               {t("companies.clearFilters")}

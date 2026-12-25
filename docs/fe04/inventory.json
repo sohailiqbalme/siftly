@@ -1,0 +1,1955 @@
+{
+ "baseline_sha": "51a66471ec73dfa8c04b188081bf8bf4a73c572a",
+ "items": [
+  {
+   "id": "01",
+   "task": "Landing",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/ landing + search",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search real covered issuers or open a verified public research path"
+  },
+  {
+   "id": "02",
+   "task": "Features",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/ landing, #/about, #/docs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Link each available feature to its production workflow"
+  },
+  {
+   "id": "03",
+   "task": "How it works",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/ landing, #/about, #/docs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Trace collection through verification with an interactive example"
+  },
+  {
+   "id": "04",
+   "task": "About",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/ landing, #/about, #/docs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show academic purpose, scope, team information where verified and limitations"
+  },
+  {
+   "id": "05",
+   "task": "Sources and methodology",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/sources",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Browse sources, coverage, definitions, formula versions and corrections"
+  },
+  {
+   "id": "06",
+   "task": "FAQ",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/ landing, #/about, #/docs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search questions and deep link to expanded answers"
+  },
+  {
+   "id": "07",
+   "task": "Contact and support",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/contact-support",
+   "workspace_slug": "contact-support",
+   "access": "public",
+   "outcome_to_verify": "Use the authorized support channel and confirm only genuine submissions"
+  },
+  {
+   "id": "08",
+   "task": "Privacy",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/legal/privacy, #/legal/terms, #/legal/disclosures",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Read versioned data practices and access preference controls"
+  },
+  {
+   "id": "09",
+   "task": "Terms and disclosures",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/legal/privacy, #/legal/terms, #/legal/disclosures",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review usage limits, financial risk, attribution and policy history"
+  },
+  {
+   "id": "10",
+   "task": "Sign in",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/login #/register #/verify-email #/forgot-password #/reset-password",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use real session handling, failures and return paths"
+  },
+  {
+   "id": "11",
+   "task": "Registration",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/login #/register #/verify-email #/forgot-password #/reset-password",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Validate fields, consent and duplicate account paths"
+  },
+  {
+   "id": "12",
+   "task": "Email verification",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/login #/register #/verify-email #/forgot-password #/reset-password",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use existing verification, expiry and resend behavior"
+  },
+  {
+   "id": "13",
+   "task": "Forgot password",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/login #/register #/verify-email #/forgot-password #/reset-password",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use the existing privacy-preserving recovery path"
+  },
+  {
+   "id": "14",
+   "task": "Reset password",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/login #/register #/verify-email #/forgot-password #/reset-password",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Validate confirmation, expired link and successful return"
+  },
+  {
+   "id": "15",
+   "task": "Onboarding",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/onboarding, #/learn, settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Complete, skip optional steps and resume progress"
+  },
+  {
+   "id": "16",
+   "task": "Knowledge assessment",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/onboarding, #/learn, settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Take a short quiz and review educational feedback"
+  },
+  {
+   "id": "17",
+   "task": "Market and language setup",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/onboarding, #/learn, settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Preview Pakistan or US context and language"
+  },
+  {
+   "id": "18",
+   "task": "Experience selection",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/onboarding, #/learn, settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Compare guided and advanced examples and save choice"
+  },
+  {
+   "id": "19",
+   "task": "Dashboard",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/dashboard",
+   "workspace_slug": "dashboard",
+   "access": "user",
+   "outcome_to_verify": "Show real recent research or genuine first-use guidance"
+  },
+  {
+   "id": "20",
+   "task": "Personalized feed",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/personalized-feed",
+   "workspace_slug": "personalized-feed",
+   "access": "user",
+   "outcome_to_verify": "Filter followed companies and dismiss or restore an update"
+  },
+  {
+   "id": "21",
+   "task": "Recent activity",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/recent-activity",
+   "workspace_slug": "recent-activity",
+   "access": "user",
+   "outcome_to_verify": "Reopen and manage authorized activity according to retention rules"
+  },
+  {
+   "id": "22",
+   "task": "What changed",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/what-changed",
+   "workspace_slug": "what-changed",
+   "access": "user",
+   "outcome_to_verify": "Compare previous and current snapshots with dated differences"
+  },
+  {
+   "id": "23",
+   "task": "Notifications",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/notifications",
+   "workspace_slug": "notifications",
+   "access": "user",
+   "outcome_to_verify": "Filter unread, mark read and open linked context"
+  },
+  {
+   "id": "24",
+   "task": "Global overview",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/market",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Compare supported market sessions without mixing currencies"
+  },
+  {
+   "id": "25",
+   "task": "PSX overview",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_DATA",
+   "current_route": "#/workspace/psx-overview",
+   "workspace_slug": "psx-overview",
+   "access": "public",
+   "outcome_to_verify": "Browse KSE benchmarks, breadth, sectors and companies"
+  },
+  {
+   "id": "26",
+   "task": "US overview",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/market",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Browse supported US benchmarks, sessions and companies"
+  },
+  {
+   "id": "27",
+   "task": "Indices",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/indices",
+   "workspace_slug": "indices",
+   "access": "public",
+   "outcome_to_verify": "Filter benchmarks and compare periods"
+  },
+  {
+   "id": "28",
+   "task": "Index details",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/index-details",
+   "workspace_slug": "index-details",
+   "access": "public",
+   "outcome_to_verify": "Inspect constituents, methodology and effective dates"
+  },
+  {
+   "id": "29",
+   "task": "Sector overview",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/sector-overview",
+   "workspace_slug": "sector-overview",
+   "access": "public",
+   "outcome_to_verify": "Browse sectors and issuer counts"
+  },
+  {
+   "id": "30",
+   "task": "Sector analysis",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/sector-analysis",
+   "workspace_slug": "sector-analysis",
+   "access": "public",
+   "outcome_to_verify": "Compare returns, weighting, coverage and representative peers"
+  },
+  {
+   "id": "31",
+   "task": "Market heatmap",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/market-heatmap",
+   "workspace_slug": "market-heatmap",
+   "access": "public",
+   "outcome_to_verify": "Select a sector or issuer and switch to equivalent table"
+  },
+  {
+   "id": "32",
+   "task": "Movers",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/movers",
+   "workspace_slug": "movers",
+   "access": "public",
+   "outcome_to_verify": "Switch gainers and losers, period and eligible universe"
+  },
+  {
+   "id": "33",
+   "task": "Most active",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/most-active",
+   "workspace_slug": "most-active",
+   "access": "public",
+   "outcome_to_verify": "Rank by volume or traded value with unit labels"
+  },
+  {
+   "id": "34",
+   "task": "Market calendar",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/market-calendar",
+   "workspace_slug": "market-calendar",
+   "access": "public",
+   "outcome_to_verify": "Navigate sessions, earnings, dividends and holidays"
+  },
+  {
+   "id": "35",
+   "task": "Global search",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/search, #/companies",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Resolve aliases, ticker collision and unavailable instrument"
+  },
+  {
+   "id": "36",
+   "task": "Company directory",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/search, #/companies",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search, sort, paginate and return to same position"
+  },
+  {
+   "id": "37",
+   "task": "Screener",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/screener",
+   "workspace_slug": "screener",
+   "access": "user",
+   "outcome_to_verify": "Apply 8–12 supported financial filters and show eligible count"
+  },
+  {
+   "id": "38",
+   "task": "Advanced screener",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/advanced-screener",
+   "workspace_slug": "advanced-screener",
+   "access": "user",
+   "outcome_to_verify": "Build grouped conditions, validate ranges and inspect exclusions"
+  },
+  {
+   "id": "39",
+   "task": "Saved screens",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/saved-screens",
+   "workspace_slug": "saved-screens",
+   "access": "user",
+   "outcome_to_verify": "Name, duplicate, rename, reopen and delete a filter definition"
+  },
+  {
+   "id": "40",
+   "task": "Results",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/screener-results",
+   "workspace_slug": "screener-results",
+   "access": "user",
+   "outcome_to_verify": "Manage columns, compare selected issuers and export permissible rows"
+  },
+  {
+   "id": "41",
+   "task": "Shariah screen",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/shariah-screen",
+   "workspace_slug": "shariah-screen",
+   "access": "user",
+   "outcome_to_verify": "Show source, screening date, eligible, unknown and outdated classifications"
+  },
+  {
+   "id": "42",
+   "task": "Dividend discovery",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/dividend-discovery",
+   "workspace_slug": "dividend-discovery",
+   "access": "user",
+   "outcome_to_verify": "Filter by history, yield and dates with coverage caveats"
+  },
+  {
+   "id": "43",
+   "task": "Company overview",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch issuer, inspect key changes, risks, chart and latest filing"
+  },
+  {
+   "id": "44",
+   "task": "Profile",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Explore business segments, revenue sources and related disclosures"
+  },
+  {
+   "id": "45",
+   "task": "Income statement",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch fiscal periods and trace net profit to evidence"
+  },
+  {
+   "id": "46",
+   "task": "Balance sheet",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Expand assets, liabilities and equity with service reconciliation status"
+  },
+  {
+   "id": "47",
+   "task": "Cash flow",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Compare operating, investing and financing flows with source links"
+  },
+  {
+   "id": "48",
+   "task": "Ratios",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect definitions, inputs, formula and interpretation"
+  },
+  {
+   "id": "49",
+   "task": "Profitability",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Compare margins and returns over time with sector relevance"
+  },
+  {
+   "id": "50",
+   "task": "Growth",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch annual and quarterly growth and handle zero or negative bases"
+  },
+  {
+   "id": "51",
+   "task": "Liquidity and solvency",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review debt, coverage and applicable sector measures"
+  },
+  {
+   "id": "52",
+   "task": "Efficiency",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect turnover and operational trends with applicability rules"
+  },
+  {
+   "id": "53",
+   "task": "Historical trends",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Select series, period and restated versus original values"
+  },
+  {
+   "id": "54",
+   "task": "Valuation",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_DATA",
+   "current_route": "#/workspace/valuation",
+   "workspace_slug": "valuation",
+   "access": "user",
+   "outcome_to_verify": "Compare provided estimates, assumptions, ranges and limitations"
+  },
+  {
+   "id": "55",
+   "task": "Dividend analysis",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/dividend-analysis",
+   "workspace_slug": "dividend-analysis",
+   "access": "user",
+   "outcome_to_verify": "Inspect history, payout basis, ex-date and payment date"
+  },
+  {
+   "id": "56",
+   "task": "Financial health",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Expand drivers, missing inputs and supporting evidence"
+  },
+  {
+   "id": "57",
+   "task": "Company risk",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company/<TICKER> tabs",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review risk dimensions, dated drivers and limitations"
+  },
+  {
+   "id": "58",
+   "task": "Price and volume",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_DATA",
+   "current_route": "#/workspace/price-volume",
+   "workspace_slug": "price-volume",
+   "access": "user",
+   "outcome_to_verify": "Inspect points, change range, adjustment basis, reset and access table"
+  },
+  {
+   "id": "59",
+   "task": "News and announcements",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/news-announcements",
+   "workspace_slug": "news-announcements",
+   "access": "user",
+   "outcome_to_verify": "Filter issuer, source and date, separate filings from commentary"
+  },
+  {
+   "id": "60",
+   "task": "Filings",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company filings/events",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search annual and quarterly records and select versions"
+  },
+  {
+   "id": "61",
+   "task": "Governance",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/governance",
+   "workspace_slug": "governance",
+   "access": "user",
+   "outcome_to_verify": "Browse leadership, changes and governance disclosures"
+  },
+  {
+   "id": "62",
+   "task": "Ownership",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ownership",
+   "workspace_slug": "ownership",
+   "access": "user",
+   "outcome_to_verify": "Show dated ownership distribution and changes with missingness"
+  },
+  {
+   "id": "63",
+   "task": "Research summary",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/research-summary",
+   "workspace_slug": "research-summary",
+   "access": "user",
+   "outcome_to_verify": "Collect findings, caveats and sources into a saved draft"
+  },
+  {
+   "id": "64",
+   "task": "Evidence inspection",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Open from any supported metric and return to originating cell"
+  },
+  {
+   "id": "65",
+   "task": "Document viewer",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/document-viewer",
+   "workspace_slug": "document-viewer",
+   "access": "user",
+   "outcome_to_verify": "Search, zoom, navigate pages and locate highlighted text"
+  },
+  {
+   "id": "66",
+   "task": "Calculation inspector",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Trace original inputs, units, transformations and precision"
+  },
+  {
+   "id": "67",
+   "task": "Provenance",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Follow source, ingestion, revision, publication and retrieval chain"
+  },
+  {
+   "id": "68",
+   "task": "Conflict resolution",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "assistant/verifier conflict state",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Compare competing records and display resolution or abstention"
+  },
+  {
+   "id": "69",
+   "task": "Missing and stale data",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "List affected metrics, last valid dates and recovery options"
+  },
+  {
+   "id": "70",
+   "task": "Quality and coverage",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Drill from issuer coverage to individual field status"
+  },
+  {
+   "id": "71",
+   "task": "Historical snapshots",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/historical-snapshots",
+   "workspace_slug": "historical-snapshots",
+   "access": "user",
+   "outcome_to_verify": "Open existing saved versions without recreating history"
+  },
+  {
+   "id": "72",
+   "task": "Claim verification",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence trace from any figure",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review supported statements, citations and withheld claims"
+  },
+  {
+   "id": "73",
+   "task": "Macro dashboard",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/market macro",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch geography, date and indicator groups"
+  },
+  {
+   "id": "74",
+   "task": "Economic indicator",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/market macro",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Explore releases, units, revisions and data table"
+  },
+  {
+   "id": "75",
+   "task": "Event timeline",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company filing events",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Filter dated events and open original supporting records"
+  },
+  {
+   "id": "76",
+   "task": "Exposure map",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/exposure-map",
+   "workspace_slug": "exposure-map",
+   "access": "user",
+   "outcome_to_verify": "Navigate issuer, dependency, event and source in graph or list"
+  },
+  {
+   "id": "77",
+   "task": "Sector exposure",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/sector-exposure",
+   "workspace_slug": "sector-exposure",
+   "access": "user",
+   "outcome_to_verify": "Compare sector dependencies and affected companies"
+  },
+  {
+   "id": "78",
+   "task": "Interest sensitivity",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/interest-sensitivity",
+   "workspace_slug": "interest-sensitivity",
+   "access": "user",
+   "outcome_to_verify": "Inspect rate baseline, exposure evidence and modeled change"
+  },
+  {
+   "id": "79",
+   "task": "Currency exposure",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/currency-exposure",
+   "workspace_slug": "currency-exposure",
+   "access": "user",
+   "outcome_to_verify": "Switch FX pairs and inspect supported revenue or cost links"
+  },
+  {
+   "id": "80",
+   "task": "Commodity exposure",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/commodity-exposure",
+   "workspace_slug": "commodity-exposure",
+   "access": "user",
+   "outcome_to_verify": "Select inputs and trace cost dependencies"
+  },
+  {
+   "id": "81",
+   "task": "Policy developments",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/policy-developments",
+   "workspace_slug": "policy-developments",
+   "access": "user",
+   "outcome_to_verify": "Distinguish proposal, announcement and effective date"
+  },
+  {
+   "id": "82",
+   "task": "Market move explainer",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/market-move-explainer",
+   "workspace_slug": "market-move-explainer",
+   "access": "user",
+   "outcome_to_verify": "Compare price, benchmark and prior events with uncertainty"
+  },
+  {
+   "id": "83",
+   "task": "Scenario calculator",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/scenario-calculator",
+   "workspace_slug": "scenario-calculator",
+   "access": "user",
+   "outcome_to_verify": "Submit supported assumptions to the existing scenario service only"
+  },
+  {
+   "id": "84",
+   "task": "Scenario results",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/scenario-results",
+   "workspace_slug": "scenario-results",
+   "access": "user",
+   "outcome_to_verify": "Compare baseline and output, inspect assumptions and save"
+  },
+  {
+   "id": "85",
+   "task": "Company comparison",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/peers, company peers",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Add, swap and remove two to four companies"
+  },
+  {
+   "id": "86",
+   "task": "Industry peers",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/peers, company peers",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect cohort selection, eligibility and exclusions"
+  },
+  {
+   "id": "87",
+   "task": "Metric comparison",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/peers, company peers",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Align periods, units and reporting basis before ranking"
+  },
+  {
+   "id": "88",
+   "task": "Risk comparison",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/company risk + peers",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review dimension-by-dimension differences and evidence"
+  },
+  {
+   "id": "89",
+   "task": "Saved comparisons",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/saved-comparisons",
+   "workspace_slug": "saved-comparisons",
+   "access": "user",
+   "outcome_to_verify": "Save, rename, reopen, duplicate and delete dated comparisons"
+  },
+  {
+   "id": "90",
+   "task": "Assistant",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Start a contextual conversation and inspect cited answers"
+  },
+  {
+   "id": "91",
+   "task": "Conversation history",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use permitted conversation history and authorized controls"
+  },
+  {
+   "id": "92",
+   "task": "Company chat",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch firm with explicit context change and history separation"
+  },
+  {
+   "id": "93",
+   "task": "Document chat",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/document-chat",
+   "workspace_slug": "document-chat",
+   "access": "user",
+   "outcome_to_verify": "Select filings, ask supported questions and open exact excerpts"
+  },
+  {
+   "id": "94",
+   "task": "Answer verification",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect claim-level evidence and numeric derivations"
+  },
+  {
+   "id": "95",
+   "task": "Conflicting answer",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Display incompatible findings and explain why unresolved"
+  },
+  {
+   "id": "96",
+   "task": "Abstention",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Identify missing evidence and suggest valid follow-up actions"
+  },
+  {
+   "id": "97",
+   "task": "Voice",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use supported recording, transcription and playback with permission and text fallback"
+  },
+  {
+   "id": "98",
+   "task": "Urdu explanations",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/assistant",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Switch language, maintain right-to-left flow and intact formulas"
+  },
+  {
+   "id": "99",
+   "task": "Watchlists",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "sidebar watchlist (device-local)",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Create, rename, reorder and delete lists"
+  },
+  {
+   "id": "100",
+   "task": "Watchlist detail",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "sidebar watchlist (device-local)",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Add and remove companies, sort and review dated movements"
+  },
+  {
+   "id": "101",
+   "task": "Bookmarks",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/bookmarks",
+   "workspace_slug": "bookmarks",
+   "access": "user",
+   "outcome_to_verify": "Save and organize companies, filings, metrics and excerpts"
+  },
+  {
+   "id": "102",
+   "task": "Notes",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/notes",
+   "workspace_slug": "notes",
+   "access": "user",
+   "outcome_to_verify": "Create, edit, autosave, recover and delete private notes"
+  },
+  {
+   "id": "103",
+   "task": "Saved snapshots",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/saved-snapshots",
+   "workspace_slug": "saved-snapshots",
+   "access": "user",
+   "outcome_to_verify": "Save dated research with source versions and restore it"
+  },
+  {
+   "id": "104",
+   "task": "Change history",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/change-history",
+   "workspace_slug": "change-history",
+   "access": "user",
+   "outcome_to_verify": "View field-level changes and original evidence"
+  },
+  {
+   "id": "105",
+   "task": "Alerts",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/alerts",
+   "workspace_slug": "alerts",
+   "access": "user",
+   "outcome_to_verify": "Manage supported alerts, show actual delivery state and respect permissions"
+  },
+  {
+   "id": "106",
+   "task": "Reports dashboard",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/reports",
+   "workspace_slug": "reports",
+   "access": "user",
+   "outcome_to_verify": "Filter drafts, completed and failed reports"
+  },
+  {
+   "id": "107",
+   "task": "Report builder",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/report-builder",
+   "workspace_slug": "report-builder",
+   "access": "user",
+   "outcome_to_verify": "Select issuer, date, scope and evidence policy"
+  },
+  {
+   "id": "108",
+   "task": "Report customization",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/report-customization",
+   "workspace_slug": "report-customization",
+   "access": "user",
+   "outcome_to_verify": "Reorder sections and choose display options"
+  },
+  {
+   "id": "109",
+   "task": "Preview",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/report-preview",
+   "workspace_slug": "report-preview",
+   "access": "user",
+   "outcome_to_verify": "Inspect print pagination, charts, tables and references"
+  },
+  {
+   "id": "110",
+   "task": "Saved reports",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/saved-reports",
+   "workspace_slug": "saved-reports",
+   "access": "user",
+   "outcome_to_verify": "Reopen, duplicate, rename and compare versions"
+  },
+  {
+   "id": "111",
+   "task": "Report evidence",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/report-evidence",
+   "workspace_slug": "report-evidence",
+   "access": "user",
+   "outcome_to_verify": "Jump between claims and numbered supporting records"
+  },
+  {
+   "id": "112",
+   "task": "Downloads",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "evidence bundle download",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Download authorized real files and handle generation or access failures"
+  },
+  {
+   "id": "113",
+   "task": "Portfolio dashboard",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/portfolio",
+   "workspace_slug": "portfolio",
+   "access": "user",
+   "outcome_to_verify": "Show real user-owned educational portfolio records where supported"
+  },
+  {
+   "id": "114",
+   "task": "Holdings",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/holdings",
+   "workspace_slug": "holdings",
+   "access": "user",
+   "outcome_to_verify": "Inspect positions, cost basis and stale valuations"
+  },
+  {
+   "id": "115",
+   "task": "Transactions",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/transactions",
+   "workspace_slug": "transactions",
+   "access": "user",
+   "outcome_to_verify": "Manage genuine user-entered educational records only, with no broker execution"
+  },
+  {
+   "id": "116",
+   "task": "Performance",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/portfolio-performance",
+   "workspace_slug": "portfolio-performance",
+   "access": "user",
+   "outcome_to_verify": "Select benchmark and range with return basis and coverage"
+  },
+  {
+   "id": "117",
+   "task": "Allocation",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/allocation",
+   "workspace_slug": "allocation",
+   "access": "user",
+   "outcome_to_verify": "Explore sector, asset and currency breakdowns"
+  },
+  {
+   "id": "118",
+   "task": "Portfolio risk",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/portfolio-risk",
+   "workspace_slug": "portfolio-risk",
+   "access": "user",
+   "outcome_to_verify": "Inspect concentration, exposure and missing input warnings"
+  },
+  {
+   "id": "119",
+   "task": "Learning dashboard",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Resume lessons and review progress"
+  },
+  {
+   "id": "120",
+   "task": "Glossary",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search terms and return to originating research page"
+  },
+  {
+   "id": "121",
+   "task": "Ratio lessons",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect worked examples, exceptions and definitions"
+  },
+  {
+   "id": "122",
+   "task": "Statement tutorial",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Walk through linked statement rows and source records"
+  },
+  {
+   "id": "123",
+   "task": "Risk fundamentals",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Complete a lesson with a contextual example"
+  },
+  {
+   "id": "124",
+   "task": "Interactive exercises",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/learn",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Submit answers, see explanations and retry"
+  },
+  {
+   "id": "125",
+   "task": "Profile",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/account, #/settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Edit and validate profile preferences and recover unsaved edits"
+  },
+  {
+   "id": "126",
+   "task": "Account and security",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/account, #/settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Review actual sessions and supported security settings"
+  },
+  {
+   "id": "127",
+   "task": "Appearance and accessibility",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Persist theme, density, motion and explanation depth"
+  },
+  {
+   "id": "128",
+   "task": "Language and market",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Update locale, time zone and default market"
+  },
+  {
+   "id": "129",
+   "task": "Notification settings",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/notification-settings",
+   "workspace_slug": "notification-settings",
+   "access": "user",
+   "outcome_to_verify": "Configure channels, digest and quiet hours"
+  },
+  {
+   "id": "130",
+   "task": "Privacy controls",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/account, #/settings",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Use existing consent, data access and deletion procedures with explicit confirmation"
+  },
+  {
+   "id": "ADM-01",
+   "task": "Admin dashboard",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/admin (admin role only)",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Open prioritized queues and role-restricted summaries"
+  },
+  {
+   "id": "ADM-02",
+   "task": "Users",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/admin (admin role only)",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Search authorized accounts and enforce real permission boundaries"
+  },
+  {
+   "id": "ADM-03",
+   "task": "Roles",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-roles",
+   "workspace_slug": "admin-roles",
+   "access": "admin",
+   "outcome_to_verify": "Read actual permission assignments and guard any permitted changes"
+  },
+  {
+   "id": "ADM-04",
+   "task": "Companies",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-companies",
+   "workspace_slug": "admin-companies",
+   "access": "admin",
+   "outcome_to_verify": "Edit supported metadata and validate duplicate identifiers"
+  },
+  {
+   "id": "ADM-05",
+   "task": "Markets",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-markets",
+   "workspace_slug": "admin-markets",
+   "access": "admin",
+   "outcome_to_verify": "Configure market calendars, currencies and scope"
+  },
+  {
+   "id": "ADM-06",
+   "task": "Providers",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/sources + health",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect coverage, licensing flags, freshness and masked settings"
+  },
+  {
+   "id": "ADM-07",
+   "task": "Documents",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-documents",
+   "workspace_slug": "admin-documents",
+   "access": "admin",
+   "outcome_to_verify": "Use permitted document metadata, versions and authorized viewer"
+  },
+  {
+   "id": "ADM-08",
+   "task": "Review queue",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-review-queue",
+   "workspace_slug": "admin-review-queue",
+   "access": "admin",
+   "outcome_to_verify": "Show actual pending reviews and existing decision controls"
+  },
+  {
+   "id": "ADM-09",
+   "task": "Reconciliation",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-reconciliation",
+   "workspace_slug": "admin-reconciliation",
+   "access": "admin",
+   "outcome_to_verify": "Compare conflicting values, record decision and inspect audit entry"
+  },
+  {
+   "id": "ADM-10",
+   "task": "Events",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-events",
+   "workspace_slug": "admin-events",
+   "access": "admin",
+   "outcome_to_verify": "Review authorized events, dates and release state"
+  },
+  {
+   "id": "ADM-11",
+   "task": "Exposures",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-exposures",
+   "workspace_slug": "admin-exposures",
+   "access": "admin",
+   "outcome_to_verify": "Link company dependencies to evidence and review validity dates"
+  },
+  {
+   "id": "ADM-12",
+   "task": "Knowledge base",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-knowledge-base",
+   "workspace_slug": "admin-knowledge-base",
+   "access": "admin",
+   "outcome_to_verify": "Edit glossary drafts, preview translations and revisions"
+  },
+  {
+   "id": "ADM-13",
+   "task": "Audit log",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-audit-log",
+   "workspace_slug": "admin-audit-log",
+   "access": "admin",
+   "outcome_to_verify": "Filter actor, action and time, inspect redacted before and after"
+  },
+  {
+   "id": "ADM-14",
+   "task": "System settings",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-system-settings",
+   "workspace_slug": "admin-system-settings",
+   "access": "admin",
+   "outcome_to_verify": "Validate configuration changes and display confirmation diff"
+  },
+  {
+   "id": "ADM-15",
+   "task": "Backup and recovery",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/admin-backup-recovery",
+   "workspace_slug": "admin-backup-recovery",
+   "access": "admin",
+   "outcome_to_verify": "Show authorized backup status and documented recovery access without executing restore"
+  },
+  {
+   "id": "DEV-01",
+   "task": "System health",
+   "batch": "CHECK",
+   "previous_integration": "FULL",
+   "current_route": "#/sources health status",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Inspect service health, version, environment and incident detail"
+  },
+  {
+   "id": "DEV-02",
+   "task": "Data explorer",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-data-explorer",
+   "workspace_slug": "ops-data-explorer",
+   "access": "admin",
+   "outcome_to_verify": "Show permitted read-only records through existing constrained interfaces"
+  },
+  {
+   "id": "DEV-03",
+   "task": "API console",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-api-console",
+   "workspace_slug": "ops-api-console",
+   "access": "admin",
+   "outcome_to_verify": "Inspect allowlisted documented read operations with redaction"
+  },
+  {
+   "id": "DEV-04",
+   "task": "Provider monitor",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-provider-monitor",
+   "workspace_slug": "ops-provider-monitor",
+   "access": "admin",
+   "outcome_to_verify": "Inspect availability, latency and last successful refresh"
+  },
+  {
+   "id": "DEV-05",
+   "task": "Ingestion monitor",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-ingestion-monitor",
+   "workspace_slug": "ops-ingestion-monitor",
+   "access": "admin",
+   "outcome_to_verify": "Read actual job stages and permitted recovery information"
+  },
+  {
+   "id": "DEV-06",
+   "task": "Extraction inspector",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-extraction-inspector",
+   "workspace_slug": "ops-extraction-inspector",
+   "access": "admin",
+   "outcome_to_verify": "Compare source page, extracted text and selected value"
+  },
+  {
+   "id": "DEV-07",
+   "task": "Normalization inspector",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-normalization-inspector",
+   "workspace_slug": "ops-normalization-inspector",
+   "access": "admin",
+   "outcome_to_verify": "Inspect currency, scale, sign, period and mapping"
+  },
+  {
+   "id": "DEV-08",
+   "task": "Calculation tester",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-calculation-tester",
+   "workspace_slug": "ops-calculation-tester",
+   "access": "admin",
+   "outcome_to_verify": "Inspect actual formula metadata and returned results. Keep controlled inputs in test tooling only"
+  },
+  {
+   "id": "DEV-09",
+   "task": "Risk tester",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-risk-tester",
+   "workspace_slug": "ops-risk-tester",
+   "access": "admin",
+   "outcome_to_verify": "Inspect dimension inputs and missing-factor behavior"
+  },
+  {
+   "id": "DEV-10",
+   "task": "Peer tester",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-peer-tester",
+   "workspace_slug": "ops-peer-tester",
+   "access": "admin",
+   "outcome_to_verify": "Inspect eligible universe, exclusions and expected cohort"
+  },
+  {
+   "id": "DEV-11",
+   "task": "Evidence pipeline",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-evidence-pipeline",
+   "workspace_slug": "ops-evidence-pipeline",
+   "access": "admin",
+   "outcome_to_verify": "Trace a claim from document through versioned evidence"
+  },
+  {
+   "id": "DEV-12",
+   "task": "Snapshot inspector",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-snapshot-inspector",
+   "workspace_slug": "ops-snapshot-inspector",
+   "access": "admin",
+   "outcome_to_verify": "Compare frozen values and later revisions"
+  },
+  {
+   "id": "DEV-13",
+   "task": "Retrieval inspector",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-retrieval-inspector",
+   "workspace_slug": "ops-retrieval-inspector",
+   "access": "admin",
+   "outcome_to_verify": "Show authorized retrieval diagnostics without exposing private queries"
+  },
+  {
+   "id": "DEV-14",
+   "task": "Decision gate",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-decision-gate",
+   "workspace_slug": "ops-decision-gate",
+   "access": "admin",
+   "outcome_to_verify": "Display existing verification outcomes and documented reasons"
+  },
+  {
+   "id": "DEV-15",
+   "task": "Claim verifier",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-claim-verifier",
+   "workspace_slug": "ops-claim-verifier",
+   "access": "admin",
+   "outcome_to_verify": "Review authorized supported and withheld claims with safe explanations"
+  },
+  {
+   "id": "DEV-16",
+   "task": "Scenario tester",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-scenario-tester",
+   "workspace_slug": "ops-scenario-tester",
+   "access": "admin",
+   "outcome_to_verify": "Inspect existing validated assumptions and returned results"
+  },
+  {
+   "id": "DEV-17",
+   "task": "Benchmarks",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-benchmarks",
+   "workspace_slug": "ops-benchmarks",
+   "access": "admin",
+   "outcome_to_verify": "Display genuine published evaluation runs, methodology and denominators"
+  },
+  {
+   "id": "DEV-18",
+   "task": "Automated tests",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-automated-tests",
+   "workspace_slug": "ops-automated-tests",
+   "access": "admin",
+   "outcome_to_verify": "Show actual authorized test evidence, redacted failures and dates"
+  },
+  {
+   "id": "DEV-19",
+   "task": "Application logs",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/ops-application-logs",
+   "workspace_slug": "ops-application-logs",
+   "access": "admin",
+   "outcome_to_verify": "Filter sanitized events by severity and correlation ID"
+  },
+  {
+   "id": "DEV-20",
+   "task": "Release checks",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/release-checks",
+   "workspace_slug": "release-checks",
+   "access": "admin",
+   "outcome_to_verify": "Restricted readiness checklist with genuine check results when supported, filters, evidence links and missing-evidence counts. Never expose milestone codes, change release status or invent pass results."
+  },
+  {
+   "id": "SYS-01",
+   "task": "Loading",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show stable skeleton, busy semantics and slow response recovery"
+  },
+  {
+   "id": "SYS-02",
+   "task": "Empty",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Explain first use and offer a relevant action"
+  },
+  {
+   "id": "SYS-03",
+   "task": "Insufficient evidence",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Identify missing records and withhold unsupported result"
+  },
+  {
+   "id": "SYS-04",
+   "task": "Conflicting evidence",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Open source comparison from a disputed metric"
+  },
+  {
+   "id": "SYS-05",
+   "task": "Outdated information",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show last valid date and retry or archived view"
+  },
+  {
+   "id": "SYS-06",
+   "task": "Unsupported company",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show issuer identity and available alternatives"
+  },
+  {
+   "id": "SYS-07",
+   "task": "Unsupported market",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Explain coverage and switch exchanges"
+  },
+  {
+   "id": "SYS-08",
+   "task": "Offline",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show cached age, unavailable actions and reconnect behavior"
+  },
+  {
+   "id": "SYS-09",
+   "task": "Connection error",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Preserve query and retry without duplicate mutation"
+  },
+  {
+   "id": "SYS-10",
+   "task": "Expired session",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Reauthenticate and return safely to intended view"
+  },
+  {
+   "id": "SYS-11",
+   "task": "Access denied",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Prevent private content display and offer safe navigation"
+  },
+  {
+   "id": "SYS-12",
+   "task": "Page missing",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Recover via search, history or home"
+  },
+  {
+   "id": "SYS-13",
+   "task": "Internal error",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show safe error reference and recover without stack trace"
+  },
+  {
+   "id": "SYS-14",
+   "task": "Maintenance",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "shared states in production views",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Show affected service and availability of other tasks"
+  },
+  {
+   "id": "SYS-15",
+   "task": "Offline recovery",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/offline-recovery",
+   "workspace_slug": "offline-recovery",
+   "access": "public",
+   "outcome_to_verify": "Provide reconnect and recover actions, preserve safe unsent inputs in memory and prevent stale submission. Test obsolete demo bookmarks and cache cleanup. No sample mode."
+  },
+  {
+   "id": "FUT-01",
+   "task": "Pricing",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/pricing",
+   "workspace_slug": "pricing",
+   "access": "admin",
+   "outcome_to_verify": "Display approved published plans only, no invented pricing"
+  },
+  {
+   "id": "FUT-02",
+   "task": "Billing",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/billing",
+   "workspace_slug": "billing",
+   "access": "admin",
+   "outcome_to_verify": "Read authorized invoices and permitted downloads without charging"
+  },
+  {
+   "id": "FUT-03",
+   "task": "Broker partnership",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/broker-partnership",
+   "workspace_slug": "broker-partnership",
+   "access": "admin",
+   "outcome_to_verify": "Use documented partnership contact and real submitted status only"
+  },
+  {
+   "id": "FUT-04",
+   "task": "Institutional dashboard",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/institutional-dashboard",
+   "workspace_slug": "institutional-dashboard",
+   "access": "admin",
+   "outcome_to_verify": "Display actual authorized organization research scope"
+  },
+  {
+   "id": "FUT-05",
+   "task": "Organization management",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/organization-management",
+   "workspace_slug": "organization-management",
+   "access": "admin",
+   "outcome_to_verify": "Respect existing organization membership and role management contracts"
+  },
+  {
+   "id": "FUT-06",
+   "task": "Team research",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/team-research",
+   "workspace_slug": "team-research",
+   "access": "admin",
+   "outcome_to_verify": "Assign research, comment and review activity"
+  },
+  {
+   "id": "FUT-07",
+   "task": "Shared reports",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/shared-reports",
+   "workspace_slug": "shared-reports",
+   "access": "admin",
+   "outcome_to_verify": "Show real sharing scope, expiry and authorized revocation controls"
+  },
+  {
+   "id": "FUT-08",
+   "task": "White label",
+   "batch": "CHECK",
+   "previous_integration": "CLIENT_ONLY",
+   "current_route": "#/settings appearance",
+   "workspace_slug": null,
+   "access": null,
+   "outcome_to_verify": "Preview accessible theme, brand and reset"
+  },
+  {
+   "id": "FUT-09",
+   "task": "API documentation",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/api-documentation",
+   "workspace_slug": "api-documentation",
+   "access": "admin",
+   "outcome_to_verify": "Render approved developer documentation only in its intended restricted workspace"
+  },
+  {
+   "id": "FUT-10",
+   "task": "API key management",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/developer-credentials",
+   "workspace_slug": "developer-credentials",
+   "access": "admin",
+   "outcome_to_verify": "Show authorized credential metadata only. Never generate or handle live keys in testing"
+  },
+  {
+   "id": "FUT-11",
+   "task": "Data licensing",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/data-licensing",
+   "workspace_slug": "data-licensing",
+   "access": "admin",
+   "outcome_to_verify": "Inspect allowed uses, expiry and restricted dataset states"
+  },
+  {
+   "id": "FUT-12",
+   "task": "International markets",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/international-markets",
+   "workspace_slug": "international-markets",
+   "access": "admin",
+   "outcome_to_verify": "Display real supported exchanges, locale and coverage only"
+  },
+  {
+   "id": "FUT-13",
+   "task": "Advanced portfolio",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/advanced-portfolio",
+   "workspace_slug": "advanced-portfolio",
+   "access": "admin",
+   "outcome_to_verify": "Inspect example attribution, scenarios and exposure drill-down"
+  },
+  {
+   "id": "FUT-14",
+   "task": "Collaborative research",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/collaborative-research",
+   "workspace_slug": "collaborative-research",
+   "access": "admin",
+   "outcome_to_verify": "Handle annotations, revision conflicts and review history"
+  },
+  {
+   "id": "FUT-15",
+   "task": "Enterprise usage",
+   "batch": "WORK",
+   "previous_integration": "BLOCKED_CONTRACT",
+   "current_route": "#/workspace/enterprise-usage",
+   "workspace_slug": "enterprise-usage",
+   "access": "admin",
+   "outcome_to_verify": "Show permitted usage summaries, real limits and supported downloads"
+  }
+ ]
+}

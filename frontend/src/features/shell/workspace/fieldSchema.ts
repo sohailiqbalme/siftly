@@ -175,7 +175,17 @@ export function validateField(
     case "date": {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "workspace.errors.invalidDate";
       const parsed = new Date(`${value}T00:00:00`);
-      if (Number.isNaN(parsed.getTime())) return "workspace.errors.invalidDate";
+      // Reject rollover dates such as 2026-02-31, which Date would
+      // silently turn into 3 March.
+      const [year, month, day] = value.split("-").map(Number);
+      if (
+        Number.isNaN(parsed.getTime()) ||
+        parsed.getFullYear() !== year ||
+        parsed.getMonth() + 1 !== month ||
+        parsed.getDate() !== day
+      ) {
+        return "workspace.errors.invalidDate";
+      }
       if (field === "expiry") {
         const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         if (parsed < start) return "workspace.errors.expiryPast";
@@ -396,7 +406,22 @@ export function decodeRules(raw: string): { rules: ScreenerRule[]; combinator: C
     const [metric, operator, value = "", valueTo = ""] = part.split(":");
     if (!SCREENER_METRICS.some((m) => m.id === metric)) return null;
     if (!operatorsFor(metric).includes(operator as RuleOperator)) return null;
-    rules.push({ ...newRule(metric), operator: operator as RuleOperator, value, valueTo });
+    // A hand-edited link must not restore values the editor could not
+    // have produced: blank anything that is not a valid operand.
+    const validOperand = (raw: string) =>
+      metricUnit(metric) === "sector"
+        ? SECTOR_VALUES.includes(raw)
+          ? raw
+          : ""
+        : raw === "" || (NUMBER_RE.test(raw) && Number.isFinite(Number(raw)))
+          ? raw
+          : "";
+    rules.push({
+      ...newRule(metric),
+      operator: operator as RuleOperator,
+      value: validOperand(value),
+      valueTo: validOperand(valueTo),
+    });
   }
   return { rules, combinator };
 }

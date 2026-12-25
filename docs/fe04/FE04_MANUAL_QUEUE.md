@@ -1,0 +1,201 @@
+# FE-04 manual verification queue (2026-12-25)
+
+Outstanding only. Per ID: open route, perform primary task + recovery, record device/browser/OS, screenshot, pass/fail.
+
+## Real device (Android Chrome + iPhone Safari), screen reader (NVDA/Firefox or VoiceOver/Safari), native Urdu review, live backend journey
+
+- 01 Landing — `#/ landing + search` — expect: Search real covered issuers or open a verified public research path — rerun: `python3 docs/fe04/verify.py --id 01 --report-only`
+- 02 Features — `#/ landing, #/about, #/docs` — expect: Link each available feature to its production workflow — rerun: `python3 docs/fe04/verify.py --id 02 --report-only`
+- 03 How it works — `#/ landing, #/about, #/docs` — expect: Trace collection through verification with an interactive example — rerun: `python3 docs/fe04/verify.py --id 03 --report-only`
+- 04 About — `#/ landing, #/about, #/docs` — expect: Show academic purpose, scope, team information where verified and limitations — rerun: `python3 docs/fe04/verify.py --id 04 --report-only`
+- 05 Sources and methodology — `#/sources` — expect: Browse sources, coverage, definitions, formula versions and corrections — rerun: `python3 docs/fe04/verify.py --id 05 --report-only`
+- 06 FAQ — `#/ landing, #/about, #/docs` — expect: Search questions and deep link to expanded answers — rerun: `python3 docs/fe04/verify.py --id 06 --report-only`
+- 07 Contact and support — `#/workspace/contact-support` — expect: Use the authorized support channel and confirm only genuine submissions — rerun: `python3 docs/fe04/verify.py --id 07 --report-only`
+- 08 Privacy — `#/legal/privacy, #/legal/terms, #/legal/disclosures` — expect: Read versioned data practices and access preference controls — rerun: `python3 docs/fe04/verify.py --id 08 --report-only`
+- 09 Terms and disclosures — `#/legal/privacy, #/legal/terms, #/legal/disclosures` — expect: Review usage limits, financial risk, attribution and policy history — rerun: `python3 docs/fe04/verify.py --id 09 --report-only`
+- 10 Sign in — `#/login #/register #/verify-email #/forgot-password #/reset-password` — expect: Use real session handling, failures and return paths — rerun: `python3 docs/fe04/verify.py --id 10 --report-only`
+- 11 Registration — `#/login #/register #/verify-email #/forgot-password #/reset-password` — expect: Validate fields, consent and duplicate account paths — rerun: `python3 docs/fe04/verify.py --id 11 --report-only`
+- 12 Email verification — `#/login #/register #/verify-email #/forgot-password #/reset-password` — expect: Use existing verification, expiry and resend behavior — rerun: `python3 docs/fe04/verify.py --id 12 --report-only`
+- 13 Forgot password — `#/login #/register #/verify-email #/forgot-password #/reset-password` — expect: Use the existing privacy-preserving recovery path — rerun: `python3 docs/fe04/verify.py --id 13 --report-only`
+- 14 Reset password — `#/login #/register #/verify-email #/forgot-password #/reset-password` — expect: Validate confirmation, expired link and successful return — rerun: `python3 docs/fe04/verify.py --id 14 --report-only`
+- 15 Onboarding — `#/onboarding, #/learn, settings` — expect: Complete, skip optional steps and resume progress — rerun: `python3 docs/fe04/verify.py --id 15 --report-only`
+- 16 Knowledge assessment — `#/onboarding, #/learn, settings` — expect: Take a short quiz and review educational feedback — rerun: `python3 docs/fe04/verify.py --id 16 --report-only`
+- 17 Market and language setup — `#/onboarding, #/learn, settings` — expect: Preview Pakistan or US context and language — rerun: `python3 docs/fe04/verify.py --id 17 --report-only`
+- 18 Experience selection — `#/onboarding, #/learn, settings` — expect: Compare guided and advanced examples and save choice — rerun: `python3 docs/fe04/verify.py --id 18 --report-only`
+- 19 Dashboard — `#/workspace/dashboard` — expect: Show real recent research or genuine first-use guidance — rerun: `python3 docs/fe04/verify.py --id 19 --report-only`
+- 20 Personalized feed — `#/workspace/personalized-feed` — expect: Filter followed companies and dismiss or restore an update — rerun: `python3 docs/fe04/verify.py --id 20 --report-only`
+- 21 Recent activity — `#/workspace/recent-activity` — expect: Reopen and manage authorized activity according to retention rules — rerun: `python3 docs/fe04/verify.py --id 21 --report-only`
+- 22 What changed — `#/workspace/what-changed` — expect: Compare previous and current snapshots with dated differences — rerun: `python3 docs/fe04/verify.py --id 22 --report-only`
+- 23 Notifications — `#/workspace/notifications` — expect: Filter unread, mark read and open linked context — rerun: `python3 docs/fe04/verify.py --id 23 --report-only`
+- 24 Global overview — `#/market` — expect: Compare supported market sessions without mixing currencies — rerun: `python3 docs/fe04/verify.py --id 24 --report-only`
+- 25 PSX overview — `#/workspace/psx-overview` — expect: Browse KSE benchmarks, breadth, sectors and companies — rerun: `python3 docs/fe04/verify.py --id 25 --report-only`
+- 26 US overview — `#/market` — expect: Browse supported US benchmarks, sessions and companies — rerun: `python3 docs/fe04/verify.py --id 26 --report-only`
+- 27 Indices — `#/workspace/indices` — expect: Filter benchmarks and compare periods — rerun: `python3 docs/fe04/verify.py --id 27 --report-only`
+- 28 Index details — `#/workspace/index-details` — expect: Inspect constituents, methodology and effective dates — rerun: `python3 docs/fe04/verify.py --id 28 --report-only`
+- 29 Sector overview — `#/workspace/sector-overview` — expect: Browse sectors and issuer counts — rerun: `python3 docs/fe04/verify.py --id 29 --report-only`
+- 30 Sector analysis — `#/workspace/sector-analysis` — expect: Compare returns, weighting, coverage and representative peers — rerun: `python3 docs/fe04/verify.py --id 30 --report-only`
+- 31 Market heatmap — `#/workspace/market-heatmap` — expect: Select a sector or issuer and switch to equivalent table — rerun: `python3 docs/fe04/verify.py --id 31 --report-only`
+- 32 Movers — `#/workspace/movers` — expect: Switch gainers and losers, period and eligible universe — rerun: `python3 docs/fe04/verify.py --id 32 --report-only`
+- 33 Most active — `#/workspace/most-active` — expect: Rank by volume or traded value with unit labels — rerun: `python3 docs/fe04/verify.py --id 33 --report-only`
+- 34 Market calendar — `#/workspace/market-calendar` — expect: Navigate sessions, earnings, dividends and holidays — rerun: `python3 docs/fe04/verify.py --id 34 --report-only`
+- 35 Global search — `#/search, #/companies` — expect: Resolve aliases, ticker collision and unavailable instrument — rerun: `python3 docs/fe04/verify.py --id 35 --report-only`
+- 36 Company directory — `#/search, #/companies` — expect: Search, sort, paginate and return to same position — rerun: `python3 docs/fe04/verify.py --id 36 --report-only`
+- 37 Screener — `#/workspace/screener` — expect: Apply 8–12 supported financial filters and show eligible count — rerun: `python3 docs/fe04/verify.py --id 37 --report-only`
+- 38 Advanced screener — `#/workspace/advanced-screener` — expect: Build grouped conditions, validate ranges and inspect exclusions — rerun: `python3 docs/fe04/verify.py --id 38 --report-only`
+- 39 Saved screens — `#/workspace/saved-screens` — expect: Name, duplicate, rename, reopen and delete a filter definition — rerun: `python3 docs/fe04/verify.py --id 39 --report-only`
+- 40 Results — `#/workspace/screener-results` — expect: Manage columns, compare selected issuers and export permissible rows — rerun: `python3 docs/fe04/verify.py --id 40 --report-only`
+- 41 Shariah screen — `#/workspace/shariah-screen` — expect: Show source, screening date, eligible, unknown and outdated classifications — rerun: `python3 docs/fe04/verify.py --id 41 --report-only`
+- 42 Dividend discovery — `#/workspace/dividend-discovery` — expect: Filter by history, yield and dates with coverage caveats — rerun: `python3 docs/fe04/verify.py --id 42 --report-only`
+- 43 Company overview — `#/company/<TICKER> tabs` — expect: Switch issuer, inspect key changes, risks, chart and latest filing — rerun: `python3 docs/fe04/verify.py --id 43 --report-only`
+- 44 Profile — `#/company/<TICKER> tabs` — expect: Explore business segments, revenue sources and related disclosures — rerun: `python3 docs/fe04/verify.py --id 44 --report-only`
+- 45 Income statement — `#/company/<TICKER> tabs` — expect: Switch fiscal periods and trace net profit to evidence — rerun: `python3 docs/fe04/verify.py --id 45 --report-only`
+- 46 Balance sheet — `#/company/<TICKER> tabs` — expect: Expand assets, liabilities and equity with service reconciliation status — rerun: `python3 docs/fe04/verify.py --id 46 --report-only`
+- 47 Cash flow — `#/company/<TICKER> tabs` — expect: Compare operating, investing and financing flows with source links — rerun: `python3 docs/fe04/verify.py --id 47 --report-only`
+- 48 Ratios — `#/company/<TICKER> tabs` — expect: Inspect definitions, inputs, formula and interpretation — rerun: `python3 docs/fe04/verify.py --id 48 --report-only`
+- 49 Profitability — `#/company/<TICKER> tabs` — expect: Compare margins and returns over time with sector relevance — rerun: `python3 docs/fe04/verify.py --id 49 --report-only`
+- 50 Growth — `#/company/<TICKER> tabs` — expect: Switch annual and quarterly growth and handle zero or negative bases — rerun: `python3 docs/fe04/verify.py --id 50 --report-only`
+- 51 Liquidity and solvency — `#/company/<TICKER> tabs` — expect: Review debt, coverage and applicable sector measures — rerun: `python3 docs/fe04/verify.py --id 51 --report-only`
+- 52 Efficiency — `#/company/<TICKER> tabs` — expect: Inspect turnover and operational trends with applicability rules — rerun: `python3 docs/fe04/verify.py --id 52 --report-only`
+- 53 Historical trends — `#/company/<TICKER> tabs` — expect: Select series, period and restated versus original values — rerun: `python3 docs/fe04/verify.py --id 53 --report-only`
+- 54 Valuation — `#/workspace/valuation` — expect: Compare provided estimates, assumptions, ranges and limitations — rerun: `python3 docs/fe04/verify.py --id 54 --report-only`
+- 55 Dividend analysis — `#/workspace/dividend-analysis` — expect: Inspect history, payout basis, ex-date and payment date — rerun: `python3 docs/fe04/verify.py --id 55 --report-only`
+- 56 Financial health — `#/company/<TICKER> tabs` — expect: Expand drivers, missing inputs and supporting evidence — rerun: `python3 docs/fe04/verify.py --id 56 --report-only`
+- 57 Company risk — `#/company/<TICKER> tabs` — expect: Review risk dimensions, dated drivers and limitations — rerun: `python3 docs/fe04/verify.py --id 57 --report-only`
+- 58 Price and volume — `#/workspace/price-volume` — expect: Inspect points, change range, adjustment basis, reset and access table — rerun: `python3 docs/fe04/verify.py --id 58 --report-only`
+- 59 News and announcements — `#/workspace/news-announcements` — expect: Filter issuer, source and date, separate filings from commentary — rerun: `python3 docs/fe04/verify.py --id 59 --report-only`
+- 60 Filings — `#/company filings/events` — expect: Search annual and quarterly records and select versions — rerun: `python3 docs/fe04/verify.py --id 60 --report-only`
+- 61 Governance — `#/workspace/governance` — expect: Browse leadership, changes and governance disclosures — rerun: `python3 docs/fe04/verify.py --id 61 --report-only`
+- 62 Ownership — `#/workspace/ownership` — expect: Show dated ownership distribution and changes with missingness — rerun: `python3 docs/fe04/verify.py --id 62 --report-only`
+- 63 Research summary — `#/workspace/research-summary` — expect: Collect findings, caveats and sources into a saved draft — rerun: `python3 docs/fe04/verify.py --id 63 --report-only`
+- 64 Evidence inspection — `evidence trace from any figure` — expect: Open from any supported metric and return to originating cell — rerun: `python3 docs/fe04/verify.py --id 64 --report-only`
+- 65 Document viewer — `#/workspace/document-viewer` — expect: Search, zoom, navigate pages and locate highlighted text — rerun: `python3 docs/fe04/verify.py --id 65 --report-only`
+- 66 Calculation inspector — `evidence trace from any figure` — expect: Trace original inputs, units, transformations and precision — rerun: `python3 docs/fe04/verify.py --id 66 --report-only`
+- 67 Provenance — `evidence trace from any figure` — expect: Follow source, ingestion, revision, publication and retrieval chain — rerun: `python3 docs/fe04/verify.py --id 67 --report-only`
+- 68 Conflict resolution — `assistant/verifier conflict state` — expect: Compare competing records and display resolution or abstention — rerun: `python3 docs/fe04/verify.py --id 68 --report-only`
+- 69 Missing and stale data — `evidence trace from any figure` — expect: List affected metrics, last valid dates and recovery options — rerun: `python3 docs/fe04/verify.py --id 69 --report-only`
+- 70 Quality and coverage — `evidence trace from any figure` — expect: Drill from issuer coverage to individual field status — rerun: `python3 docs/fe04/verify.py --id 70 --report-only`
+- 71 Historical snapshots — `#/workspace/historical-snapshots` — expect: Open existing saved versions without recreating history — rerun: `python3 docs/fe04/verify.py --id 71 --report-only`
+- 72 Claim verification — `evidence trace from any figure` — expect: Review supported statements, citations and withheld claims — rerun: `python3 docs/fe04/verify.py --id 72 --report-only`
+- 73 Macro dashboard — `#/market macro` — expect: Switch geography, date and indicator groups — rerun: `python3 docs/fe04/verify.py --id 73 --report-only`
+- 74 Economic indicator — `#/market macro` — expect: Explore releases, units, revisions and data table — rerun: `python3 docs/fe04/verify.py --id 74 --report-only`
+- 75 Event timeline — `#/company filing events` — expect: Filter dated events and open original supporting records — rerun: `python3 docs/fe04/verify.py --id 75 --report-only`
+- 76 Exposure map — `#/workspace/exposure-map` — expect: Navigate issuer, dependency, event and source in graph or list — rerun: `python3 docs/fe04/verify.py --id 76 --report-only`
+- 77 Sector exposure — `#/workspace/sector-exposure` — expect: Compare sector dependencies and affected companies — rerun: `python3 docs/fe04/verify.py --id 77 --report-only`
+- 78 Interest sensitivity — `#/workspace/interest-sensitivity` — expect: Inspect rate baseline, exposure evidence and modeled change — rerun: `python3 docs/fe04/verify.py --id 78 --report-only`
+- 79 Currency exposure — `#/workspace/currency-exposure` — expect: Switch FX pairs and inspect supported revenue or cost links — rerun: `python3 docs/fe04/verify.py --id 79 --report-only`
+- 80 Commodity exposure — `#/workspace/commodity-exposure` — expect: Select inputs and trace cost dependencies — rerun: `python3 docs/fe04/verify.py --id 80 --report-only`
+- 81 Policy developments — `#/workspace/policy-developments` — expect: Distinguish proposal, announcement and effective date — rerun: `python3 docs/fe04/verify.py --id 81 --report-only`
+- 82 Market move explainer — `#/workspace/market-move-explainer` — expect: Compare price, benchmark and prior events with uncertainty — rerun: `python3 docs/fe04/verify.py --id 82 --report-only`
+- 83 Scenario calculator — `#/workspace/scenario-calculator` — expect: Submit supported assumptions to the existing scenario service only — rerun: `python3 docs/fe04/verify.py --id 83 --report-only`
+- 84 Scenario results — `#/workspace/scenario-results` — expect: Compare baseline and output, inspect assumptions and save — rerun: `python3 docs/fe04/verify.py --id 84 --report-only`
+- 85 Company comparison — `#/peers, company peers` — expect: Add, swap and remove two to four companies — rerun: `python3 docs/fe04/verify.py --id 85 --report-only`
+- 86 Industry peers — `#/peers, company peers` — expect: Inspect cohort selection, eligibility and exclusions — rerun: `python3 docs/fe04/verify.py --id 86 --report-only`
+- 87 Metric comparison — `#/peers, company peers` — expect: Align periods, units and reporting basis before ranking — rerun: `python3 docs/fe04/verify.py --id 87 --report-only`
+- 88 Risk comparison — `#/company risk + peers` — expect: Review dimension-by-dimension differences and evidence — rerun: `python3 docs/fe04/verify.py --id 88 --report-only`
+- 89 Saved comparisons — `#/workspace/saved-comparisons` — expect: Save, rename, reopen, duplicate and delete dated comparisons — rerun: `python3 docs/fe04/verify.py --id 89 --report-only`
+- 90 Assistant — `#/assistant` — expect: Start a contextual conversation and inspect cited answers — rerun: `python3 docs/fe04/verify.py --id 90 --report-only`
+- 91 Conversation history — `#/assistant` — expect: Use permitted conversation history and authorized controls — rerun: `python3 docs/fe04/verify.py --id 91 --report-only`
+- 92 Company chat — `#/assistant` — expect: Switch firm with explicit context change and history separation — rerun: `python3 docs/fe04/verify.py --id 92 --report-only`
+- 93 Document chat — `#/workspace/document-chat` — expect: Select filings, ask supported questions and open exact excerpts — rerun: `python3 docs/fe04/verify.py --id 93 --report-only`
+- 94 Answer verification — `#/assistant` — expect: Inspect claim-level evidence and numeric derivations — rerun: `python3 docs/fe04/verify.py --id 94 --report-only`
+- 95 Conflicting answer — `#/assistant` — expect: Display incompatible findings and explain why unresolved — rerun: `python3 docs/fe04/verify.py --id 95 --report-only`
+- 96 Abstention — `#/assistant` — expect: Identify missing evidence and suggest valid follow-up actions — rerun: `python3 docs/fe04/verify.py --id 96 --report-only`
+- 97 Voice — `#/assistant` — expect: Use supported recording, transcription and playback with permission and text fallback — rerun: `python3 docs/fe04/verify.py --id 97 --report-only`
+- 98 Urdu explanations — `#/assistant` — expect: Switch language, maintain right-to-left flow and intact formulas — rerun: `python3 docs/fe04/verify.py --id 98 --report-only`
+- 99 Watchlists — `sidebar watchlist (device-local)` — expect: Create, rename, reorder and delete lists — rerun: `python3 docs/fe04/verify.py --id 99 --report-only`
+- 100 Watchlist detail — `sidebar watchlist (device-local)` — expect: Add and remove companies, sort and review dated movements — rerun: `python3 docs/fe04/verify.py --id 100 --report-only`
+- 101 Bookmarks — `#/workspace/bookmarks` — expect: Save and organize companies, filings, metrics and excerpts — rerun: `python3 docs/fe04/verify.py --id 101 --report-only`
+- 102 Notes — `#/workspace/notes` — expect: Create, edit, autosave, recover and delete private notes — rerun: `python3 docs/fe04/verify.py --id 102 --report-only`
+- 103 Saved snapshots — `#/workspace/saved-snapshots` — expect: Save dated research with source versions and restore it — rerun: `python3 docs/fe04/verify.py --id 103 --report-only`
+- 104 Change history — `#/workspace/change-history` — expect: View field-level changes and original evidence — rerun: `python3 docs/fe04/verify.py --id 104 --report-only`
+- 105 Alerts — `#/workspace/alerts` — expect: Manage supported alerts, show actual delivery state and respect permissions — rerun: `python3 docs/fe04/verify.py --id 105 --report-only`
+- 106 Reports dashboard — `#/workspace/reports` — expect: Filter drafts, completed and failed reports — rerun: `python3 docs/fe04/verify.py --id 106 --report-only`
+- 107 Report builder — `#/workspace/report-builder` — expect: Select issuer, date, scope and evidence policy — rerun: `python3 docs/fe04/verify.py --id 107 --report-only`
+- 108 Report customization — `#/workspace/report-customization` — expect: Reorder sections and choose display options — rerun: `python3 docs/fe04/verify.py --id 108 --report-only`
+- 109 Preview — `#/workspace/report-preview` — expect: Inspect print pagination, charts, tables and references — rerun: `python3 docs/fe04/verify.py --id 109 --report-only`
+- 110 Saved reports — `#/workspace/saved-reports` — expect: Reopen, duplicate, rename and compare versions — rerun: `python3 docs/fe04/verify.py --id 110 --report-only`
+- 111 Report evidence — `#/workspace/report-evidence` — expect: Jump between claims and numbered supporting records — rerun: `python3 docs/fe04/verify.py --id 111 --report-only`
+- 112 Downloads — `evidence bundle download` — expect: Download authorized real files and handle generation or access failures — rerun: `python3 docs/fe04/verify.py --id 112 --report-only`
+- 113 Portfolio dashboard — `#/workspace/portfolio` — expect: Show real user-owned educational portfolio records where supported — rerun: `python3 docs/fe04/verify.py --id 113 --report-only`
+- 114 Holdings — `#/workspace/holdings` — expect: Inspect positions, cost basis and stale valuations — rerun: `python3 docs/fe04/verify.py --id 114 --report-only`
+- 115 Transactions — `#/workspace/transactions` — expect: Manage genuine user-entered educational records only, with no broker execution — rerun: `python3 docs/fe04/verify.py --id 115 --report-only`
+- 116 Performance — `#/workspace/portfolio-performance` — expect: Select benchmark and range with return basis and coverage — rerun: `python3 docs/fe04/verify.py --id 116 --report-only`
+- 117 Allocation — `#/workspace/allocation` — expect: Explore sector, asset and currency breakdowns — rerun: `python3 docs/fe04/verify.py --id 117 --report-only`
+- 118 Portfolio risk — `#/workspace/portfolio-risk` — expect: Inspect concentration, exposure and missing input warnings — rerun: `python3 docs/fe04/verify.py --id 118 --report-only`
+- 119 Learning dashboard — `#/learn` — expect: Resume lessons and review progress — rerun: `python3 docs/fe04/verify.py --id 119 --report-only`
+- 120 Glossary — `#/learn` — expect: Search terms and return to originating research page — rerun: `python3 docs/fe04/verify.py --id 120 --report-only`
+- 121 Ratio lessons — `#/learn` — expect: Inspect worked examples, exceptions and definitions — rerun: `python3 docs/fe04/verify.py --id 121 --report-only`
+- 122 Statement tutorial — `#/learn` — expect: Walk through linked statement rows and source records — rerun: `python3 docs/fe04/verify.py --id 122 --report-only`
+- 123 Risk fundamentals — `#/learn` — expect: Complete a lesson with a contextual example — rerun: `python3 docs/fe04/verify.py --id 123 --report-only`
+- 124 Interactive exercises — `#/learn` — expect: Submit answers, see explanations and retry — rerun: `python3 docs/fe04/verify.py --id 124 --report-only`
+- 125 Profile — `#/account, #/settings` — expect: Edit and validate profile preferences and recover unsaved edits — rerun: `python3 docs/fe04/verify.py --id 125 --report-only`
+- 126 Account and security — `#/account, #/settings` — expect: Review actual sessions and supported security settings — rerun: `python3 docs/fe04/verify.py --id 126 --report-only`
+- 127 Appearance and accessibility — `#/settings` — expect: Persist theme, density, motion and explanation depth — rerun: `python3 docs/fe04/verify.py --id 127 --report-only`
+- 128 Language and market — `#/settings` — expect: Update locale, time zone and default market — rerun: `python3 docs/fe04/verify.py --id 128 --report-only`
+- 129 Notification settings — `#/workspace/notification-settings` — expect: Configure channels, digest and quiet hours — rerun: `python3 docs/fe04/verify.py --id 129 --report-only`
+- 130 Privacy controls — `#/account, #/settings` — expect: Use existing consent, data access and deletion procedures with explicit confirmation — rerun: `python3 docs/fe04/verify.py --id 130 --report-only`
+- ADM-01 Admin dashboard — `#/admin (admin role only)` — expect: Open prioritized queues and role-restricted summaries — rerun: `python3 docs/fe04/verify.py --id ADM-01 --report-only`
+- ADM-02 Users — `#/admin (admin role only)` — expect: Search authorized accounts and enforce real permission boundaries — rerun: `python3 docs/fe04/verify.py --id ADM-02 --report-only`
+- ADM-03 Roles — `#/workspace/admin-roles` — expect: Read actual permission assignments and guard any permitted changes — rerun: `python3 docs/fe04/verify.py --id ADM-03 --report-only`
+- ADM-04 Companies — `#/workspace/admin-companies` — expect: Edit supported metadata and validate duplicate identifiers — rerun: `python3 docs/fe04/verify.py --id ADM-04 --report-only`
+- ADM-05 Markets — `#/workspace/admin-markets` — expect: Configure market calendars, currencies and scope — rerun: `python3 docs/fe04/verify.py --id ADM-05 --report-only`
+- ADM-06 Providers — `#/sources + health` — expect: Inspect coverage, licensing flags, freshness and masked settings — rerun: `python3 docs/fe04/verify.py --id ADM-06 --report-only`
+- ADM-07 Documents — `#/workspace/admin-documents` — expect: Use permitted document metadata, versions and authorized viewer — rerun: `python3 docs/fe04/verify.py --id ADM-07 --report-only`
+- ADM-08 Review queue — `#/workspace/admin-review-queue` — expect: Show actual pending reviews and existing decision controls — rerun: `python3 docs/fe04/verify.py --id ADM-08 --report-only`
+- ADM-09 Reconciliation — `#/workspace/admin-reconciliation` — expect: Compare conflicting values, record decision and inspect audit entry — rerun: `python3 docs/fe04/verify.py --id ADM-09 --report-only`
+- ADM-10 Events — `#/workspace/admin-events` — expect: Review authorized events, dates and release state — rerun: `python3 docs/fe04/verify.py --id ADM-10 --report-only`
+- ADM-11 Exposures — `#/workspace/admin-exposures` — expect: Link company dependencies to evidence and review validity dates — rerun: `python3 docs/fe04/verify.py --id ADM-11 --report-only`
+- ADM-12 Knowledge base — `#/workspace/admin-knowledge-base` — expect: Edit glossary drafts, preview translations and revisions — rerun: `python3 docs/fe04/verify.py --id ADM-12 --report-only`
+- ADM-13 Audit log — `#/workspace/admin-audit-log` — expect: Filter actor, action and time, inspect redacted before and after — rerun: `python3 docs/fe04/verify.py --id ADM-13 --report-only`
+- ADM-14 System settings — `#/workspace/admin-system-settings` — expect: Validate configuration changes and display confirmation diff — rerun: `python3 docs/fe04/verify.py --id ADM-14 --report-only`
+- ADM-15 Backup and recovery — `#/workspace/admin-backup-recovery` — expect: Show authorized backup status and documented recovery access without executing restore — rerun: `python3 docs/fe04/verify.py --id ADM-15 --report-only`
+- DEV-01 System health — `#/sources health status` — expect: Inspect service health, version, environment and incident detail — rerun: `python3 docs/fe04/verify.py --id DEV-01 --report-only`
+- DEV-02 Data explorer — `#/workspace/ops-data-explorer` — expect: Show permitted read-only records through existing constrained interfaces — rerun: `python3 docs/fe04/verify.py --id DEV-02 --report-only`
+- DEV-03 API console — `#/workspace/ops-api-console` — expect: Inspect allowlisted documented read operations with redaction — rerun: `python3 docs/fe04/verify.py --id DEV-03 --report-only`
+- DEV-04 Provider monitor — `#/workspace/ops-provider-monitor` — expect: Inspect availability, latency and last successful refresh — rerun: `python3 docs/fe04/verify.py --id DEV-04 --report-only`
+- DEV-05 Ingestion monitor — `#/workspace/ops-ingestion-monitor` — expect: Read actual job stages and permitted recovery information — rerun: `python3 docs/fe04/verify.py --id DEV-05 --report-only`
+- DEV-06 Extraction inspector — `#/workspace/ops-extraction-inspector` — expect: Compare source page, extracted text and selected value — rerun: `python3 docs/fe04/verify.py --id DEV-06 --report-only`
+- DEV-07 Normalization inspector — `#/workspace/ops-normalization-inspector` — expect: Inspect currency, scale, sign, period and mapping — rerun: `python3 docs/fe04/verify.py --id DEV-07 --report-only`
+- DEV-08 Calculation tester — `#/workspace/ops-calculation-tester` — expect: Inspect actual formula metadata and returned results. Keep controlled inputs in test tooling only — rerun: `python3 docs/fe04/verify.py --id DEV-08 --report-only`
+- DEV-09 Risk tester — `#/workspace/ops-risk-tester` — expect: Inspect dimension inputs and missing-factor behavior — rerun: `python3 docs/fe04/verify.py --id DEV-09 --report-only`
+- DEV-10 Peer tester — `#/workspace/ops-peer-tester` — expect: Inspect eligible universe, exclusions and expected cohort — rerun: `python3 docs/fe04/verify.py --id DEV-10 --report-only`
+- DEV-11 Evidence pipeline — `#/workspace/ops-evidence-pipeline` — expect: Trace a claim from document through versioned evidence — rerun: `python3 docs/fe04/verify.py --id DEV-11 --report-only`
+- DEV-12 Snapshot inspector — `#/workspace/ops-snapshot-inspector` — expect: Compare frozen values and later revisions — rerun: `python3 docs/fe04/verify.py --id DEV-12 --report-only`
+- DEV-13 Retrieval inspector — `#/workspace/ops-retrieval-inspector` — expect: Show authorized retrieval diagnostics without exposing private queries — rerun: `python3 docs/fe04/verify.py --id DEV-13 --report-only`
+- DEV-14 Decision gate — `#/workspace/ops-decision-gate` — expect: Display existing verification outcomes and documented reasons — rerun: `python3 docs/fe04/verify.py --id DEV-14 --report-only`
+- DEV-15 Claim verifier — `#/workspace/ops-claim-verifier` — expect: Review authorized supported and withheld claims with safe explanations — rerun: `python3 docs/fe04/verify.py --id DEV-15 --report-only`
+- DEV-16 Scenario tester — `#/workspace/ops-scenario-tester` — expect: Inspect existing validated assumptions and returned results — rerun: `python3 docs/fe04/verify.py --id DEV-16 --report-only`
+- DEV-17 Benchmarks — `#/workspace/ops-benchmarks` — expect: Display genuine published evaluation runs, methodology and denominators — rerun: `python3 docs/fe04/verify.py --id DEV-17 --report-only`
+- DEV-18 Automated tests — `#/workspace/ops-automated-tests` — expect: Show actual authorized test evidence, redacted failures and dates — rerun: `python3 docs/fe04/verify.py --id DEV-18 --report-only`
+- DEV-19 Application logs — `#/workspace/ops-application-logs` — expect: Filter sanitized events by severity and correlation ID — rerun: `python3 docs/fe04/verify.py --id DEV-19 --report-only`
+- DEV-20 Release checks — `#/workspace/release-checks` — expect: Restricted readiness checklist with genuine check results when supported, filters, evidence links and missing-evidence counts. Never expose milestone codes, change release status or invent pass results. — rerun: `python3 docs/fe04/verify.py --id DEV-20 --report-only`
+- SYS-01 Loading — `shared states in production views` — expect: Show stable skeleton, busy semantics and slow response recovery — rerun: `python3 docs/fe04/verify.py --id SYS-01 --report-only`
+- SYS-02 Empty — `shared states in production views` — expect: Explain first use and offer a relevant action — rerun: `python3 docs/fe04/verify.py --id SYS-02 --report-only`
+- SYS-03 Insufficient evidence — `shared states in production views` — expect: Identify missing records and withhold unsupported result — rerun: `python3 docs/fe04/verify.py --id SYS-03 --report-only`
+- SYS-04 Conflicting evidence — `shared states in production views` — expect: Open source comparison from a disputed metric — rerun: `python3 docs/fe04/verify.py --id SYS-04 --report-only`
+- SYS-05 Outdated information — `shared states in production views` — expect: Show last valid date and retry or archived view — rerun: `python3 docs/fe04/verify.py --id SYS-05 --report-only`
+- SYS-06 Unsupported company — `shared states in production views` — expect: Show issuer identity and available alternatives — rerun: `python3 docs/fe04/verify.py --id SYS-06 --report-only`
+- SYS-07 Unsupported market — `shared states in production views` — expect: Explain coverage and switch exchanges — rerun: `python3 docs/fe04/verify.py --id SYS-07 --report-only`
+- SYS-08 Offline — `shared states in production views` — expect: Show cached age, unavailable actions and reconnect behavior — rerun: `python3 docs/fe04/verify.py --id SYS-08 --report-only`
+- SYS-09 Connection error — `shared states in production views` — expect: Preserve query and retry without duplicate mutation — rerun: `python3 docs/fe04/verify.py --id SYS-09 --report-only`
+- SYS-10 Expired session — `shared states in production views` — expect: Reauthenticate and return safely to intended view — rerun: `python3 docs/fe04/verify.py --id SYS-10 --report-only`
+- SYS-11 Access denied — `shared states in production views` — expect: Prevent private content display and offer safe navigation — rerun: `python3 docs/fe04/verify.py --id SYS-11 --report-only`
+- SYS-12 Page missing — `shared states in production views` — expect: Recover via search, history or home — rerun: `python3 docs/fe04/verify.py --id SYS-12 --report-only`
+- SYS-13 Internal error — `shared states in production views` — expect: Show safe error reference and recover without stack trace — rerun: `python3 docs/fe04/verify.py --id SYS-13 --report-only`
+- SYS-14 Maintenance — `shared states in production views` — expect: Show affected service and availability of other tasks — rerun: `python3 docs/fe04/verify.py --id SYS-14 --report-only`
+- SYS-15 Offline recovery — `#/workspace/offline-recovery` — expect: Provide reconnect and recover actions, preserve safe unsent inputs in memory and prevent stale submission. Test obsolete demo bookmarks and cache cleanup. No sample mode. — rerun: `python3 docs/fe04/verify.py --id SYS-15 --report-only`
+- FUT-01 Pricing — `#/workspace/pricing` — expect: Display approved published plans only, no invented pricing — rerun: `python3 docs/fe04/verify.py --id FUT-01 --report-only`
+- FUT-02 Billing — `#/workspace/billing` — expect: Read authorized invoices and permitted downloads without charging — rerun: `python3 docs/fe04/verify.py --id FUT-02 --report-only`
+- FUT-03 Broker partnership — `#/workspace/broker-partnership` — expect: Use documented partnership contact and real submitted status only — rerun: `python3 docs/fe04/verify.py --id FUT-03 --report-only`
+- FUT-04 Institutional dashboard — `#/workspace/institutional-dashboard` — expect: Display actual authorized organization research scope — rerun: `python3 docs/fe04/verify.py --id FUT-04 --report-only`
+- FUT-05 Organization management — `#/workspace/organization-management` — expect: Respect existing organization membership and role management contracts — rerun: `python3 docs/fe04/verify.py --id FUT-05 --report-only`
+- FUT-06 Team research — `#/workspace/team-research` — expect: Assign research, comment and review activity — rerun: `python3 docs/fe04/verify.py --id FUT-06 --report-only`
+- FUT-07 Shared reports — `#/workspace/shared-reports` — expect: Show real sharing scope, expiry and authorized revocation controls — rerun: `python3 docs/fe04/verify.py --id FUT-07 --report-only`
+- FUT-08 White label — `#/settings appearance` — expect: Preview accessible theme, brand and reset — rerun: `python3 docs/fe04/verify.py --id FUT-08 --report-only`
+- FUT-09 API documentation — `#/workspace/api-documentation` — expect: Render approved developer documentation only in its intended restricted workspace — rerun: `python3 docs/fe04/verify.py --id FUT-09 --report-only`
+- FUT-10 API key management — `#/workspace/developer-credentials` — expect: Show authorized credential metadata only. Never generate or handle live keys in testing — rerun: `python3 docs/fe04/verify.py --id FUT-10 --report-only`
+- FUT-11 Data licensing — `#/workspace/data-licensing` — expect: Inspect allowed uses, expiry and restricted dataset states — rerun: `python3 docs/fe04/verify.py --id FUT-11 --report-only`
+- FUT-12 International markets — `#/workspace/international-markets` — expect: Display real supported exchanges, locale and coverage only — rerun: `python3 docs/fe04/verify.py --id FUT-12 --report-only`
+- FUT-13 Advanced portfolio — `#/workspace/advanced-portfolio` — expect: Inspect example attribution, scenarios and exposure drill-down — rerun: `python3 docs/fe04/verify.py --id FUT-13 --report-only`
+- FUT-14 Collaborative research — `#/workspace/collaborative-research` — expect: Handle annotations, revision conflicts and review history — rerun: `python3 docs/fe04/verify.py --id FUT-14 --report-only`
+- FUT-15 Enterprise usage — `#/workspace/enterprise-usage` — expect: Show permitted usage summaries, real limits and supported downloads — rerun: `python3 docs/fe04/verify.py --id FUT-15 --report-only`

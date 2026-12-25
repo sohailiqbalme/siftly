@@ -191,6 +191,7 @@ export function ProfilePanel({
 
       <form onSubmit={(e) => void handleChangePassword(e)}>
         <h3>{t("auth.changePasswordHeading")}</h3>
+        <p className="muted">{t("auth.sessionsNote")}</p>
         <label>
           {t("auth.currentPassword")}
           <input

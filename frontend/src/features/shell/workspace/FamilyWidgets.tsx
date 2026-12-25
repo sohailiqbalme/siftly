@@ -46,8 +46,14 @@ export function FamilyWidget({
   onSearchCompanies: () => void;
   onSelectCompany: (ticker: string) => void;
 }) {
-  const { t } = useTranslation();
-  const [mode, setMode] = useState("list");
+  const { t, i18n } = useTranslation();
+  const [mode, setMode] = useState(() =>
+    surface.slug === "movers"
+      ? "gainers"
+      : surface.slug === "market-heatmap" || surface.slug === "price-volume"
+        ? "table"
+        : "list",
+  );
   const [monthOffset, setMonthOffset] = useState(0);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
@@ -84,7 +90,7 @@ export function FamilyWidget({
   if (surface.slug === "market-calendar") {
     const base = new Date();
     const shown = new Date(base.getFullYear(), base.getMonth() + monthOffset, 1);
-    const label = shown.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const label = shown.toLocaleDateString(i18n.language, { month: "long", year: "numeric" });
     return (
       <section className="panel stack" aria-label={label}>
         <div className="ws-actions">
@@ -464,6 +470,10 @@ function ContactCopy({ message }: { message: string }) {
   const { t } = useTranslation();
   const [state, setState] = useState<"idle" | "copied" | "manual" | "empty">("idle");
   const manualRef = useRef<HTMLTextAreaElement | null>(null);
+  const messageRef = useRef(message);
+  useEffect(() => {
+    messageRef.current = message;
+  }, [message]);
   const firstRender = useRef(true);
 
   useEffect(() => {
@@ -482,6 +492,7 @@ function ContactCopy({ message }: { message: string }) {
   }, [state]);
 
   const copy = async () => {
+    const copiedMessage = message;
     if (!message.trim()) {
       setState("empty");
       return;
@@ -492,10 +503,11 @@ function ContactCopy({ message }: { message: string }) {
       return;
     }
     try {
-      await clipboard.writeText(message);
-      setState("copied");
+      await clipboard.writeText(copiedMessage);
+      // An edit during the async copy makes the success stale.
+      setState((current) => (messageRef.current === copiedMessage ? "copied" : current));
     } catch {
-      setState("manual");
+      setState((current) => (messageRef.current === copiedMessage ? "manual" : current));
     }
   };
 
@@ -539,13 +551,16 @@ function OfflineRecovery() {
   const [state, setState] = useState<HealthState>(() => (navigator.onLine ? "idle" : "offline"));
   const abortRef = useRef<AbortController | null>(null);
   const checkingRef = useRef(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
     const onOffline = () => setState((s) => (s === "checking" ? s : "offline"));
     const onOnline = () => setState((s) => (s === "offline" ? "idle" : s));
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       abortRef.current?.abort();
@@ -565,8 +580,9 @@ function OfflineRecovery() {
     const timer = setTimeout(() => controller.abort(), 10_000);
     try {
       await getHealth(controller.signal);
-      if (!controller.signal.aborted) setState("reachable");
+      if (mountedRef.current && !controller.signal.aborted) setState("reachable");
     } catch (err) {
+      if (!mountedRef.current) return;
       if (controller.signal.aborted) {
         setState("unreachable");
       } else {

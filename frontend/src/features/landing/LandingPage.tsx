@@ -125,6 +125,15 @@ export function LandingPage({
   const steps = [1, 2, 3, 4] as const;
   const principles = [1, 2, 3, 4] as const;
   const faqs = [1, 2, 3, 4] as const;
+  const [faqQuery, setFaqQuery] = useState("");
+  const visibleFaqs = faqs.filter((item) => {
+    const needle = faqQuery.trim().toLowerCase();
+    return (
+      !needle ||
+      t(`landing.faq${item}Q`).toLowerCase().includes(needle) ||
+      t(`landing.faq${item}A`).toLowerCase().includes(needle)
+    );
+  });
 
   return (
     <div className="landing screen">
@@ -370,8 +379,18 @@ export function LandingPage({
 
       <section className="faq-list landing-section" aria-label={t("landing.faqHeading")}>
         <h2>{t("landing.faqHeading")}</h2>
-        {faqs.map((item) => (
-          <details key={item}>
+        <label className="ws-field">
+          <span>{t("landing.faqSearchLabel")}</span>
+          <input
+            type="search"
+            value={faqQuery}
+            maxLength={120}
+            onChange={(event) => setFaqQuery(event.target.value)}
+          />
+        </label>
+        {visibleFaqs.length === 0 ? <p role="status">{t("landing.faqNoMatch")}</p> : null}
+        {visibleFaqs.map((item) => (
+          <details key={item} id={`faq-${item}`} open={faqQuery.trim() !== ""}>
             <summary>{t(`landing.faq${item}Q`)}</summary>
             <p className="muted">{t(`landing.faq${item}A`)}</p>
           </details>

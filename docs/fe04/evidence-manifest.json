@@ -1,0 +1,3126 @@
+{
+ "run": "2026-12-25",
+ "mode": "isolated vitest (mocked API boundary for CHECK; not live proof)",
+ "cases": [
+  {
+   "id": "01",
+   "key": "fe04.01.primary",
+   "title": "FE-04 CHECK public and auth fe04.01.primary landing offers a real research path into search",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 714
+  },
+  {
+   "id": "01",
+   "key": "fe04.01.recovery",
+   "title": "FE-04 CHECK public and auth fe04.01.recovery live fragment failure is honest and retryable",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 198
+  },
+  {
+   "id": "02",
+   "key": "fe04.02.primary",
+   "title": "FE-04 CHECK public and auth fe04.02.primary features link to production workflows",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 185
+  },
+  {
+   "id": "02",
+   "key": "fe04.02.recovery",
+   "title": "FE-04 CHECK public and auth fe04.02.recovery signed-out landing offers account creation, not fake access",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 208
+  },
+  {
+   "id": "03",
+   "key": "fe04.03.primary",
+   "title": "FE-04 CHECK public and auth fe04.03.primary how-it-works traces collection through verification",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 168
+  },
+  {
+   "id": "03",
+   "key": "fe04.03.recovery",
+   "title": "FE-04 CHECK public and auth fe04.03.recovery docs back control returns without losing place semantics",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 519
+  },
+  {
+   "id": "04",
+   "key": "fe04.04.primary",
+   "title": "FE-04 CHECK public and auth fe04.04.primary about states purpose, scope and limitations",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 21
+  },
+  {
+   "id": "04",
+   "key": "fe04.04.recovery",
+   "title": "FE-04 CHECK public and auth fe04.04.recovery about navigation reaches documentation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 90
+  },
+  {
+   "id": "05",
+   "key": "fe04.05.primary",
+   "title": "FE-04 CHECK public and auth fe04.05.primary sources browse with honest status and health",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 109
+  },
+  {
+   "id": "05",
+   "key": "fe04.05.recovery",
+   "title": "FE-04 CHECK public and auth fe04.05.recovery sources failure shows retry, not an empty list",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 105
+  },
+  {
+   "id": "06",
+   "key": "fe04.06.primary",
+   "title": "FE-04 CHECK public and auth fe04.06.primary FAQ search expands matching answers with anchors",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 187
+  },
+  {
+   "id": "06",
+   "key": "fe04.06.recovery",
+   "title": "FE-04 CHECK public and auth fe04.06.recovery FAQ no-match is explicit and clearing restores questions",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 182
+  },
+  {
+   "id": "07",
+   "key": "fe04.07.primary",
+   "title": "FE-04 workspace surfaces fe04.07.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 1011
+  },
+  {
+   "id": "07",
+   "key": "fe04.07.recovery",
+   "title": "FE-04 workspace surfaces fe04.07.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 107
+  },
+  {
+   "id": "08",
+   "key": "fe04.08.primary",
+   "title": "FE-04 CHECK public and auth fe04.08.primary privacy page shows practices and links onward",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 21
+  },
+  {
+   "id": "08",
+   "key": "fe04.08.recovery",
+   "title": "FE-04 CHECK public and auth fe04.08.recovery terms page is reachable from privacy navigation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 67
+  },
+  {
+   "id": "09",
+   "key": "fe04.09.primary",
+   "title": "FE-04 CHECK public and auth fe04.09.primary terms state usage limits and financial risk",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 5
+  },
+  {
+   "id": "09",
+   "key": "fe04.09.recovery",
+   "title": "FE-04 CHECK public and auth fe04.09.recovery disclosures name missing sources honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 4
+  },
+  {
+   "id": "10",
+   "key": "fe04.10.primary",
+   "title": "FE-04 CHECK public and auth fe04.10.primary sign-in submits real credentials and reports the user",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 102
+  },
+  {
+   "id": "10",
+   "key": "fe04.10.recovery",
+   "title": "FE-04 CHECK public and auth fe04.10.recovery invalid sign-in validates inline without a server call",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 28
+  },
+  {
+   "id": "100",
+   "key": "fe04.100.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.100.primary watchlist detail removes a company",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "100",
+   "key": "fe04.100.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.100.recovery empty watchlist detail is honest about device storage",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 9
+  },
+  {
+   "id": "101",
+   "key": "fe04.101.primary",
+   "title": "FE-04 workspace surfaces fe04.101.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 52
+  },
+  {
+   "id": "101",
+   "key": "fe04.101.recovery",
+   "title": "FE-04 workspace surfaces fe04.101.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "102",
+   "key": "fe04.102.primary",
+   "title": "FE-04 workspace surfaces fe04.102.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "102",
+   "key": "fe04.102.recovery",
+   "title": "FE-04 workspace surfaces fe04.102.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "103",
+   "key": "fe04.103.primary",
+   "title": "FE-04 workspace surfaces fe04.103.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 45
+  },
+  {
+   "id": "103",
+   "key": "fe04.103.recovery",
+   "title": "FE-04 workspace surfaces fe04.103.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "104",
+   "key": "fe04.104.primary",
+   "title": "FE-04 workspace surfaces fe04.104.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 46
+  },
+  {
+   "id": "104",
+   "key": "fe04.104.recovery",
+   "title": "FE-04 workspace surfaces fe04.104.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "105",
+   "key": "fe04.105.primary",
+   "title": "FE-04 workspace surfaces fe04.105.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 94
+  },
+  {
+   "id": "105",
+   "key": "fe04.105.recovery",
+   "title": "FE-04 workspace surfaces fe04.105.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "106",
+   "key": "fe04.106.primary",
+   "title": "FE-04 workspace surfaces fe04.106.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 96
+  },
+  {
+   "id": "106",
+   "key": "fe04.106.recovery",
+   "title": "FE-04 workspace surfaces fe04.106.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 57
+  },
+  {
+   "id": "107",
+   "key": "fe04.107.primary",
+   "title": "FE-04 workspace surfaces fe04.107.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 269
+  },
+  {
+   "id": "107",
+   "key": "fe04.107.recovery",
+   "title": "FE-04 workspace surfaces fe04.107.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "108",
+   "key": "fe04.108.primary",
+   "title": "FE-04 workspace surfaces fe04.108.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 194
+  },
+  {
+   "id": "108",
+   "key": "fe04.108.recovery",
+   "title": "FE-04 workspace surfaces fe04.108.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "109",
+   "key": "fe04.109.primary",
+   "title": "FE-04 workspace surfaces fe04.109.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 99
+  },
+  {
+   "id": "109",
+   "key": "fe04.109.recovery",
+   "title": "FE-04 workspace surfaces fe04.109.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "11",
+   "key": "fe04.11.primary",
+   "title": "FE-04 CHECK public and auth fe04.11.primary registration validates consent then shows check-email",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 274
+  },
+  {
+   "id": "11",
+   "key": "fe04.11.recovery",
+   "title": "FE-04 CHECK public and auth fe04.11.recovery registration password mismatch blocks submission",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 140
+  },
+  {
+   "id": "110",
+   "key": "fe04.110.primary",
+   "title": "FE-04 workspace surfaces fe04.110.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 100
+  },
+  {
+   "id": "110",
+   "key": "fe04.110.recovery",
+   "title": "FE-04 workspace surfaces fe04.110.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "111",
+   "key": "fe04.111.primary",
+   "title": "FE-04 workspace surfaces fe04.111.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 88
+  },
+  {
+   "id": "111",
+   "key": "fe04.111.recovery",
+   "title": "FE-04 workspace surfaces fe04.111.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "112",
+   "key": "fe04.112.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.112.primary downloads start once and confirm completion",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 87
+  },
+  {
+   "id": "112",
+   "key": "fe04.112.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.112.recovery download failure shows an alert and re-enables",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 86
+  },
+  {
+   "id": "113",
+   "key": "fe04.113.primary",
+   "title": "FE-04 workspace surfaces fe04.113.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "113",
+   "key": "fe04.113.recovery",
+   "title": "FE-04 workspace surfaces fe04.113.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "114",
+   "key": "fe04.114.primary",
+   "title": "FE-04 workspace surfaces fe04.114.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 96
+  },
+  {
+   "id": "114",
+   "key": "fe04.114.recovery",
+   "title": "FE-04 workspace surfaces fe04.114.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "115",
+   "key": "fe04.115.primary",
+   "title": "FE-04 workspace surfaces fe04.115.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 98
+  },
+  {
+   "id": "115",
+   "key": "fe04.115.recovery",
+   "title": "FE-04 workspace surfaces fe04.115.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 52
+  },
+  {
+   "id": "116",
+   "key": "fe04.116.primary",
+   "title": "FE-04 workspace surfaces fe04.116.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 75
+  },
+  {
+   "id": "116",
+   "key": "fe04.116.recovery",
+   "title": "FE-04 workspace surfaces fe04.116.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "117",
+   "key": "fe04.117.primary",
+   "title": "FE-04 workspace surfaces fe04.117.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "117",
+   "key": "fe04.117.recovery",
+   "title": "FE-04 workspace surfaces fe04.117.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "118",
+   "key": "fe04.118.primary",
+   "title": "FE-04 workspace surfaces fe04.118.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 71
+  },
+  {
+   "id": "118",
+   "key": "fe04.118.recovery",
+   "title": "FE-04 workspace surfaces fe04.118.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "119",
+   "key": "fe04.119.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.119.primary learning dashboard resumes device progress",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 28
+  },
+  {
+   "id": "119",
+   "key": "fe04.119.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.119.recovery resetting progress returns to zero done",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 181
+  },
+  {
+   "id": "12",
+   "key": "fe04.12.primary",
+   "title": "FE-04 CHECK public and auth fe04.12.primary email verification accepts a token and routes to sign-in",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 72
+  },
+  {
+   "id": "12",
+   "key": "fe04.12.recovery",
+   "title": "FE-04 CHECK public and auth fe04.12.recovery expired verification token shows the API error",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 86
+  },
+  {
+   "id": "120",
+   "key": "fe04.120.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.120.primary glossary search finds and opens a term",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 92
+  },
+  {
+   "id": "120",
+   "key": "fe04.120.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.120.recovery glossary no-match clears back to all terms",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 52
+  },
+  {
+   "id": "121",
+   "key": "fe04.121.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.121.primary ratio lesson shows worked catalogue content",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 44
+  },
+  {
+   "id": "121",
+   "key": "fe04.121.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.121.recovery valuation lesson names the missing price provider",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 48
+  },
+  {
+   "id": "122",
+   "key": "fe04.122.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.122.primary statement tutorial walks linked rows to sources",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "122",
+   "key": "fe04.122.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.122.recovery tutorial progress persists on this device only",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 66
+  },
+  {
+   "id": "123",
+   "key": "fe04.123.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.123.primary risk fundamentals lesson covers the 8 rules",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 132
+  },
+  {
+   "id": "123",
+   "key": "fe04.123.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.123.recovery limits lesson states what the system does not do",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 39
+  },
+  {
+   "id": "124",
+   "key": "fe04.124.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.124.primary interactive exercise accepts the correct answer",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 151
+  },
+  {
+   "id": "124",
+   "key": "fe04.124.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.124.recovery wrong exercise answer explains and allows retry",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 136
+  },
+  {
+   "id": "125",
+   "key": "fe04.125.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.125.primary profile edit saves and confirms",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "125",
+   "key": "fe04.125.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.125.recovery profile save failure reports the error",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 23
+  },
+  {
+   "id": "126",
+   "key": "fe04.126.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.126.primary account security changes password and states session limits",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 109
+  },
+  {
+   "id": "126",
+   "key": "fe04.126.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.126.recovery wrong current password keeps fields and errors",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 65
+  },
+  {
+   "id": "127",
+   "key": "fe04.127.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.127.primary appearance setting switches theme",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 27
+  },
+  {
+   "id": "127",
+   "key": "fe04.127.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.127.recovery appearance can return to light",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 29
+  },
+  {
+   "id": "128",
+   "key": "fe04.128.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.128.primary language setting updates locale",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 35
+  },
+  {
+   "id": "128",
+   "key": "fe04.128.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.128.recovery voice language is device-only and reversible",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 32
+  },
+  {
+   "id": "129",
+   "key": "fe04.129.primary",
+   "title": "FE-04 workspace surfaces fe04.129.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "129",
+   "key": "fe04.129.recovery",
+   "title": "FE-04 workspace surfaces fe04.129.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 46
+  },
+  {
+   "id": "13",
+   "key": "fe04.13.primary",
+   "title": "FE-04 CHECK public and auth fe04.13.primary forgot password gives the privacy-preserving sent state",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 93
+  },
+  {
+   "id": "13",
+   "key": "fe04.13.recovery",
+   "title": "FE-04 CHECK public and auth fe04.13.recovery forgot password failure is shown, not hidden",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 108
+  },
+  {
+   "id": "130",
+   "key": "fe04.130.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.130.primary privacy controls require explicit delete confirmation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 29
+  },
+  {
+   "id": "130",
+   "key": "fe04.130.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.130.recovery delete dialog escape cancels without deleting",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 30
+  },
+  {
+   "id": "14",
+   "key": "fe04.14.primary",
+   "title": "FE-04 CHECK public and auth fe04.14.primary reset password confirms token and new password",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "14",
+   "key": "fe04.14.recovery",
+   "title": "FE-04 CHECK public and auth fe04.14.recovery reset rejects a too-short password before calling",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 82
+  },
+  {
+   "id": "15",
+   "key": "fe04.15.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.15.primary onboarding advances and resumes at the saved step",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 92
+  },
+  {
+   "id": "15",
+   "key": "fe04.15.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.15.recovery skipping onboarding finishes and clears the resume step",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 103
+  },
+  {
+   "id": "16",
+   "key": "fe04.16.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.16.primary knowledge check gives educational feedback",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 318
+  },
+  {
+   "id": "16",
+   "key": "fe04.16.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.16.recovery a wrong check answer can be retried",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 308
+  },
+  {
+   "id": "17",
+   "key": "fe04.17.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.17.primary market and language setup previews Urdu",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 76
+  },
+  {
+   "id": "17",
+   "key": "fe04.17.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.17.recovery returning to English restores LTR copy",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "18",
+   "key": "fe04.18.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.18.primary experience selection saves the chosen level",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 91
+  },
+  {
+   "id": "18",
+   "key": "fe04.18.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.18.recovery experience step can go back without losing language choice",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 165
+  },
+  {
+   "id": "19",
+   "key": "fe04.19.primary",
+   "title": "FE-04 workspace surfaces fe04.19.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 581
+  },
+  {
+   "id": "19",
+   "key": "fe04.19.recovery",
+   "title": "FE-04 workspace surfaces fe04.19.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 62
+  },
+  {
+   "id": "20",
+   "key": "fe04.20.primary",
+   "title": "FE-04 workspace surfaces fe04.20.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 231
+  },
+  {
+   "id": "20",
+   "key": "fe04.20.recovery",
+   "title": "FE-04 workspace surfaces fe04.20.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 9
+  },
+  {
+   "id": "21",
+   "key": "fe04.21.primary",
+   "title": "FE-04 workspace surfaces fe04.21.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 302
+  },
+  {
+   "id": "21",
+   "key": "fe04.21.recovery",
+   "title": "FE-04 workspace surfaces fe04.21.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "22",
+   "key": "fe04.22.primary",
+   "title": "FE-04 workspace surfaces fe04.22.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 184
+  },
+  {
+   "id": "22",
+   "key": "fe04.22.recovery",
+   "title": "FE-04 workspace surfaces fe04.22.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 14
+  },
+  {
+   "id": "23",
+   "key": "fe04.23.primary",
+   "title": "FE-04 workspace surfaces fe04.23.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 203
+  },
+  {
+   "id": "23",
+   "key": "fe04.23.recovery",
+   "title": "FE-04 workspace surfaces fe04.23.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 67
+  },
+  {
+   "id": "24",
+   "key": "fe04.24.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.24.primary global overview separates PSX and US sessions honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 34
+  },
+  {
+   "id": "24",
+   "key": "fe04.24.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.24.recovery macro failure retries while sessions stay unavailable",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 83
+  },
+  {
+   "id": "25",
+   "key": "fe04.25.primary",
+   "title": "FE-04 workspace surfaces fe04.25.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 197
+  },
+  {
+   "id": "25",
+   "key": "fe04.25.recovery",
+   "title": "FE-04 workspace surfaces fe04.25.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 142
+  },
+  {
+   "id": "26",
+   "key": "fe04.26.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.26.primary US overview shows sourced macro with units and dates",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 27
+  },
+  {
+   "id": "26",
+   "key": "fe04.26.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.26.recovery empty macro response invents no figure",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 57
+  },
+  {
+   "id": "27",
+   "key": "fe04.27.primary",
+   "title": "FE-04 workspace surfaces fe04.27.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 119
+  },
+  {
+   "id": "27",
+   "key": "fe04.27.recovery",
+   "title": "FE-04 workspace surfaces fe04.27.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 185
+  },
+  {
+   "id": "28",
+   "key": "fe04.28.primary",
+   "title": "FE-04 workspace surfaces fe04.28.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 198
+  },
+  {
+   "id": "28",
+   "key": "fe04.28.recovery",
+   "title": "FE-04 workspace surfaces fe04.28.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "29",
+   "key": "fe04.29.primary",
+   "title": "FE-04 workspace surfaces fe04.29.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 107
+  },
+  {
+   "id": "29",
+   "key": "fe04.29.recovery",
+   "title": "FE-04 workspace surfaces fe04.29.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 164
+  },
+  {
+   "id": "30",
+   "key": "fe04.30.primary",
+   "title": "FE-04 workspace surfaces fe04.30.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 103
+  },
+  {
+   "id": "30",
+   "key": "fe04.30.recovery",
+   "title": "FE-04 workspace surfaces fe04.30.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 125
+  },
+  {
+   "id": "31",
+   "key": "fe04.31.primary",
+   "title": "FE-04 workspace surfaces fe04.31.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 359
+  },
+  {
+   "id": "31",
+   "key": "fe04.31.recovery",
+   "title": "FE-04 workspace surfaces fe04.31.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 108
+  },
+  {
+   "id": "32",
+   "key": "fe04.32.primary",
+   "title": "FE-04 workspace surfaces fe04.32.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 338
+  },
+  {
+   "id": "32",
+   "key": "fe04.32.recovery",
+   "title": "FE-04 workspace surfaces fe04.32.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 109
+  },
+  {
+   "id": "33",
+   "key": "fe04.33.primary",
+   "title": "FE-04 workspace surfaces fe04.33.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 168
+  },
+  {
+   "id": "33",
+   "key": "fe04.33.recovery",
+   "title": "FE-04 workspace surfaces fe04.33.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 158
+  },
+  {
+   "id": "34",
+   "key": "fe04.34.primary",
+   "title": "FE-04 workspace surfaces fe04.34.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 333
+  },
+  {
+   "id": "34",
+   "key": "fe04.34.recovery",
+   "title": "FE-04 workspace surfaces fe04.34.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 124
+  },
+  {
+   "id": "35",
+   "key": "fe04.35.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.35.primary global search resolves a company and opens it",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 118
+  },
+  {
+   "id": "35",
+   "key": "fe04.35.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.35.recovery unavailable instrument and degraded search are explicit",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 93
+  },
+  {
+   "id": "36",
+   "key": "fe04.36.primary",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.36.primary company directory searches, sorts and counts",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 93
+  },
+  {
+   "id": "36",
+   "key": "fe04.36.recovery",
+   "title": "FE-04 CHECK onboarding, market, discovery fe04.36.recovery directory no-match clears back to every company",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 37
+  },
+  {
+   "id": "37",
+   "key": "fe04.37.primary",
+   "title": "FE-04 workspace surfaces fe04.37.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 200
+  },
+  {
+   "id": "37",
+   "key": "fe04.37.recovery",
+   "title": "FE-04 workspace surfaces fe04.37.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 9
+  },
+  {
+   "id": "38",
+   "key": "fe04.38.primary",
+   "title": "FE-04 workspace surfaces fe04.38.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 167
+  },
+  {
+   "id": "38",
+   "key": "fe04.38.recovery",
+   "title": "FE-04 workspace surfaces fe04.38.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "39",
+   "key": "fe04.39.primary",
+   "title": "FE-04 workspace surfaces fe04.39.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 225
+  },
+  {
+   "id": "39",
+   "key": "fe04.39.recovery",
+   "title": "FE-04 workspace surfaces fe04.39.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "40",
+   "key": "fe04.40.primary",
+   "title": "FE-04 workspace surfaces fe04.40.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 198
+  },
+  {
+   "id": "40",
+   "key": "fe04.40.recovery",
+   "title": "FE-04 workspace surfaces fe04.40.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 58
+  },
+  {
+   "id": "41",
+   "key": "fe04.41.primary",
+   "title": "FE-04 workspace surfaces fe04.41.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 195
+  },
+  {
+   "id": "41",
+   "key": "fe04.41.recovery",
+   "title": "FE-04 workspace surfaces fe04.41.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "42",
+   "key": "fe04.42.primary",
+   "title": "FE-04 workspace surfaces fe04.42.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 181
+  },
+  {
+   "id": "42",
+   "key": "fe04.42.recovery",
+   "title": "FE-04 workspace surfaces fe04.42.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "43",
+   "key": "fe04.43.primary",
+   "title": "FE-04 CHECK company and evidence fe04.43.primary company overview shows key figures and opens assistant",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 175
+  },
+  {
+   "id": "43",
+   "key": "fe04.43.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.43.recovery company load failure retries and recovers",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 2512
+  },
+  {
+   "id": "44",
+   "key": "fe04.44.primary",
+   "title": "FE-04 CHECK company and evidence fe04.44.primary profile shows sector, identity and verified summary",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 88
+  },
+  {
+   "id": "44",
+   "key": "fe04.44.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.44.recovery price failure is distinct and report stays intact",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 114
+  },
+  {
+   "id": "45",
+   "key": "fe04.45.primary",
+   "title": "FE-04 CHECK company and evidence fe04.45.primary income figures trace to evidence by period",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 302
+  },
+  {
+   "id": "45",
+   "key": "fe04.45.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.45.recovery empty financials say no metrics, not zero",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 170
+  },
+  {
+   "id": "46",
+   "key": "fe04.46.primary",
+   "title": "FE-04 CHECK company and evidence fe04.46.primary balance-sheet leverage expands with reconciliation status",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 133
+  },
+  {
+   "id": "46",
+   "key": "fe04.46.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.46.recovery insufficient balance data is labelled, never zero-filled",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 115
+  },
+  {
+   "id": "47",
+   "key": "fe04.47.primary",
+   "title": "FE-04 CHECK company and evidence fe04.47.primary cash-flow related figures keep source links",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 181
+  },
+  {
+   "id": "47",
+   "key": "fe04.47.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.47.recovery missing figure evidence does not fabricate a source",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 101
+  },
+  {
+   "id": "48",
+   "key": "fe04.48.primary",
+   "title": "FE-04 CHECK company and evidence fe04.48.primary ratios inspect definition, inputs and formula",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 196
+  },
+  {
+   "id": "48",
+   "key": "fe04.48.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.48.recovery evidence dialog escapes back to the originating cell",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 222
+  },
+  {
+   "id": "49",
+   "key": "fe04.49.primary",
+   "title": "FE-04 CHECK company and evidence fe04.49.primary profitability margin compares over periods",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 153
+  },
+  {
+   "id": "49",
+   "key": "fe04.49.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.49.recovery not-applicable profitability is explicit",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "50",
+   "key": "fe04.50.primary",
+   "title": "FE-04 CHECK company and evidence fe04.50.primary growth figure shows with its source",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 69
+  },
+  {
+   "id": "50",
+   "key": "fe04.50.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.50.recovery missing growth base stays not available",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 89
+  },
+  {
+   "id": "51",
+   "key": "fe04.51.primary",
+   "title": "FE-04 CHECK company and evidence fe04.51.primary liquidity and solvency review debt coverage",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 29
+  },
+  {
+   "id": "51",
+   "key": "fe04.51.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.51.recovery solvency gaps are named in data quality",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 99
+  },
+  {
+   "id": "52",
+   "key": "fe04.52.primary",
+   "title": "FE-04 CHECK company and evidence fe04.52.primary efficiency metrics list with applicability status",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 174
+  },
+  {
+   "id": "52",
+   "key": "fe04.52.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.52.recovery efficiency trend chart withholds missing points",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 33
+  },
+  {
+   "id": "53",
+   "key": "fe04.53.primary",
+   "title": "FE-04 CHECK company and evidence fe04.53.primary historical trend has a text alternative series",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 94
+  },
+  {
+   "id": "53",
+   "key": "fe04.53.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.53.recovery no valued trail shows chart error, not a flat line",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 89
+  },
+  {
+   "id": "54",
+   "key": "fe04.54.primary",
+   "title": "FE-04 workspace surfaces fe04.54.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 145
+  },
+  {
+   "id": "54",
+   "key": "fe04.54.recovery",
+   "title": "FE-04 workspace surfaces fe04.54.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "55",
+   "key": "fe04.55.primary",
+   "title": "FE-04 workspace surfaces fe04.55.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 149
+  },
+  {
+   "id": "55",
+   "key": "fe04.55.recovery",
+   "title": "FE-04 workspace surfaces fe04.55.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "56",
+   "key": "fe04.56.primary",
+   "title": "FE-04 CHECK company and evidence fe04.56.primary financial health expands drivers and gaps",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 108
+  },
+  {
+   "id": "56",
+   "key": "fe04.56.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.56.recovery unpublished scores stay not available",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 100
+  },
+  {
+   "id": "57",
+   "key": "fe04.57.primary",
+   "title": "FE-04 CHECK company and evidence fe04.57.primary company risk shows dated triggered drivers",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 86
+  },
+  {
+   "id": "57",
+   "key": "fe04.57.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.57.recovery no risk findings is not presented as safe",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 21
+  },
+  {
+   "id": "58",
+   "key": "fe04.58.primary",
+   "title": "FE-04 workspace surfaces fe04.58.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 207
+  },
+  {
+   "id": "58",
+   "key": "fe04.58.recovery",
+   "title": "FE-04 workspace surfaces fe04.58.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "59",
+   "key": "fe04.59.primary",
+   "title": "FE-04 workspace surfaces fe04.59.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 97
+  },
+  {
+   "id": "59",
+   "key": "fe04.59.recovery",
+   "title": "FE-04 workspace surfaces fe04.59.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "60",
+   "key": "fe04.60.primary",
+   "title": "FE-04 CHECK company and evidence fe04.60.primary filings tab lists filing references",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 91
+  },
+  {
+   "id": "60",
+   "key": "fe04.60.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.60.recovery none-found filings name the checked range",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 88
+  },
+  {
+   "id": "61",
+   "key": "fe04.61.primary",
+   "title": "FE-04 workspace surfaces fe04.61.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 49
+  },
+  {
+   "id": "61",
+   "key": "fe04.61.recovery",
+   "title": "FE-04 workspace surfaces fe04.61.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "62",
+   "key": "fe04.62.primary",
+   "title": "FE-04 workspace surfaces fe04.62.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 144
+  },
+  {
+   "id": "62",
+   "key": "fe04.62.recovery",
+   "title": "FE-04 workspace surfaces fe04.62.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 51
+  },
+  {
+   "id": "63",
+   "key": "fe04.63.primary",
+   "title": "FE-04 workspace surfaces fe04.63.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 101
+  },
+  {
+   "id": "63",
+   "key": "fe04.63.recovery",
+   "title": "FE-04 workspace surfaces fe04.63.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "64",
+   "key": "fe04.64.primary",
+   "title": "FE-04 CHECK company and evidence fe04.64.primary evidence inspection opens from a metric",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "64",
+   "key": "fe04.64.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.64.recovery evidence failure keeps the report usable",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 284
+  },
+  {
+   "id": "65",
+   "key": "fe04.65.primary",
+   "title": "FE-04 workspace surfaces fe04.65.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 209
+  },
+  {
+   "id": "65",
+   "key": "fe04.65.recovery",
+   "title": "FE-04 workspace surfaces fe04.65.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 11
+  },
+  {
+   "id": "66",
+   "key": "fe04.66.primary",
+   "title": "FE-04 CHECK company and evidence fe04.66.primary calculation inspector traces inputs and units",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 233
+  },
+  {
+   "id": "66",
+   "key": "fe04.66.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.66.recovery calculation with missing inputs abstains",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 157
+  },
+  {
+   "id": "67",
+   "key": "fe04.67.primary",
+   "title": "FE-04 CHECK company and evidence fe04.67.primary provenance follows source and filing date",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 99
+  },
+  {
+   "id": "67",
+   "key": "fe04.67.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.67.recovery incomplete provenance is flagged, not hidden",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 25
+  },
+  {
+   "id": "68",
+   "key": "fe04.68.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.68.primary conflicting evidence shows verified figures only",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 46
+  },
+  {
+   "id": "68",
+   "key": "fe04.68.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.68.recovery conflict resolution abstains from the unverified claim",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 50
+  },
+  {
+   "id": "69",
+   "key": "fe04.69.primary",
+   "title": "FE-04 CHECK company and evidence fe04.69.primary missing and stale data list affected figures",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 109
+  },
+  {
+   "id": "69",
+   "key": "fe04.69.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.69.recovery no stored price is not available, never zero",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 104
+  },
+  {
+   "id": "70",
+   "key": "fe04.70.primary",
+   "title": "FE-04 CHECK company and evidence fe04.70.primary quality coverage drills to field status",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 96
+  },
+  {
+   "id": "70",
+   "key": "fe04.70.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.70.recovery complete provenance shows its badge",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 81
+  },
+  {
+   "id": "71",
+   "key": "fe04.71.primary",
+   "title": "FE-04 workspace surfaces fe04.71.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "71",
+   "key": "fe04.71.recovery",
+   "title": "FE-04 workspace surfaces fe04.71.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "72",
+   "key": "fe04.72.primary",
+   "title": "FE-04 CHECK company and evidence fe04.72.primary claim verification marks verified-figure summary",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "72",
+   "key": "fe04.72.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.72.recovery unverified summary claims no verifier pass",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 65
+  },
+  {
+   "id": "73",
+   "key": "fe04.73.primary",
+   "title": "FE-04 CHECK company and evidence fe04.73.primary macro dashboard switches indicator groups with attribution",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 19
+  },
+  {
+   "id": "73",
+   "key": "fe04.73.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.73.recovery unavailable macro group names its reason",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 69
+  },
+  {
+   "id": "74",
+   "key": "fe04.74.primary",
+   "title": "FE-04 CHECK company and evidence fe04.74.primary economic indicator shows value, unit and period",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 31
+  },
+  {
+   "id": "74",
+   "key": "fe04.74.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.74.recovery unknown indicator gets a generic label, not raw code",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 70
+  },
+  {
+   "id": "75",
+   "key": "fe04.75.primary",
+   "title": "FE-04 CHECK company and evidence fe04.75.primary event timeline filters to filing events with links",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 157
+  },
+  {
+   "id": "75",
+   "key": "fe04.75.recovery",
+   "title": "FE-04 CHECK company and evidence fe04.75.recovery filing-event error is distinct from none found",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 61
+  },
+  {
+   "id": "76",
+   "key": "fe04.76.primary",
+   "title": "FE-04 workspace surfaces fe04.76.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 296
+  },
+  {
+   "id": "76",
+   "key": "fe04.76.recovery",
+   "title": "FE-04 workspace surfaces fe04.76.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "77",
+   "key": "fe04.77.primary",
+   "title": "FE-04 workspace surfaces fe04.77.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "77",
+   "key": "fe04.77.recovery",
+   "title": "FE-04 workspace surfaces fe04.77.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "78",
+   "key": "fe04.78.primary",
+   "title": "FE-04 workspace surfaces fe04.78.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 111
+  },
+  {
+   "id": "78",
+   "key": "fe04.78.recovery",
+   "title": "FE-04 workspace surfaces fe04.78.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 9
+  },
+  {
+   "id": "79",
+   "key": "fe04.79.primary",
+   "title": "FE-04 workspace surfaces fe04.79.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 168
+  },
+  {
+   "id": "79",
+   "key": "fe04.79.recovery",
+   "title": "FE-04 workspace surfaces fe04.79.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "80",
+   "key": "fe04.80.primary",
+   "title": "FE-04 workspace surfaces fe04.80.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 44
+  },
+  {
+   "id": "80",
+   "key": "fe04.80.recovery",
+   "title": "FE-04 workspace surfaces fe04.80.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 43
+  },
+  {
+   "id": "81",
+   "key": "fe04.81.primary",
+   "title": "FE-04 workspace surfaces fe04.81.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 96
+  },
+  {
+   "id": "81",
+   "key": "fe04.81.recovery",
+   "title": "FE-04 workspace surfaces fe04.81.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "82",
+   "key": "fe04.82.primary",
+   "title": "FE-04 workspace surfaces fe04.82.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 105
+  },
+  {
+   "id": "82",
+   "key": "fe04.82.recovery",
+   "title": "FE-04 workspace surfaces fe04.82.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "83",
+   "key": "fe04.83.primary",
+   "title": "FE-04 workspace surfaces fe04.83.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 86
+  },
+  {
+   "id": "83",
+   "key": "fe04.83.recovery",
+   "title": "FE-04 workspace surfaces fe04.83.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "84",
+   "key": "fe04.84.primary",
+   "title": "FE-04 workspace surfaces fe04.84.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 98
+  },
+  {
+   "id": "84",
+   "key": "fe04.84.recovery",
+   "title": "FE-04 workspace surfaces fe04.84.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 8
+  },
+  {
+   "id": "85",
+   "key": "fe04.85.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.85.primary company comparison swaps the viewed company against median and range",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 71
+  },
+  {
+   "id": "85",
+   "key": "fe04.85.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.85.recovery comparison with no peers says so, never ranks",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 19
+  },
+  {
+   "id": "86",
+   "key": "fe04.86.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.86.primary industry peers cohort filters by sector",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 87
+  },
+  {
+   "id": "86",
+   "key": "fe04.86.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.86.recovery watchlist-only cohort exclusion is explicit and reversible",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 93
+  },
+  {
+   "id": "87",
+   "key": "fe04.87.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.87.primary metric comparison aligns period and unit before position",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "87",
+   "key": "fe04.87.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.87.recovery missing metric renders not available, not zero",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 26
+  },
+  {
+   "id": "88",
+   "key": "fe04.88.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.88.primary risk comparison is dimension by dimension with evidence",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 53
+  },
+  {
+   "id": "88",
+   "key": "fe04.88.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.88.recovery risk comparison never declares a winner",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 25
+  },
+  {
+   "id": "89",
+   "key": "fe04.89.primary",
+   "title": "FE-04 workspace surfaces fe04.89.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 88
+  },
+  {
+   "id": "89",
+   "key": "fe04.89.recovery",
+   "title": "FE-04 workspace surfaces fe04.89.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 9
+  },
+  {
+   "id": "90",
+   "key": "fe04.90.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.90.primary assistant answers a contextual question with citations",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 63
+  },
+  {
+   "id": "90",
+   "key": "fe04.90.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.90.recovery failed ask retries without duplicating the question",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 97
+  },
+  {
+   "id": "91",
+   "key": "fe04.91.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.91.primary conversation history fills the question for reuse",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 103
+  },
+  {
+   "id": "91",
+   "key": "fe04.91.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.91.recovery history failure offers retry and recovers",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 58
+  },
+  {
+   "id": "92",
+   "key": "fe04.92.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.92.primary company chat names its explicit context",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 17
+  },
+  {
+   "id": "92",
+   "key": "fe04.92.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.92.recovery no company chosen asks first, sends nothing",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 4
+  },
+  {
+   "id": "93",
+   "key": "fe04.93.primary",
+   "title": "FE-04 workspace surfaces fe04.93.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 35
+  },
+  {
+   "id": "93",
+   "key": "fe04.93.recovery",
+   "title": "FE-04 workspace surfaces fe04.93.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "94",
+   "key": "fe04.94.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.94.primary answer verification shows the verifier result",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 36
+  },
+  {
+   "id": "94",
+   "key": "fe04.94.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.94.recovery failed verification withholds the answer text",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 40
+  },
+  {
+   "id": "95",
+   "key": "fe04.95.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.95.primary conflicting answer explains why it is unresolved",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "95",
+   "key": "fe04.95.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.95.recovery advice question gets refusal without an ask call",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 37
+  },
+  {
+   "id": "96",
+   "key": "fe04.96.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.96.primary abstention identifies missing evidence",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 55
+  },
+  {
+   "id": "96",
+   "key": "fe04.96.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.96.recovery empty question is not sent",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 32
+  },
+  {
+   "id": "97",
+   "key": "fe04.97.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.97.primary voice unavailable falls back to typed questions",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 65
+  },
+  {
+   "id": "97",
+   "key": "fe04.97.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.97.recovery voice output toggle is explicit and reversible",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 48
+  },
+  {
+   "id": "98",
+   "key": "fe04.98.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.98.primary Urdu explanations switch language and direction copy",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 35
+  },
+  {
+   "id": "98",
+   "key": "fe04.98.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.98.recovery switching back to English restores formulas intact",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 91
+  },
+  {
+   "id": "99",
+   "key": "fe04.99.primary",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.99.primary watchlist lists saved companies and opens one",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 58
+  },
+  {
+   "id": "99",
+   "key": "fe04.99.recovery",
+   "title": "FE-04 CHECK comparison, assistant, personal fe04.99.recovery empty watchlist explains itself without prices",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 8
+  },
+  {
+   "id": "ADM-01",
+   "key": "fe04.ADM-01.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-01.primary admin dashboard summarises loaded accounts",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 16
+  },
+  {
+   "id": "ADM-01",
+   "key": "fe04.ADM-01.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-01.recovery admin load failure fails closed with retry",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 15
+  },
+  {
+   "id": "ADM-02",
+   "key": "fe04.ADM-02.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-02.primary admin searches accounts and disables through confirmation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 35
+  },
+  {
+   "id": "ADM-02",
+   "key": "fe04.ADM-02.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-02.recovery admin cannot disable their own account here",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-03",
+   "key": "fe04.ADM-03.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-03.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 56
+  },
+  {
+   "id": "ADM-03",
+   "key": "fe04.ADM-03.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-03.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-04",
+   "key": "fe04.ADM-04.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-04.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 50
+  },
+  {
+   "id": "ADM-04",
+   "key": "fe04.ADM-04.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-04.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "ADM-05",
+   "key": "fe04.ADM-05.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-05.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 63
+  },
+  {
+   "id": "ADM-05",
+   "key": "fe04.ADM-05.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-05.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-06",
+   "key": "fe04.ADM-06.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-06.primary providers are inspected with status, never edited here",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 13
+  },
+  {
+   "id": "ADM-06",
+   "key": "fe04.ADM-06.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.ADM-06.recovery provider health down is distinct from source status",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 13
+  },
+  {
+   "id": "ADM-07",
+   "key": "fe04.ADM-07.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-07.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 77
+  },
+  {
+   "id": "ADM-07",
+   "key": "fe04.ADM-07.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-07.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-08",
+   "key": "fe04.ADM-08.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-08.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 51
+  },
+  {
+   "id": "ADM-08",
+   "key": "fe04.ADM-08.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-08.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-09",
+   "key": "fe04.ADM-09.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-09.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 55
+  },
+  {
+   "id": "ADM-09",
+   "key": "fe04.ADM-09.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-09.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-10",
+   "key": "fe04.ADM-10.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-10.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 54
+  },
+  {
+   "id": "ADM-10",
+   "key": "fe04.ADM-10.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-10.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 59
+  },
+  {
+   "id": "ADM-11",
+   "key": "fe04.ADM-11.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-11.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 62
+  },
+  {
+   "id": "ADM-11",
+   "key": "fe04.ADM-11.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-11.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-12",
+   "key": "fe04.ADM-12.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-12.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 50
+  },
+  {
+   "id": "ADM-12",
+   "key": "fe04.ADM-12.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-12.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-13",
+   "key": "fe04.ADM-13.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-13.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "ADM-13",
+   "key": "fe04.ADM-13.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-13.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-14",
+   "key": "fe04.ADM-14.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-14.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 47
+  },
+  {
+   "id": "ADM-14",
+   "key": "fe04.ADM-14.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-14.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "ADM-15",
+   "key": "fe04.ADM-15.primary",
+   "title": "FE-04 workspace surfaces fe04.ADM-15.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 55
+  },
+  {
+   "id": "ADM-15",
+   "key": "fe04.ADM-15.recovery",
+   "title": "FE-04 workspace surfaces fe04.ADM-15.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-01",
+   "key": "fe04.DEV-01.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.DEV-01.primary system health reports reachability only",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "DEV-01",
+   "key": "fe04.DEV-01.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.DEV-01.recovery system health failure does not hide source cards",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 11
+  },
+  {
+   "id": "DEV-02",
+   "key": "fe04.DEV-02.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-02.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 46
+  },
+  {
+   "id": "DEV-02",
+   "key": "fe04.DEV-02.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-02.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-03",
+   "key": "fe04.DEV-03.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-03.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 131
+  },
+  {
+   "id": "DEV-03",
+   "key": "fe04.DEV-03.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-03.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "DEV-04",
+   "key": "fe04.DEV-04.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-04.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 61
+  },
+  {
+   "id": "DEV-04",
+   "key": "fe04.DEV-04.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-04.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 53
+  },
+  {
+   "id": "DEV-05",
+   "key": "fe04.DEV-05.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-05.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 96
+  },
+  {
+   "id": "DEV-05",
+   "key": "fe04.DEV-05.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-05.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 12
+  },
+  {
+   "id": "DEV-06",
+   "key": "fe04.DEV-06.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-06.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 72
+  },
+  {
+   "id": "DEV-06",
+   "key": "fe04.DEV-06.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-06.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 11
+  },
+  {
+   "id": "DEV-07",
+   "key": "fe04.DEV-07.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-07.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 74
+  },
+  {
+   "id": "DEV-07",
+   "key": "fe04.DEV-07.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-07.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 16
+  },
+  {
+   "id": "DEV-08",
+   "key": "fe04.DEV-08.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-08.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 56
+  },
+  {
+   "id": "DEV-08",
+   "key": "fe04.DEV-08.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-08.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 63
+  },
+  {
+   "id": "DEV-09",
+   "key": "fe04.DEV-09.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-09.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 58
+  },
+  {
+   "id": "DEV-09",
+   "key": "fe04.DEV-09.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-09.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-10",
+   "key": "fe04.DEV-10.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-10.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 55
+  },
+  {
+   "id": "DEV-10",
+   "key": "fe04.DEV-10.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-10.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-11",
+   "key": "fe04.DEV-11.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-11.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 51
+  },
+  {
+   "id": "DEV-11",
+   "key": "fe04.DEV-11.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-11.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-12",
+   "key": "fe04.DEV-12.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-12.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 54
+  },
+  {
+   "id": "DEV-12",
+   "key": "fe04.DEV-12.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-12.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 12
+  },
+  {
+   "id": "DEV-13",
+   "key": "fe04.DEV-13.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-13.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 66
+  },
+  {
+   "id": "DEV-13",
+   "key": "fe04.DEV-13.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-13.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-14",
+   "key": "fe04.DEV-14.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-14.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 81
+  },
+  {
+   "id": "DEV-14",
+   "key": "fe04.DEV-14.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-14.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-15",
+   "key": "fe04.DEV-15.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-15.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 80
+  },
+  {
+   "id": "DEV-15",
+   "key": "fe04.DEV-15.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-15.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 52
+  },
+  {
+   "id": "DEV-16",
+   "key": "fe04.DEV-16.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-16.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 44
+  },
+  {
+   "id": "DEV-16",
+   "key": "fe04.DEV-16.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-16.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "DEV-17",
+   "key": "fe04.DEV-17.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-17.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 44
+  },
+  {
+   "id": "DEV-17",
+   "key": "fe04.DEV-17.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-17.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "DEV-18",
+   "key": "fe04.DEV-18.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-18.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 53
+  },
+  {
+   "id": "DEV-18",
+   "key": "fe04.DEV-18.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-18.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "DEV-19",
+   "key": "fe04.DEV-19.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-19.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 71
+  },
+  {
+   "id": "DEV-19",
+   "key": "fe04.DEV-19.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-19.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "DEV-20",
+   "key": "fe04.DEV-20.primary",
+   "title": "FE-04 workspace surfaces fe04.DEV-20.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 98
+  },
+  {
+   "id": "DEV-20",
+   "key": "fe04.DEV-20.recovery",
+   "title": "FE-04 workspace surfaces fe04.DEV-20.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "FUT-01",
+   "key": "fe04.FUT-01.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-01.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 111
+  },
+  {
+   "id": "FUT-01",
+   "key": "fe04.FUT-01.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-01.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-02",
+   "key": "fe04.FUT-02.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-02.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 173
+  },
+  {
+   "id": "FUT-02",
+   "key": "fe04.FUT-02.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-02.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-03",
+   "key": "fe04.FUT-03.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-03.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 133
+  },
+  {
+   "id": "FUT-03",
+   "key": "fe04.FUT-03.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-03.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-04",
+   "key": "fe04.FUT-04.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-04.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 94
+  },
+  {
+   "id": "FUT-04",
+   "key": "fe04.FUT-04.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-04.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-05",
+   "key": "fe04.FUT-05.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-05.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 102
+  },
+  {
+   "id": "FUT-05",
+   "key": "fe04.FUT-05.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-05.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 56
+  },
+  {
+   "id": "FUT-06",
+   "key": "fe04.FUT-06.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-06.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 88
+  },
+  {
+   "id": "FUT-06",
+   "key": "fe04.FUT-06.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-06.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-07",
+   "key": "fe04.FUT-07.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-07.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 90
+  },
+  {
+   "id": "FUT-07",
+   "key": "fe04.FUT-07.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-07.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-08",
+   "key": "fe04.FUT-08.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.FUT-08.primary white-label preview switches accessible theme",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 37
+  },
+  {
+   "id": "FUT-08",
+   "key": "fe04.FUT-08.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.FUT-08.recovery theme preview resets to light",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 38
+  },
+  {
+   "id": "FUT-09",
+   "key": "fe04.FUT-09.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-09.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 99
+  },
+  {
+   "id": "FUT-09",
+   "key": "fe04.FUT-09.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-09.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-10",
+   "key": "fe04.FUT-10.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-10.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 86
+  },
+  {
+   "id": "FUT-10",
+   "key": "fe04.FUT-10.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-10.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-11",
+   "key": "fe04.FUT-11.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-11.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 50
+  },
+  {
+   "id": "FUT-11",
+   "key": "fe04.FUT-11.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-11.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 8
+  },
+  {
+   "id": "FUT-12",
+   "key": "fe04.FUT-12.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-12.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 91
+  },
+  {
+   "id": "FUT-12",
+   "key": "fe04.FUT-12.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-12.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 11
+  },
+  {
+   "id": "FUT-13",
+   "key": "fe04.FUT-13.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-13.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 87
+  },
+  {
+   "id": "FUT-13",
+   "key": "fe04.FUT-13.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-13.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 54
+  },
+  {
+   "id": "FUT-14",
+   "key": "fe04.FUT-14.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-14.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 87
+  },
+  {
+   "id": "FUT-14",
+   "key": "fe04.FUT-14.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-14.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "FUT-15",
+   "key": "fe04.FUT-15.primary",
+   "title": "FE-04 workspace surfaces fe04.FUT-15.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 110
+  },
+  {
+   "id": "FUT-15",
+   "key": "fe04.FUT-15.recovery",
+   "title": "FE-04 workspace surfaces fe04.FUT-15.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 7
+  },
+  {
+   "id": "SYS-01",
+   "key": "fe04.SYS-01.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-01.primary loading skeleton has busy semantics then resolves",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 34
+  },
+  {
+   "id": "SYS-01",
+   "key": "fe04.SYS-01.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-01.recovery skeleton component announces its label",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 5
+  },
+  {
+   "id": "SYS-02",
+   "key": "fe04.SYS-02.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-02.primary empty state explains first use with an action",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "SYS-02",
+   "key": "fe04.SYS-02.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-02.recovery empty company list offers retry, not zero results",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 17
+  },
+  {
+   "id": "SYS-03",
+   "key": "fe04.SYS-03.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-03.primary insufficient evidence withholds scores",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 22
+  },
+  {
+   "id": "SYS-03",
+   "key": "fe04.SYS-03.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-03.recovery empty report summary offers retry",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 24
+  },
+  {
+   "id": "SYS-04",
+   "key": "fe04.SYS-04.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-04.primary conflicting evidence opens verified comparison",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 34
+  },
+  {
+   "id": "SYS-04",
+   "key": "fe04.SYS-04.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-04.recovery peers degrade gracefully on failure",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 49
+  },
+  {
+   "id": "SYS-05",
+   "key": "fe04.SYS-05.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-05.primary outdated information shows stale labelling",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 40
+  },
+  {
+   "id": "SYS-05",
+   "key": "fe04.SYS-05.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-05.recovery archived view keeps the report readable",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 52
+  },
+  {
+   "id": "SYS-06",
+   "key": "fe04.SYS-06.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-06.primary unsupported company search offers alternatives",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 27
+  },
+  {
+   "id": "SYS-06",
+   "key": "fe04.SYS-06.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-06.recovery candidate companies remain browsable after no match",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 34
+  },
+  {
+   "id": "SYS-07",
+   "key": "fe04.SYS-07.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-07.primary unsupported market explains coverage without mixing currencies",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 14
+  },
+  {
+   "id": "SYS-07",
+   "key": "fe04.SYS-07.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-07.recovery supported US macro still loads beside the gap",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 17
+  },
+  {
+   "id": "SYS-08",
+   "key": "fe04.SYS-08.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-08.primary offline banner states unavailable actions",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 2
+  },
+  {
+   "id": "SYS-08",
+   "key": "fe04.SYS-08.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-08.recovery reconnect health check distinguishes service state",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "SYS-09",
+   "key": "fe04.SYS-09.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-09.primary connection error preserves retry without duplicate mutation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 31
+  },
+  {
+   "id": "SYS-09",
+   "key": "fe04.SYS-09.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-09.recovery error state retry is a single explicit action",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 6
+  },
+  {
+   "id": "SYS-10",
+   "key": "fe04.SYS-10.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-10.primary expired session surfaces an auth error, not private data",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 36
+  },
+  {
+   "id": "SYS-10",
+   "key": "fe04.SYS-10.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-10.recovery switching auth tab clears the stale error",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 44
+  },
+  {
+   "id": "SYS-11",
+   "key": "fe04.SYS-11.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-11.primary access denied prevents private admin content",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "SYS-11",
+   "key": "fe04.SYS-11.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-11.recovery denied state offers safe retry navigation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 15
+  },
+  {
+   "id": "SYS-12",
+   "key": "fe04.SYS-12.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-12.primary page missing recovers via search or home",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 11
+  },
+  {
+   "id": "SYS-12",
+   "key": "fe04.SYS-12.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-12.recovery page missing home link works",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 10
+  },
+  {
+   "id": "SYS-13",
+   "key": "fe04.SYS-13.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-13.primary internal error shows a safe reference and retry",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 15
+  },
+  {
+   "id": "SYS-13",
+   "key": "fe04.SYS-13.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-13.recovery internal error offers a working page",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 13
+  },
+  {
+   "id": "SYS-14",
+   "key": "fe04.SYS-14.primary",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-14.primary maintenance pauses figures plainly",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 5
+  },
+  {
+   "id": "SYS-14",
+   "key": "fe04.SYS-14.recovery",
+   "title": "FE-04 CHECK learn, settings, admin, system fe04.SYS-14.recovery maintenance still offers safe navigation",
+   "outcome": "passed",
+   "spec": "frontend/src/fe04-check.test.tsx",
+   "duration_ms": 12
+  },
+  {
+   "id": "SYS-15",
+   "key": "fe04.SYS-15.primary",
+   "title": "FE-04 workspace surfaces fe04.SYS-15.primary reviews its own entered criteria honestly",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 311
+  },
+  {
+   "id": "SYS-15",
+   "key": "fe04.SYS-15.recovery",
+   "title": "FE-04 workspace surfaces fe04.SYS-15.recovery restriction or dirty guard protects the task",
+   "outcome": "passed",
+   "spec": "frontend/src/features/shell/workspace/fe04-workspace.test.tsx",
+   "duration_ms": 85
+  }
+ ]
+}

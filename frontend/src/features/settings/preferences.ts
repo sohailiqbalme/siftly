@@ -7,6 +7,7 @@ const KEYS = {
   voiceLanguage: "siftly-voice-language",
   experience: "siftly-experience",
   onboardingDone: "siftly-onboarding-done",
+  onboardingStep: "siftly-onboarding-step",
 } as const;
 
 function read(key: string): string | null {
@@ -48,4 +49,22 @@ export function isOnboardingDone(): boolean {
 
 export function markOnboardingDone(): void {
   write(KEYS.onboardingDone, "true");
+}
+
+/** Resume point for an unfinished onboarding run (device only). */
+export function getOnboardingStep(): number {
+  const value = Number(read(KEYS.onboardingStep));
+  return value === 2 || value === 3 ? value : 1;
+}
+
+export function setOnboardingStep(step: number): void {
+  write(KEYS.onboardingStep, String(step));
+}
+
+export function clearOnboardingStep(): void {
+  try {
+    window.localStorage.removeItem(KEYS.onboardingStep);
+  } catch {
+    // Private mode: nothing was persisted.
+  }
 }
