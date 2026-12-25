@@ -20,7 +20,7 @@ def validate(cov, inv):
         passed={c["case_id"] for c in r.get("test_cases",[]) if c.get("outcome")=="passed"}
         for c in r.get("test_cases",[]):
             if c.get("outcome") in ("skipped","pending") and c["case_id"] in passed: fails.append(f"{r['id']} skipped-as-pass")
-            if c["case_id"] not in (r["primary_key"],r["recovery_key"]): fails.append(f"{r['id']} orphan case {c['key']}")
+            if c["case_id"] not in (r["primary_key"],r["recovery_key"]): fails.append(f"{r['id']} orphan case {c['case_id']}")
         if r["frontend_status"]=="COMPLETE" and not {r["primary_key"],r["recovery_key"]}<=passed:
             fails.append(f"{r['id']} COMPLETE without both passed cases")
     c=cov.get("counts",{})
@@ -33,5 +33,7 @@ def main():
     fails=validate(cov,inv)
     for f in fails: print("FAIL",f)
     print("PASS inventory" if not fails else f"{len(fails)} failures")
-    return 0 if (not fails or a.report_only) else 1
+    # Report-only still fails on malformed evidence; it only
+    # skips execution, it never converts a failure into a pass.
+    return 0 if not fails else 1
 if __name__=="__main__": sys.exit(main())

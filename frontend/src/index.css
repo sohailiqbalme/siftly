@@ -123,8 +123,12 @@ button {
    must still wrap instead of overflowing their column. */
 .learn-option,
 .command-item,
-.footer-col button {
+.footer-col button,
+.ws-card,
+.ws-related button,
+.ws-actions button {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 input,
@@ -1518,7 +1522,7 @@ html[lang="ur"] .faq-list summary {
 
 .auth-split {
   display: grid;
-  grid-template-columns: 44% 56%;
+  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
   min-height: calc(100vh - 38px);
   min-height: calc(100svh - 38px);
 }
@@ -1583,6 +1587,8 @@ html[lang="ur"] .auth-forest .auth-motto {
 .auth-card {
   width: 100%;
   max-width: 460px;
+  min-width: 0;
+  box-sizing: border-box;
   background: var(--color-panel);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -2004,6 +2010,13 @@ html[lang="ur"] .auth-forest .auth-motto {
   }
   .auth-forest {
     padding: 28px 22px;
+  }
+  .auth-form-side {
+    padding: 24px 16px;
+    min-width: 0;
+  }
+  .auth-card {
+    padding: 20px 16px;
   }
   .auth-forest h2 {
     font-size: 28px;
@@ -2470,15 +2483,18 @@ html[lang="ur"] .footer-col h3 {
 }
 .ws-directory {
   list-style: none;
+  min-width: 0;
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
 }
 .ws-card {
   display: grid;
   gap: 6px;
+  min-width: 0;
+  box-sizing: border-box;
   text-align: start;
   width: 100%;
   min-height: 44px;

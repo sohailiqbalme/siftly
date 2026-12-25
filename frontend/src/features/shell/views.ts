@@ -99,15 +99,31 @@ export function hashForView(view: View, ticker?: string | null): string {
   return `#${VIEW_PATHS[view]}`;
 }
 
+/** Decode one route segment exactly once. Malformed percent
+ * sequences or invalid UTF-8 yield null so the caller can recover
+ * with the not-found view instead of throwing during render. */
+function decodeSegment(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
 export function parseHash(hash: string): { view: View; ticker: string | null } {
-  const path = hash.replace(/^#/, "").split("?")[0] || "/";
+  const rawPath = hash.replace(/^#/, "").split("?")[0] || "/";
+  const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") || "/" : rawPath;
   const workspaceMatch = /^\/workspace\/([^/]+)$/.exec(path);
   if (workspaceMatch) {
-    return { view: "workspace", ticker: decodeURIComponent(workspaceMatch[1]) };
+    const slug = decodeSegment(workspaceMatch[1]);
+    return slug ? { view: "workspace", ticker: slug } : { view: "not-found", ticker: null };
   }
   const companyMatch = /^\/company\/([^/]+)$/.exec(path);
   if (companyMatch) {
-    return { view: "company", ticker: decodeURIComponent(companyMatch[1]).toUpperCase() };
+    const ticker = decodeSegment(companyMatch[1]);
+    return ticker
+      ? { view: "company", ticker: ticker.toUpperCase() }
+      : { view: "not-found", ticker: null };
   }
   for (const [view, viewPath] of Object.entries(VIEW_PATHS) as [View, string][]) {
     if (viewPath === path) {

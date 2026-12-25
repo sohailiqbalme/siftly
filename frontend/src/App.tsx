@@ -27,6 +27,12 @@ import {
   type View,
 } from "./features/shell/views";
 import { isOnboardingDone } from "./features/settings/preferences";
+import {
+  allowNextNavigation,
+  consumeAllowedNavigation,
+  isNavigationGuarded,
+  requestNavigation,
+} from "./features/shell/navigationGuard";
 
 /** Theme/language/watchlist preferences live on this device only.
  * Login tokens never touch localStorage — the session is an httpOnly
@@ -101,12 +107,28 @@ export default function App() {
     userRef.current = user;
   }, [user]);
 
-  const navigate = useCallback((next: View, nextTicker?: string | null) => {
+  const navigate = useCallback((next: View, nextTicker?: string | null, force = false) => {
+    // Any navigation decision closes overlays first, whichever entry
+    // point asked (palette selection, footer, sidebar, sign-out).
+    setPaletteOpen(false);
+    setShortcutsOpen(false);
+    setMoreOpen(false);
     const hash = hashForView(next, nextTicker);
-    if (window.location.hash !== hash) {
-      window.location.hash = hash;
+    const proceed = () => {
+      allowNextNavigation(hash);
+      if (window.location.hash !== hash) {
+        window.location.hash = hash;
+      }
+      setView(next);
+    };
+    // One decision before unmount: a dirty draft anywhere in the
+    // current screen intercepts every entry point (footer, sidebar,
+    // palette, bottom menu) until the user keeps editing or discards.
+    // Mandatory sign-out/session expiry passes force and never waits.
+    if (!force && hash !== window.location.hash && requestNavigation(hash, proceed)) {
+      return;
     }
-    setView(next);
+    proceed();
   }, []);
 
   const goTo = useCallback(
@@ -137,6 +159,17 @@ export default function App() {
   // Hash changes (back/forward, pasted link) drive the view.
   useEffect(() => {
     const onHashChange = () => {
+      // Overlays never survive navigation: a palette left open across
+      // a hash change would cover the new screen and intercept its
+      // clicks until Escape.
+      setPaletteOpen(false);
+      setShortcutsOpen(false);
+      setMoreOpen(false);
+      // A dirty screen restores its own hash and asks first; do not
+      // unmount it from here. An approved discard is allowed through.
+      if (isNavigationGuarded() && !consumeAllowedNavigation(window.location.hash)) {
+        return;
+      }
       const route = parseHash(window.location.hash);
       if (route.view === "workspace") setSurfaceSlug(route.ticker);
       else if (route.ticker) setTicker(route.ticker);
@@ -227,7 +260,7 @@ export default function App() {
       setUser(null);
       setTicker(null);
       setGateShown(true);
-      navigate("login");
+      navigate("login", null, true);
     });
     return () => setUnauthorizedHandler(null);
   }, [navigate]);
@@ -333,7 +366,7 @@ export default function App() {
       setUser(null);
       setTicker(null);
       setNotice(null);
-      navigate("landing");
+      navigate("landing", null, true);
     });
   }, [navigate]);
 
@@ -419,7 +452,7 @@ export default function App() {
         userRef.current = null;
         setUser(null);
         setTicker(null);
-        navigate("landing");
+        navigate("landing", null, true);
       }}
     />
   );

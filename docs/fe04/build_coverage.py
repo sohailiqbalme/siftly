@@ -7,7 +7,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 def build(inv, manifest):
     cases = {}
+    known = {i["id"] for i in inv["items"]}
+    seen_keys = set()
     for c in (manifest or {}).get("cases", []):
+        if not isinstance(c, dict) or "id" not in c or "case_id" not in c:
+            raise SystemExit(f"malformed evidence case: {c!r}")
+        if c["id"] not in known:
+            raise SystemExit(f"orphan evidence case for unknown id {c['id']!r}")
+        if c["case_id"] in seen_keys:
+            raise SystemExit(f"duplicate evidence case {c['case_id']!r}")
+        seen_keys.add(c["case_id"])
         cases.setdefault(c["id"], []).append(c)
     rows = []
     for i in inv["items"]:

@@ -4,6 +4,11 @@ import type { WorkspaceSurface } from "./surfaces";
 import { WORKSPACE_SURFACES } from "./surfaces";
 import { FamilyWidget } from "./FamilyWidgets";
 import {
+  allowNextNavigation,
+  clearNavigationGuard,
+  registerNavigationGuard,
+} from "../navigationGuard";
+import {
   decodeRules,
   encodeRules,
   fieldSchema,
@@ -39,6 +44,7 @@ type PendingAction =
   | { type: "search" }
   | { type: "company"; ticker: string }
   | { type: "hash"; hash: string }
+  | { type: "proceed"; proceed: () => void }
   | { type: "reset" };
 
 const RESULTS_KINDS = new Set([
@@ -205,9 +211,29 @@ export function SurfaceShell({
     () => ({ values, rules, combinator, sections, columns }),
     [values, rules, combinator, sections, columns],
   );
-  const dirty = !snapshotsEqual(draft, baseline);
-  const appliedVisible = applied !== null && snapshotsEqual(draft, applied);
   const fields = visibleFields(surface);
+  /* Review is a local check, not a send or save. On surfaces whose
+   * primary action is gated (send/save/create/…), sensitive content
+   * the user typed is still unsent after Review, so it must keep the
+   * navigation guard armed even though Review snapshots the baseline
+   * for criteria surfaces. Sensitive values are excluded from the
+   * baseline comparison so clearing them returns to clean. */
+  const gatedPrimary = GATED_PRIMARIES.has(surface.primary);
+  const unsentSensitive =
+    gatedPrimary &&
+    fields.some((f) => fieldSchema(f).sensitive && (values[f]?.trim() ?? "") !== "");
+  const withoutSensitive = (s: Snapshot): Snapshot =>
+    gatedPrimary
+      ? {
+          ...s,
+          values: Object.fromEntries(
+            Object.entries(s.values).filter(([f]) => !fieldSchema(f).sensitive),
+          ),
+        }
+      : s;
+  const dirty =
+    unsentSensitive || !snapshotsEqual(withoutSensitive(draft), withoutSensitive(baseline));
+  const appliedVisible = applied !== null && snapshotsEqual(draft, applied);
   const fieldErrors = useMemo(() => validateForm(surface, values), [surface, values]);
   const ruleErrors = useMemo(
     () => (surface.kind === "screener" ? validateRules(rules, combinator) : {}),
@@ -254,6 +280,18 @@ export function SurfaceShell({
     // fields is derived from surface; values/rules/etc drive the sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surface, values, rules, combinator, columns, sections]);
+
+  /* Central guard: footer/sidebar/palette/bottom-menu navigation is
+   * decided here before App unmounts this screen. */
+  useEffect(() => {
+    if (!dirty) return;
+    return registerNavigationGuard((destinationHash, proceed) => {
+      if (destinationHash === ownHashRef.current) return false;
+      lastFocusRef.current = document.activeElement as HTMLElement | null;
+      setPending({ type: "proceed", proceed });
+      return true;
+    });
+  }, [dirty]);
 
   /* Browser Back/Forward guard. */
   useEffect(() => {
@@ -314,11 +352,18 @@ export function SurfaceShell({
   const perform = (action: PendingAction) => {
     bypassHashRef.current = true;
     pendingHashGuard = null;
+    // Discard was approved once; the resulting navigation must not
+    // be intercepted again by this screen's own guard.
+    clearNavigationGuard();
     if (action.type === "surface") onOpenSurface(action.slug);
     else if (action.type === "browse") onBrowseCompanies();
     else if (action.type === "search") onSearchCompanies();
     else if (action.type === "company") onSelectCompany(action.ticker);
-    else if (action.type === "hash") window.location.hash = action.hash;
+    else if (action.type === "proceed") action.proceed();
+    else if (action.type === "hash") {
+      allowNextNavigation(action.hash);
+      window.location.hash = action.hash;
+    }
   };
 
   const attempt = (action: PendingAction) => {
