@@ -6,6 +6,8 @@ import { FamilyWidget } from "./FamilyWidgets";
 import {
   allowNextNavigation,
   clearNavigationGuard,
+  getHistoryIndex,
+  historyIndexOf,
   registerNavigationGuard,
 } from "../navigationGuard";
 import {
@@ -275,7 +277,7 @@ export function SurfaceShell({
     const next = query ? `${prefix}?${query}` : prefix;
     ownHashRef.current = next;
     if (window.location.hash !== next) {
-      window.history.replaceState(null, "", next);
+      window.history.replaceState(window.history.state, "", next);
     }
     // fields is derived from surface; values/rules/etc drive the sync.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -287,6 +289,7 @@ export function SurfaceShell({
     if (!dirty) return;
     return registerNavigationGuard((destinationHash, proceed) => {
       if (destinationHash === ownHashRef.current) return false;
+      pendingHashGuard = null;
       lastFocusRef.current = document.activeElement as HTMLElement | null;
       setPending({ type: "proceed", proceed });
       return true;
@@ -306,8 +309,24 @@ export function SurfaceShell({
       pendingHashGuard = { slug: surface.slug, hash: destination, at: Date.now() };
       lastFocusRef.current = document.activeElement as HTMLElement | null;
       setPending({ type: "hash", hash: destination });
+      // Restore this screen's own history entry. Assigning
+      // location.hash would push a duplicate entry; replaceState
+      // would rewrite the destination entry and trap Back behind
+      // it. Moving back/forward to the entry we came from keeps
+      // both entries intact: cancel can retry Back, discard sets
+      // the destination hash afresh. A pasted link has no stamped
+      // index, so its entry is rewritten in place instead.
+      const destinationIndex = historyIndexOf(window.history.state);
+      const ownIndex = getHistoryIndex();
       bypassHashRef.current = true;
-      window.location.hash = ownHashRef.current;
+      if (destinationIndex !== null && ownIndex !== null && destinationIndex < ownIndex) {
+        window.history.forward();
+      } else if (destinationIndex !== null && ownIndex !== null && destinationIndex > ownIndex) {
+        window.history.back();
+      } else {
+        bypassHashRef.current = false;
+        window.history.replaceState(window.history.state, "", ownHashRef.current);
+      }
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -368,6 +387,7 @@ export function SurfaceShell({
 
   const attempt = (action: PendingAction) => {
     if (dirty) {
+      pendingHashGuard = null;
       lastFocusRef.current = document.activeElement as HTMLElement | null;
       setPending(action);
     } else {

@@ -140,6 +140,24 @@ export function tokenFromHash(hash: string): string {
   return new URLSearchParams(query).get("token") ?? "";
 }
 
+/** Remove the token value from the visible URL once the auth screen
+ * has extracted it into its form field, so it cannot leak through
+ * screenshots, copied links, logs or later navigation. Rewrites the
+ * current history entry in place (no new entry, no hashchange);
+ * other query values are preserved. Reopening the original email
+ * link still works if the page is reloaded before submitting. */
+export function stripTokenFromUrl(): void {
+  const hash = window.location.hash;
+  const queryStart = hash.indexOf("?");
+  if (queryStart === -1) return;
+  const params = new URLSearchParams(hash.slice(queryStart + 1));
+  if (!params.has("token")) return;
+  params.delete("token");
+  const query = params.toString();
+  const next = hash.slice(0, queryStart) + (query ? `?${query}` : "");
+  window.history.replaceState(window.history.state, "", next);
+}
+
 /** Document-title i18n key per view (null: brand name only). */
 export const VIEW_TITLE_KEYS: Record<View, string | null> = {
   landing: null,

@@ -28,11 +28,16 @@ import {
 } from "./features/shell/views";
 import { isOnboardingDone } from "./features/settings/preferences";
 import {
-  allowNextNavigation,
   consumeAllowedNavigation,
+  historyIndexOf,
   isNavigationGuarded,
+  noteHistoryIndex,
   requestNavigation,
 } from "./features/shell/navigationGuard";
+
+/** A gated destination staged until sign-in completes. The ticker or
+ * workspace slug rides along so the return URL matches the screen. */
+type PendingDestination = { view: View; param: string | null };
 
 /** Theme/language/watchlist preferences live on this device only.
  * Login tokens never touch localStorage — the session is an httpOnly
@@ -101,60 +106,133 @@ export default function App() {
   const shortcutsReturnFocusRef = useRef<HTMLElement | null>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const firstViewRef = useRef(true);
-  const pendingViewRef = useRef<View | null>(null);
+  const pendingViewRef = useRef<PendingDestination | null>(null);
   const userRef = useRef<UserProfile | null>(null);
+  const viewRef = useRef<View>(initialRoute.view);
+  const surfaceSlugRef = useRef<string | null>(
+    initialRoute.view === "workspace" ? initialRoute.ticker : null,
+  );
   const lastHashRef = useRef(window.location.hash);
+  const historyIndexRef = useRef(0);
+  // Stamp the initial entry so Back/Forward guards can tell
+  // direction; later entries are stamped as they are approved.
+  useEffect(() => {
+    const existing = historyIndexOf(window.history.state);
+    if (existing === null) {
+      window.history.replaceState({ siftlyIdx: 0 }, "", window.location.hash || "#/");
+    } else {
+      historyIndexRef.current = existing;
+    }
+    noteHistoryIndex(historyIndexRef.current);
+  }, []);
   useEffect(() => {
     userRef.current = user;
   }, [user]);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+  useEffect(() => {
+    surfaceSlugRef.current = surfaceSlug;
+  }, [surfaceSlug]);
 
-  const navigate = useCallback((next: View, nextTicker?: string | null, force = false) => {
-    // Any navigation decision closes overlays first, whichever entry
-    // point asked (palette selection, footer, sidebar, sign-out).
-    setPaletteOpen(false);
-    setShortcutsOpen(false);
-    setMoreOpen(false);
-    const hash = hashForView(next, nextTicker);
-    const proceed = () => {
-      lastHashRef.current = hash;
-      allowNextNavigation(hash);
-      if (window.location.hash !== hash) {
-        window.location.hash = hash;
+  /**
+   * One approved transition updates URL, view, ticker and workspace
+   * slug together. `staged` carries intent that must not apply
+   * before the draft guard approves leaving (pending sign-in
+   * destination, gate banner, selected company, assistant
+   * question): on cancel nothing staged has fired, so no redirect
+   * can surprise the user after a later login. Mandatory
+   * sign-out/session expiry passes force and never waits.
+   */
+  const navigate = useCallback(
+    (
+      next: View,
+      nextParam?: string | null,
+      force = false,
+      staged?: () => void,
+      replace = false,
+    ) => {
+      // Any navigation decision closes overlays first, whichever entry
+      // point asked (palette selection, footer, sidebar, sign-out),
+      // so a guard dialog is never hidden under the palette.
+      setPaletteOpen(false);
+      setShortcutsOpen(false);
+      setMoreOpen(false);
+      const hash = hashForView(next, nextParam);
+      const proceed = () => {
+        staged?.();
+        lastHashRef.current = hash;
+        if (window.location.hash !== hash) {
+          if (replace) {
+            window.history.replaceState({ siftlyIdx: historyIndexRef.current }, "", hash);
+          } else {
+            window.location.hash = hash;
+            historyIndexRef.current += 1;
+            window.history.replaceState({ siftlyIdx: historyIndexRef.current }, "", hash);
+          }
+          noteHistoryIndex(historyIndexRef.current);
+        }
+        if (next === "workspace") {
+          // #/workspace is the directory: no selected tool survives.
+          setSurfaceSlug(nextParam ?? null);
+        } else if (next === "company" && nextParam) {
+          setTicker(nextParam);
+        }
+        viewRef.current = next;
+        setView(next);
+      };
+      // One decision before unmount: a dirty draft anywhere in the
+      // current screen intercepts every entry point (footer, sidebar,
+      // palette, bottom menu, gated sign-in redirects) until the user
+      // keeps editing or discards.
+      if (!force && hash !== window.location.hash && requestNavigation(hash, proceed)) {
+        return;
       }
-      setView(next);
-    };
-    // One decision before unmount: a dirty draft anywhere in the
-    // current screen intercepts every entry point (footer, sidebar,
-    // palette, bottom menu) until the user keeps editing or discards.
-    // Mandatory sign-out/session expiry passes force and never waits.
-    if (!force && hash !== window.location.hash && requestNavigation(hash, proceed)) {
-      return;
-    }
-    proceed();
-  }, []);
+      proceed();
+    },
+    [],
+  );
 
   const goTo = useCallback(
     (next: View) => {
-      console.log("GOTO", next, !!userRef.current, window.location.hash);
       setMoreOpen(false);
       setPaletteOpen(false);
       if (GATED_VIEWS.includes(next) && !userRef.current) {
-        pendingViewRef.current = next;
-        setGateShown(true);
-        navigate("login", null, true);
+        // Voluntary redirect to sign-in: consult the draft guard
+        // first and stage destination + gate banner until approval.
+        navigate("login", null, false, () => {
+          pendingViewRef.current = {
+            view: next,
+            param: next === "company" ? ticker : null,
+          };
+          setGateShown(true);
+          if (next !== "assistant") setAssistantQuestion(null);
+          setNotice(null);
+        });
         return;
       }
       if (next === "company" && !ticker) {
-        setNotice(t("app.viewNeedsCompany"));
-        navigate("search");
+        navigate("search", null, false, () => {
+          setNotice(t("app.viewNeedsCompany"));
+          setGateShown(false);
+        });
         return;
       }
-      if (next !== "assistant") {
-        setAssistantQuestion(null);
-      }
-      setGateShown(false);
-      setNotice(null);
-      navigate(next, next === "company" ? ticker : null);
+      navigate(next, next === "company" ? ticker : null, false, () => {
+        if (next !== "assistant") {
+          setAssistantQuestion(null);
+        }
+        // Leaving for a public page abandons any staged gated
+        // destination; auth pages keep it for the sign-in return.
+        if (!AUTH_VIEWS.includes(next)) {
+          pendingViewRef.current = null;
+          setGateShown(false);
+        } else if (next === "login" && viewRef.current === "workspace" && surfaceSlugRef.current) {
+          // Sign-in from a restricted workspace tool returns there.
+          pendingViewRef.current = { view: "workspace", param: surfaceSlugRef.current };
+        }
+        setNotice(null);
+      });
     },
     [navigate, t, ticker],
   );
@@ -163,8 +241,12 @@ export default function App() {
   useEffect(() => {
     const onHashChange = (event: HashChangeEvent) => {
       const eventHash = event.newURL ? new URL(event.newURL).hash : window.location.hash;
-      if (eventHash !== window.location.hash || eventHash === lastHashRef.current) return;
-      lastHashRef.current = eventHash;
+      if (eventHash !== window.location.hash || eventHash === lastHashRef.current) {
+        // Our own approved transition: clear any stale allowance so
+        // it cannot bypass a future dirty-draft guard.
+        consumeAllowedNavigation(eventHash);
+        return;
+      }
       // Overlays never survive navigation: a palette left open across
       // a hash change would cover the new screen and intercept its
       // clicks until Escape.
@@ -172,19 +254,38 @@ export default function App() {
       setShortcutsOpen(false);
       setMoreOpen(false);
       // A dirty screen restores its own hash and asks first; do not
-      // unmount it from here. An approved discard is allowed through.
+      // unmount it from here, and do not record the destination as
+      // visited — cancel must leave URL, page and history aligned,
+      // and an approved discard re-fires this handler. An approved
+      // discard is allowed through exactly once.
       if (isNavigationGuarded() && !consumeAllowedNavigation(window.location.hash)) {
         return;
       }
+      lastHashRef.current = eventHash;
+      const entryIndex = historyIndexOf(window.history.state);
+      if (entryIndex === null) {
+        // Pasted/programmatic hash: a new entry past the current one.
+        historyIndexRef.current += 1;
+        window.history.replaceState({ siftlyIdx: historyIndexRef.current }, "", eventHash);
+      } else {
+        historyIndexRef.current = entryIndex;
+      }
+      noteHistoryIndex(historyIndexRef.current);
       const route = parseHash(window.location.hash);
       if (route.view === "workspace") setSurfaceSlug(route.ticker);
       else if (route.ticker) setTicker(route.ticker);
       if (GATED_VIEWS.includes(route.view) && !userRef.current) {
-        pendingViewRef.current = route.view;
+        pendingViewRef.current = { view: route.view, param: route.ticker };
         setGateShown(true);
+        viewRef.current = "login";
         setView("login");
         return;
       }
+      if (!AUTH_VIEWS.includes(route.view)) {
+        pendingViewRef.current = null;
+        setGateShown(false);
+      }
+      viewRef.current = route.view;
       setView(route.view);
     };
     window.addEventListener("hashchange", onHashChange);
@@ -256,15 +357,21 @@ export default function App() {
     };
   }, []);
 
-  // An expired session (401 from a non-auth request) clears the user and
-  // routes to login with the gate message — only when signed in.
+  // An expired session (401 from a non-auth request) is a mandatory
+  // security transition: private state clears and login shows
+  // immediately, without consulting the draft guard — only when
+  // signed in.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       if (!userRef.current) {
         return;
       }
+      userRef.current = null;
       setUser(null);
       setTicker(null);
+      setSurfaceSlug(null);
+      setAssistantQuestion(null);
+      pendingViewRef.current = null;
       setGateShown(true);
       navigate("login", null, true);
     });
@@ -302,17 +409,52 @@ export default function App() {
     }
     let active = true;
     void (async () => {
+      let loaded: UserProfile | null = null;
       try {
-        const loaded = await fetchCurrentUser();
-        if (!active || !loaded) {
-          return;
-        }
+        loaded = await fetchCurrentUser();
+      } catch {
+        // Unauthenticated visitors stay signed out; public views stay open.
+      }
+      if (!active) {
+        return;
+      }
+      if (loaded) {
+        userRef.current = loaded;
         setUser(loaded);
         if (!savedLanguage && loaded.language_preference) {
           await i18n.changeLanguage(loaded.language_preference);
         }
-      } catch {
-        // Unauthenticated visitors stay signed out; public views stay open.
+        // A gated deep link opened before hydration finished was
+        // staged at the gate; the session is real, so continue to
+        // the destination instead of stranding the user at login.
+        const pending = pendingViewRef.current;
+        if (pending && viewRef.current === "login") {
+          pendingViewRef.current = null;
+          setGateShown(false);
+          navigate(pending.view, pending.param);
+        }
+        return;
+      }
+      // Signed out on a gated deep link: the initial view rendered
+      // while hydration was pending, so route to the gate now —
+      // through the draft guard, like any voluntary redirect.
+      if (GATED_VIEWS.includes(viewRef.current)) {
+        const destination = viewRef.current;
+        navigate(
+          "login",
+          null,
+          false,
+          () => {
+            pendingViewRef.current = {
+              view: destination,
+              param: destination === "company" ? initialRoute.ticker : null,
+            };
+            setGateShown(true);
+          },
+          // Replace the deep-link entry: Back must not bounce
+          // between the gated link and the gate.
+          true,
+        );
       }
     })();
     return () => {
@@ -348,7 +490,7 @@ export default function App() {
         const pending = pendingViewRef.current;
         pendingViewRef.current = null;
         if (pending) {
-          navigate(pending);
+          navigate(pending.view, pending.param);
         }
       }
     },
@@ -366,11 +508,17 @@ export default function App() {
     [handleUserChange, navigate],
   );
 
+  // Sign-out is mandatory: forced immediately, private state and
+  // any staged destination cleared, draft guard not consulted.
   const handleSignOut = useCallback(() => {
     void logoutAccount().finally(() => {
       userRef.current = null;
       setUser(null);
       setTicker(null);
+      setSurfaceSlug(null);
+      setAssistantQuestion(null);
+      pendingViewRef.current = null;
+      setGateShown(false);
       setNotice(null);
       navigate("landing", null, true);
     });
@@ -378,15 +526,16 @@ export default function App() {
 
   const selectCompany = useCallback(
     (nextTicker: string) => {
-      setTicker(nextTicker);
-      setNotice(null);
       if (!userRef.current) {
-        pendingViewRef.current = "company";
-        setGateShown(true);
-        navigate("login", null, true);
+        navigate("login", null, false, () => {
+          setTicker(nextTicker);
+          setNotice(null);
+          pendingViewRef.current = { view: "company", param: nextTicker };
+          setGateShown(true);
+        });
         return;
       }
-      navigate("company", nextTicker);
+      navigate("company", nextTicker, false, () => setNotice(null));
     },
     [navigate],
   );
@@ -397,22 +546,30 @@ export default function App() {
 
   const openAssistant = useCallback(
     (nextTicker: string) => {
-      setTicker(nextTicker);
-      navigate("assistant");
+      if (!userRef.current) {
+        navigate("login", null, false, () => {
+          setTicker(nextTicker);
+          pendingViewRef.current = { view: "assistant", param: null };
+          setGateShown(true);
+        });
+        return;
+      }
+      navigate("assistant", null, false, () => setTicker(nextTicker));
     },
     [navigate],
   );
 
   const askQuestion = useCallback(
     (question: string) => {
-      setAssistantQuestion(question);
       if (!userRef.current) {
-        pendingViewRef.current = "assistant";
-        setGateShown(true);
-        navigate("login", null, true);
+        navigate("login", null, false, () => {
+          setAssistantQuestion(question);
+          pendingViewRef.current = { view: "assistant", param: null };
+          setGateShown(true);
+        });
         return;
       }
-      navigate("assistant");
+      navigate("assistant", null, false, () => setAssistantQuestion(question));
     },
     [navigate],
   );
@@ -451,13 +608,18 @@ export default function App() {
       }}
       surfaceSlug={surfaceSlug}
       onOpenSurface={(slug) => {
-        setSurfaceSlug(slug || null);
+        // Slug applies only inside the approved transition, never
+        // eagerly before the draft guard decides.
         navigate("workspace", slug || null);
       }}
       onSettingsSignedOut={() => {
         userRef.current = null;
         setUser(null);
         setTicker(null);
+        setSurfaceSlug(null);
+        setAssistantQuestion(null);
+        pendingViewRef.current = null;
+        setGateShown(false);
         navigate("landing", null, true);
       }}
     />

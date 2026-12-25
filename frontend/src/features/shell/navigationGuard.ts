@@ -47,3 +47,26 @@ export function consumeAllowedNavigation(destinationHash: string): boolean {
   allowedHash = null;
   return true;
 }
+
+/** Monotonic index stamped into history.state for the entry the app
+ * is currently showing. A dirty screen's Back/Forward guard compares
+ * the destination entry's index with this to restore its own entry
+ * with history.back()/forward() instead of pushing a duplicate or
+ * rewriting (and trapping) the destination entry. */
+let currentHistoryIndex: number | null = null;
+
+export function noteHistoryIndex(index: number): void {
+  currentHistoryIndex = index;
+}
+
+export function getHistoryIndex(): number | null {
+  return currentHistoryIndex;
+}
+
+export function historyIndexOf(state: unknown): number | null {
+  if (state && typeof state === "object" && "siftlyIdx" in state) {
+    const value = (state as { siftlyIdx?: unknown }).siftlyIdx;
+    return typeof value === "number" ? value : null;
+  }
+  return null;
+}

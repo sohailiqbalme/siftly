@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, type UserProfile } from "../../api/client";
 import { BrandLockup } from "../shell/LeafMark";
-import { tokenFromHash, type View } from "../shell/views";
+import { stripTokenFromUrl, tokenFromHash, type View } from "../shell/views";
 import { LoginForm } from "./LoginForm";
 import { PasswordResetPanel } from "./PasswordResetPanel";
 import { RegisterForm } from "./RegisterForm";
@@ -45,6 +45,15 @@ export function AuthSplitScreen({
   const [errorMessage, setErrorMessage] = useState("");
   const [requestId, setRequestId] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+
+  // The verify/reset form below reads the link token during this
+  // render; once mounted, remove it from the URL so it is not
+  // exposed by later navigation, copied links or screenshots.
+  useEffect(() => {
+    if (view === "verify-email" || view === "reset-password") {
+      stripTokenFromUrl();
+    }
+  }, [view]);
 
   if (view !== prevView) {
     setPrevView(view);
