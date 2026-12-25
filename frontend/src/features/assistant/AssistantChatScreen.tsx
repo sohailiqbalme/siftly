@@ -9,6 +9,7 @@ import {
   type AssistantAnswerWithFlag,
 } from "../../api/client";
 import type { HistoryEntry, PeerMetric } from "../../api/types";
+import { EvidenceDrawer, type EvidenceTraceDetail } from "../../components/EvidenceDrawer";
 import { Icon } from "../../components/Icon";
 import { ErrorState } from "../../components/ScreenStates";
 import { AssistantAnswerBlock } from "./AssistantAnswerBlock";
@@ -28,13 +29,9 @@ interface ChatEntry {
 }
 
 /**
- * Assistant chat (v3 Screen 6): ask a question about one company, see the
- * verified answer with its cited evidence, browse past questions, and ask
- * by voice. Every number comes from the real backend or is not shown.
- *
- * This screen owns the conversation (entries, history, asking); voice
- * input lives in useVoiceInput, read-aloud in useSpeechOutput, and the
- * answer block, history panel and composer are their own components.
+ * Assistant chat (FE-06 reference screen #5):
+ * History rail on left, readable answer column in center, source/claim
+ * inspector on right, plus a visible Stop waiting control for pending asks.
  */
 export function AssistantChatScreen({
   ticker,
@@ -45,8 +42,6 @@ export function AssistantChatScreen({
   ticker: string | null;
   companyName: string | null;
   onSelectCompany: () => void;
-  /** A question carried in from another screen (e.g. the Peers question
-   * bar): sent once when it arrives, then never again. */
   initialQuestion?: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -54,11 +49,15 @@ export function AssistantChatScreen({
   const [question, setQuestion] = useState("");
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [sending, setSending] = useState(false);
+  const [stoppedNote, setStoppedNote] = useState(false);
+  const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
+  const [drawerDetail, setDrawerDetail] = useState<EvidenceTraceDetail | null>(null);
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<ApiError | null>(null);
   const [peers, setPeers] = useState<PeerMetric[] | null>(null);
   const nextId = useRef(0);
+  const activeRequestId = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const peersFetchedRef = useRef(false);
   const initialSentRef = useRef<string | null>(null);
@@ -97,20 +96,19 @@ export function AssistantChatScreen({
 
   useEffect(() => {
     peersFetchedRef.current = false;
+    activeRequestId.current = null;
     setPeers(null);
     setEntries([]);
+    setSelectedEntryId(null);
+    setStoppedNote(false);
     setQuestion("");
   }, [ticker]);
 
-  // A new company or a language switch clears every speech artefact of
-  // the old context: recording, transcript, notices, read-aloud. The
-  // chat itself is only cleared by the ticker effect above.
   useEffect(() => {
     resetVoiceInput();
     resetSpeechOutput();
   }, [ticker, language, resetVoiceInput, resetSpeechOutput]);
 
-  /** Fetched once per company, only when an answer needs verified figures. */
   const ensurePeers = async () => {
     if (ticker === null || peersFetchedRef.current) return;
     peersFetchedRef.current = true;
@@ -124,13 +122,17 @@ export function AssistantChatScreen({
   const runAsk = async (entryId: number, text: string) => {
     if (ticker === null) return;
     const askLanguage = normalizeLanguage(i18n.language);
+    activeRequestId.current = entryId;
+    setStoppedNote(false);
     try {
       const answer = await askAssistant(text, askLanguage, ticker);
+      if (activeRequestId.current !== entryId) return;
       setEntries((prev) =>
         prev.map((entry) =>
           entry.id === entryId ? { ...entry, status: "done", answer, error: null } : entry,
         ),
       );
+      setSelectedEntryId(entryId);
       if (answer.isAdvice || !answer.verifierPassed) {
         void ensurePeers();
       }
@@ -140,6 +142,7 @@ export function AssistantChatScreen({
         () => undefined,
       );
     } catch (err) {
+      if (activeRequestId.current !== entryId) return;
       setEntries((prev) =>
         prev.map((entry) =>
           entry.id === entryId
@@ -148,7 +151,10 @@ export function AssistantChatScreen({
         ),
       );
     } finally {
-      setSending(false);
+      if (activeRequestId.current === entryId) {
+        activeRequestId.current = null;
+        setSending(false);
+      }
     }
   };
 
@@ -161,21 +167,39 @@ export function AssistantChatScreen({
       ...prev,
       { id, question: trimmed, status: "loading", answer: null, error: null },
     ]);
+    setSelectedEntryId(id);
     setQuestion("");
     setSending(true);
     void runAsk(id, trimmed);
   };
 
-  // A question carried in from another screen is sent once when it
-  // arrives; the ref guard stops a re-send on later renders.
   useEffect(() => {
     if (initialQuestion && initialQuestion !== initialSentRef.current && ticker !== null) {
       initialSentRef.current = initialQuestion;
       send(initialQuestion);
     }
-    // send is stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuestion, ticker]);
+
+  const stopWaiting = () => {
+    const stoppedId = activeRequestId.current;
+    activeRequestId.current = null;
+    setSending(false);
+    setStoppedNote(true);
+    if (stoppedId !== null) {
+      setEntries((prev) =>
+        prev.map((item) =>
+          item.id === stoppedId && item.status === "loading"
+            ? {
+                ...item,
+                status: "error",
+                error: new ApiError({ code: "timeout", message: "" }, 0),
+              }
+            : item,
+        ),
+      );
+    }
+  };
 
   const retryEntry = (entry: ChatEntry) => {
     if (sending) return;
@@ -198,92 +222,188 @@ export function AssistantChatScreen({
       <section className="screen" aria-label={t("assistant.heading")}>
         <div className="page-head">
           <h1 className="screen-heading">
-            <Icon name="document" /> {t("assistant.heading")}
+            <Icon name="message" /> {t("assistant.heading")}
           </h1>
+          <p className="muted">{t("assistant.subheading")}</p>
         </div>
-        <div className="panel">
-          <p>{t("assistant.noCompany")}</p>
-          <button type="button" className="btn-accent" onClick={onSelectCompany}>
-            <Icon name="search" /> {t("nav.search")}
-          </button>
+        <div className="panel stack">
+          <p role="status">{t("assistant.noCompany")}</p>
+          <div>
+            <button type="button" className="btn-accent" onClick={onSelectCompany}>
+              <Icon name="search" /> {t("nav.search")}
+            </button>
+          </div>
         </div>
       </section>
     );
   }
 
   const latestAnswerText =
-    [...entries].reverse().find((entry) => entry.status === "done" && entry.answer !== null)?.answer
-      ?.text ?? null;
+    [...entries].reverse().find((entry) => entry.answer !== null)?.answer?.text ?? null;
+  const inspectedEntry =
+    entries.find((entry) => entry.id === selectedEntryId && entry.answer !== null) ??
+    [...entries].reverse().find((entry) => entry.answer !== null) ??
+    null;
 
   return (
     <section className="screen" aria-label={t("assistant.heading")}>
       <div className="page-head">
+        <div className="row">
+          <span className="badge badge-indigo">{ticker}</span>
+          {companyName && companyName !== ticker ? <span>{companyName}</span> : null}
+        </div>
         <h1 className="screen-heading">
-          <Icon name="document" /> {t("assistant.heading")}
-          {companyName ? ` — ${companyName}` : null}
+          <Icon name="message" /> {t("assistant.heading")}
         </h1>
         <p className="muted">{t("assistant.subheading")}</p>
       </div>
-      <div className="assistant-layout">
+
+      <div className="assistant-three-col">
         <AssistantHistoryPanel
           history={history}
           historyLoading={historyLoading}
           historyError={historyError}
           loadHistory={loadHistory}
-          onPickQuestion={(picked) => {
-            setQuestion(picked);
+          onPickQuestion={(text) => {
+            setQuestion(text);
             inputRef.current?.focus();
           }}
         />
+
         <div className="stack">
-          {entries.map((entry) => (
-            <article
-              key={entry.id}
-              className="clay-card stack"
-              tabIndex={-1}
-              data-retry-focus={`assistant-entry-${entry.id}`}
-            >
-              {entry.question !== "" ? (
-                <div className="chat-bubble-user">{entry.question}</div>
-              ) : null}
-              {entry.status === "loading" ? <p role="status">{t("assistant.loading")}</p> : null}
-              {entry.status === "error" && entry.error ? (
-                <ErrorState
-                  message={entry.error.displayMessage(t, i18n.language)}
-                  requestId={entry.error.requestId}
-                  retryLabel={t("common.retry")}
-                  onRetry={() => retryEntry(entry)}
-                  retryFocusKey={`assistant-entry-${entry.id}`}
-                />
-              ) : null}
-              {entry.status === "done" && entry.answer ? (
-                <div className="chat-bubble-assistant">
-                  <AssistantAnswerBlock answer={entry.answer} peers={peers} />
+          <div className="panel stack">
+            <AssistantComposer
+              question={question}
+              setQuestion={setQuestion}
+              inputRef={inputRef}
+              sending={sending}
+              handleSubmit={handleSubmit}
+              send={send}
+              recording={recording}
+              handleVoiceButton={handleVoiceButton}
+              voiceOn={voiceOn}
+              toggleVoice={() => toggleVoice(latestAnswerText)}
+              transcribing={transcribing}
+              speaking={speaking}
+              stopSpeaking={stopSpeaking}
+              speechNotice={speechNotice}
+              transcript={transcript}
+              setTranscript={setTranscript}
+              voiceError={voiceError}
+            />
+            {sending ? (
+              <div className="row-between">
+                <button type="button" className="pill" onClick={stopWaiting}>
+                  {t("assistant.stopWaiting")}
+                </button>
+              </div>
+            ) : null}
+            {stoppedNote ? (
+              <p role="status" className="small muted">
+                {t("assistant.stoppedNotice")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="stack">
+            {entries.map((entry) => (
+              <article key={entry.id} className="clay-card stack" aria-label={entry.question}>
+                <div className="row-between">
+                  <p style={{ margin: 0 }}>
+                    <strong>{entry.question}</strong>
+                  </p>
+                  {entry.answer ? (
+                    <button
+                      type="button"
+                      className="pill"
+                      aria-pressed={inspectedEntry?.id === entry.id}
+                      onClick={() => setSelectedEntryId(entry.id)}
+                    >
+                      {t("evidence.heading")}
+                    </button>
+                  ) : null}
                 </div>
-              ) : null}
-            </article>
-          ))}
-          <AssistantComposer
-            question={question}
-            setQuestion={setQuestion}
-            inputRef={inputRef}
-            sending={sending}
-            handleSubmit={handleSubmit}
-            send={send}
-            recording={recording}
-            handleVoiceButton={handleVoiceButton}
-            voiceOn={voiceOn}
-            toggleVoice={() => toggleVoice(latestAnswerText)}
-            transcribing={transcribing}
-            speaking={speaking}
-            stopSpeaking={stopSpeaking}
-            speechNotice={speechNotice}
-            transcript={transcript}
-            setTranscript={setTranscript}
-            voiceError={voiceError}
-          />
+                {entry.status === "loading" ? (
+                  <p role="status" className="muted">
+                    {t("assistant.loading")}
+                  </p>
+                ) : entry.status === "error" ? (
+                  <ErrorState
+                    message={
+                      entry.error
+                        ? entry.error.displayMessage((key: string) => t(key), i18n.language)
+                        : t("apiErrors.network_error")
+                    }
+                    requestId={entry.error?.requestId}
+                    retryLabel={t("common.retry")}
+                    onRetry={() => retryEntry(entry)}
+                  />
+                ) : entry.answer !== null ? (
+                  <AssistantAnswerBlock answer={entry.answer} peers={peers} />
+                ) : null}
+              </article>
+            ))}
+          </div>
         </div>
+
+        <aside
+          className="panel stack assistant-inspector"
+          aria-label={t("assistant.claimInspectorTitle")}
+        >
+          <h2 className="panel-heading">{t("assistant.claimInspectorTitle")}</h2>
+          {inspectedEntry?.answer ? (
+            <>
+              <div className="row">
+                <span className="badge">
+                  {inspectedEntry.answer.isAdvice
+                    ? t("assistant.evidenceStatusUnavailable")
+                    : inspectedEntry.answer.verifierPassed
+                      ? t("assistant.evidenceStatusSupported")
+                      : inspectedEntry.answer.figures.length > 0
+                        ? t("assistant.evidenceStatusConflicting")
+                        : t("assistant.evidenceStatusIncomplete")}
+                </span>
+              </div>
+              {inspectedEntry.answer.figures.length > 0 ? (
+                <div className="stack">
+                  <p className="tiny">
+                    {t("assistant.citationsHeading")} ({inspectedEntry.answer.figures.length})
+                  </p>
+                  {inspectedEntry.answer.figures.map((fig, idx) => (
+                    <button
+                      key={`${fig.source}-${idx}`}
+                      type="button"
+                      className="pill"
+                      onClick={() =>
+                        setDrawerDetail({
+                          title: `${ticker} · ${t("assistant.citationsHeading")} #${idx + 1}`,
+                          source: fig.source,
+                          filingOrField: fig.filedDate ?? t("analysis.notAvailable"),
+                          periodEnd: fig.filedDate ?? null,
+                          statusLabel: inspectedEntry.answer?.verifierPassed
+                            ? t("assistant.evidenceStatusSupported")
+                            : t("assistant.evidenceStatusConflicting"),
+                          limitation: t("evidence.defaultLimit"),
+                        })
+                      }
+                    >
+                      {t("analysis.viewEvidence")} #{idx + 1}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="small muted">{t("assistant.noCitations")}</p>
+              )}
+              <p className="small muted">{t("evidence.defaultLimit")}</p>
+            </>
+          ) : (
+            <p className="small muted">{t("assistant.selectClaimHint")}</p>
+          )}
+        </aside>
       </div>
+      {drawerDetail ? (
+        <EvidenceDrawer detail={drawerDetail} onClose={() => setDrawerDetail(null)} />
+      ) : null}
     </section>
   );
 }

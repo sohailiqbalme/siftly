@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, type UserProfile } from "../../api/client";
-import { BrandLockup } from "../shell/LeafMark";
+import { BrandMark } from "../shell/BrandMark";
 import { stripTokenFromUrl, tokenFromHash, type View } from "../shell/views";
 import { LoginForm } from "./LoginForm";
 import { PasswordResetPanel } from "./PasswordResetPanel";
@@ -293,7 +293,7 @@ export function AuthSplitScreen({
       {/* Visual order only (grid order): the form side is first in the
           DOM so the page h1 comes before this panel heading. */}
       <aside className="auth-forest" style={{ order: 1 }}>
-        <BrandLockup onHome={() => onNavigate("landing")} />
+        <BrandMark size={38} onHome={() => onNavigate("landing")} />
         <h2>{t("auth.authHeadline")}</h2>
         <p className="auth-motto">“{t("brand.motto")}”</p>
         <ul className="trust-bullets">

@@ -1,8 +1,8 @@
 import { themes, tokens, type ThemeMode } from "./tokens";
 
-/** Write the monochrome token values onto the document root as CSS variables.
- * Light (white ground, black ink) is the default theme. */
-export function applyTheme(mode: ThemeMode = "light"): void {
+/** Write the FE-06 semantic design tokens and compatibility aliases onto
+ * the document root. Dark (obsidian & lime) is the default on a new visit. */
+export function applyTheme(mode: ThemeMode = "dark"): void {
   if (typeof document === "undefined") {
     return;
   }
@@ -10,6 +10,37 @@ export function applyTheme(mode: ThemeMode = "light"): void {
   const root = document.documentElement;
   root.dataset.theme = mode;
   const vars: Record<string, string> = {
+    "--viewport": palette.viewport,
+    "--canvas": palette.canvas,
+    "--shell": palette.shell,
+    "--panel": palette.panel,
+    "--raised": palette.raised,
+    "--ink": palette.ink,
+    "--secondary": palette.secondary,
+    "--line": palette.line,
+    "--control-border": palette.controlBorder,
+    "--glass": palette.glass,
+    "--lime": palette.lime,
+    "--on-lime": palette.onLime,
+    "--action-text": palette.actionText,
+    "--glow": palette.glow,
+    "--positive": palette.positive,
+    "--negative": palette.negative,
+    "--warning": palette.warning,
+    "--evidence": palette.evidence,
+    "--focus": palette.focus,
+    "--cream": palette.cream,
+    "--editorial": palette.editorial,
+    "--bg-glow": palette.bgGlow,
+    "--display": tokens.font.display,
+    "--reading": tokens.font.body,
+    "--technical": tokens.font.mono,
+    "--italic": tokens.font.italic,
+    "--urdu": tokens.font.urdu,
+    "--ease": tokens.motion.ease,
+    "--control": `${tokens.motion.control}ms`,
+    "--panel-time": `${tokens.motion.panel}ms`,
+    // Legacy compatibility aliases
     "--color-bg": palette.background,
     "--color-bg-secondary": palette.backgroundSecondary,
     "--color-panel": palette.panel,
@@ -50,6 +81,7 @@ export function applyTheme(mode: ThemeMode = "light"): void {
     "--font-display": tokens.font.display,
     "--font-body": tokens.font.body,
     "--font-mono": tokens.font.mono,
+    "--font-italic": tokens.font.italic,
     "--font-urdu": tokens.font.urdu,
     "--space-xs": `${tokens.spacing.xs}px`,
     "--space-sm": `${tokens.spacing.sm}px`,
@@ -63,7 +95,6 @@ export function applyTheme(mode: ThemeMode = "light"): void {
     "--type-section-heading": `${tokens.type.sectionHeading}px`,
     "--type-body": `${tokens.type.body}px`,
     "--type-small": `${tokens.type.small}px`,
-    "--sidebar-width": `${tokens.layout.sidebar}px`,
   };
   for (const [name, value] of Object.entries(vars)) {
     root.style.setProperty(name, value);

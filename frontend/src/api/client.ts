@@ -47,6 +47,7 @@ type BackendCompany = components["schemas"]["Company"];
 type BackendCompanySearch = components["schemas"]["CompanySearchResponse"];
 type BackendCompanyReport = components["schemas"]["CompanyReport"];
 type BackendPeerComparison = components["schemas"]["PeerComparison"];
+type BackendFinancialStatement = components["schemas"]["FinancialStatement"];
 
 /**
  * The one API client for every v3 screen (brief section 9, adapted to the
@@ -947,6 +948,140 @@ export async function ingestCompanyByTicker(ticker: string): Promise<CompanyList
     ticker: ingested.external_ids?.ticker ?? ticker.toUpperCase(),
     name: ingested.name,
     sector: ingested.sector,
+  };
+}
+
+export interface PublicStatementItem {
+  statementId: string;
+  filingType: string;
+  periodEnd: string;
+  periodType: "annual" | "quarterly";
+  currency: string;
+  provider: string;
+  filingReference: string;
+  filedAt: string;
+  supersedesStatementId: string | null;
+  items: Record<string, string>;
+}
+
+export interface PublicTraceMetric {
+  metricId: string;
+  name: string;
+  periodEnd: string;
+  periodType: "annual" | "quarterly" | null;
+  status: "computed" | "not_applicable" | "insufficient_data";
+  value: number | null;
+  previousValue: number | null;
+  change: number | null;
+  direction: "up" | "down" | "flat" | null;
+  unit: string;
+  reason: string;
+  evidence: FigureEvidence;
+}
+
+export interface PublicCompanyTrace {
+  ticker: string;
+  companyName: string;
+  marketCode: string;
+  sector: string;
+  statements: PublicStatementItem[];
+  metrics: PublicTraceMetric[];
+  chartSeries: ChartSeriesItem[];
+  peers: PeerMetric[];
+}
+
+/**
+ * Read-only public landing trace loader: fetches the existing report,
+ * statements, and peer comparison without triggering any POST report-build
+ * mutation. Missing statements or comparisons resolve cleanly to empty lists.
+ */
+export async function getPublicCompanyTrace(ticker: string): Promise<PublicCompanyTrace | null> {
+  const { company, report, comparison } = await loadCompanyBundle(ticker);
+  if (!report && !comparison) return null;
+
+  const rawStatements = await requestJson<{ statements?: BackendFinancialStatement[] }>(
+    `/api/v1/acquisition/companies/${encodeURIComponent(company.company_id)}/statements`,
+    { method: "GET" },
+    { retry: false },
+  ).catch(() => ({ statements: [] as BackendFinancialStatement[] }));
+
+  const statements: PublicStatementItem[] = (rawStatements.statements ?? []).map((stmt) => ({
+    statementId: stmt.statement_id,
+    filingType: stmt.filing_type,
+    periodEnd: stmt.period_end,
+    periodType: stmt.period_type,
+    currency: stmt.currency,
+    provider: stmt.provider,
+    filingReference: stmt.filing_reference,
+    filedAt: stmt.filed_at,
+    supersedesStatementId: stmt.supersedes_statement_id ?? null,
+    items: stmt.items ?? {},
+  }));
+
+  const results = report?.metrics?.status === "available" ? (report.metrics.results ?? []) : [];
+  const metrics: PublicTraceMetric[] = results.map((item) => ({
+    metricId: item.metric_id,
+    name: item.name,
+    periodEnd: item.period_end,
+    periodType: item.period_type ?? null,
+    status: item.status,
+    value: toFiniteNumber(item.value),
+    previousValue: toFiniteNumber(item.previous_value),
+    change: toFiniteNumber(item.change),
+    direction: item.direction ?? null,
+    unit: item.unit ?? "",
+    reason: item.reason ?? "",
+    evidence: mapEvidence(item.evidence),
+  }));
+
+  const chartSeries: ChartSeriesItem[] = (report?.metrics?.chart_series ?? []).map((series) => ({
+    metricId: series.metric_id,
+    name: series.name,
+    unit: series.unit ?? "",
+    periods: series.periods ?? series.labels ?? [],
+    values: (series.values ?? []).map((v) => toFiniteNumber(v)),
+  }));
+
+  const peers: PeerMetric[] = (comparison?.comparisons ?? []).map((item) => {
+    const metric = results
+      .filter(
+        (result) =>
+          result.metric_id === item.metric_id &&
+          result.status === "computed" &&
+          result.value !== null &&
+          result.value !== undefined,
+      )
+      .sort((a, b) => b.period_end.localeCompare(a.period_end))[0];
+    const series = chartSeries.find((row) => row.metricId === item.metric_id);
+    const trail = (series?.values ?? []).slice(-5);
+    while (trail.length < 5) trail.unshift(null);
+    return {
+      metric: item.metric_id,
+      label: item.name,
+      companyValue: metric ? toFiniteNumber(metric.value) : null,
+      peers: (item.peer_values ?? []).map((peer) => ({
+        ticker: peer.ticker,
+        value: toFiniteNumber(peer.value),
+      })),
+      median: toFiniteNumber(item.peer_median),
+      min: toFiniteNumber(item.peer_min),
+      max: toFiniteNumber(item.peer_max),
+      trail,
+      unit: metric?.unit ?? "",
+      periodEnd: metric?.period_end ?? "",
+      source: metric?.evidence?.source ?? "",
+    };
+  });
+
+  return {
+    ticker: company.external_ids?.ticker ?? ticker.toUpperCase(),
+    companyName: company.name,
+    marketCode: company.market_code,
+    sector: company.sector,
+    statements,
+    metrics,
+    chartSeries,
+    peers,
   };
 }
 

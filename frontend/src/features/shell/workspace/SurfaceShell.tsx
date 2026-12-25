@@ -530,7 +530,11 @@ export function SurfaceShell({
   );
 
   return (
-    <div className="stack ws-surface" data-surface={surface.slug} ref={containerRef}>
+    <div
+      className={`stack ws-surface ws-family-${surface.family} ws-kind-${surface.kind}`}
+      data-surface={surface.slug}
+      ref={containerRef}
+    >
       <nav aria-label={t("workspace.related")}>
         <button
           type="button"
@@ -544,193 +548,203 @@ export function SurfaceShell({
         <p className="ws-eyebrow">{t(`workspace.families.${surface.family}`)}</p>
         <h1 className="screen-heading">{t(`workspace.surfaces.${surface.slug}.title`)}</h1>
         <p className="muted ws-purpose">{t(`workspace.surfaces.${surface.slug}.purpose`)}</p>
+        {surface.family === "dev" ? (
+          <p className="ws-diagnostic-badge mono small">{t("workspace.diagnosticReadOnly")}</p>
+        ) : null}
+        {surface.access === "admin" ? (
+          <p className="honest-note small">{t("workspace.guardConfirmationNote")}</p>
+        ) : null}
       </header>
 
-      <section className="panel stack" aria-label={t(`workspace.taskHeadings.${surface.kind}`)}>
-        <h2 className="panel-heading">{t(`workspace.taskHeadings.${surface.kind}`)}</h2>
-        <p className="muted">{t(`workspace.taskBody.${surface.kind}`)}</p>
-        {surface.slug !== "contact-support" ? widget : null}
-        <form className="stack" noValidate onSubmit={submit}>
-          {fields.length > 0 ? (
-            <div className="ws-form">
-              {fields.map((field) => {
-                const schema = fieldSchema(field);
-                const required = isRequired(surface, field);
-                const error = submitted ? fieldErrors[field] : undefined;
-                const inputId = `ws-${surface.slug}-${field}`;
-                const errorId = `${inputId}-error`;
-                const hintId = `${inputId}-hint`;
-                const hint =
-                  schema.kind === "percent"
-                    ? t("workspace.hintPercent")
-                    : schema.kind === "quantity"
-                      ? t("workspace.hintQuantity")
-                      : schema.kind === "currency"
-                        ? t("workspace.hintCurrency")
-                        : schema.kind === "decimal"
-                          ? t("workspace.hintDecimal")
-                          : null;
-                const describedBy =
-                  [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") ||
-                  undefined;
-                const common = {
-                  id: inputId,
-                  "data-field": field,
-                  value: values[field] ?? "",
-                  "aria-invalid": error ? (true as const) : undefined,
-                  "aria-describedby": describedBy,
-                  "aria-required": required || undefined,
-                  onChange: (
-                    e: React.ChangeEvent<
-                      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-                    >,
-                  ) => setValues((v) => ({ ...v, [field]: e.target.value })),
-                };
-                return (
-                  <div key={field} className="ws-field">
-                    <label htmlFor={inputId}>
-                      {fieldLabel(field)}
-                      {required ? "" : ` (${t("workspace.optional")})`}
-                    </label>
-                    {schema.kind === "textarea" ? (
-                      <textarea {...common} rows={4} maxLength={schema.maxLength} />
-                    ) : schema.kind === "select" ? (
-                      <select {...common}>
-                        <option value="">{t("workspace.chooseOption")}</option>
-                        {(schema.options ?? []).map((option) => (
-                          <option key={option} value={option}>
-                            {t(`workspace.options.${option}`)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : schema.kind === "date" ? (
-                      <input {...common} type="date" />
-                    ) : schema.kind === "email" ? (
-                      <input {...common} type="email" autoComplete="email" />
-                    ) : schema.kind === "search" ? (
-                      <input {...common} type="search" maxLength={schema.maxLength} />
-                    ) : schema.kind === "text" ? (
-                      <input {...common} type="text" maxLength={schema.maxLength} />
-                    ) : (
+      <div className="ws-workspace-grid">
+        <section className="panel stack" aria-label={t(`workspace.taskHeadings.${surface.kind}`)}>
+          <h2 className="panel-heading">{t(`workspace.taskHeadings.${surface.kind}`)}</h2>
+          <p className="muted">{t(`workspace.taskBody.${surface.kind}`)}</p>
+          {surface.slug !== "contact-support" ? widget : null}
+          <form className="stack" noValidate onSubmit={submit}>
+            {fields.length > 0 ? (
+              <div className="ws-form">
+                {fields.map((field) => {
+                  const schema = fieldSchema(field);
+                  const required = isRequired(surface, field);
+                  const error = submitted ? fieldErrors[field] : undefined;
+                  const inputId = `ws-${surface.slug}-${field}`;
+                  const errorId = `${inputId}-error`;
+                  const hintId = `${inputId}-hint`;
+                  const hint =
+                    schema.kind === "percent"
+                      ? t("workspace.hintPercent")
+                      : schema.kind === "quantity"
+                        ? t("workspace.hintQuantity")
+                        : schema.kind === "currency"
+                          ? t("workspace.hintCurrency")
+                          : schema.kind === "decimal"
+                            ? t("workspace.hintDecimal")
+                            : null;
+                  const describedBy =
+                    [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") ||
+                    undefined;
+                  const common = {
+                    id: inputId,
+                    "data-field": field,
+                    value: values[field] ?? "",
+                    "aria-invalid": error ? (true as const) : undefined,
+                    "aria-describedby": describedBy,
+                    "aria-required": required || undefined,
+                    onChange: (
+                      e: React.ChangeEvent<
+                        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+                      >,
+                    ) => setValues((v) => ({ ...v, [field]: e.target.value })),
+                  };
+                  return (
+                    <div key={field} className="ws-field">
+                      <label htmlFor={inputId}>
+                        {fieldLabel(field)}
+                        {required ? "" : ` (${t("workspace.optional")})`}
+                      </label>
+                      {schema.kind === "textarea" ? (
+                        <textarea {...common} rows={4} maxLength={schema.maxLength} />
+                      ) : schema.kind === "select" ? (
+                        <select {...common}>
+                          <option value="">{t("workspace.chooseOption")}</option>
+                          {(schema.options ?? []).map((option) => (
+                            <option key={option} value={option}>
+                              {t(`workspace.options.${option}`)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : schema.kind === "date" ? (
+                        <input {...common} type="date" />
+                      ) : schema.kind === "email" ? (
+                        <input {...common} type="email" autoComplete="email" />
+                      ) : schema.kind === "search" ? (
+                        <input {...common} type="search" maxLength={schema.maxLength} />
+                      ) : schema.kind === "text" ? (
+                        <input {...common} type="text" maxLength={schema.maxLength} />
+                      ) : (
+                        <input
+                          {...common}
+                          type="number"
+                          inputMode={schema.kind === "quantity" ? "numeric" : "decimal"}
+                          step={schema.step}
+                          min={schema.min}
+                          max={schema.max}
+                        />
+                      )}
+                      {hint ? (
+                        <span id={hintId} className="muted">
+                          {hint}
+                        </span>
+                      ) : null}
+                      {error ? (
+                        <span role="alert" id={errorId} className="ws-error">
+                          {t(error)}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {resultsLike ? (
+              <fieldset className="ws-field">
+                <legend>{t("workspace.columnsToShow")}</legend>
+                <div className="ws-actions">
+                  {surface.columns.map((col) => (
+                    <label key={col}>
                       <input
-                        {...common}
-                        type="number"
-                        inputMode={schema.kind === "quantity" ? "numeric" : "decimal"}
-                        step={schema.step}
-                        min={schema.min}
-                        max={schema.max}
-                      />
-                    )}
-                    {hint ? (
-                      <span id={hintId} className="muted">
-                        {hint}
-                      </span>
-                    ) : null}
-                    {error ? (
-                      <span role="alert" id={errorId} className="ws-error">
-                        {t(error)}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
+                        type="checkbox"
+                        data-column-checkbox="true"
+                        aria-invalid={submitted && columnsRequired ? true : undefined}
+                        checked={columns.includes(col)}
+                        onChange={(e) =>
+                          setColumns((prev) =>
+                            e.target.checked
+                              ? surface.columns.filter((c) => prev.includes(c) || c === col)
+                              : prev.filter((c) => c !== col),
+                          )
+                        }
+                      />{" "}
+                      {fieldLabel(col)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            {submitted && columnsRequired ? (
+              <p role="alert" className="ws-error">
+                {t("workspace.columnsRequired")}
+              </p>
+            ) : null}
+            {submitted && rulesRequired ? (
+              <p role="alert" className="ws-error">
+                {t("workspace.noRules")}
+              </p>
+            ) : null}
+            {dirty ? <p role="status">{t("workspace.unsaved")}</p> : null}
+            <div className="ws-actions">
+              <button type="submit" className="btn-accent">
+                {t("workspace.reviewChoices")}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={(e) => {
+                  if (dirty) {
+                    lastFocusRef.current = e.currentTarget;
+                    setPending({ type: "reset" });
+                  } else {
+                    setSubmitted(false);
+                  }
+                }}
+              >
+                {t("workspace.reset")}
+              </button>
+            </div>
+          </form>
+          {surface.slug === "contact-support" ? widget : null}
+        </section>
+
+        <section
+          className="panel stack"
+          aria-label={resultsLike ? t("workspace.results") : t("workspace.reviewHeading")}
+        >
+          <h2 className="panel-heading">
+            {resultsLike ? t("workspace.results") : t("workspace.reviewHeading")}
+          </h2>
+          {appliedVisible ? (
+            <div className="stack" role="status">
+              <h3>{t("workspace.reviewHeading")}</h3>
+              <p>{t("workspace.reviewBody")}</p>
+              {reviewItems.length > 0 ? (
+                <ul className="ws-related">
+                  {reviewItems.map((item, index) => (
+                    <li key={`${index}-${item}`}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{t("workspace.reviewEmpty")}</p>
+              )}
             </div>
           ) : null}
-
-          {resultsLike ? (
-            <fieldset className="ws-field">
-              <legend>{t("workspace.columnsToShow")}</legend>
-              <div className="ws-actions">
-                {surface.columns.map((col) => (
-                  <label key={col}>
-                    <input
-                      type="checkbox"
-                      data-column-checkbox="true"
-                      aria-invalid={submitted && columnsRequired ? true : undefined}
-                      checked={columns.includes(col)}
-                      onChange={(e) =>
-                        setColumns((prev) =>
-                          e.target.checked
-                            ? surface.columns.filter((c) => prev.includes(c) || c === col)
-                            : prev.filter((c) => c !== col),
-                        )
-                      }
-                    />{" "}
-                    {fieldLabel(col)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-
-          {submitted && columnsRequired ? (
-            <p role="alert" className="ws-error">
-              {t("workspace.columnsRequired")}
+          <p>
+            {resultsLike ? t("workspace.resultsUnavailable") : t("workspace.outcomeUnavailable")}
+          </p>
+          {GATED_PRIMARIES.has(surface.primary) ? (
+            <p className="muted">
+              {t("workspace.gatedAction", { action: fieldLabel(surface.primary) })}
             </p>
           ) : null}
-          {submitted && rulesRequired ? (
-            <p role="alert" className="ws-error">
-              {t("workspace.noRules")}
+          {resultsLike && columns.length > 0 ? (
+            <p className="muted">
+              {t("workspace.columnsNote")}: {columns.map((c) => fieldLabel(c)).join(", ")}
             </p>
           ) : null}
-          {dirty ? <p role="status">{t("workspace.unsaved")}</p> : null}
-          <div className="ws-actions">
-            <button type="submit" className="btn-accent">
-              {t("workspace.reviewChoices")}
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={(e) => {
-                if (dirty) {
-                  lastFocusRef.current = e.currentTarget;
-                  setPending({ type: "reset" });
-                } else {
-                  setSubmitted(false);
-                }
-              }}
-            >
-              {t("workspace.reset")}
-            </button>
-          </div>
-        </form>
-        {surface.slug === "contact-support" ? widget : null}
-      </section>
-
-      <section
-        className="panel stack"
-        aria-label={resultsLike ? t("workspace.results") : t("workspace.reviewHeading")}
-      >
-        <h2 className="panel-heading">
-          {resultsLike ? t("workspace.results") : t("workspace.reviewHeading")}
-        </h2>
-        {appliedVisible ? (
-          <div className="stack" role="status">
-            <h3>{t("workspace.reviewHeading")}</h3>
-            <p>{t("workspace.reviewBody")}</p>
-            {reviewItems.length > 0 ? (
-              <ul className="ws-related">
-                {reviewItems.map((item, index) => (
-                  <li key={`${index}-${item}`}>{item}</li>
-                ))}
-              </ul>
-            ) : (
-              <p>{t("workspace.reviewEmpty")}</p>
-            )}
-          </div>
-        ) : null}
-        <p>{resultsLike ? t("workspace.resultsUnavailable") : t("workspace.outcomeUnavailable")}</p>
-        {GATED_PRIMARIES.has(surface.primary) ? (
-          <p className="muted">
-            {t("workspace.gatedAction", { action: fieldLabel(surface.primary) })}
-          </p>
-        ) : null}
-        {resultsLike && columns.length > 0 ? (
-          <p className="muted">
-            {t("workspace.columnsNote")}: {columns.map((c) => fieldLabel(c)).join(", ")}
-          </p>
-        ) : null}
-      </section>
+        </section>
+      </div>
 
       <section className="panel stack" aria-label={t("workspace.nextStep")}>
         <h2 className="panel-heading">{t("workspace.nextStep")}</h2>

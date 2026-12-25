@@ -14,9 +14,8 @@ import { AppFooter } from "./features/shell/AppFooter";
 import { AppScreen } from "./features/shell/AppScreen";
 import { BottomNav } from "./features/shell/BottomNav";
 import { CommandPalette } from "./features/shell/CommandPalette";
-import { Sidebar } from "./features/shell/Sidebar";
+import { SiteHeader } from "./features/shell/SiteHeader";
 import { TickerTape } from "./features/shell/TickerTape";
-import { Topbar } from "./features/shell/Topbar";
 import { AuthSplitScreen } from "./features/shell/lazyScreens";
 import {
   AUTH_VIEWS,
@@ -35,13 +34,8 @@ import {
   requestNavigation,
 } from "./features/shell/navigationGuard";
 
-/** A gated destination staged until sign-in completes. The ticker or
- * workspace slug rides along so the return URL matches the screen. */
 type PendingDestination = { view: View; param: string | null };
 
-/** Theme/language/watchlist preferences live on this device only.
- * Login tokens never touch localStorage — the session is an httpOnly
- * cookie set by the backend. */
 function storedPreference(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -59,20 +53,17 @@ function storePreference(key: string, value: string): void {
 }
 
 /**
- * App shell (v6): ticker tape on top; forest sidebar + topbar for app
- * views; landing and auth views run full width. Hash routing for every
- * v6 view; gated views keep the v3 login gate; an expired session
- * (401) routes to login with the gate message.
- *
- * This component owns routing and session state only: the lazy screen
- * registry is features/shell/lazyScreens, view-to-screen mapping is
- * AppScreen, and the bottom navigation is BottomNav.
+ * Siftly FE-06 App Shell:
+ * - Obsidian & lime dark default unless an explicit preference was saved
+ * - Unified floating .site-shell with two-tier SiteHeader, scrollable data strip,
+ *   central router + dirty-draft guard, compact/marketing footer, and optional
+ *   signed-in phone bottom bar. Never restores the permanent black sidebar.
  */
 export default function App() {
   const { t, i18n } = useTranslation();
   const activeLanguage = normalizeLanguage(i18n.language);
   const [theme, setTheme] = useState<ThemeMode>(() =>
-    storedPreference("siftly-theme") === "dark" ? "dark" : "light",
+    storedPreference("siftly-theme") === "light" ? "light" : "dark",
   );
   const initialRoute = parseHash(window.location.hash);
   const [view, setView] = useState<View>(initialRoute.view);
@@ -114,8 +105,7 @@ export default function App() {
   );
   const lastHashRef = useRef(window.location.hash);
   const historyIndexRef = useRef(0);
-  // Stamp the initial entry so Back/Forward guards can tell
-  // direction; later entries are stamped as they are approved.
+
   useEffect(() => {
     const existing = historyIndexOf(window.history.state);
     if (existing === null) {
@@ -125,6 +115,7 @@ export default function App() {
     }
     noteHistoryIndex(historyIndexRef.current);
   }, []);
+
   useEffect(() => {
     userRef.current = user;
   }, [user]);
@@ -135,15 +126,6 @@ export default function App() {
     surfaceSlugRef.current = surfaceSlug;
   }, [surfaceSlug]);
 
-  /**
-   * One approved transition updates URL, view, ticker and workspace
-   * slug together. `staged` carries intent that must not apply
-   * before the draft guard approves leaving (pending sign-in
-   * destination, gate banner, selected company, assistant
-   * question): on cancel nothing staged has fired, so no redirect
-   * can surprise the user after a later login. Mandatory
-   * sign-out/session expiry passes force and never waits.
-   */
   const navigate = useCallback(
     (
       next: View,
@@ -152,9 +134,6 @@ export default function App() {
       staged?: () => void,
       replace = false,
     ) => {
-      // Any navigation decision closes overlays first, whichever entry
-      // point asked (palette selection, footer, sidebar, sign-out),
-      // so a guard dialog is never hidden under the palette.
       setPaletteOpen(false);
       setShortcutsOpen(false);
       setMoreOpen(false);
@@ -173,7 +152,6 @@ export default function App() {
           noteHistoryIndex(historyIndexRef.current);
         }
         if (next === "workspace") {
-          // #/workspace is the directory: no selected tool survives.
           setSurfaceSlug(nextParam ?? null);
         } else if (next === "company" && nextParam) {
           setTicker(nextParam);
@@ -181,10 +159,6 @@ export default function App() {
         viewRef.current = next;
         setView(next);
       };
-      // One decision before unmount: a dirty draft anywhere in the
-      // current screen intercepts every entry point (footer, sidebar,
-      // palette, bottom menu, gated sign-in redirects) until the user
-      // keeps editing or discards.
       if (!force && hash !== window.location.hash && requestNavigation(hash, proceed)) {
         return;
       }
@@ -198,8 +172,6 @@ export default function App() {
       setMoreOpen(false);
       setPaletteOpen(false);
       if (GATED_VIEWS.includes(next) && !userRef.current) {
-        // Voluntary redirect to sign-in: consult the draft guard
-        // first and stage destination + gate banner until approval.
         navigate("login", null, false, () => {
           pendingViewRef.current = {
             view: next,
@@ -222,13 +194,10 @@ export default function App() {
         if (next !== "assistant") {
           setAssistantQuestion(null);
         }
-        // Leaving for a public page abandons any staged gated
-        // destination; auth pages keep it for the sign-in return.
         if (!AUTH_VIEWS.includes(next)) {
           pendingViewRef.current = null;
           setGateShown(false);
         } else if (next === "login" && viewRef.current === "workspace" && surfaceSlugRef.current) {
-          // Sign-in from a restricted workspace tool returns there.
           pendingViewRef.current = { view: "workspace", param: surfaceSlugRef.current };
         }
         setNotice(null);
@@ -237,34 +206,22 @@ export default function App() {
     [navigate, t, ticker],
   );
 
-  // Hash changes (back/forward, pasted link) drive the view.
   useEffect(() => {
     const onHashChange = (event: HashChangeEvent) => {
       const eventHash = event.newURL ? new URL(event.newURL).hash : window.location.hash;
       if (eventHash !== window.location.hash || eventHash === lastHashRef.current) {
-        // Our own approved transition: clear any stale allowance so
-        // it cannot bypass a future dirty-draft guard.
         consumeAllowedNavigation(eventHash);
         return;
       }
-      // Overlays never survive navigation: a palette left open across
-      // a hash change would cover the new screen and intercept its
-      // clicks until Escape.
       setPaletteOpen(false);
       setShortcutsOpen(false);
       setMoreOpen(false);
-      // A dirty screen restores its own hash and asks first; do not
-      // unmount it from here, and do not record the destination as
-      // visited — cancel must leave URL, page and history aligned,
-      // and an approved discard re-fires this handler. An approved
-      // discard is allowed through exactly once.
       if (isNavigationGuarded() && !consumeAllowedNavigation(window.location.hash)) {
         return;
       }
       lastHashRef.current = eventHash;
       const entryIndex = historyIndexOf(window.history.state);
       if (entryIndex === null) {
-        // Pasted/programmatic hash: a new entry past the current one.
         historyIndexRef.current += 1;
         window.history.replaceState({ siftlyIdx: historyIndexRef.current }, "", eventHash);
       } else {
@@ -292,27 +249,41 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Command palette shortcut, "?" opens the shortcuts sheet (never
-  // while typing in a field), Escape closes the sheet and the
-  // BottomNav overflow menu.
+  // Global keyboard shortcuts: Ctrl/Cmd+K or "/" opens search, "?" opens shortcuts, Esc closes
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target !== null &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setShortcutsOpen(false);
         setPaletteOpen((open) => !open);
+      } else if (
+        event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !typing
+      ) {
+        event.preventDefault();
+        setShortcutsOpen(false);
+        setPaletteOpen(true);
       } else if (event.key === "Escape") {
         setMoreOpen(false);
         setShortcutsOpen(false);
-      } else if (event.key === "?" && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        const target = event.target as HTMLElement | null;
-        const typing =
-          target !== null &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable);
-        if (typing) return;
+      } else if (
+        event.key === "?" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !typing
+      ) {
         event.preventDefault();
         shortcutsReturnFocusRef.current =
           document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -324,8 +295,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // The shortcuts sheet takes focus when it opens and gives it back
-  // to where the user was when it closes.
   useEffect(() => {
     if (shortcutsOpen) {
       shortcutsCloseRef.current?.focus();
@@ -357,10 +326,6 @@ export default function App() {
     };
   }, []);
 
-  // An expired session (401 from a non-auth request) is a mandatory
-  // security transition: private state clears and login shows
-  // immediately, without consulting the draft guard — only when
-  // signed in.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       if (!userRef.current) {
@@ -387,8 +352,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dir = getTextDirection(activeLanguage);
     document.documentElement.lang = activeLanguage;
-    // Do not persist the initial language: it would overwrite a saved
-    // account preference before session hydration reads it.
     if (firstLanguageRef.current) {
       firstLanguageRef.current = false;
       return;
@@ -400,8 +363,6 @@ export default function App() {
     storePreference("siftly-watchlist", JSON.stringify(watchlist));
   }, [watchlist]);
 
-  // Hydrate the session on startup; a saved language preference (device
-  // first, then the account preference) applies on reload.
   useEffect(() => {
     const savedLanguage = storedPreference("siftly-language");
     if (savedLanguage === "ur" || savedLanguage === "en") {
@@ -413,7 +374,7 @@ export default function App() {
       try {
         loaded = await fetchCurrentUser();
       } catch {
-        // Unauthenticated visitors stay signed out; public views stay open.
+        // Public views stay accessible while signed out.
       }
       if (!active) {
         return;
@@ -424,9 +385,6 @@ export default function App() {
         if (!savedLanguage && loaded.language_preference) {
           await i18n.changeLanguage(loaded.language_preference);
         }
-        // A gated deep link opened before hydration finished was
-        // staged at the gate; the session is real, so continue to
-        // the destination instead of stranding the user at login.
         const pending = pendingViewRef.current;
         if (pending && viewRef.current === "login") {
           pendingViewRef.current = null;
@@ -435,9 +393,6 @@ export default function App() {
         }
         return;
       }
-      // Signed out on a gated deep link: the initial view rendered
-      // while hydration was pending, so route to the gate now —
-      // through the draft guard, like any voluntary redirect.
       if (GATED_VIEWS.includes(viewRef.current)) {
         const destination = viewRef.current;
         navigate(
@@ -451,8 +406,6 @@ export default function App() {
             };
             setGateShown(true);
           },
-          // Replace the deep-link entry: Back must not bounce
-          // between the gated link and the gate.
           true,
         );
       }
@@ -460,7 +413,6 @@ export default function App() {
     return () => {
       active = false;
     };
-    // Session hydration runs once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -469,7 +421,6 @@ export default function App() {
     document.title = titleKey ? `${t("brand.name")} — ${t(titleKey)}` : t("brand.name");
   }, [view, t]);
 
-  // Focus moves to the main landmark on every view change.
   useEffect(() => {
     if (firstViewRef.current) {
       firstViewRef.current = false;
@@ -480,9 +431,6 @@ export default function App() {
 
   const handleUserChange = useCallback(
     (nextUser: UserProfile | null) => {
-      // Sync the ref before any navigate(): the hashchange gate reads
-      // userRef, and the effect that mirrors state runs too late — a
-      // just-signed-in user was bounced back to login with the gate.
       userRef.current = nextUser;
       setUser(nextUser);
       if (nextUser) {
@@ -508,8 +456,6 @@ export default function App() {
     [handleUserChange, navigate],
   );
 
-  // Sign-out is mandatory: forced immediately, private state and
-  // any staged destination cleared, draft guard not consulted.
   const handleSignOut = useCallback(() => {
     void logoutAccount().finally(() => {
       userRef.current = null;
@@ -581,6 +527,19 @@ export default function App() {
         : [...prev, nextTicker],
     );
   }, []);
+
+  const openSurface = useCallback(
+    (slug: string) => {
+      if (!userRef.current && slug) {
+        // Public workspace surfaces open directly; restricted/user surfaces gate cleanly
+        navigate("workspace", slug);
+        return;
+      }
+      navigate("workspace", slug || null);
+    },
+    [navigate],
+  );
+
   const isAuthView = AUTH_VIEWS.includes(view);
   const isLanding = view === "landing";
 
@@ -607,11 +566,7 @@ export default function App() {
         navigate("market");
       }}
       surfaceSlug={surfaceSlug}
-      onOpenSurface={(slug) => {
-        // Slug applies only inside the approved transition, never
-        // eagerly before the draft guard decides.
-        navigate("workspace", slug || null);
-      }}
+      onOpenSurface={openSurface}
       onSettingsSignedOut={() => {
         userRef.current = null;
         setUser(null);
@@ -626,99 +581,98 @@ export default function App() {
   );
 
   return (
-    <div className="app-shell">
-      <a
-        href="#main-content"
-        className="skip-link"
-        onClick={(event) => {
-          event.preventDefault();
-          mainRef.current?.focus();
-        }}
-      >
-        {t("app.skipToContent")}
-      </a>
-      {isLanding ? null : <TickerTape />}
-      {isLanding || isAuthView ? (
-        <>
-          {isLanding ? (
-            <>
-              <Topbar
-                theme={theme}
-                onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-                onOpenPalette={() => setPaletteOpen(true)}
-                onNavigate={goTo}
-                showBrand
-                landing
-                user={user}
-              />
-              <TickerTape />
-            </>
-          ) : null}
-          {isAuthView ? (
-            <main id="main-content" ref={mainRef} tabIndex={-1}>
-              {online ? null : <OfflineBanner message={t("common.offline")} />}
-              {gateShown ? (
-                <p role="alert" className="honest-note">
-                  <strong>{t("gate.title")}</strong> — {t("gate.message")}
-                </p>
-              ) : null}
-              <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-                <AuthSplitScreen
-                  key={view}
-                  view={view}
-                  gateShown={false}
-                  onNavigate={goTo}
-                  onSignedIn={handleSignedIn}
-                />
-              </Suspense>
-            </main>
-          ) : (
-            <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
-              {online ? null : <OfflineBanner message={t("common.offline")} />}
-              {screen}
-            </main>
-          )}
-          <AppFooter onNavigate={goTo} />
-        </>
-      ) : (
-        <div className="shell-body">
-          <Sidebar
-            view={view}
-            user={user}
-            watchlist={watchlist}
-            onNavigate={goTo}
-            onSelectCompany={selectCompany}
-          />
-          <div className="shell-main">
-            <Topbar
-              theme={theme}
-              onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-              onOpenPalette={() => setPaletteOpen(true)}
-              onNavigate={goTo}
-              showBrand
-            />
-            <main id="main-content" className="app-main" ref={mainRef} tabIndex={-1}>
-              {online ? null : <OfflineBanner message={t("common.offline")} />}
-              {view === "search" && notice ? <p role="status">{notice}</p> : null}
-              {screen}
-            </main>
-            <AppFooter onNavigate={goTo} />
-          </div>
-        </div>
-      )}
+    <div className="site-shell-outer">
+      <div className="site-shell">
+        <a
+          href="#main-content"
+          className="skip-link"
+          onClick={(event) => {
+            event.preventDefault();
+            mainRef.current?.focus();
+          }}
+        >
+          {t("app.skipToContent")}
+        </a>
 
-      <BottomNav
-        view={view}
-        user={user}
-        moreOpen={moreOpen}
-        moreRef={moreRef}
-        goTo={goTo}
-        onToggleMore={() => setMoreOpen((open) => !open)}
-        handleSignOut={handleSignOut}
-      />
+        <SiteHeader
+          view={view}
+          theme={theme}
+          user={user}
+          watchlistCount={watchlist.length}
+          onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onNavigate={goTo}
+          onOpenSurface={openSurface}
+          onSignOut={handleSignOut}
+        />
+
+        {isAuthView ? null : <TickerTape onSelectCompany={selectCompany} onNavigate={goTo} />}
+
+        {isAuthView ? (
+          <main id="main-content" ref={mainRef} tabIndex={-1} className="auth-main">
+            {online ? null : <OfflineBanner message={t("common.offline")} />}
+            {gateShown ? (
+              <p role="alert" className="honest-note gate-alert">
+                <strong>{t("gate.title")}</strong> — {t("gate.message")}
+              </p>
+            ) : null}
+            <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
+              <AuthSplitScreen
+                key={view}
+                view={view}
+                gateShown={false}
+                onNavigate={goTo}
+                onSignedIn={handleSignedIn}
+              />
+            </Suspense>
+          </main>
+        ) : (
+          <main
+            id="main-content"
+            className={isLanding ? "landing-main" : "app-main"}
+            ref={mainRef}
+            tabIndex={-1}
+          >
+            {online ? null : <OfflineBanner message={t("common.offline")} />}
+            {view === "search" && notice ? (
+              <p role="status" className="honest-note search-notice">
+                {notice}
+              </p>
+            ) : null}
+            {screen}
+          </main>
+        )}
+
+        <AppFooter
+          variant={isLanding ? "marketing" : "compact"}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+          onNavigate={goTo}
+          onOpenSurface={openSurface}
+          onExplore={() => setPaletteOpen(true)}
+        />
+      </div>
+
+      {user ? (
+        <BottomNav
+          view={view}
+          user={user}
+          moreOpen={moreOpen}
+          moreRef={moreRef}
+          goTo={goTo}
+          onToggleMore={() => setMoreOpen((open) => !open)}
+          handleSignOut={handleSignOut}
+        />
+      ) : null}
 
       {shortcutsOpen ? (
-        <div className="command-backdrop">
+        <div
+          className="command-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShortcutsOpen(false);
+          }}
+        >
           <div
             className="command-palette"
             role="dialog"
@@ -742,7 +696,7 @@ export default function App() {
             </ul>
             <button
               type="button"
-              className="btn-accent"
+              className="primary-cta"
               ref={shortcutsCloseRef}
               onClick={() => setShortcutsOpen(false)}
             >
@@ -754,8 +708,10 @@ export default function App() {
 
       {paletteOpen ? (
         <CommandPalette
+          user={user}
           onClose={() => setPaletteOpen(false)}
           onNavigate={goTo}
+          onOpenSurface={openSurface}
           onSelectCompany={selectCompany}
           onAsk={askQuestion}
         />

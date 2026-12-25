@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { searchCompaniesV3 } from "../../api/client";
+import { searchCompaniesV3, type UserProfile } from "../../api/client";
 import type { SearchResult } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { useDialogFocus } from "../../components/useDialogFocus";
 import type { View } from "./views";
+import { WORKSPACE_SURFACES } from "./workspace/surfaces";
 
 const PAGES: { view: View; icon: IconName; labelKey: string }[] = [
   { view: "market", icon: "chart", labelKey: "nav.market" },
@@ -23,30 +24,32 @@ const PAGES: { view: View; icon: IconName; labelKey: string }[] = [
 type Item =
   | { kind: "company"; result: SearchResult }
   | { kind: "page"; view: View; icon: IconName; labelKey: string }
+  | { kind: "tool"; slug: string; title: string }
   | { kind: "ask"; question: string };
 
 function itemKey(item: Item): string {
-  return item.kind === "company"
-    ? `company-${item.result.ticker}`
-    : item.kind === "page"
-      ? `page-${item.view}`
-      : "ask";
+  if (item.kind === "company") return `company-${item.result.ticker}`;
+  if (item.kind === "page") return `page-${item.view}`;
+  if (item.kind === "tool") return `tool-${item.slug}`;
+  return "ask";
 }
 
-/** Command palette (brief section 5): real company search, page jumps,
- * ask the assistant. A modal dialog whose search box is a combobox:
- * focus stays in the box, arrow keys move the active option
- * (aria-activedescendant), Enter chooses it, Esc closes. A failed
- * company search is its own error state with Retry, never shown as
- * "no results". */
+/**
+ * FE-06 Search & Command modal: categorized company, page, and permitted tool
+ * matches, real error + retry state, keyboard navigation, and focus restoration.
+ */
 export function CommandPalette({
+  user = null,
   onClose,
   onNavigate,
+  onOpenSurface,
   onSelectCompany,
   onAsk,
 }: {
+  user?: UserProfile | null;
   onClose: () => void;
   onNavigate: (view: View) => void;
+  onOpenSurface?: (slug: string) => void;
   onSelectCompany: (ticker: string) => void;
   onAsk: (question: string) => void;
 }) {
@@ -99,12 +102,24 @@ export function CommandPalette({
     ).map<Item>((page) => ({ kind: "page", ...page }));
     const currentCompanies = companyResults.query === query.trim() ? companyResults.results : [];
     const companyItems = currentCompanies.map<Item>((result) => ({ kind: "company", result }));
+    const tools =
+      trimmed.length >= 2 && onOpenSurface
+        ? WORKSPACE_SURFACES.filter((surface) => {
+            if (surface.access === "admin" && user?.role !== "Admin") return false;
+            const title = t(`workspace.surfaces.${surface.slug}.title`).toLowerCase();
+            return title.includes(trimmed) || surface.slug.includes(trimmed);
+          })
+            .slice(0, 5)
+            .map<Item>((surface) => ({
+              kind: "tool",
+              slug: surface.slug,
+              title: t(`workspace.surfaces.${surface.slug}.title`),
+            }))
+        : [];
     const ask: Item[] = query.trim().length >= 3 ? [{ kind: "ask", question: query.trim() }] : [];
-    return [...companyItems, ...pages, ...ask];
-  }, [companyResults, query, t]);
+    return [...companyItems, ...pages, ...tools, ...ask];
+  }, [companyResults, query, t, user, onOpenSurface]);
 
-  // Company results arrive after the query changes, so the stored index
-  // can point past the current list; always read it clamped.
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
   const searchFailed = searchErrorQuery !== null && searchErrorQuery === query.trim();
 
@@ -112,17 +127,19 @@ export function CommandPalette({
     onClose();
     if (item.kind === "company") onSelectCompany(item.result.ticker);
     else if (item.kind === "page") onNavigate(item.view);
+    else if (item.kind === "tool") onOpenSurface?.(item.slug);
     else onAsk(item.question);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    // Escape is handled by useDialogFocus (close + focus restore).
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive(Math.min(activeIndex + 1, items.length - 1));
+      setActive((current) => (items.length === 0 ? 0 : (current + 1) % items.length));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive(Math.max(activeIndex - 1, 0));
+      setActive((current) =>
+        items.length === 0 ? 0 : (current - 1 + items.length) % items.length,
+      );
     } else if (event.key === "Enter" && items[activeIndex]) {
       event.preventDefault();
       choose(items[activeIndex]);
@@ -130,117 +147,129 @@ export function CommandPalette({
   };
 
   return (
-    <div className="command-backdrop">
+    <div
+      className="command-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
         ref={dialogRef}
-        tabIndex={-1}
         className="command-palette"
         role="dialog"
         aria-modal="true"
         aria-label={t("command.label")}
       >
-        <label className="visually-hidden" htmlFor="command-input">
-          {t("shell.openSearch")}
-        </label>
+        <div className="row-between">
+          <span className="kicker">{t("command.label")}</span>
+        </div>
+
         <input
-          id="command-input"
           ref={inputRef}
-          type="search"
-          role="combobox"
-          aria-expanded={items.length > 0}
-          aria-controls="command-listbox"
-          aria-activedescendant={
-            items.length > 0 ? `command-option-${itemKey(items[activeIndex])}` : undefined
-          }
-          aria-autocomplete="list"
+          type="text"
+          className="command-input"
           value={query}
           placeholder={t("command.placeholder")}
+          aria-label={t("shell.openSearch")}
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-listbox"
+          aria-activedescendant={
+            items[activeIndex] ? `command-option-${itemKey(items[activeIndex])}` : undefined
+          }
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
           }}
-          autoComplete="off"
           onKeyDown={onKeyDown}
         />
+
         {searching ? (
-          <p role="status" className="muted small" style={{ marginTop: 10 }}>
-            {t("command.searching")}
+          <p role="status" className="muted small">
+            {t("common.loading")}
           </p>
         ) : null}
+
         {searchFailed && !searching ? (
-          <div role="alert" className="small" style={{ marginTop: 10 }}>
-            <p className="muted">{t("command.searchError")}</p>
+          <div className="row-between">
+            <p role="alert" className="muted small">
+              {t("command.searchError")}
+            </p>
             <button
               type="button"
-              className="btn-ghost"
-              onClick={() => {
-                setSearchErrorQuery(null);
-                setSearchAttempt((count) => count + 1);
-                inputRef.current?.focus();
-              }}
+              className="pill"
+              onClick={() => setSearchAttempt((count) => count + 1)}
             >
               {t("common.retry")}
             </button>
           </div>
         ) : null}
+
         <ul
           className="command-list"
-          role="listbox"
           id="command-listbox"
+          role="listbox"
           aria-label={t("command.label")}
         >
-          {items.map((item, index) => (
-            <li
-              key={itemKey(item)}
-              id={`command-option-${itemKey(item)}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              className="command-item"
-              data-active={index === activeIndex}
-              style={{ cursor: "pointer" }}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => choose(item)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  choose(item);
-                }
-              }}
-            >
-              {item.kind === "company" ? (
-                <>
-                  <Icon name="building" size={18} />
-                  <span>
-                    <strong>{item.result.ticker}</strong> {item.result.name}
-                  </span>
-                  <span className="command-hint">{item.result.sector}</span>
-                </>
-              ) : item.kind === "page" ? (
-                <>
-                  <Icon name={item.icon} size={18} />
-                  <span>{t(item.labelKey)}</span>
-                  <span className="command-hint">{t("command.pages")}</span>
-                </>
-              ) : (
-                <>
-                  <Icon name="message" size={18} />
-                  <span>{t("command.askAssistant", { question: item.question })}</span>
-                </>
-              )}
-            </li>
-          ))}
+          {items.length === 0 && !searching && !searchFailed ? (
+            <li className="muted small">{t("command.noResults")}</li>
+          ) : (
+            items.map((item, index) => {
+              const id = `command-option-${itemKey(item)}`;
+              return (
+                <li
+                  key={id}
+                  id={id}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  className="command-item"
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => choose(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      choose(item);
+                    }
+                  }}
+                >
+                  {item.kind === "company" ? (
+                    <>
+                      <Icon name="building" size={16} />
+                      <span>
+                        <strong>{item.result.ticker}</strong> — {item.result.name}
+                      </span>
+                    </>
+                  ) : item.kind === "page" ? (
+                    <>
+                      <Icon name={item.icon} size={16} />
+                      <span>{t(item.labelKey)}</span>
+                    </>
+                  ) : item.kind === "tool" ? (
+                    <>
+                      <Icon name="sliders" size={16} />
+                      <span>{item.title}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="message" size={16} />
+                      <span>{t("command.askAssistant", { question: item.question })}</span>
+                    </>
+                  )}
+                </li>
+              );
+            })
+          )}
         </ul>
-        {items.length === 0 && !searching && !searchFailed ? (
-          <p role="status" className="muted small" style={{ marginTop: 10 }}>
-            {t("command.noResults")}
+
+        <div className="row-between">
+          <p className="muted small" style={{ margin: 0 }}>
+            {t("command.hint")}
           </p>
-        ) : null}
-        <p className="muted small" style={{ marginTop: 10 }}>
-          {t("command.hint")}
-        </p>
-        <button type="button" className="btn-ghost" onClick={onClose}>
-          {t("command.close")}
-        </button>
+          <button type="button" className="btn-ghost" onClick={onClose}>
+            {t("command.close")}
+          </button>
+        </div>
       </div>
     </div>
   );

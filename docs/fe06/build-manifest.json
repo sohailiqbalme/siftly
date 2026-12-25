@@ -1,0 +1,209 @@
+{
+  "source_revision": "cce9599a58c24c39a8fd2251d586aad9c9a1da45",
+  "base_revision": "64dc4057c66021cae3080b2068ad03c709a2d333",
+  "generated_at_utc": "2026-12-25T18:25:24Z",
+  "interface_count": 195,
+  "lockfile": {
+    "path": "package-lock.json",
+    "bytes": 360163,
+    "sha256": "ee7f916cd99ab9de2f1c333f8fc4ca91777db22433d4d12a23ca141e95949927"
+  },
+  "frontend_package": {
+    "path": "frontend/package.json",
+    "bytes": 1544,
+    "sha256": "99222118d66068dc1118cc8d3abfab56c8cb0035968f9200369a437dcfbd0a1d"
+  },
+  "dist_artifact_count": 38,
+  "dist_artifacts": [
+    {
+      "path": "frontend/dist/assets/AboutScreen-BE-Vr2sq.js",
+      "bytes": 2119,
+      "sha256": "5f8e694661547138615a8e594ded01f070ceb8c2b1272f6bcd2487d60388b18e"
+    },
+    {
+      "path": "frontend/dist/assets/AdminScreen-NP8Pv8RY.js",
+      "bytes": 3698,
+      "sha256": "c41e2faf10156f7f69eda422f04b39123f0d66aab367a546e3197e6b67e6a052"
+    },
+    {
+      "path": "frontend/dist/assets/AssistantChatScreen-CWUd7NEW.js",
+      "bytes": 16933,
+      "sha256": "1206c344e0ebdfab1520ebb24d2ff02de9a336851058ead16b492344b3cb88c6"
+    },
+    {
+      "path": "frontend/dist/assets/AuthSplitScreen-Bv39vKo5.js",
+      "bytes": 6028,
+      "sha256": "6d79c49a83e13caf403b5709a694a2a8b498141ee7979b6e71a210187ab0fbd2"
+    },
+    {
+      "path": "frontend/dist/assets/AuthWorkspace-DXWJf9m2.js",
+      "bytes": 3326,
+      "sha256": "43c79d8c470d60674704edd17a8a8f5b150f2696b02db27f0b400bc1fdf5b43b"
+    },
+    {
+      "path": "frontend/dist/assets/CompaniesScreen-5u-qgrRX.js",
+      "bytes": 3645,
+      "sha256": "949257bfc604e26b46b3ace1a393485d0cdce9f6a941ba39674fd84a62a4de9a"
+    },
+    {
+      "path": "frontend/dist/assets/CompanyReportScreen-zYjyZfgi.js",
+      "bytes": 31962,
+      "sha256": "b280e9a80d20185a6f2c0718785a496a9dee3441482ae8b313a6ec51610b9499"
+    },
+    {
+      "path": "frontend/dist/assets/DocsScreen-D_dMsd1z.js",
+      "bytes": 4036,
+      "sha256": "0fabe00c10d5a4250a80a8cff5d3555c2d3c595c18113b3c8888585d7839ad93"
+    },
+    {
+      "path": "frontend/dist/assets/EvidenceChip-DNO3aOxk.js",
+      "bytes": 464,
+      "sha256": "3912b15d0475e9cc34a7e1364c9fbe83c487d84eb5a66263809ec978ab9c99a7"
+    },
+    {
+      "path": "frontend/dist/assets/EvidenceDrawer-DYiLUvH3.js",
+      "bytes": 3295,
+      "sha256": "c2d9883ce5d6e63e9f56f5e6a758ce050d14ed1967697812aa01f9f82c1bb6d2"
+    },
+    {
+      "path": "frontend/dist/assets/FigureGuide-Cw0QeDCG.js",
+      "bytes": 644,
+      "sha256": "47e13ef533f8154cc2858c5b01f835d44763b0000816c03bb7bba70ba3c33dcc"
+    },
+    {
+      "path": "frontend/dist/assets/GlossaryList-o2s4FSEb.js",
+      "bytes": 1402,
+      "sha256": "a7ce20eb57d43ff8c5679862cbfd86bd9047646be04975742c75099897a2c2f2"
+    },
+    {
+      "path": "frontend/dist/assets/LandingPage-CIUXTAZr.js",
+      "bytes": 31159,
+      "sha256": "6a5373d0f08c81fdb2b8dd12964b252d3270fb6145fa33c8ae7821e40e34dc96"
+    },
+    {
+      "path": "frontend/dist/assets/LearnScreen-Ox1NW7VA.js",
+      "bytes": 8075,
+      "sha256": "fac4b6a257c76a1c4237f85ec4f080e65c8f9f8e9df389455c983969a97e8dcb"
+    },
+    {
+      "path": "frontend/dist/assets/LegalScreen-Br08mdR3.js",
+      "bytes": 1458,
+      "sha256": "1057695316d766f3341f0e822906d161d634652feebef4277b4966771d1d0c69"
+    },
+    {
+      "path": "frontend/dist/assets/MarketScreen-Wx-f7NUq.js",
+      "bytes": 6870,
+      "sha256": "1866d927b7304edae0a7511414c6a9bc0e65e3e0d8af4a35d289875a57e5b2d5"
+    },
+    {
+      "path": "frontend/dist/assets/NotAvailableCard-Dlp5AjZB.js",
+      "bytes": 543,
+      "sha256": "71b4d5aad92be6db01765d880b020b6b08923c58a2c11e63455bd918670ea57f"
+    },
+    {
+      "path": "frontend/dist/assets/NumberLine-CKziNjWf.js",
+      "bytes": 3844,
+      "sha256": "88292bbdf366f2d66d579a35f3888ac15f3cfc170ef76c42fab876114f17ab34"
+    },
+    {
+      "path": "frontend/dist/assets/OnboardingScreen-CXjwAp2b.js",
+      "bytes": 4228,
+      "sha256": "263da94964cdb9468fa9a95004990fe079444786fd9193eba2f6f32a4ddadc99"
+    },
+    {
+      "path": "frontend/dist/assets/PeersScreen-FE_9Y2fq.js",
+      "bytes": 8583,
+      "sha256": "676eca3c0b70d950033f7c7a7e7caf5751c391bbfa681c20369186aad0537be1"
+    },
+    {
+      "path": "frontend/dist/assets/ProfilePanel-gYRtAJWe.js",
+      "bytes": 4549,
+      "sha256": "eb5d2055d8bed18f6161bb6645ac9223645f2b8ddf2eee4e5699a7cbee7d8d40"
+    },
+    {
+      "path": "frontend/dist/assets/SavedScreen-DBiTFkFE.js",
+      "bytes": 3420,
+      "sha256": "3a3d329e1babd27bb37a2ee7ae044f3b4afbb4b2c7e4309f951702593ff6f2ce"
+    },
+    {
+      "path": "frontend/dist/assets/SearchScreen-CzPOmzV6.js",
+      "bytes": 5946,
+      "sha256": "1bb8de753d6c0df2453f27c28912c51b8bf672139d756a908ea4a30523c4cd86"
+    },
+    {
+      "path": "frontend/dist/assets/SettingsScreen-yHz7MmcV.js",
+      "bytes": 2706,
+      "sha256": "a42429cccaea598d16556db5f97d83946258c3425272c3938a928c82ba9c72ac"
+    },
+    {
+      "path": "frontend/dist/assets/SourcesScreen-CFI_C4Ah.js",
+      "bytes": 2921,
+      "sha256": "0a108ccc40f5c5592b6630ff0802e3d2341760d0751976ab81c8fbbfa081c2ce"
+    },
+    {
+      "path": "frontend/dist/assets/VerifyEmailForm-Cm6uUOen.js",
+      "bytes": 10699,
+      "sha256": "df0420be8587b72c92710116855d2b1b2a1596c39ab6675e72f53d6ad7ed5aec"
+    },
+    {
+      "path": "frontend/dist/assets/WorkspaceScreen-BTAkawKB.js",
+      "bytes": 34832,
+      "sha256": "4fdd85f9410938d98bed4878ee03f1caaea619cf523ca3ecd65856d50dcd04bb"
+    },
+    {
+      "path": "frontend/dist/assets/grain.svg",
+      "bytes": 237,
+      "sha256": "07d8b3fe4d0a91d4ebbb32ca1c90980f4e7d31e5ec59a654da672bf6f5704fba"
+    },
+    {
+      "path": "frontend/dist/assets/index-DKpBWZZM.css",
+      "bytes": 49705,
+      "sha256": "90dfc136608ae70af55f0af6ef8f99a7f3ba6ba4177dbfc33797136aad6fa6cd"
+    },
+    {
+      "path": "frontend/dist/assets/index-Q9n3Nn9V.js",
+      "bytes": 731028,
+      "sha256": "0d2529dbd6afdeaca96714b010992bc160edcef85187bdeec77f9c3a4061d30f"
+    },
+    {
+      "path": "frontend/dist/assets/recharts-Czz9jrv2.js",
+      "bytes": 698034,
+      "sha256": "a2f0ef9ad9f659fbfdf17a078557a3553015896b776ab86b540a993ae95f358f"
+    },
+    {
+      "path": "frontend/dist/favicon.svg",
+      "bytes": 235,
+      "sha256": "36a454ae3e0ee9b483bc83f228ba131a77ff542bd5200e9f977644f3c411a4c9"
+    },
+    {
+      "path": "frontend/dist/fonts/LICENSES.txt",
+      "bytes": 1050,
+      "sha256": "bd04dd0782ba40b5b870d3fb2ca23ad233a5a8b5f1e39e6ae8a6d855eccbac36"
+    },
+    {
+      "path": "frontend/dist/fonts/inter.woff2",
+      "bytes": 46628,
+      "sha256": "a2e46a1e7f9840d0f73f82010cb9acc0dd4e625de19e29b5b0ecf7ad14d27750"
+    },
+    {
+      "path": "frontend/dist/fonts/jetbrains-mono.woff2",
+      "bytes": 38480,
+      "sha256": "57be6dfa3d6adb461b3d8bba9646b4b8cbd134cd0bb8f5399091c0db7cbaf974"
+    },
+    {
+      "path": "frontend/dist/fonts/playfair-display-italic.woff2",
+      "bytes": 37548,
+      "sha256": "03837415280cb5ab584545eb0d13a1ac239ffca3ff0d5e85b448ab7fc169f7d9"
+    },
+    {
+      "path": "frontend/dist/fonts/space-grotesk.woff2",
+      "bytes": 22888,
+      "sha256": "60dd6df65281077b6703b554e80d1372da76b03c80c15611e208d2a88c5bb31e"
+    },
+    {
+      "path": "frontend/dist/index.html",
+      "bytes": 1966,
+      "sha256": "7c41ee43175e2d42fddfd38b400ec4f352c9075799a36de40bfcc297ef3fdd2b"
+    }
+  ]
+}

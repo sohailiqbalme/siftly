@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
-import { LeafMark } from "../shell/LeafMark";
+import { BrandMark } from "../shell/BrandMark";
 import type { View } from "../shell/views";
 
 /** System pages (brief 8.11): 404, 500/error and maintenance. All three
@@ -37,7 +37,7 @@ export function NotFoundPage({ onNavigate }: { onNavigate: (view: View) => void 
   const { t } = useTranslation();
   return (
     <section className="screen not-found panel" aria-label={t("notFound.title")}>
-      <LeafMark size={40} />
+      <BrandMark size={40} />
       <p className="not-found-code" aria-hidden="true">
         {t("notFound.code")}
       </p>
@@ -60,7 +60,7 @@ export function ErrorPage({
   const { t } = useTranslation();
   return (
     <section className="screen not-found panel" aria-label={t("system.errorTitle")}>
-      <LeafMark size={40} />
+      <BrandMark size={40} />
       <p className="not-found-code" aria-hidden="true">
         {t("system.errorCode")}
       </p>
@@ -78,7 +78,7 @@ export function MaintenancePage({ onNavigate }: { onNavigate: (view: View) => vo
   const { t } = useTranslation();
   return (
     <section className="screen not-found panel" aria-label={t("system.maintenanceTitle")}>
-      <LeafMark size={40} />
+      <BrandMark size={40} />
       <h1 className="screen-heading">{t("system.maintenanceTitle")}</h1>
       <p className="muted">{t("system.maintenanceBody")}</p>
       <SystemActions onNavigate={onNavigate} />

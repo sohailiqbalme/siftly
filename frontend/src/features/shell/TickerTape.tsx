@@ -1,52 +1,44 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatIsoDate } from "@siftly/shared";
 import { getPeers, listCompanies } from "../../api/client";
 import { formatMetricValue, metricSlug } from "../../components/metricGuide";
+import { NavSvg } from "./NavSvg";
+import type { View } from "./views";
 
-interface TapeItem {
+interface StripItem {
   ticker: string;
+  companyName: string;
   metricId: string;
   metricLabel: string;
   unit: string;
   value: number;
+  periodEnd: string;
+  source: string;
 }
 
-type TapeState =
-  { kind: "loading" } | { kind: "ready"; items: TapeItem[] } | { kind: "unavailable" };
+type StripState =
+  { kind: "loading" } | { kind: "ready"; items: StripItem[] } | { kind: "unavailable" };
 
-/** Curated flagship tickers checked first so Landing avoids 404 noise on unbuilt tickers. */
 const PREFERRED_TICKERS = ["AAPL", "MSFT", "NVDA", "META"];
-const MAX_CANDIDATES = 4;
-const MAX_ITEMS = 4;
-
-function usePktClock(): string {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Karachi",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(now);
-}
+const MAX_CANDIDATES = 5;
+const MAX_ITEMS = 5;
 
 /**
- * Ticker tape (brief section 3, standing rule: real figures only).
- * Raw prices are never displayed (free end-of-day provider terms),
- * so the tape never shows a price or a move. It shows real reported figures from the backend —
- * ticker, metric name, value, source named (SEC EDGAR filings) — using
- * the same public candidates + peers reads the cover uses. When no
- * reported figure can be loaded it fails closed with a truthful
- * Not-available strip, a Retry, and the PKT clock.
+ * FE-06 scrollable data strip (never an automatic marquee):
+ * Identifies the measure first, exposes comparable values with directional
+ * text, source, and period, and degrades to a compact coverage link when
+ * no public report is available.
  */
-export function TickerTape() {
+export function TickerTape({
+  onSelectCompany,
+  onNavigate,
+}: {
+  onSelectCompany?: (ticker: string) => void;
+  onNavigate?: (view: View) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const clock = usePktClock();
-  const [state, setState] = useState<TapeState>({ kind: "loading" });
+  const [state, setState] = useState<StripState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -60,23 +52,27 @@ export function TickerTape() {
           ),
           ...companies.filter((c) => !PREFERRED_TICKERS.includes(c.ticker)),
         ];
-        const items: TapeItem[] = [];
+        const items: StripItem[] = [];
         for (const candidate of ordered.slice(0, MAX_CANDIDATES)) {
           if (items.length >= MAX_ITEMS) break;
           try {
             const metrics = await getPeers(candidate.ticker);
-            const valued = metrics.find((metric) => metric.companyValue !== null);
-            if (valued && valued.companyValue !== null) {
+            const preferred =
+              metrics.find((m) => m.metric === "MET-001" && m.companyValue !== null) ??
+              metrics.find((m) => m.companyValue !== null);
+            if (preferred && preferred.companyValue !== null) {
               items.push({
                 ticker: candidate.ticker,
-                metricId: valued.metric,
-                metricLabel: valued.label,
-                unit: valued.unit ?? "",
-                value: valued.companyValue,
+                companyName: candidate.name,
+                metricId: preferred.metric,
+                metricLabel: preferred.label,
+                unit: preferred.unit ?? "",
+                value: preferred.companyValue,
+                periodEnd: preferred.periodEnd ?? "",
+                source: preferred.source || "SEC EDGAR",
               });
             }
           } catch {
-            // This candidate has no readable report: try the next one.
             continue;
           }
         }
@@ -96,66 +92,96 @@ export function TickerTape() {
     setAttempt((count) => count + 1);
   };
 
-  return (
-    <div className="ticker-tape" role="region" aria-label={t("tape.label")}>
-      <div className="tape-viewport">
-        {state.kind === "ready" ? (
-          <div
-            className="tape-track"
-            style={{ animationDuration: `${Math.max(24, state.items.length * 9)}s` }}
-          >
-            {[...state.items, ...state.items].map((item, index) => (
-              <span
-                className="tape-item"
-                key={`${item.ticker}-${index}`}
-                aria-hidden={index >= state.items.length}
-              >
-                <span className="tape-ticker">{item.ticker}</span>
-                <span>
-                  <bdi>
-                    {metricSlug(item.metricId)
-                      ? t(`figures.metrics.${metricSlug(item.metricId)}.name`)
-                      : item.metricLabel}{" "}
-                    {formatMetricValue(item.metricId, item.value, item.unit, {
-                      language: i18n.language,
-                      scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
-                    })}
-                  </bdi>
-                </span>
-                <span className="tape-source">SEC EDGAR</span>
-              </span>
-            ))}
-            <span className="tape-item">
-              <span className="tape-source">{t("tape.priceNotAvailable")}</span>
-            </span>
-          </div>
-        ) : state.kind === "loading" ? (
-          <span className="tape-note" role="status">
-            {t("common.loading")}
+  if (state.kind === "unavailable") {
+    return (
+      <div className="data-strip-wrap">
+        <div className="data-strip" role="region" aria-label={t("tape.label")}>
+          <span className="strip-measure">
+            <NavSvg name="activity" size={16} />
+            <span>{t("shell.stripCoverage")}</span>
           </span>
-        ) : (
-          <span className="tape-note">
-            {t("tape.notAvailable")}{" "}
+          <i aria-hidden="true" />
+          <span className="strip-note">{t("tape.notAvailable")}</span>
+          <div className="strip-end row">
+            {onNavigate ? (
+              <button
+                type="button"
+                className="strip-link-btn"
+                onClick={() => onNavigate("sources")}
+              >
+                {t("footer.sourceCoverage")}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={retry}
+              className="strip-link-btn"
               aria-label={t("tape.retry")}
-              style={{
-                color: "inherit",
-                textDecoration: "underline",
-                minHeight: 38,
-                fontWeight: 700,
-              }}
+              onClick={retry}
             >
               {t("common.retry")}
             </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const leadItem = state.kind === "ready" ? state.items[0] : null;
+  const leadSlug = leadItem ? metricSlug(leadItem.metricId) : null;
+  const measureName = leadItem
+    ? leadSlug
+      ? t(`figures.metrics.${leadSlug}.name`)
+      : leadItem.metricLabel
+    : t("shell.stripMeasure");
+
+  return (
+    <div className="data-strip-wrap">
+      <div className="data-strip" role="region" aria-label={t("tape.label")}>
+        <strong className="strip-measure">
+          <NavSvg name="activity" size={16} />
+          <span>{measureName}</span>
+        </strong>
+        <i aria-hidden="true" />
+        {state.kind === "loading" ? (
+          <span className="strip-note" role="status">
+            {t("common.loading")}
           </span>
+        ) : (
+          <>
+            {state.items.map((item) => {
+              const formatted = formatMetricValue(item.metricId, item.value, item.unit, {
+                language: i18n.language,
+                scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+              });
+              const isNegative = item.value < 0;
+              return (
+                <button
+                  key={`${item.ticker}-${item.metricId}`}
+                  type="button"
+                  className="strip-item"
+                  onClick={() => {
+                    if (onSelectCompany) onSelectCompany(item.ticker);
+                    else if (onNavigate) onNavigate("companies");
+                  }}
+                >
+                  <span className="strip-ticker">{item.ticker}</span>
+                  <span className={isNegative ? "strip-val-neg" : "strip-val-pos"} data-numeric="">
+                    <bdi>{formatted}</bdi>
+                  </span>
+                  {item.periodEnd ? (
+                    <span className="strip-period">
+                      {formatIsoDate(item.periodEnd, i18n.language)}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+            <span className="strip-end">
+              {leadItem?.source ? `${leadItem.source}` : t("shell.stripSnapshot")}
+            </span>
+          </>
         )}
       </div>
-      <span className="tape-clock">
-        <span>{t("tape.clockLabel")}</span>
-        <span className="tape-time">{clock} PKT</span>
-      </span>
     </div>
   );
 }

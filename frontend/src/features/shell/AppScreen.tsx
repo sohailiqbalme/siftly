@@ -80,7 +80,14 @@ export function AppScreen({
   return (
     <ErrorBoundary key={view} onNavigate={goTo}>
       <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-        {view === "landing" ? <LandingPage user={user} onNavigate={goTo} /> : null}
+        {view === "landing" ? (
+          <LandingPage
+            user={user}
+            onNavigate={goTo}
+            onOpenSurface={onOpenSurface}
+            onSelectCompany={selectCompany}
+          />
+        ) : null}
         {view === "market" ? (
           <>
             {welcomeShown ? (
@@ -92,7 +99,7 @@ export function AppScreen({
                 </button>
               </div>
             ) : null}
-            <MarketScreen />
+            <MarketScreen onNavigate={goTo} onOpenSurface={onOpenSurface} />
           </>
         ) : null}
         {view === "peers" ? (

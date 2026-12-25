@@ -5,27 +5,8 @@ import type { MacroData } from "../../api/client";
 import { formatIsoDate } from "@siftly/shared";
 import { formatMacroValue } from "../../components/formatNumber";
 import { FigureGuide } from "../../components/FigureGuide";
-import { NotAvailableCard } from "../../components/NotAvailableCard";
 import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-
-/**
- * Market overview (v6 §8.1): "Is risk building up?" — index cards,
- * sector heatmap, breadth, risk dials, BLS/BEA/Treasury macro, earnings
- * calendar, desk wire and watchlist-vs-index.
- *
- * Macro is real: getMacro() reads GET /api/v1/acquisition/macro and the
- * section renders each indicator with its value, translated unit,
- * source, period, observed date and retrieved date (calculated values
- * labelled), plus every indicator the backend could not supply, named
- * with its source and a translated reason code — never a backend
- * English sentence. BLS/BEA/Treasury attribution is always shown. A
- * whole-request failure shows the error with a Retry that reloads
- * macro only. Every other section still has no connected source (the
- * free end-of-day price providers supply no index/sector feed) and
- * fails closed as an honest Not-available card naming its missing
- * source, with no Retry that could not change it — no figure is
- * invented here.
- */
+import type { View } from "../shell/views";
 
 const KNOWN_INDICATOR_IDS = new Set([
   "treasury_2y",
@@ -41,12 +22,28 @@ const KNOWN_INDICATOR_IDS = new Set([
 
 const KNOWN_UNIT_IDS = new Set(["percent", "percentage_points", "percent_annual_rate"]);
 
-export function MarketScreen() {
+type MarketFocus = "global" | "us" | "pk";
+
+/**
+ * FE-06 Market overview:
+ * Leads with real available Economic indicators (BLS / BEA / Treasury) and
+ * a market selector + confirmed timestamp + source access. All unavailable
+ * feeds (sessions, index cards, sector moves, breadth, risk meter, earnings,
+ * desk wire, watchlist vs index) collapse into one compact Coverage details
+ * disclosure instead of repeating unavailable boxes across the page.
+ */
+export function MarketScreen({
+  onNavigate,
+}: {
+  onNavigate?: (view: View) => void;
+  onOpenSurface?: (slug: string) => void;
+}) {
   const { t, i18n } = useTranslation();
   const [macro, setMacro] = useState<MacroData | null>(null);
   const [macroError, setMacroError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [marketFocus, setMarketFocus] = useState<MarketFocus>("global");
 
   useEffect(() => {
     let active = true;
@@ -59,7 +56,6 @@ export function MarketScreen() {
         }
       } catch (err) {
         if (active) {
-          // A failure is never presented as an empty macro result.
           setMacro(null);
           setMacroError(
             err instanceof ApiError ? err : new ApiError({ code: "network_error", message: "" }, 0),
@@ -82,16 +78,9 @@ export function MarketScreen() {
     setAttempt((count) => count + 1);
   };
 
-  // Indicator labels live in i18n (market.macro.<id>). An id the bundle
-  // does not know is never rendered as raw snake_case: it gets the
-  // generic translated label instead.
   const indicatorLabel = (id: string) =>
     KNOWN_INDICATOR_IDS.has(id) ? t(`market.macro.${id}`) : t("market.macroUnknownIndicator");
 
-  // Units arrive as backend codes (percent / percentage_points /
-  // percent_annual_rate) and are translated; a legacy symbol unit
-  // (% / pp) maps to the same words, anything else is named honestly
-  // as not recognised rather than echoed.
   const unitLabel = (unit: string) => {
     const normalized =
       unit === "%" ? "percent" : unit === "pp" ? "percentage_points" : unit.trim().toLowerCase();
@@ -100,18 +89,11 @@ export function MarketScreen() {
       : t("market.macroUnits.unknown");
   };
 
-  // Reason codes are translated; an unknown code gets the generic
-  // message, so an English backend sentence or env-var name can never
-  // appear in the Urdu UI.
-  // Macro values arrive as strings in percent units; render them
-  // rounded through the shared layer, never as the raw stored string.
   const valueLabel = (raw: string) => {
     const parsed = Number(raw);
     return Number.isFinite(parsed) ? formatMacroValue(parsed) : raw;
   };
 
-  // Periods arrive as ISO dates or year-month; both read as human
-  // dates, anything else (e.g. "Q3 2026") is already plain.
   const periodLabel = (period: string) =>
     /^\d{4}-\d{2}$/.test(period)
       ? formatIsoDate(`${period}-01`, i18n.language).replace(/^\d+\s/, "")
@@ -133,12 +115,17 @@ export function MarketScreen() {
     { heading: t("market.watchlistHeading"), note: t("notAvailable.watchlist") },
   ];
 
+  const retrievedAt =
+    macro?.retrievedAt ||
+    macro?.indicators.find((indicator) => indicator.retrievedAt)?.retrievedAt ||
+    "";
+
   const renderMacro = () => {
     const heading = t("market.macroHeading");
     const headingElement = (
-      <h3 tabIndex={-1} data-retry-focus="macro">
+      <h2 className="panel-heading" tabIndex={-1} data-retry-focus="macro">
         {heading}
-      </h3>
+      </h2>
     );
     if (loading) {
       return (
@@ -166,13 +153,16 @@ export function MarketScreen() {
         </section>
       );
     }
-    const retrievedAt =
-      macro.retrievedAt ||
-      macro.indicators.find((indicator) => indicator.retrievedAt)?.retrievedAt ||
-      "";
     return (
       <section className="panel stack macro-section" aria-label={heading}>
-        {headingElement}
+        <div className="spread">
+          {headingElement}
+          {retrievedAt ? (
+            <span className="muted small">
+              {t("market.lastConfirmed")}: {formatIsoDate(retrievedAt, i18n.language)}
+            </span>
+          ) : null}
+        </div>
         {macro.indicators.length === 0 && macro.unavailable.length === 0 ? (
           <p role="status" className="muted">
             {t("market.macroEmpty")}
@@ -189,7 +179,9 @@ export function MarketScreen() {
               <caption className="muted small">{t("market.macroCaption")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t("market.macroIndicatorColumn")}</th>
+                  <th scope="col" className="sticky-col">
+                    {t("market.macroIndicatorColumn")}
+                  </th>
                   <th scope="col" className="number">
                     {t("market.macroValueColumn")}
                   </th>
@@ -199,19 +191,26 @@ export function MarketScreen() {
               <tbody>
                 {macro.indicators.map((indicator) => (
                   <tr key={indicator.id}>
-                    <th scope="row">
-                      {indicatorLabel(indicator.id)}{" "}
-                      {indicator.derived ? (
-                        <span className="badge">{t("market.macroDerived")}</span>
-                      ) : null}
-                      {KNOWN_INDICATOR_IDS.has(indicator.id) ? (
-                        <FigureGuide
-                          meaning={t(`figures.macro.${indicator.id}.meaning`)}
-                          read={t(`figures.macro.${indicator.id}.read`)}
-                        />
-                      ) : null}
+                    <th scope="row" className="sticky-col">
+                      <div className="stack" style={{ gap: 6 }}>
+                        <div>
+                          {indicatorLabel(indicator.id)}{" "}
+                          {indicator.derived ? (
+                            <span className="badge">{t("market.macroDerived")}</span>
+                          ) : null}
+                        </div>
+                        {KNOWN_INDICATOR_IDS.has(indicator.id) ? (
+                          <details className="inline-disclosure">
+                            <summary>{t("market.definitionDisclosure")}</summary>
+                            <FigureGuide
+                              meaning={t(`figures.macro.${indicator.id}.meaning`)}
+                              read={t(`figures.macro.${indicator.id}.read`)}
+                            />
+                          </details>
+                        ) : null}
+                      </div>
                     </th>
-                    <td className="number">
+                    <td className="number" data-numeric="">
                       <bdi className="mono">{valueLabel(indicator.value)}</bdi>{" "}
                       <span>{unitLabel(indicator.unit)}</span>
                     </td>
@@ -257,7 +256,7 @@ export function MarketScreen() {
         ) : null}
         {macro.unavailable.length > 0 ? (
           <div className="stack">
-            <h4>{t("market.macroUnavailableHeading")}</h4>
+            <h3>{t("market.macroUnavailableHeading")}</h3>
             <ul className="stack">
               {macro.unavailable.map((item) => (
                 <li key={item.id} className="muted">
@@ -295,22 +294,63 @@ export function MarketScreen() {
   };
 
   return (
-    <section className="screen" aria-label={t("market.heading")}>
-      <div className="page-head">
-        <h1 className="screen-heading">{t("market.heading")}</h1>
-        <p className="muted">{t("market.subheading")}</p>
+    <section className="screen stack" aria-label={t("market.heading")}>
+      <div className="market-top-bar">
+        <div className="page-head">
+          <h1 className="screen-heading">{t("market.heading")}</h1>
+          <p className="muted">{t("market.subheading")}</p>
+        </div>
+
+        <div className="market-controls">
+          <div className="pill-row" role="group" aria-label={t("market.selectorLabel")}>
+            {(
+              [
+                ["global", "market.selectorGlobal"],
+                ["us", "market.selectorUs"],
+                ["pk", "market.selectorPk"],
+              ] as const
+            ).map(([focus, labelKey]) => (
+              <button
+                key={focus}
+                type="button"
+                className="pill"
+                aria-pressed={marketFocus === focus}
+                onClick={() => setMarketFocus(focus)}
+              >
+                {t(labelKey)}
+              </button>
+            ))}
+          </div>
+          {onNavigate ? (
+            <button type="button" className="outline" onClick={() => onNavigate("sources")}>
+              {t("nav.sources")}
+            </button>
+          ) : null}
+        </div>
       </div>
-      <div className="card-grid-wide">
-        {unavailableSections.slice(0, 4).map((section) => (
-          <NotAvailableCard key={section.heading} heading={section.heading} note={section.note} />
-        ))}
-      </div>
+
+      {marketFocus === "pk" ? (
+        <div className="honest-note" role="status">
+          {t("market.pakistanCoverageNote")}
+        </div>
+      ) : null}
+
       {renderMacro()}
-      <div className="card-grid-wide">
-        {unavailableSections.slice(4).map((section) => (
-          <NotAvailableCard key={section.heading} heading={section.heading} note={section.note} />
-        ))}
-      </div>
+
+      <details className="panel coverage-disclosure">
+        <summary>
+          <span>{t("market.coverageDetails", { count: unavailableSections.length })}</span>
+          <span className="muted small">{t("market.coverageNote")}</span>
+        </summary>
+        <div className="coverage-list">
+          {unavailableSections.map((section) => (
+            <article key={section.heading} className="coverage-row">
+              <strong>{section.heading}</strong>
+              <p className="muted small">{section.note}</p>
+            </article>
+          ))}
+        </div>
+      </details>
     </section>
   );
 }

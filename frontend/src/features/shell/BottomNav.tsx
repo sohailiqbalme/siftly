@@ -21,10 +21,10 @@ const MORE_NAV: { view: View; labelKey: string }[] = [
   { view: "about", labelKey: "nav.about" },
 ];
 
-/** Bottom navigation (small screens): four main views plus a More
- * menu with the rest and sign in/out. In the open menu, ArrowDown /
- * ArrowUp cycle the items, Home / End jump to the ends, and Escape
- * closes the menu and returns focus to the More button. */
+/**
+ * Compact mobile bottom bar shown only for signed-in frequent research tasks
+ * on narrow phones so it never competes with the mobile navigation sheet.
+ */
 export function BottomNav({
   view,
   user,
@@ -78,7 +78,8 @@ export function BottomNav({
           aria-current={view === item.view ? "page" : undefined}
           onClick={() => goTo(item.view)}
         >
-          <Icon name={item.icon} size={20} /> {t(item.labelKey)}
+          <Icon name={item.icon} size={19} />
+          <span>{t(item.labelKey)}</span>
         </button>
       ))}
       <div className="bottom-nav-more" ref={moreRef}>
@@ -90,7 +91,8 @@ export function BottomNav({
           onClick={onToggleMore}
           onKeyDown={onMoreKeyDown}
         >
-          <Icon name="menu" size={20} /> {t("nav.more")}
+          <Icon name="menu" size={19} />
+          <span>{t("nav.more")}</span>
         </button>
         {moreOpen ? (
           <div

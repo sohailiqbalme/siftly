@@ -24,7 +24,7 @@ export function AdminScreen({ currentUserId }: { currentUserId?: string } = {}) 
     let active = true;
     void adminListUsers()
       .then((items) => {
-        if (active) setUsers(items);
+        if (active) setUsers(Array.isArray(items) ? items : []);
       })
       .catch((err: unknown) => {
         if (active) {

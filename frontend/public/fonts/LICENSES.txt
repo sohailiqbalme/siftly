@@ -1,0 +1,25 @@
+Local Web Font Assets and License Notices
+=========================================
+
+All font families shipped in frontend/public/fonts/ are open-source fonts licensed
+under the SIL Open Font License, Version 1.1 (OFL-1.1):
+
+1. Space Grotesk (space-grotesk.woff2)
+   - Copyright: Florian Karsten (2018-2023)
+   - License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+
+2. JetBrains Mono (jetbrains-mono.woff2)
+   - Copyright: JetBrains s.r.o. (2020-2024)
+   - License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+
+3. Playfair Display Italic (playfair-display-italic.woff2)
+   - Copyright: Claus Eggers Sorensen (2011-2024)
+   - License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+
+4. Inter (inter.woff2)
+   - Copyright: The Inter Project Authors (2016-2024)
+   - License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)
+
+5. Urdu Fallback (Noto Sans Arabic / Noto Nastaliq Urdu via Google Fonts or system face)
+   - Copyright: Google LLC
+   - License: SIL Open Font License 1.1 (https://scripts.sil.org/OFL)

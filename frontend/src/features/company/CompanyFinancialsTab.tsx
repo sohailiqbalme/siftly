@@ -5,8 +5,8 @@ import { plainDisplayText } from "../../components/plainText";
 import type { OpenFigureEvidence } from "./useCompanyReport";
 import { useMetricDisplay } from "./useMetricDisplay";
 
-/** Financials tab: every computed metric in a table, latest period
- * per metric by default, all periods on request. */
+/** Financials tab: every computed metric in a table with frozen metric column,
+ * tabular right-aligned figures, and per-row evidence trace. */
 export function CompanyFinancialsTab({
   allMetrics,
   latestAllMetrics,
@@ -51,9 +51,13 @@ export function CompanyFinancialsTab({
           <table className="data-table">
             <thead>
               <tr>
-                <th scope="col">{t("company.metricColumn")}</th>
+                <th scope="col" className="sticky-col">
+                  {t("company.metricColumn")}
+                </th>
                 <th scope="col">{t("analysis.period")}</th>
-                <th scope="col">{t("analysis.value")}</th>
+                <th scope="col" className="number">
+                  {t("analysis.value")}
+                </th>
                 <th scope="col">{t("company.statusColumn")}</th>
                 <th scope="col">{t("evidence.heading")}</th>
               </tr>
@@ -61,12 +65,12 @@ export function CompanyFinancialsTab({
             <tbody>
               {tableMetrics.map((metric) => (
                 <tr key={`${metric.metricId}-${metric.periodEnd}`}>
-                  <th scope="row">
+                  <th scope="row" className="sticky-col">
                     {plainMetricName(metric.metricId, metric.name)}
                     <MetricGuide metricId={metric.metricId} />
                   </th>
                   <td>{periodLabel(metric.periodEnd)}</td>
-                  <td className="number">
+                  <td className="number" data-numeric="">
                     <bdi>
                       {metric.value === null
                         ? t("analysis.notAvailable")

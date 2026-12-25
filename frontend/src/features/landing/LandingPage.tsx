@@ -1,22 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getPeers, listCompanies } from "../../api/client";
-import type { PeerMetric } from "../../api/types";
 import { formatIsoDate } from "@siftly/shared";
-import { formatMetricValue, metricSlug } from "../../components/metricGuide";
-import { Icon } from "../../components/Icon";
-import { NumberLine } from "../../components/NumberLine";
-import { ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
-import { LeafMark } from "../shell/LeafMark";
 import {
-  ADVICE_COUNT,
-  CANDIDATE_COMPANY_COUNT,
-  RISK_RULE_COUNT,
-  TARGET_EVIDENCE_PERCENT,
-  TARGET_QUESTION_COUNT,
-  TARGET_VERIFIER_PERCENT,
-} from "./productCounts";
+  getMacro,
+  getPublicCompanyTrace,
+  listCompanies,
+  type MacroData,
+  type PublicCompanyTrace,
+} from "../../api/client";
+import type { PeerMetric } from "../../api/types";
+import { EvidenceDrawer, type EvidenceTraceDetail } from "../../components/EvidenceDrawer";
+import { formatMacroValue } from "../../components/formatNumber";
+import { formatMetricValue, metricSlug } from "../../components/metricGuide";
+import { NavSvg } from "../shell/NavSvg";
 import type { View } from "../shell/views";
+import { HeroTraceFigure } from "./HeroTraceFigure";
+import { buildHeroTraceScene, buildInspectorDetail } from "./heroTraceModel";
 
 interface LiveMetric {
   metric: PeerMetric;
@@ -25,91 +24,78 @@ interface LiveMetric {
 }
 
 /**
- * Landing page (brief section 6, standing rules applied): no project
- * identity, no staged figures. The hero fragment is a real company
- * number line from the backend or a fail-closed Not available with
- * Retry. Stat band counts are the documented product counts in
- * productCounts.ts, with the formula count derived from the i18n
- * docs.formulas catalogue so it cannot drift from what is published.
+ * FE-06 Landing Page (Concept A: "Trace the numbers."):
+ * - Hero with 60px technical grid, lime + indigo ambient glows, grain, single
+ *   <h1> "Trace the numbers.", interactive HTML filing excerpt, dynamically routed
+ *   SVG source connector, dark glass calculation card, and EvidenceDrawer.
+ * - Research tools 4-track bento ("Look beyond the price.") backed by live
+ *   macro/peer reads or honest local guidance.
+ * - Concave #ebebe8 cream methodology ("From filing to figure.") with sticky
+ *   editorial heading, three numbered disclosures (first open by default), and
+ *   searchable FAQ disclosure list.
  */
 export function LandingPage({
   user,
   onNavigate,
+  onOpenSurface,
 }: {
   user: { name: string } | null;
   onNavigate: (view: View) => void;
+  onOpenSurface?: (slug: string) => void;
+  onSelectCompany?: (ticker: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [live, setLive] = useState<LiveMetric | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
+  const [trace, setTrace] = useState<PublicCompanyTrace | null>(null);
+  const [selectedMetricId, setSelectedMetricId] = useState<string | null>(null);
+  const [macro, setMacro] = useState<MacroData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const howRef = useRef<HTMLElement>(null);
-
-  const handleRetry = () => {
-    setLoading(true);
-    setError(null);
-    setLive(null);
-    setAttempt((count) => count + 1);
-  };
+  const [drawerDetail, setDrawerDetail] = useState<EvidenceTraceDetail | null>(null);
+  const [faqQuery, setFaqQuery] = useState("");
+  const methodRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      try {
-        const companies = await listCompanies();
-        const flagship = ["AVGO", "AAPL", "MSFT", "NVDA", "META"];
-        const ordered = [
-          ...flagship
-            .map((tkr) => companies.find((c) => c.ticker === tkr))
-            .filter((c): c is NonNullable<typeof c> => Boolean(c)),
-          ...companies.filter((c) => !flagship.includes(c.ticker)),
-        ];
-        let fallback: LiveMetric | null = null;
-        for (const candidate of ordered) {
+      const [macroResult, companiesResult] = await Promise.allSettled([
+        getMacro(),
+        listCompanies(),
+      ]);
+      if (!active) return;
+
+      let hadFailure = false;
+      if (macroResult.status === "fulfilled") {
+        setMacro(macroResult.value);
+      } else {
+        hadFailure = true;
+      }
+
+      if (companiesResult.status === "fulfilled") {
+        let resolvedTrace: PublicCompanyTrace | null = null;
+        for (const candidate of companiesResult.value.slice(0, 5)) {
           try {
-            const metrics = await getPeers(candidate.ticker);
-            const comparable = metrics.find(
-              (metric) =>
-                metric.companyValue !== null &&
-                metric.median !== null &&
-                metric.peers.filter((peer) => peer.value !== null).length >= 3,
-            );
-            if (comparable && active) {
-              setLive({
-                metric: comparable,
-                ticker: candidate.ticker,
-                companyName: candidate.name,
-              });
-              return;
-            }
-            if (!fallback) {
-              const valued = metrics.find((metric) => metric.companyValue !== null);
-              if (valued) {
-                fallback = {
-                  metric: valued,
-                  ticker: candidate.ticker,
-                  companyName: candidate.name,
-                };
+            const fetched = await getPublicCompanyTrace(candidate.ticker);
+            if (!active) return;
+            if (fetched && (fetched.metrics.length > 0 || fetched.statements.length > 0)) {
+              resolvedTrace = fetched;
+              if (fetched.metrics.some((m) => m.status === "computed" && m.value !== null)) {
+                break;
               }
             }
           } catch {
+            hadFailure = true;
             continue;
           }
         }
-        if (fallback && active) {
-          setLive(fallback);
-          return;
-        }
-        throw new ApiError({ code: "not_available", message: "" }, 0);
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError ? err : new ApiError({ code: "not_available", message: "" }, 0),
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
+        if (active) setTrace(resolvedTrace);
+      } else {
+        hadFailure = true;
+      }
+
+      if (active) {
+        setError(hadFailure);
+        setLoading(false);
       }
     })();
     return () => {
@@ -117,15 +103,110 @@ export function LandingPage({
     };
   }, [attempt]);
 
-  const formulas = t("docs.formulas", { returnObjects: true }) as unknown as {
-    name: string;
-    measures: string;
-    formula: string;
-  }[];
-  const steps = [1, 2, 3, 4] as const;
-  const principles = [1, 2, 3, 4] as const;
+  const scene = useMemo(
+    () => buildHeroTraceScene(trace, selectedMetricId, i18n.language),
+    [trace, selectedMetricId, i18n.language],
+  );
+
+  const activeOption =
+    scene.options.find((opt) => opt.metric.metricId === selectedMetricId) ??
+    scene.options[0] ??
+    null;
+
+  const treasury10y = macro?.indicators.find((item) => item.id === "treasury_10y") ?? null;
+  const treasury2y = macro?.indicators.find((item) => item.id === "treasury_2y") ?? null;
+  const spreadIndicator =
+    macro?.indicators.find((item) => item.id === "treasury_10y_2y_spread") ?? null;
+
+  const live: LiveMetric | null = useMemo(() => {
+    if (!trace || trace.peers.length === 0) return null;
+    const valued =
+      trace.peers.find((m) => m.companyValue !== null && m.median !== null) ??
+      trace.peers.find((m) => m.companyValue !== null);
+    return valued ? { metric: valued, ticker: trace.ticker, companyName: trace.companyName } : null;
+  }, [trace]);
+
+  const liveSlug = live ? metricSlug(live.metric.metric) : null;
+  const liveMetricTitle = live
+    ? liveSlug
+      ? t(`figures.metrics.${liveSlug}.name`)
+      : live.metric.label
+    : "";
+  const liveFormattedValue =
+    live && live.metric.companyValue !== null
+      ? formatMetricValue(live.metric.metric, live.metric.companyValue, live.metric.unit ?? "", {
+          language: i18n.language,
+          scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+        })
+      : null;
+
+  const openHeroEvidence = (focusCalculation = false) => {
+    setDrawerDetail(
+      buildInspectorDetail(scene, activeOption, focusCalculation, (key, vars) =>
+        vars ? t(key, vars) : t(key),
+      ),
+    );
+  };
+
+  const openBentoEvidence = () => {
+    if (live && liveFormattedValue) {
+      const inputs: Record<string, string> = {
+        company: `${live.companyName} (${live.ticker})`,
+      };
+      if (live.metric.median !== null) {
+        inputs.peer_median = formatMetricValue(
+          live.metric.metric,
+          live.metric.median,
+          live.metric.unit ?? "",
+          {
+            language: i18n.language,
+            scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+          },
+        );
+      }
+      setDrawerDetail({
+        title: `${live.ticker} · ${liveMetricTitle}`,
+        valueText: liveFormattedValue,
+        statusLabel: t("evidence.outputCalculated"),
+        periodEnd: live.metric.periodEnd ?? null,
+        source: live.metric.source || "SEC EDGAR",
+        filingOrField: "10-K / 10-Q",
+        inputs,
+        limitation: liveSlug ? t(`figures.metrics.${liveSlug}.read`) : t("evidence.defaultLimit"),
+      });
+      return;
+    }
+    openHeroEvidence(true);
+  };
+
+  const openMacroCalculation = () => {
+    if (treasury10y && treasury2y) {
+      const tenVal = Number(treasury10y.value);
+      const twoVal = Number(treasury2y.value);
+      const spreadVal = spreadIndicator
+        ? Number(spreadIndicator.value)
+        : Number((tenVal - twoVal).toFixed(2));
+      setDrawerDetail({
+        title: t("cover.fe06MacroCardTitle"),
+        valueText: `${formatMacroValue(spreadVal)} pp`,
+        unitText: t("market.macroUnits.percentage_points"),
+        statusLabel: t("evidence.outputCalculated"),
+        periodEnd: treasury10y.observedOn ?? treasury10y.period,
+        source: treasury10y.source,
+        filingOrField: treasury10y.period,
+        formula: "10-year yield − 2-year yield = spread (percentage points)",
+        inputs: {
+          treasury_10y: `${formatMacroValue(tenVal)}%`,
+          treasury_2y: `${formatMacroValue(twoVal)}%`,
+        },
+        limitation: t("market.macroDerivedNote"),
+      });
+      return;
+    }
+    openHeroEvidence(true);
+  };
+
   const faqs = [1, 2, 3, 4] as const;
-  const [faqQuery, setFaqQuery] = useState("");
   const visibleFaqs = faqs.filter((item) => {
     const needle = faqQuery.trim().toLowerCase();
     return (
@@ -135,293 +216,338 @@ export function LandingPage({
     );
   });
 
+  const y10 = treasury10y ? Number(treasury10y.value) : null;
+  const y2 = treasury2y ? Number(treasury2y.value) : null;
+  const spreadNum =
+    spreadIndicator && Number.isFinite(Number(spreadIndicator.value))
+      ? Number(spreadIndicator.value)
+      : y10 !== null && y2 !== null
+        ? y10 - y2
+        : null;
+  const maxYield = y10 !== null && y2 !== null ? Math.max(y10, y2, 1) : 1;
+
+  const eyebrowText =
+    scene.marketCode === "PK"
+      ? t("cover.fe06ConceptEyebrowMarkets")
+      : scene.marketCode === "US"
+        ? t("cover.fe06ConceptEyebrowUS")
+        : t("cover.fe06ConceptEyebrow");
+
   return (
-    <div className="landing screen">
-      <section className="hero-grid" aria-label={t("landing.kicker")}>
-        <div>
-          <p className="label-caps">{t("landing.kicker")}</p>
-          <h1 className="hero-headline">{t("brand.motto")}</h1>
-          <p className="hero-sub">{t("landing.sub")}</p>
-          {user ? (
-            <>
-              <p className="muted">{t("cover.signedInText", { name: user.name })}</p>
-              <div className="row">
-                <button type="button" className="btn-accent" onClick={() => onNavigate("search")}>
-                  <Icon name="search" size={18} /> {t("landing.signedInSearch")}
-                </button>
-                <button type="button" className="btn-ghost" onClick={() => onNavigate("docs")}>
-                  <Icon name="book" size={18} /> {t("nav.docs")}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="row">
-              <button type="button" className="btn-accent" onClick={() => onNavigate("register")}>
-                {t("landing.createAccount")}
-              </button>
+    <div className="landing-page">
+      <section className="hero noise" aria-label={eyebrowText}>
+        <div className="hero-lower-glow" aria-hidden="true" />
+        <div className="in hero-grid">
+          <div className="hero-copy">
+            <div className="kicker-row">
+              <p className="kicker">{eyebrowText}</p>
               <button
                 type="button"
-                className="btn-ghost"
-                onClick={() => howRef.current?.scrollIntoView({ behavior: "smooth" })}
+                className="kicker-coverage-link"
+                onClick={() => onNavigate("sources")}
               >
-                {t("landing.howItWorks")}
+                {t("cover.fe06KickerCoverage")}
               </button>
             </div>
-          )}
-          <p className="hero-trust mt-18">{t("landing.trustLine")}</p>
-        </div>
 
-        <div className="hero-frame">
-          <div className="hero-frame-body stack">
-            <div className="row-between">
-              <h2 className="hero-live-heading">{t("landing.liveHeading")}</h2>
-              {live ? <span className="badge badge-mint">{live.ticker}</span> : null}
-            </div>
-            {loading ? (
-              <LoadingSkeleton lines={3} label={t("common.loading")} />
-            ) : error ? (
-              <ErrorState
-                message={error.displayMessage((key: string) => t(key), i18n.language)}
-                requestId={error.requestId !== "-" ? error.requestId : undefined}
-                retryLabel={t("common.retry")}
-                onRetry={handleRetry}
-              />
-            ) : live ? (
-              <NumberLine
-                label={
-                  metricSlug(live.metric.metric)
-                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.name`)
-                    : live.metric.label
-                }
-                companyTicker={live.ticker}
-                companyName={live.companyName}
-                companyValue={live.metric.companyValue}
-                peers={live.metric.peers}
-                median={live.metric.median}
-                min={live.metric.min}
-                max={live.metric.max}
-                trail={live.metric.trail}
-                source="SEC EDGAR"
-                filedDate={null}
-                formatValue={(value) =>
-                  formatMetricValue(live.metric.metric, value, live.metric.unit ?? "", {
-                    language: i18n.language,
-                    scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
-                  })
-                }
-                meaning={
-                  metricSlug(live.metric.metric)
-                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.meaning`)
-                    : null
-                }
-                read={
-                  metricSlug(live.metric.metric)
-                    ? t(`figures.metrics.${metricSlug(live.metric.metric)}.read`)
-                    : null
-                }
-                periodLabel={
-                  live.metric.periodEnd
-                    ? t("figures.periodEnded", {
-                        date: formatIsoDate(live.metric.periodEnd, i18n.language),
-                      })
-                    : undefined
-                }
-              />
+            <h1 className="hero-title">
+              {t("cover.fe06ConceptTitlePrefix")} <br />
+              <em>{t("cover.fe06ConceptTitleEmphasis")}</em>
+            </h1>
+
+            <p className="hero-subtitle">{t("cover.fe06ConceptSubtitle")}</p>
+
+            {user ? (
+              <p className="hero-user-note">{t("cover.signedInText", { name: user.name })}</p>
             ) : null}
-            <p className="muted small">{t("landing.liveNote")}</p>
-          </div>
-        </div>
-      </section>
 
-      <section className="stat-band" aria-label={t("landing.statFormulas")}>
-        <div>
-          <span className="stat-number">{CANDIDATE_COMPANY_COUNT}</span>
-          <span className="stat-label">{t("landing.statCompanies")}</span>
-        </div>
-        <div>
-          <span className="stat-number">{formulas.length}</span>
-          <span className="stat-label">{t("landing.statFormulas")}</span>
-        </div>
-        <div>
-          <span className="stat-number">{RISK_RULE_COUNT}</span>
-          <span className="stat-label">{t("landing.statRules")}</span>
-        </div>
-        <div>
-          <span className="stat-number">{ADVICE_COUNT}</span>
-          <span className="stat-label">{t("landing.statAdvice")}</span>
-        </div>
-      </section>
-
-      <section className="landing-section" ref={howRef} aria-label={t("landing.howHeading")}>
-        <h2>{t("landing.howHeading")}</h2>
-        <p className="muted">{t("landing.howSub")}</p>
-        <div className="steps-grid">
-          {steps.map((step) => (
-            <article key={step} className="step-card">
-              <p className="step-marker">
-                <LeafMark size={18} /> 0{step}
-              </p>
-              <h3>{t(`landing.step${step}Title`)}</h3>
-              <p className="muted">{t(`landing.step${step}Body`)}</p>
-              {step === 1 ? <span className="evidence-chip">SEC EDGAR · 10-K / 10-Q</span> : null}
-              {step === 2 && formulas[0] ? (
-                <p className="mono small">{formulas[0].formula}</p>
-              ) : null}
-              {step === 3 ? (
-                <span className="evidence-chip">
-                  {t("analysis.peerMin")} · {t("analysis.peerMedian")} · {t("analysis.peerMax")}
-                </span>
-              ) : null}
-              {step === 4 ? (
-                <span className="verifier-badge">
-                  <Icon name="check" size={14} /> {t("company.verifierPassed")}
-                </span>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="principle-band" aria-label={t("landing.principlesHeading")}>
-        <h2>{t("landing.principlesHeading")}</h2>
-        <p>{t("landing.principlesSub")}</p>
-        <div className="principles-grid">
-          {principles.map((item) => (
-            <article key={item} className="principle">
-              <h3 className="inherit-color">{t(`landing.principle${item}Title`)}</h3>
-              <p>{t(`landing.principle${item}Body`)}</p>
-            </article>
-          ))}
-        </div>
-        <div className="principle-stats">
-          <span>
-            {CANDIDATE_COMPANY_COUNT} / {formulas.length} / {RISK_RULE_COUNT}
-          </span>
-          <span>
-            {TARGET_QUESTION_COUNT} {t("landing.targetQuestions")}
-          </span>
-          <span>
-            ≥{TARGET_VERIFIER_PERCENT}% {t("landing.targetVerifier")}
-          </span>
-          <span>
-            ≥{TARGET_EVIDENCE_PERCENT}% {t("landing.targetEvidence")}
-          </span>
-          <span>EN + اردو</span>
-        </div>
-        <p className="small mt-12">{t("landing.targetLabel")}</p>
-      </section>
-
-      <section className="landing-section" aria-label={t("landing.learnHeading")}>
-        <h2>{t("landing.learnHeading")}</h2>
-        <p className="muted">{t("landing.learnSub")}</p>
-        <ul className="learn-list">
-          {formulas.slice(0, 4).map((formula) => (
-            <li key={formula.name} className="row-between">
-              <span>{formula.name}</span>
-              <span className="muted">{formula.measures}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-18">
-          <button type="button" className="btn-ghost" onClick={() => onNavigate("learn")}>
-            {t("landing.learnViewAll")} <Icon name="arrow-right" size={16} />
-          </button>
-        </p>
-      </section>
-
-      <section className="landing-section" aria-label={t("landing.assistantHeading")}>
-        <div className="landing-assistant-split">
-          <div className="stack">
-            <h2>{t("landing.assistantHeading")}</h2>
-            <p className="muted">{t("landing.assistantSub")}</p>
-          </div>
-          <div className="assistant-fragment stack">
-            <p className="chat-bubble-user">{t("landing.assistantQuestion")}</p>
-            <p className="chat-bubble-assistant">{t("assistant.adviceReply")}</p>
-            <p className="chat-bubble-assistant" lang="ur" dir="rtl">
-              {t("landing.assistantUrduLine")}
-            </p>
-            <p>
-              <span className="verifier-badge">
-                <Icon name="check" size={14} /> {t("company.verifierPassed")}
-              </span>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-section" aria-label={t("landing.sourcesHeading")}>
-        <h2>{t("landing.sourcesHeading")}</h2>
-        <p className="muted">{t("landing.sourcesSub")}</p>
-        <div className="sources-landing-grid">
-          <article className="panel">
-            <h3>{t("landing.sourceEdgarTitle")}</h3>
-            <p className="muted">{t("landing.sourceEdgarBody")}</p>
-          </article>
-          <article className="panel">
-            <h3>{t("landing.sourceMacroTitle")}</h3>
-            <p className="muted">{t("landing.sourceMacroBody")}</p>
-          </article>
-          <article className="panel">
-            <h3>{t("landing.sourcePriceTitle")}</h3>
-            <p className="muted">{t("landing.sourcePriceBody")}</p>
-          </article>
-          <article className="panel">
-            <h3>{t("landing.limitsTitle")}</h3>
-            <p className="muted">{t("landing.limitsBody")}</p>
-          </article>
-          <article className="panel">
-            <h3>{t("landing.evaluationHeading")}</h3>
-            <p className="muted">{t("landing.evaluationBody")}</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="faq-list landing-section" aria-label={t("landing.faqHeading")}>
-        <h2>{t("landing.faqHeading")}</h2>
-        <label className="ws-field">
-          <span>{t("landing.faqSearchLabel")}</span>
-          <input
-            type="search"
-            value={faqQuery}
-            maxLength={120}
-            onChange={(event) => setFaqQuery(event.target.value)}
-          />
-        </label>
-        {visibleFaqs.length === 0 ? <p role="status">{t("landing.faqNoMatch")}</p> : null}
-        {visibleFaqs.map((item) => (
-          <details key={item} id={`faq-${item}`} open={faqQuery.trim() !== ""}>
-            <summary>{t(`landing.faq${item}Q`)}</summary>
-            <p className="muted">{t(`landing.faq${item}A`)}</p>
-          </details>
-        ))}
-      </section>
-
-      <section className="final-cta" aria-label={t("landing.finalBody")}>
-        <LeafMark size={36} />
-        {user ? (
-          <>
-            <h2>{t("landing.finalHeading")}</h2>
-            <p className="muted">{t("landing.finalBody")}</p>
-            <div className="row system-actions">
-              <button type="button" className="btn-accent" onClick={() => onNavigate("companies")}>
-                {t("nav.companies")}
+            <div className="hero-actions">
+              <button
+                type="button"
+                className="primary-cta"
+                onClick={() => (onOpenSurface ? onOpenSurface("") : onNavigate("workspace"))}
+              >
+                <span>{t("cover.fe06ConceptPrimaryCta")}</span>
+                <NavSvg name="arrow-up-right" size={18} />
               </button>
-              <button type="button" className="btn-ghost" onClick={() => onNavigate("peers")}>
-                {t("nav.peers")}
+              <button type="button" className="hero-link" onClick={() => openHeroEvidence(false)}>
+                <NavSvg name="file-text" size={17} />
+                <span>{t("cover.fe06ConceptSecondaryCta")}</span>
               </button>
             </div>
-          </>
-        ) : (
-          <>
-            <h2>{t("landing.finalHeading")}</h2>
-            <p className="muted">{t("landing.finalBody")}</p>
-            <button type="button" className="btn-accent" onClick={() => onNavigate("register")}>
-              {t("landing.createAccount")}
-            </button>
-          </>
-        )}
+          </div>
+
+          <HeroTraceFigure
+            scene={scene}
+            activeOption={activeOption}
+            selectedMetricId={selectedMetricId}
+            loading={loading}
+            error={error}
+            onSelectMetric={(id) => setSelectedMetricId(id)}
+            onInspect={(focusCalc) => openHeroEvidence(focusCalc)}
+            onLearn={() => onNavigate("learn")}
+            onRetry={() => {
+              setLoading(true);
+              setError(false);
+              setAttempt((c) => c + 1);
+            }}
+          />
+        </div>
       </section>
+
+      <section className="bento-section in" id="explore" aria-label={t("cover.fe06ToolsKicker")}>
+        <p className="kicker">{t("cover.fe06ToolsKicker")}</p>
+        <h2 className="section-display-heading">{t("cover.fe06ToolsHeading")}</h2>
+
+        <div className="bento">
+          <article className="feature-card bento-wide bento-tall">
+            <div className="spread" style={{ width: "100%" }}>
+              <span className="tiny">{t("cover.fe06MacroCardTag")}</span>
+              <NavSvg name="activity" size={20} />
+            </div>
+            {y10 !== null && y2 !== null && spreadNum !== null ? (
+              <>
+                <h3>{t("cover.fe06MacroCardTitle")}</h3>
+                <p>
+                  {t("cover.fe06MacroCardGap", {
+                    spread: formatMacroValue(spreadNum),
+                  })}
+                </p>
+                <div className="yield-meter">
+                  <div className="yield-meter-row">
+                    <span>2 yr</span>
+                    <i style={{ width: `${Math.min(100, Math.round((y2 / maxYield) * 85))}%` }} />
+                    <strong data-numeric="">
+                      <bdi>{formatMacroValue(y2)}%</bdi>
+                    </strong>
+                  </div>
+                  <div className="yield-meter-row">
+                    <span>10 yr</span>
+                    <i style={{ width: `${Math.min(100, Math.round((y10 / maxYield) * 85))}%` }} />
+                    <strong data-numeric="">
+                      <bdi>{formatMacroValue(y10)}%</bdi>
+                    </strong>
+                  </div>
+                </div>
+                <span className="tiny">
+                  {treasury10y?.source} ·{" "}
+                  {formatIsoDate(
+                    treasury10y?.observedOn ?? treasury10y?.period ?? "",
+                    i18n.language,
+                  )}
+                </span>
+                <button type="button" className="card-action-btn" onClick={openMacroCalculation}>
+                  <span>{t("cover.fe06SeeCalculation")}</span>
+                  <NavSvg name="arrow-right" size={16} />
+                </button>
+              </>
+            ) : live && liveFormattedValue ? (
+              <>
+                <h3>
+                  {live.ticker} · {liveMetricTitle}
+                </h3>
+                <p>
+                  {liveSlug
+                    ? t(`figures.metrics.${liveSlug}.meaning`)
+                    : t("cover.fe06GuideCardBody")}
+                </p>
+                <div className="yield-meter">
+                  <div className="yield-meter-row">
+                    <span>{live.ticker}</span>
+                    <i style={{ width: "68%" }} />
+                    <strong data-numeric="">
+                      <bdi>{liveFormattedValue}</bdi>
+                    </strong>
+                  </div>
+                  {live.metric.median !== null ? (
+                    <div className="yield-meter-row">
+                      <span>{t("analysis.peerMedian")}</span>
+                      <i style={{ width: "62%" }} />
+                      <strong data-numeric="">
+                        <bdi>
+                          {formatMetricValue(
+                            live.metric.metric,
+                            live.metric.median,
+                            live.metric.unit ?? "",
+                            {
+                              language: i18n.language,
+                              scoreLabel: (v, max) => t("figures.scoreOf", { value: v, max }),
+                            },
+                          )}
+                        </bdi>
+                      </strong>
+                    </div>
+                  ) : null}
+                </div>
+                <span className="tiny">{live.metric.source || "SEC EDGAR"}</span>
+                <button type="button" className="card-action-btn" onClick={openBentoEvidence}>
+                  <span>{t("cover.fe06SeeCalculation")}</span>
+                  <NavSvg name="arrow-right" size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>{t("cover.fe06MacroCardFallbackTitle")}</h3>
+                <p>{t("cover.fe06MacroCardEmpty")}</p>
+                <button
+                  type="button"
+                  className="card-action-btn"
+                  onClick={() => onNavigate("market")}
+                >
+                  <span>{t("nav.market")}</span>
+                  <NavSvg name="arrow-right" size={16} />
+                </button>
+              </>
+            )}
+          </article>
+
+          <article className="feature-card bento-tall">
+            <NavSvg name="shield-check" size={23} />
+            <h3>{t("cover.fe06CheckSourceTitle")}</h3>
+            <p>{t("cover.fe06CheckSourceBody")}</p>
+            <div className="source-checklist">
+              <span>
+                <NavSvg name="file-text" size={16} />
+                {t("cover.fe06Checklist1")}
+              </span>
+              <span>
+                <NavSvg name="layers" size={16} />
+                {t("cover.fe06Checklist2")}
+              </span>
+              <span>
+                <NavSvg name="scale" size={16} />
+                {t("cover.fe06Checklist3")}
+              </span>
+            </div>
+            <button type="button" className="card-action-btn" onClick={() => onNavigate("docs")}>
+              <span>{t("cover.fe06SourceGuideBtn")}</span>
+              <NavSvg name="arrow-right" size={16} />
+            </button>
+          </article>
+
+          <article className="feature-card bento-lime noise">
+            <NavSvg name="sliders-horizontal" size={23} />
+            <h3>{t("cover.fe06ScreenerTitle")}</h3>
+            <p>{t("cover.fe06ScreenerBody")}</p>
+            <button
+              type="button"
+              className="card-action-btn"
+              onClick={() => (onOpenSurface ? onOpenSurface("screener") : onNavigate("workspace"))}
+            >
+              <span>{t("cover.fe06ExploreFilters")}</span>
+              <NavSvg name="arrow-up-right" size={16} />
+            </button>
+          </article>
+
+          <article className="feature-card">
+            <NavSvg name="scale" size={23} />
+            <h3>{t("cover.fe06PeersTitle")}</h3>
+            <p>{t("cover.fe06PeersBody")}</p>
+            <button type="button" className="card-action-btn" onClick={() => onNavigate("peers")}>
+              <span>{t("cover.fe06ViewMethod")}</span>
+              <NavSvg name="arrow-right" size={16} />
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <section
+        id="method"
+        ref={methodRef}
+        className="method"
+        aria-label={t("cover.fe06MethodKicker")}
+      >
+        <div className="in method-grid">
+          <div className="method-sticky">
+            <p className="kicker">{t("cover.fe06MethodKicker")}</p>
+            <h2>
+              {t("cover.fe06MethodTitlePrefix")} <em>{t("cover.fe06MethodTitleEmphasis")}</em>
+            </h2>
+            <p className="method-intro">{t("landing.howSub")}</p>
+            <div className="method-links">
+              <button type="button" className="outline" onClick={() => onNavigate("sources")}>
+                {t("nav.sources")}
+              </button>
+              <button type="button" className="outline" onClick={() => onNavigate("docs")}>
+                {t("nav.docs")}
+              </button>
+              <button type="button" className="outline" onClick={() => onNavigate("learn")}>
+                {t("nav.learn")}
+              </button>
+            </div>
+          </div>
+
+          <div className="method-list">
+            <details open className="method-item">
+              <summary>
+                <span>01</span>
+                <strong>{t("cover.fe06Step1Title")}</strong>
+                <NavSvg name="plus" size={18} className="method-plus" />
+              </summary>
+              <p>{t("cover.fe06Step1Body")}</p>
+            </details>
+
+            <details className="method-item">
+              <summary>
+                <span>02</span>
+                <strong>{t("cover.fe06Step2Title")}</strong>
+                <NavSvg name="plus" size={18} className="method-plus" />
+              </summary>
+              <p>{t("cover.fe06Step2Body")}</p>
+            </details>
+
+            <details className="method-item">
+              <summary>
+                <span>03</span>
+                <strong>{t("cover.fe06Step3Title")}</strong>
+                <NavSvg name="plus" size={18} className="method-plus" />
+              </summary>
+              <p>{t("cover.fe06Step3Body")}</p>
+            </details>
+
+            <div className="method-faq-box">
+              <div className="spread method-faq-head">
+                <h3>{t("landing.faqHeading")}</h3>
+                <label className="method-faq-search">
+                  <span className="visually-hidden">{t("landing.faqSearchLabel")}</span>
+                  <input
+                    type="search"
+                    value={faqQuery}
+                    placeholder={t("landing.faqSearchLabel")}
+                    aria-label={t("landing.faqSearchLabel")}
+                    onChange={(event) => setFaqQuery(event.target.value)}
+                  />
+                </label>
+              </div>
+              {visibleFaqs.length === 0 ? (
+                <p role="status" className="small">
+                  {t("landing.faqNoMatch")}
+                </p>
+              ) : (
+                visibleFaqs.map((item) => (
+                  <details
+                    key={item}
+                    id={`faq-${item}`}
+                    className="method-item"
+                    open={faqQuery.trim() !== ""}
+                  >
+                    <summary>
+                      <span>{`Q${item}`}</span>
+                      <strong>{t(`landing.faq${item}Q`)}</strong>
+                      <NavSvg name="plus" size={18} className="method-plus" />
+                    </summary>
+                    <p>{t(`landing.faq${item}A`)}</p>
+                  </details>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {drawerDetail ? (
+        <EvidenceDrawer detail={drawerDetail} onClose={() => setDrawerDetail(null)} />
+      ) : null}
     </div>
   );
 }
