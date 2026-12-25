@@ -169,7 +169,7 @@ def test_night_t2_planted_displayed_text_errors() -> None:
         (missed if supported else caught).append(case_id)
         assert supported is not expected_caught, (
             f"{case_id}: expected caught={expected_caught}, got supported={supported}; "
-            "re-measure and update the T2 count in evaluation-report.md / NIGHT_REPORT.md"
+            "re-measure and update the T2 count in evaluation-report.md"
         )
     for case_id, text, result, context in _CONTROLS:
         assert _supported(text, result, context) is True, case_id

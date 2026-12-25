@@ -493,7 +493,7 @@ commits only, not pushed).
 ## 24. Night run T5 filing-event observation 2026-12-13 (D102)
 
 Built on branch `night-run-1` (local only, not pushed) as OBS-001 in
-`docs/04-specs/risk-rules.md`; report in `NIGHT_REPORT.md` T5.
+`docs/04-specs/risk-rules.md`; T5 report preserved in the private project archive.
 
 | # | Decision | Fallback / state | Status |
 |---|----------|------------------|--------|

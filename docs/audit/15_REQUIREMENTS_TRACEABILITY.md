@@ -54,7 +54,7 @@
 - `rtm.md`, `evaluation-report.md`, `pending-decisions.md` still list **`D59` API keys open** (closed `2026-12-22`, migration `0010`).
 - `api.md:122-138` & `deployment.md:154` falsely claim `api_key_*` missing from `config/rate_limits.yaml` and only M11 rate-limited.
 - `deployment.md:39,134` falsely claims nginx listens on port `80` (actually `8080`) and `backups/` is not in `.gitignore` (it is, line 48).
-- `HUMAN_TODO.md` & `benchmark-method.md` still quote T6 `50/62` and `9/10` `wrong_period` (superseded by `62/62` and `10/10`).
+- The archived owner checklist and `benchmark-method.md` still quote T6 `50/62` and `9/10` `wrong_period` (superseded by `62/62` and `10/10`).
 - `docs/04-specs/contracts.md` omits `report.py`, `export_bundle.py`, `filing_events.py`, `macro.py`.
 - `docs/04-specs/evidence.md` marks `Evidence` as `DRAFT`, contradicting `contracts.md` (`Finalized`).
 - External `.src/build_srs.py` reported stale (`STATUS.md:41-42`) — would wipe `FR-21..24`, §3.9–3.11 if run.

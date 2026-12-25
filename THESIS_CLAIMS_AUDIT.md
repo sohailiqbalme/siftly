@@ -39,7 +39,7 @@ placeholder/TODO, never invented).
 | A23 | §1.3, §2.3–2.7 (FINANCEBENCH 8) | 81% wrong-or-refused | Reference [2] as cited | Match | Kept scoped to GPT-4-Turbo + shared retrieval, 150-question sample of 10,231, other settings better; 2023-era paragraph added |
 | A24 | Throughout (OVERCLAIM 11) | Absolute wording (every/never/100%) | Text sweep | Changed | Softened where not literally scoped; no beats/outperforms/expert claim present or added |
 | A25 | Throughout (PROGRESS 229) | key-blocked ×94, pending/unfinished tone | Text count | Changed | "key-blocked" now 3 occurrences: Table 7.3 (×2) + one cross-reference in §1.5.3; elsewhere past-tense factual state + Table 7.3 cross-ref |
-| A26 | §2.2.1, §2.8 (EVIDENCE 12) | evidence trace ×6 vs evidence receipt ×5 | UI headings use "Evidence trace" | Changed | One term: **evidence trace**, defined once §2.2.1. Note: product UI also uses "receipt" wording in places; thesis synonym note is here, UI alignment is a team item (HUMAN_TODO_THESIS.md) |
+| A26 | §2.2.1, §2.8 (EVIDENCE 12) | evidence trace ×6 vs evidence receipt ×5 | UI headings use "Evidence trace" | Changed | One term: **evidence trace**, defined once §2.2.1. Note: product UI also uses "receipt" wording in places; thesis synonym note is here, UI alignment is a team item (the archived thesis checklist) |
 | A27 | Throughout (PLACEHOLDER 56) | 38 [PLACEHOLDER] + 9 [TO FILL] | Count | Match | 38 placeholders kept; [TO FILL AFTER RUN: path] now 12 (benchmark/user-study/local-model paths made explicit); none filled by invention |
 | A28 | Abstract | 299 words with HEAD, progress list | Word count | Changed | 292 words, no HEAD, keywords kept, one Table 7.3 cross-ref |
 | A29 | Ch6–8 digits (CH678 334) | All numeric claims | Logs above | Changed | Updated per A01–A16; no other digit claim contradicted logs |
@@ -53,7 +53,7 @@ placeholder/TODO, never invented).
 | A37 | §8.3, §8.5 | Bold "what remains" ending; §8.5 heading a sentence | Text | Changed | §8.3 ends on results + contributions; §8.5 heading fixed; §8.6 priority order linked to Table 7.3 |
 | A38 | TOC/LOF/LOT/abbrev. | Stale pages, unsorted abbreviations, missing CSV | LibreOffice PDF render | Changed | Page numbers recalculated from rendered PDF; abbreviations sorted, CSV added; Table 7.2/7.3 entries added/renumbered |
 | A39 | References [1]–[47] | All cited; [39]/[47] stale gate | Citation scan | Changed | [39]/[47] updated to 29eb59b logs; no new published reference added; [6] placeholder kept |
-| A40 | Figures 3.4/3.5/3.8/3.9/4.5/4.6, wireframes, screenshots, ERD/class redraws | Placeholder figures | No source files supplied | Cannot verify | Placeholders kept exactly; listed in HUMAN_TODO_THESIS.md |
+| A40 | Figures 3.4/3.5/3.8/3.9/4.5/4.6, wireframes, screenshots, ERD/class redraws | Placeholder figures | No source files supplied | Cannot verify | Placeholders kept exactly; listed in the archived thesis checklist |
 | A41 | Docker/Postgres, live providers, real-browser Urdu, email delivery | Claimed pending/unverified | No run evidence in repo | Cannot verify | Kept not-run/unverified with placeholders; no claim upgraded |
 | A42 | Title/approval/dedication/authors | Front matter | Instruction: untouched | Match | Untouched |
 

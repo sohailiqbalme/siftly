@@ -46,3 +46,21 @@ frontend/src/api/generated/
 
 # Local database backups (never commit dumps)
 backups/
+
+# Private working records retained outside Git
+/NIGHT_REPORT.md
+/HUMAN_TODO.md
+/HUMAN_TODO_THESIS.md
+/THESIS_FIX_REPORT.md
+/CHANGES_TO_THESIS.md
+/docs/frontend195/FRONTEND_DEMO.md
+/docs/fe03/FE03_PROGRESS.md
+
+# Local environments and test output
+.env.*
+!.env.example
+!.env.*.example
+playwright-report/
+blob-report/
+coverage/
+*.bundle

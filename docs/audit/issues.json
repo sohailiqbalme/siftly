@@ -635,7 +635,7 @@
       "module": "docs",
       "file_path": "docs/benchmark/score_answers.py",
       "line": "1-end",
-      "root_cause": "Repeated exact figures flagged unsupported (A05/A11); rtm.md, evaluation-report.md, api.md, deployment.md, HUMAN_TODO.md, benchmark-method.md contain stale closed issues/counts.",
+      "root_cause": "Repeated exact figures flagged unsupported (A05/A11); rtm.md, evaluation-report.md, api.md, deployment.md, the archived owner checklist, benchmark-method.md contain stale closed issues/counts.",
       "acceptance_criteria": "Fix scorer deduplication and sync living docs to HEAD.",
       "status": "VERIFIED (RM-02, local uncommitted)",
       "remediation_note": "RM-02..RM-07 final phase 2026-12-23, local uncommitted; evidence in docs/remediation/RM_02_TO_07_FINAL_REPORT.md and artifacts/. Original audit fields preserved."
