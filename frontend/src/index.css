@@ -900,6 +900,14 @@ html[dir="rtl"] .tape-track {
   padding-bottom: 4px;
 }
 
+/* FE-04 visual fix: tagline letter-spacing overflowed the sidebar. */
+.sidebar .brand-tagline {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -2494,6 +2502,21 @@ html[lang="ur"] .footer-col h3 {
   place-items: center;
   padding: 24px;
   text-align: center;
+}
+.ws-rule {
+  border: 1px solid var(--color-border, #ccc);
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ws-dialog {
+  border: 2px solid currentColor;
+}
+.ws-field legend {
+  font-size: 14px;
+  padding: 0;
 }
 @media (max-width: 480px) {
   .ws-form {

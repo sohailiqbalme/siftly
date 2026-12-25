@@ -1,18 +1,47 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getHealth } from "../../../api/client";
 import type { WorkspaceSurface } from "./surfaces";
+import {
+  SCREENER_METRICS,
+  SECTOR_VALUES,
+  metricUnit,
+  newRule,
+  operatorsFor,
+  type Combinator,
+  type RuleOperator,
+  type ScreenerRule,
+} from "./fieldSchema";
 
-/** Task-specific working controls per family. Everything here is local
- * interaction only: no figures are created and nothing is saved. */
+/** Task-specific working controls. State that counts as an unsaved
+ * edit (screener rules, report section order) is owned by the shell
+ * and passed in; browsing state (month, view mode) stays local.
+ * Nothing here invents figures or claims a service ran. */
 export function FamilyWidget({
   surface,
   watchlist,
+  message,
+  rules,
+  combinator,
+  ruleErrors,
+  showRuleErrors,
+  sections,
+  onRulesChange,
+  onSectionsChange,
   onBrowseCompanies,
   onSearchCompanies,
   onSelectCompany,
 }: {
   surface: WorkspaceSurface;
   watchlist: string[];
+  message: string;
+  rules: ScreenerRule[];
+  combinator: Combinator;
+  ruleErrors: Record<string, string>;
+  showRuleErrors: boolean;
+  sections: string[];
+  onRulesChange: (rules: ScreenerRule[], combinator: Combinator) => void;
+  onSectionsChange: (sections: string[]) => void;
   onBrowseCompanies: () => void;
   onSearchCompanies: () => void;
   onSelectCompany: (ticker: string) => void;
@@ -20,20 +49,8 @@ export function FamilyWidget({
   const { t } = useTranslation();
   const [mode, setMode] = useState("list");
   const [monthOffset, setMonthOffset] = useState(0);
-  const [rules, setRules] = useState<string[]>(["metric"]);
-  const [sections, setSections] = useState<string[]>(["summary", "evidence", "risk", "report"]);
-  const [online, setOnline] = useState(() => navigator.onLine);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(100);
 
   if (surface.slug === "dashboard") {
     return (
@@ -79,52 +96,30 @@ export function FamilyWidget({
             {t("workspace.nextMonth")}
           </button>
         </div>
-        <p role="status">{t("workspace.emptyBody")}</p>
+        <p role="status">{t("workspace.resultsUnavailable")}</p>
       </section>
     );
   }
 
   if (surface.kind === "screener") {
     return (
-      <section className="panel stack" aria-label={t("workspace.fields.rule")}>
-        <h2 className="panel-heading">{t("workspace.fields.rule")}</h2>
-        <ul className="ws-related">
-          {rules.map((rule, index) => (
-            <li key={`${rule}-${index}`} className="ws-actions">
-              <span>
-                {t("workspace.fields.rule")} {index + 1}: {t(`workspace.fields.${rule}`)}
-              </span>
-              <button
-                type="button"
-                className="btn-ghost"
-                disabled={rules.length === 1}
-                onClick={() => setRules((r) => r.filter((_, i) => i !== index))}
-              >
-                {t("workspace.removeRule")}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => setRules((r) => [...r, r.length % 2 ? "sector" : "yield"])}
-        >
-          {t("workspace.addRule")}
-        </button>
-      </section>
+      <ScreenerRuleEditor
+        rules={rules}
+        combinator={combinator}
+        ruleErrors={ruleErrors}
+        showRuleErrors={showRuleErrors}
+        onRulesChange={onRulesChange}
+      />
     );
   }
 
   if (surface.slug === "report-customization" || surface.slug === "report-builder") {
     const move = (index: number, delta: number) => {
-      setSections((prev) => {
-        const next = [...prev];
-        const target = index + delta;
-        if (target < 0 || target >= next.length) return prev;
-        [next[index], next[target]] = [next[target], next[index]];
-        return next;
-      });
+      const next = [...sections];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return;
+      [next[index], next[target]] = [next[target], next[index]];
+      onSectionsChange(next);
     };
     return (
       <section className="panel stack" aria-label={t("workspace.fields.section")}>
@@ -133,16 +128,64 @@ export function FamilyWidget({
           {sections.map((section, index) => (
             <li key={section} className="ws-actions">
               <span>{t(`workspace.fields.${section}`)}</span>
-              <button type="button" className="btn-ghost" onClick={() => move(index, -1)}>
+              <button
+                type="button"
+                className="btn-ghost"
+                aria-label={`${t("workspace.moveUp")}: ${t(`workspace.fields.${section}`)}`}
+                onClick={() => move(index, -1)}
+              >
                 {t("workspace.moveUp")}
               </button>
-              <button type="button" className="btn-ghost" onClick={() => move(index, 1)}>
+              <button
+                type="button"
+                className="btn-ghost"
+                aria-label={`${t("workspace.moveDown")}: ${t(`workspace.fields.${section}`)}`}
+                onClick={() => move(index, 1)}
+              >
                 {t("workspace.moveDown")}
               </button>
             </li>
           ))}
         </ol>
-        <p role="status">{t("workspace.unsaved")}</p>
+      </section>
+    );
+  }
+
+  if (surface.slug === "document-viewer") {
+    return (
+      <section className="panel stack" aria-label={t("workspace.fields.document")}>
+        <div className="ws-actions">
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            {t("workspace.previousPage")}
+          </button>
+          <strong aria-live="polite">
+            {t("workspace.pageLabel")} {page} · {zoom}%
+          </strong>
+          <button type="button" className="btn-ghost" onClick={() => setPage((p) => p + 1)}>
+            {t("workspace.nextPage")}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            aria-label={t("workspace.zoomIn")}
+            onClick={() => setZoom((z) => Math.min(200, z + 25))}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            aria-label={t("workspace.zoomOut")}
+            onClick={() => setZoom((z) => Math.max(50, z - 25))}
+          >
+            −
+          </button>
+        </div>
+        <p role="status">{t("workspace.outcomeUnavailable")}</p>
       </section>
     );
   }
@@ -178,41 +221,18 @@ export function FamilyWidget({
           ))}
         </div>
         <div className="ws-canvas" role="img" aria-label={t("workspace.emptyTitle")}>
-          <p role="status">{t("workspace.emptyBody")}</p>
+          <p role="status">{t("workspace.resultsUnavailable")}</p>
         </div>
       </section>
     );
   }
 
   if (surface.slug === "offline-recovery") {
-    return (
-      <section className="panel stack" aria-label={t("workspace.fields.connection")}>
-        <p role="status">{online ? t("workspace.online") : t("workspace.offline")}</p>
-        <button type="button" className="btn-accent" onClick={() => setOnline(navigator.onLine)}>
-          {t("workspace.retryConnection")}
-        </button>
-      </section>
-    );
+    return <OfflineRecovery />;
   }
 
   if (surface.slug === "contact-support") {
-    return (
-      <section className="panel stack" aria-label={t("workspace.copyMessage")}>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => {
-            void navigator.clipboard
-              ?.writeText(document.querySelector("textarea")?.value ?? "")
-              .then(() => setCopied(true))
-              .catch(() => setCopied(false));
-          }}
-        >
-          {t("workspace.copyMessage")}
-        </button>
-        {copied ? <p role="status">{t("workspace.copied")}</p> : null}
-      </section>
-    );
+    return <ContactCopy message={message} />;
   }
 
   if (surface.slug === "movers") {
@@ -239,4 +259,355 @@ export function FamilyWidget({
   }
 
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+
+function ScreenerRuleEditor({
+  rules,
+  combinator,
+  ruleErrors,
+  showRuleErrors,
+  onRulesChange,
+}: {
+  rules: ScreenerRule[];
+  combinator: Combinator;
+  ruleErrors: Record<string, string>;
+  showRuleErrors: boolean;
+  onRulesChange: (rules: ScreenerRule[], combinator: Combinator) => void;
+}) {
+  const { t } = useTranslation();
+  const update = (id: string, patch: Partial<ScreenerRule>) =>
+    onRulesChange(
+      rules.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+      combinator,
+    );
+
+  return (
+    <section className="panel stack" aria-label={t("workspace.fields.rule")}>
+      <h2 className="panel-heading">{t("workspace.fields.rule")}</h2>
+      <fieldset className="ws-field">
+        <legend>{t("workspace.combinator")}</legend>
+        <div className="ws-actions" role="radiogroup" aria-label={t("workspace.combinator")}>
+          {(["and", "or"] as Combinator[]).map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name="ws-combinator"
+                value={value}
+                checked={combinator === value}
+                onChange={() => onRulesChange(rules, value)}
+              />{" "}
+              {value === "and" ? t("workspace.combinatorAnd") : t("workspace.combinatorOr")}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {rules.length === 0 ? <p role="status">{t("workspace.noRules")}</p> : null}
+      <ul className="ws-related">
+        {rules.map((rule, index) => {
+          const unit = metricUnit(rule.metric);
+          const error = showRuleErrors ? ruleErrors[rule.id] : undefined;
+          const errorId = `ws-rule-error-${rule.id}`;
+          const ruleName = `${t("workspace.fields.rule")} ${index + 1}`;
+          const unitLabel =
+            unit === "percent" ? t("workspace.unitPercent") : t("workspace.unitRatio");
+          return (
+            <li key={rule.id}>
+              <fieldset className="ws-rule" data-rule-id={rule.id}>
+                <legend>{ruleName}</legend>
+                <div className="ws-form">
+                  <label className="ws-field">
+                    <span>{t("workspace.ruleMetric")}</span>
+                    <select
+                      aria-label={`${ruleName} ${t("workspace.ruleMetric")}`}
+                      value={rule.metric}
+                      onChange={(e) => {
+                        const metric = e.target.value;
+                        const nextUnit = metricUnit(metric);
+                        if (nextUnit === "sector" || unit === "sector") {
+                          update(rule.id, {
+                            metric,
+                            operator: nextUnit === "sector" ? "equals" : "gt",
+                            value: "",
+                            valueTo: "",
+                          });
+                        } else {
+                          update(rule.id, { metric });
+                        }
+                      }}
+                    >
+                      {SCREENER_METRICS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {t(`workspace.metrics.${m.id}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="ws-field">
+                    <span>{t("workspace.ruleOperator")}</span>
+                    <select
+                      aria-label={`${ruleName} ${t("workspace.ruleOperator")}`}
+                      value={rule.operator}
+                      onChange={(e) =>
+                        update(rule.id, { operator: e.target.value as RuleOperator })
+                      }
+                    >
+                      {operatorsFor(rule.metric).map((op) => (
+                        <option key={op} value={op}>
+                          {t(`workspace.operators.${op}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {unit === "sector" ? (
+                    <label className="ws-field">
+                      <span>{t("workspace.ruleSectorValue")}</span>
+                      <select
+                        aria-label={`${ruleName} ${t("workspace.ruleSectorValue")}`}
+                        value={rule.value}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? errorId : undefined}
+                        onChange={(e) => update(rule.id, { value: e.target.value })}
+                      >
+                        <option value="">{t("workspace.chooseOption")}</option>
+                        {SECTOR_VALUES.map((sector) => (
+                          <option key={sector} value={sector}>
+                            {t(`workspace.options.${sector}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <>
+                      <label className="ws-field">
+                        <span>
+                          {t("workspace.ruleValue")} ({unitLabel})
+                        </span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          aria-label={`${ruleName} ${t("workspace.ruleValue")}`}
+                          value={rule.value}
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={error ? errorId : undefined}
+                          onChange={(e) => update(rule.id, { value: e.target.value })}
+                        />
+                      </label>
+                      {rule.operator === "between" ? (
+                        <label className="ws-field">
+                          <span>
+                            {t("workspace.ruleValueTo")} ({unitLabel})
+                          </span>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="any"
+                            aria-label={`${ruleName} ${t("workspace.ruleValueTo")}`}
+                            value={rule.valueTo}
+                            aria-invalid={error ? true : undefined}
+                            aria-describedby={error ? errorId : undefined}
+                            onChange={(e) => update(rule.id, { valueTo: e.target.value })}
+                          />
+                        </label>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+                {error ? (
+                  <p role="alert" id={errorId} className="ws-error">
+                    {t(error)}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-label={`${t("workspace.removeRule")} ${index + 1}`}
+                  onClick={() =>
+                    onRulesChange(
+                      rules.filter((r) => r.id !== rule.id),
+                      combinator,
+                    )
+                  }
+                >
+                  {t("workspace.removeRule")}
+                </button>
+              </fieldset>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="ws-actions">
+        <button
+          type="button"
+          className="btn-ghost"
+          data-add-rule="true"
+          onClick={() => onRulesChange([...rules, newRule()], combinator)}
+        >
+          {t("workspace.addRule")}
+        </button>
+        {rules.length > 0 ? (
+          <button type="button" className="btn-ghost" onClick={() => onRulesChange([], combinator)}>
+            {t("workspace.clearRules")}
+          </button>
+        ) : null}
+      </div>
+      <p className="muted">{t("workspace.executeGated")}</p>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function ContactCopy({ message }: { message: string }) {
+  const { t } = useTranslation();
+  const [state, setState] = useState<"idle" | "copied" | "manual" | "empty">("idle");
+  const manualRef = useRef<HTMLTextAreaElement | null>(null);
+  const firstRender = useRef(true);
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    setState("idle");
+  }, [message]);
+
+  useEffect(() => {
+    if (state === "manual") {
+      manualRef.current?.focus();
+      manualRef.current?.select();
+    }
+  }, [state]);
+
+  const copy = async () => {
+    if (!message.trim()) {
+      setState("empty");
+      return;
+    }
+    const clipboard = navigator.clipboard;
+    if (!clipboard?.writeText) {
+      setState("manual");
+      return;
+    }
+    try {
+      await clipboard.writeText(message);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  };
+
+  return (
+    <section className="panel stack" aria-label={t("workspace.copyMessage")}>
+      <div className="ws-actions">
+        <button type="button" className="btn-ghost" onClick={() => void copy()}>
+          {t("workspace.copyMessage")}
+        </button>
+      </div>
+      {state === "copied" ? <p role="status">{t("workspace.copied")}</p> : null}
+      {state === "empty" ? (
+        <p role="alert" className="ws-error">
+          {t("workspace.copyEmpty")}
+        </p>
+      ) : null}
+      {state === "manual" ? (
+        <>
+          <p role="alert" className="ws-error">
+            {t("workspace.copyFailed")}
+          </p>
+          <label className="ws-field">
+            <span>{t("workspace.manualCopy")}</span>
+            <textarea ref={manualRef} rows={4} readOnly value={message} />
+          </label>
+          <p className="muted">{t("workspace.manualCopyHint")}</p>
+        </>
+      ) : null}
+      <p className="muted">{t("workspace.notSubmitted")}</p>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+type HealthState =
+  "idle" | "checking" | "reachable" | "unreachable" | "offline" | "expired" | "denied";
+
+function OfflineRecovery() {
+  const { t } = useTranslation();
+  const [state, setState] = useState<HealthState>(() => (navigator.onLine ? "idle" : "offline"));
+  const abortRef = useRef<AbortController | null>(null);
+  const checkingRef = useRef(false);
+
+  useEffect(() => {
+    const onOffline = () => setState((s) => (s === "checking" ? s : "offline"));
+    const onOnline = () => setState((s) => (s === "offline" ? "idle" : s));
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const retry = async () => {
+    if (checkingRef.current) return;
+    if (!navigator.onLine) {
+      setState("offline");
+      return;
+    }
+    checkingRef.current = true;
+    setState("checking");
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    try {
+      await getHealth(controller.signal);
+      if (!controller.signal.aborted) setState("reachable");
+    } catch (err) {
+      if (controller.signal.aborted) {
+        setState("unreachable");
+      } else {
+        const status = (err as { status?: number } | null)?.status;
+        if (status === 401) setState("expired");
+        else if (status === 403) setState("denied");
+        else if (!navigator.onLine) setState("offline");
+        else setState("unreachable");
+      }
+    } finally {
+      clearTimeout(timer);
+      checkingRef.current = false;
+    }
+  };
+
+  const message =
+    state === "checking"
+      ? t("workspace.checkingConnection")
+      : state === "reachable"
+        ? t("workspace.serviceReachable")
+        : state === "unreachable"
+          ? t("workspace.serviceUnreachable")
+          : state === "expired"
+            ? t("workspace.sessionExpired")
+            : state === "denied"
+              ? t("workspace.serviceNoAccess")
+              : state === "offline"
+                ? t("workspace.offlineNow")
+                : t("workspace.online");
+
+  return (
+    <section className="panel stack" aria-label={t("workspace.fields.connection")}>
+      <p role="status">{message}</p>
+      <button
+        type="button"
+        className="btn-accent"
+        disabled={state === "checking"}
+        onClick={() => void retry()}
+      >
+        {t("workspace.retryConnection")}
+      </button>
+    </section>
+  );
 }

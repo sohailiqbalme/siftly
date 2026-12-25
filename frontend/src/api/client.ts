@@ -1368,8 +1368,13 @@ export async function getAnalystCounts(): Promise<AnalystCounts | null> {
   return notAvailable();
 }
 
-export async function getHealth(): Promise<Record<string, unknown>> {
-  return requestJson<Record<string, unknown>>("/api/v1/health", { method: "GET" });
+export async function getHealth(signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return requestJson<Record<string, unknown>>(
+    "/api/v1/health",
+    { method: "GET" },
+    // A caller-timed-out health check must not retry behind the UI.
+    { signal, retry: signal ? false : undefined },
+  );
 }
 
 /* ------------------------------------------------------------------ */
