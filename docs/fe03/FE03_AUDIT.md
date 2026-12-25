@@ -1,0 +1,4 @@
+# FE-03 audit
+Baseline: worktree ~/workspace/siftly-frontend-195 at 59eb74a plus uncommitted FE-02 changes (6 modified files, docs/fe02, docs/frontend195). Backend Python tree hash recorded before edits; final git status shows zero backend paths changed by FE-03.
+Defects found and fixed: 82 surfaces had no navigation shell; 21 partial surfaces had no dedicated layout; DEV-20/SYS-15 had no replacement; 9 stale tests still expected internal decision codes in user copy (plain-copy fix from FE-02, tests updated); one unused variable type error in SettingsScreen; one lint error (non-interactive tabIndex) in new code.
+Rules matrix: AGENTS.md hard rules (evidence, no advice, i18n EN/UR, no AI icons, fail closed) -> workspace surfaces render no figures, gated primary actions, EN/UR titles/purposes/fields; verified by workspace.test.tsx + i18nKeys.test.ts.

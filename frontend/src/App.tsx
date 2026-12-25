@@ -66,7 +66,12 @@ export default function App() {
   const initialRoute = parseHash(window.location.hash);
   const [view, setView] = useState<View>(initialRoute.view);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [ticker, setTicker] = useState<string | null>(initialRoute.ticker);
+  const [ticker, setTicker] = useState<string | null>(
+    initialRoute.view === "workspace" ? null : initialRoute.ticker,
+  );
+  const [surfaceSlug, setSurfaceSlug] = useState<string | null>(
+    initialRoute.view === "workspace" ? initialRoute.ticker : null,
+  );
   const [watchlist, setWatchlist] = useState<string[]>(() => {
     try {
       const parsed: unknown = JSON.parse(storedPreference("siftly-watchlist") ?? "[]");
@@ -133,7 +138,8 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       const route = parseHash(window.location.hash);
-      if (route.ticker) setTicker(route.ticker);
+      if (route.view === "workspace") setSurfaceSlug(route.ticker);
+      else if (route.ticker) setTicker(route.ticker);
       if (GATED_VIEWS.includes(route.view) && !userRef.current) {
         pendingViewRef.current = route.view;
         setGateShown(true);
@@ -403,6 +409,11 @@ export default function App() {
       onOnboardingFinish={() => {
         setWelcomeShown(true);
         navigate("market");
+      }}
+      surfaceSlug={surfaceSlug}
+      onOpenSurface={(slug) => {
+        setSurfaceSlug(slug || null);
+        navigate("workspace", slug || null);
       }}
       onSettingsSignedOut={() => {
         userRef.current = null;

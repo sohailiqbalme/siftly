@@ -45,6 +45,7 @@ const NAMESPACES = [
   "sources",
   "system",
   "voice",
+  "workspace",
 ];
 
 // A quoted key: namespace, then one or more dot-separated parts (letters,

@@ -5,8 +5,7 @@ import { SavedScreen } from "./SavedScreen";
 
 initI18n();
 
-const NOT_AVAILABLE_MESSAGE =
-  "Not available yet — saved analyses are not stored by the backend (decision D67).";
+const NOT_AVAILABLE_MESSAGE = "Not available yet — saved analyses cannot be stored yet.";
 
 beforeEach(() => {
   // listSavedAnalyses() throws before any fetch, but the fetch stub keeps

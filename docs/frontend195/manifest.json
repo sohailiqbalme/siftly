@@ -1,0 +1,1172 @@
+[
+  {
+    "id": "01",
+    "group": "Public",
+    "title": "Landing",
+    "outcome": "Search or open a worked research example"
+  },
+  {
+    "id": "02",
+    "group": "Public",
+    "title": "Features",
+    "outcome": "Switch feature previews and enter each associated demo"
+  },
+  {
+    "id": "03",
+    "group": "Public",
+    "title": "How it works",
+    "outcome": "Trace collection through verification with an interactive example"
+  },
+  {
+    "id": "04",
+    "group": "Public",
+    "title": "About",
+    "outcome": "Show academic purpose, scope, team information where verified and limitations"
+  },
+  {
+    "id": "05",
+    "group": "Public",
+    "title": "Sources and methodology",
+    "outcome": "Browse sources, coverage, definitions, formula versions and corrections"
+  },
+  {
+    "id": "06",
+    "group": "Public",
+    "title": "FAQ",
+    "outcome": "Search questions and deep link to expanded answers"
+  },
+  {
+    "id": "07",
+    "group": "Public",
+    "title": "Contact and support",
+    "outcome": "Validate a query, attach safe context and create a local support case"
+  },
+  {
+    "id": "08",
+    "group": "Public",
+    "title": "Privacy",
+    "outcome": "Read versioned data practices and access preference controls"
+  },
+  {
+    "id": "09",
+    "group": "Public",
+    "title": "Terms and disclosures",
+    "outcome": "Review usage limits, financial risk, attribution and policy history"
+  },
+  {
+    "id": "10",
+    "group": "Access",
+    "title": "Sign in",
+    "outcome": "Validate credentials locally in demo, show failures and restore destination"
+  },
+  {
+    "id": "11",
+    "group": "Access",
+    "title": "Registration",
+    "outcome": "Validate fields, consent and duplicate account paths"
+  },
+  {
+    "id": "12",
+    "group": "Access",
+    "title": "Email verification",
+    "outcome": "Enter a demo code, handle expiry and resend cooldown"
+  },
+  {
+    "id": "13",
+    "group": "Access",
+    "title": "Forgot password",
+    "outcome": "Simulate a privacy-preserving recovery request"
+  },
+  {
+    "id": "14",
+    "group": "Access",
+    "title": "Reset password",
+    "outcome": "Validate confirmation, expired link and successful return"
+  },
+  {
+    "id": "15",
+    "group": "Access",
+    "title": "Onboarding",
+    "outcome": "Complete, skip optional steps and resume progress"
+  },
+  {
+    "id": "16",
+    "group": "Access",
+    "title": "Knowledge assessment",
+    "outcome": "Take a short quiz and review educational feedback"
+  },
+  {
+    "id": "17",
+    "group": "Access",
+    "title": "Market and language setup",
+    "outcome": "Preview Pakistan or US context and language"
+  },
+  {
+    "id": "18",
+    "group": "Access",
+    "title": "Experience selection",
+    "outcome": "Compare guided and advanced examples and save choice"
+  },
+  {
+    "id": "19",
+    "group": "Home",
+    "title": "Dashboard",
+    "outcome": "Resume research, check market snapshot, watchlist and recent filings"
+  },
+  {
+    "id": "20",
+    "group": "Home",
+    "title": "Personalized feed",
+    "outcome": "Filter followed companies and dismiss or restore an update"
+  },
+  {
+    "id": "21",
+    "group": "Home",
+    "title": "Recent activity",
+    "outcome": "Reopen recent views and clear local history"
+  },
+  {
+    "id": "22",
+    "group": "Home",
+    "title": "What changed",
+    "outcome": "Compare previous and current snapshots with dated differences"
+  },
+  {
+    "id": "23",
+    "group": "Home",
+    "title": "Notifications",
+    "outcome": "Filter unread, mark read and open linked context"
+  },
+  {
+    "id": "24",
+    "group": "Markets",
+    "title": "Global overview",
+    "outcome": "Compare supported market sessions without mixing currencies"
+  },
+  {
+    "id": "25",
+    "group": "Markets",
+    "title": "PSX overview",
+    "outcome": "Browse KSE benchmarks, breadth, sectors and companies"
+  },
+  {
+    "id": "26",
+    "group": "Markets",
+    "title": "US overview",
+    "outcome": "Browse supported US benchmarks, sessions and companies"
+  },
+  {
+    "id": "27",
+    "group": "Markets",
+    "title": "Indices",
+    "outcome": "Filter benchmarks and compare periods"
+  },
+  {
+    "id": "28",
+    "group": "Markets",
+    "title": "Index details",
+    "outcome": "Inspect constituents, methodology and effective dates"
+  },
+  {
+    "id": "29",
+    "group": "Markets",
+    "title": "Sector overview",
+    "outcome": "Browse sectors and issuer counts"
+  },
+  {
+    "id": "30",
+    "group": "Markets",
+    "title": "Sector analysis",
+    "outcome": "Compare returns, weighting, coverage and representative peers"
+  },
+  {
+    "id": "31",
+    "group": "Markets",
+    "title": "Market heatmap",
+    "outcome": "Select a sector or issuer and switch to equivalent table"
+  },
+  {
+    "id": "32",
+    "group": "Markets",
+    "title": "Movers",
+    "outcome": "Switch gainers and losers, period and eligible universe"
+  },
+  {
+    "id": "33",
+    "group": "Markets",
+    "title": "Most active",
+    "outcome": "Rank by volume or traded value with unit labels"
+  },
+  {
+    "id": "34",
+    "group": "Markets",
+    "title": "Market calendar",
+    "outcome": "Navigate sessions, earnings, dividends and holidays"
+  },
+  {
+    "id": "35",
+    "group": "Discovery",
+    "title": "Global search",
+    "outcome": "Resolve aliases, ticker collision and unavailable instrument"
+  },
+  {
+    "id": "36",
+    "group": "Discovery",
+    "title": "Company directory",
+    "outcome": "Search, sort, paginate and return to same position"
+  },
+  {
+    "id": "37",
+    "group": "Discovery",
+    "title": "Screener",
+    "outcome": "Apply 8\u201312 supported financial filters and show eligible count"
+  },
+  {
+    "id": "38",
+    "group": "Discovery",
+    "title": "Advanced screener",
+    "outcome": "Build grouped conditions, validate ranges and inspect exclusions"
+  },
+  {
+    "id": "39",
+    "group": "Discovery",
+    "title": "Saved screens",
+    "outcome": "Name, duplicate, rename, reopen and delete a filter definition"
+  },
+  {
+    "id": "40",
+    "group": "Discovery",
+    "title": "Results",
+    "outcome": "Manage columns, compare selected issuers and export permissible rows"
+  },
+  {
+    "id": "41",
+    "group": "Discovery",
+    "title": "Shariah screen",
+    "outcome": "Show source, screening date, eligible, unknown and outdated classifications"
+  },
+  {
+    "id": "42",
+    "group": "Discovery",
+    "title": "Dividend discovery",
+    "outcome": "Filter by history, yield and dates with coverage caveats"
+  },
+  {
+    "id": "43",
+    "group": "Company research",
+    "title": "Company overview",
+    "outcome": "Switch issuer, inspect key changes, risks, chart and latest filing"
+  },
+  {
+    "id": "44",
+    "group": "Company research",
+    "title": "Profile",
+    "outcome": "Explore business segments, revenue sources and related disclosures"
+  },
+  {
+    "id": "45",
+    "group": "Company research",
+    "title": "Income statement",
+    "outcome": "Switch fiscal periods and trace net profit to evidence"
+  },
+  {
+    "id": "46",
+    "group": "Company research",
+    "title": "Balance sheet",
+    "outcome": "Expand assets, liabilities and equity with service reconciliation status"
+  },
+  {
+    "id": "47",
+    "group": "Company research",
+    "title": "Cash flow",
+    "outcome": "Compare operating, investing and financing flows with source links"
+  },
+  {
+    "id": "48",
+    "group": "Company research",
+    "title": "Ratios",
+    "outcome": "Inspect definitions, inputs, formula and interpretation"
+  },
+  {
+    "id": "49",
+    "group": "Company research",
+    "title": "Profitability",
+    "outcome": "Compare margins and returns over time with sector relevance"
+  },
+  {
+    "id": "50",
+    "group": "Company research",
+    "title": "Growth",
+    "outcome": "Switch annual and quarterly growth and handle zero or negative bases"
+  },
+  {
+    "id": "51",
+    "group": "Company research",
+    "title": "Liquidity and solvency",
+    "outcome": "Review debt, coverage and applicable sector measures"
+  },
+  {
+    "id": "52",
+    "group": "Company research",
+    "title": "Efficiency",
+    "outcome": "Inspect turnover and operational trends with applicability rules"
+  },
+  {
+    "id": "53",
+    "group": "Company research",
+    "title": "Historical trends",
+    "outcome": "Select series, period and restated versus original values"
+  },
+  {
+    "id": "54",
+    "group": "Company research",
+    "title": "Valuation",
+    "outcome": "Compare provided estimates, assumptions, ranges and limitations"
+  },
+  {
+    "id": "55",
+    "group": "Company research",
+    "title": "Dividend analysis",
+    "outcome": "Inspect history, payout basis, ex-date and payment date"
+  },
+  {
+    "id": "56",
+    "group": "Company research",
+    "title": "Financial health",
+    "outcome": "Expand drivers, missing inputs and supporting evidence"
+  },
+  {
+    "id": "57",
+    "group": "Company research",
+    "title": "Company risk",
+    "outcome": "Review risk dimensions, dated drivers and limitations"
+  },
+  {
+    "id": "58",
+    "group": "Company research",
+    "title": "Price and volume",
+    "outcome": "Inspect points, change range, adjustment basis, reset and access table"
+  },
+  {
+    "id": "59",
+    "group": "Company research",
+    "title": "News and announcements",
+    "outcome": "Filter issuer, source and date, separate filings from commentary"
+  },
+  {
+    "id": "60",
+    "group": "Company research",
+    "title": "Filings",
+    "outcome": "Search annual and quarterly records and select versions"
+  },
+  {
+    "id": "61",
+    "group": "Company research",
+    "title": "Governance",
+    "outcome": "Browse leadership, changes and governance disclosures"
+  },
+  {
+    "id": "62",
+    "group": "Company research",
+    "title": "Ownership",
+    "outcome": "Show dated ownership distribution and changes with missingness"
+  },
+  {
+    "id": "63",
+    "group": "Company research",
+    "title": "Research summary",
+    "outcome": "Collect findings, caveats and sources into a saved draft"
+  },
+  {
+    "id": "64",
+    "group": "Evidence",
+    "title": "Evidence inspection",
+    "outcome": "Open from any supported metric and return to originating cell"
+  },
+  {
+    "id": "65",
+    "group": "Evidence",
+    "title": "Document viewer",
+    "outcome": "Search, zoom, navigate pages and locate highlighted text"
+  },
+  {
+    "id": "66",
+    "group": "Evidence",
+    "title": "Calculation inspector",
+    "outcome": "Trace original inputs, units, transformations and precision"
+  },
+  {
+    "id": "67",
+    "group": "Evidence",
+    "title": "Provenance",
+    "outcome": "Follow source, ingestion, revision, publication and retrieval chain"
+  },
+  {
+    "id": "68",
+    "group": "Evidence",
+    "title": "Conflict resolution",
+    "outcome": "Compare competing records and display resolution or abstention"
+  },
+  {
+    "id": "69",
+    "group": "Evidence",
+    "title": "Missing and stale data",
+    "outcome": "List affected metrics, last valid dates and recovery options"
+  },
+  {
+    "id": "70",
+    "group": "Evidence",
+    "title": "Quality and coverage",
+    "outcome": "Drill from issuer coverage to individual field status"
+  },
+  {
+    "id": "71",
+    "group": "Evidence",
+    "title": "Historical snapshots",
+    "outcome": "Open immutable fixture versions and compare with latest"
+  },
+  {
+    "id": "72",
+    "group": "Evidence",
+    "title": "Claim verification",
+    "outcome": "Review supported statements, citations and withheld claims"
+  },
+  {
+    "id": "73",
+    "group": "Risk and external factors",
+    "title": "Macro dashboard",
+    "outcome": "Switch geography, date and indicator groups"
+  },
+  {
+    "id": "74",
+    "group": "Risk and external factors",
+    "title": "Economic indicator",
+    "outcome": "Explore releases, units, revisions and data table"
+  },
+  {
+    "id": "75",
+    "group": "Risk and external factors",
+    "title": "Event timeline",
+    "outcome": "Filter dated events and open original supporting records"
+  },
+  {
+    "id": "76",
+    "group": "Risk and external factors",
+    "title": "Exposure map",
+    "outcome": "Navigate issuer, dependency, event and source in graph or list"
+  },
+  {
+    "id": "77",
+    "group": "Risk and external factors",
+    "title": "Sector exposure",
+    "outcome": "Compare sector dependencies and affected companies"
+  },
+  {
+    "id": "78",
+    "group": "Risk and external factors",
+    "title": "Interest sensitivity",
+    "outcome": "Inspect rate baseline, exposure evidence and modeled change"
+  },
+  {
+    "id": "79",
+    "group": "Risk and external factors",
+    "title": "Currency exposure",
+    "outcome": "Switch FX pairs and inspect supported revenue or cost links"
+  },
+  {
+    "id": "80",
+    "group": "Risk and external factors",
+    "title": "Commodity exposure",
+    "outcome": "Select inputs and trace cost dependencies"
+  },
+  {
+    "id": "81",
+    "group": "Risk and external factors",
+    "title": "Policy developments",
+    "outcome": "Distinguish proposal, announcement and effective date"
+  },
+  {
+    "id": "82",
+    "group": "Risk and external factors",
+    "title": "Market move explainer",
+    "outcome": "Compare price, benchmark and prior events with uncertainty"
+  },
+  {
+    "id": "83",
+    "group": "Risk and external factors",
+    "title": "Scenario calculator",
+    "outcome": "Validate assumptions, run fixture scenarios and reset"
+  },
+  {
+    "id": "84",
+    "group": "Risk and external factors",
+    "title": "Scenario results",
+    "outcome": "Compare baseline and output, inspect assumptions and save"
+  },
+  {
+    "id": "85",
+    "group": "Comparison",
+    "title": "Company comparison",
+    "outcome": "Add, swap and remove two to four companies"
+  },
+  {
+    "id": "86",
+    "group": "Comparison",
+    "title": "Industry peers",
+    "outcome": "Inspect cohort selection, eligibility and exclusions"
+  },
+  {
+    "id": "87",
+    "group": "Comparison",
+    "title": "Metric comparison",
+    "outcome": "Align periods, units and reporting basis before ranking"
+  },
+  {
+    "id": "88",
+    "group": "Comparison",
+    "title": "Risk comparison",
+    "outcome": "Review dimension-by-dimension differences and evidence"
+  },
+  {
+    "id": "89",
+    "group": "Comparison",
+    "title": "Saved comparisons",
+    "outcome": "Save, rename, reopen, duplicate and delete dated comparisons"
+  },
+  {
+    "id": "90",
+    "group": "AI research",
+    "title": "Assistant",
+    "outcome": "Start a contextual conversation and inspect cited answers"
+  },
+  {
+    "id": "91",
+    "group": "AI research",
+    "title": "Conversation history",
+    "outcome": "Search, rename, reopen and delete local conversations"
+  },
+  {
+    "id": "92",
+    "group": "AI research",
+    "title": "Company chat",
+    "outcome": "Switch firm with explicit context change and history separation"
+  },
+  {
+    "id": "93",
+    "group": "AI research",
+    "title": "Document chat",
+    "outcome": "Select filings, ask supported questions and open exact excerpts"
+  },
+  {
+    "id": "94",
+    "group": "AI research",
+    "title": "Answer verification",
+    "outcome": "Inspect claim-level evidence and numeric derivations"
+  },
+  {
+    "id": "95",
+    "group": "AI research",
+    "title": "Conflicting answer",
+    "outcome": "Display incompatible findings and explain why unresolved"
+  },
+  {
+    "id": "96",
+    "group": "AI research",
+    "title": "Abstention",
+    "outcome": "Identify missing evidence and suggest valid follow-up actions"
+  },
+  {
+    "id": "97",
+    "group": "AI research",
+    "title": "Voice",
+    "outcome": "Record with permission or use demo, edit transcript, play and stop"
+  },
+  {
+    "id": "98",
+    "group": "AI research",
+    "title": "Urdu explanations",
+    "outcome": "Switch language, maintain right-to-left flow and intact formulas"
+  },
+  {
+    "id": "99",
+    "group": "Personal research",
+    "title": "Watchlists",
+    "outcome": "Create, rename, reorder and delete lists"
+  },
+  {
+    "id": "100",
+    "group": "Personal research",
+    "title": "Watchlist detail",
+    "outcome": "Add and remove companies, sort and review dated movements"
+  },
+  {
+    "id": "101",
+    "group": "Personal research",
+    "title": "Bookmarks",
+    "outcome": "Save and organize companies, filings, metrics and excerpts"
+  },
+  {
+    "id": "102",
+    "group": "Personal research",
+    "title": "Notes",
+    "outcome": "Create, edit, autosave, recover and delete private notes"
+  },
+  {
+    "id": "103",
+    "group": "Personal research",
+    "title": "Saved snapshots",
+    "outcome": "Save dated research with source versions and restore it"
+  },
+  {
+    "id": "104",
+    "group": "Personal research",
+    "title": "Change history",
+    "outcome": "View field-level changes and original evidence"
+  },
+  {
+    "id": "105",
+    "group": "Personal research",
+    "title": "Alerts",
+    "outcome": "Configure threshold or event, trigger simulation, pause and delete"
+  },
+  {
+    "id": "106",
+    "group": "Reports",
+    "title": "Reports dashboard",
+    "outcome": "Filter drafts, completed and failed reports"
+  },
+  {
+    "id": "107",
+    "group": "Reports",
+    "title": "Report builder",
+    "outcome": "Select issuer, date, scope and evidence policy"
+  },
+  {
+    "id": "108",
+    "group": "Reports",
+    "title": "Report customization",
+    "outcome": "Reorder sections and choose display options"
+  },
+  {
+    "id": "109",
+    "group": "Reports",
+    "title": "Preview",
+    "outcome": "Inspect print pagination, charts, tables and references"
+  },
+  {
+    "id": "110",
+    "group": "Reports",
+    "title": "Saved reports",
+    "outcome": "Reopen, duplicate, rename and compare versions"
+  },
+  {
+    "id": "111",
+    "group": "Reports",
+    "title": "Report evidence",
+    "outcome": "Jump between claims and numbered supporting records"
+  },
+  {
+    "id": "112",
+    "group": "Reports",
+    "title": "Downloads",
+    "outcome": "Generate demo files, inspect status and retry failed exports"
+  },
+  {
+    "id": "113",
+    "group": "Virtual education portfolio",
+    "title": "Portfolio dashboard",
+    "outcome": "Create virtual portfolio and inspect dated summary"
+  },
+  {
+    "id": "114",
+    "group": "Virtual education portfolio",
+    "title": "Holdings",
+    "outcome": "Inspect positions, cost basis and stale valuations"
+  },
+  {
+    "id": "115",
+    "group": "Virtual education portfolio",
+    "title": "Transactions",
+    "outcome": "Add, validate, edit and reverse simulated entries locally"
+  },
+  {
+    "id": "116",
+    "group": "Virtual education portfolio",
+    "title": "Performance",
+    "outcome": "Select benchmark and range with return basis and coverage"
+  },
+  {
+    "id": "117",
+    "group": "Virtual education portfolio",
+    "title": "Allocation",
+    "outcome": "Explore sector, asset and currency breakdowns"
+  },
+  {
+    "id": "118",
+    "group": "Virtual education portfolio",
+    "title": "Portfolio risk",
+    "outcome": "Inspect concentration, exposure and missing input warnings"
+  },
+  {
+    "id": "119",
+    "group": "Learning",
+    "title": "Learning dashboard",
+    "outcome": "Resume lessons and review progress"
+  },
+  {
+    "id": "120",
+    "group": "Learning",
+    "title": "Glossary",
+    "outcome": "Search terms and return to originating research page"
+  },
+  {
+    "id": "121",
+    "group": "Learning",
+    "title": "Ratio lessons",
+    "outcome": "Inspect worked examples, exceptions and definitions"
+  },
+  {
+    "id": "122",
+    "group": "Learning",
+    "title": "Statement tutorial",
+    "outcome": "Walk through linked statement rows and source records"
+  },
+  {
+    "id": "123",
+    "group": "Learning",
+    "title": "Risk fundamentals",
+    "outcome": "Complete a lesson with a contextual example"
+  },
+  {
+    "id": "124",
+    "group": "Learning",
+    "title": "Interactive exercises",
+    "outcome": "Submit answers, see explanations and retry"
+  },
+  {
+    "id": "125",
+    "group": "Settings",
+    "title": "Profile",
+    "outcome": "Edit and validate profile preferences and recover unsaved edits"
+  },
+  {
+    "id": "126",
+    "group": "Settings",
+    "title": "Account and security",
+    "outcome": "Review sessions and simulate password or session changes"
+  },
+  {
+    "id": "127",
+    "group": "Settings",
+    "title": "Appearance and accessibility",
+    "outcome": "Persist theme, density, motion and explanation depth"
+  },
+  {
+    "id": "128",
+    "group": "Settings",
+    "title": "Language and market",
+    "outcome": "Update locale, time zone and default market"
+  },
+  {
+    "id": "129",
+    "group": "Settings",
+    "title": "Notification settings",
+    "outcome": "Configure channels, digest and quiet hours"
+  },
+  {
+    "id": "130",
+    "group": "Settings",
+    "title": "Privacy controls",
+    "outcome": "Review consent, export demo data and confirm local deletion"
+  },
+  {
+    "id": "ADM-01",
+    "group": "ADM Administration",
+    "title": "Admin dashboard",
+    "outcome": "Open prioritized queues and role-restricted summaries"
+  },
+  {
+    "id": "ADM-02",
+    "group": "ADM Administration",
+    "title": "Users",
+    "outcome": "Search, inspect and simulate account status changes"
+  },
+  {
+    "id": "ADM-03",
+    "group": "ADM Administration",
+    "title": "Roles",
+    "outcome": "Review permission matrix and simulate guarded changes"
+  },
+  {
+    "id": "ADM-04",
+    "group": "ADM Administration",
+    "title": "Companies",
+    "outcome": "Edit supported metadata and validate duplicate identifiers"
+  },
+  {
+    "id": "ADM-05",
+    "group": "ADM Administration",
+    "title": "Markets",
+    "outcome": "Configure market calendars, currencies and scope"
+  },
+  {
+    "id": "ADM-06",
+    "group": "ADM Administration",
+    "title": "Providers",
+    "outcome": "Inspect coverage, licensing flags, freshness and masked settings"
+  },
+  {
+    "id": "ADM-07",
+    "group": "ADM Administration",
+    "title": "Documents",
+    "outcome": "Stage a local demo, inspect metadata and preview versions"
+  },
+  {
+    "id": "ADM-08",
+    "group": "ADM Administration",
+    "title": "Review queue",
+    "outcome": "Assign, inspect and simulate approval or rejection with reasons"
+  },
+  {
+    "id": "ADM-09",
+    "group": "ADM Administration",
+    "title": "Reconciliation",
+    "outcome": "Compare conflicting values, record decision and inspect audit entry"
+  },
+  {
+    "id": "ADM-10",
+    "group": "ADM Administration",
+    "title": "Events",
+    "outcome": "Review sources, timestamps and relevance before demo publication"
+  },
+  {
+    "id": "ADM-11",
+    "group": "ADM Administration",
+    "title": "Exposures",
+    "outcome": "Link company dependencies to evidence and review validity dates"
+  },
+  {
+    "id": "ADM-12",
+    "group": "ADM Administration",
+    "title": "Knowledge base",
+    "outcome": "Edit glossary drafts, preview translations and revisions"
+  },
+  {
+    "id": "ADM-13",
+    "group": "ADM Administration",
+    "title": "Audit log",
+    "outcome": "Filter actor, action and time, inspect redacted before and after"
+  },
+  {
+    "id": "ADM-14",
+    "group": "ADM Administration",
+    "title": "System settings",
+    "outcome": "Validate configuration changes and display confirmation diff"
+  },
+  {
+    "id": "ADM-15",
+    "group": "ADM Administration",
+    "title": "Backup and recovery",
+    "outcome": "Inspect mock backups and simulate restore with progress and recovery"
+  },
+  {
+    "id": "DEV-01",
+    "group": "DEV Developer and QA",
+    "title": "System health",
+    "outcome": "Inspect service health, version, environment and incident detail"
+  },
+  {
+    "id": "DEV-02",
+    "group": "DEV Developer and QA",
+    "title": "Data explorer",
+    "outcome": "Browse allowed read-only fixture records with pagination"
+  },
+  {
+    "id": "DEV-03",
+    "group": "DEV Developer and QA",
+    "title": "API console",
+    "outcome": "Choose documented operation, validate inputs and inspect redacted output"
+  },
+  {
+    "id": "DEV-04",
+    "group": "DEV Developer and QA",
+    "title": "Provider monitor",
+    "outcome": "Inspect availability, latency and last successful refresh"
+  },
+  {
+    "id": "DEV-05",
+    "group": "DEV Developer and QA",
+    "title": "Ingestion monitor",
+    "outcome": "Follow job stages and simulate failed batch retry"
+  },
+  {
+    "id": "DEV-06",
+    "group": "DEV Developer and QA",
+    "title": "Extraction inspector",
+    "outcome": "Compare source page, extracted text and selected value"
+  },
+  {
+    "id": "DEV-07",
+    "group": "DEV Developer and QA",
+    "title": "Normalization inspector",
+    "outcome": "Inspect currency, scale, sign, period and mapping"
+  },
+  {
+    "id": "DEV-08",
+    "group": "DEV Developer and QA",
+    "title": "Calculation tester",
+    "outcome": "Compare expected and returned results for controlled fixtures"
+  },
+  {
+    "id": "DEV-09",
+    "group": "DEV Developer and QA",
+    "title": "Risk tester",
+    "outcome": "Inspect dimension inputs and missing-factor behavior"
+  },
+  {
+    "id": "DEV-10",
+    "group": "DEV Developer and QA",
+    "title": "Peer tester",
+    "outcome": "Inspect eligible universe, exclusions and expected cohort"
+  },
+  {
+    "id": "DEV-11",
+    "group": "DEV Developer and QA",
+    "title": "Evidence pipeline",
+    "outcome": "Trace a claim from document through versioned evidence"
+  },
+  {
+    "id": "DEV-12",
+    "group": "DEV Developer and QA",
+    "title": "Snapshot inspector",
+    "outcome": "Compare frozen values and later revisions"
+  },
+  {
+    "id": "DEV-13",
+    "group": "DEV Developer and QA",
+    "title": "Retrieval inspector",
+    "outcome": "Review demo query, retrieved passages and relevance"
+  },
+  {
+    "id": "DEV-14",
+    "group": "DEV Developer and QA",
+    "title": "Decision gate",
+    "outcome": "Run answer, conflict and abstention fixture cases"
+  },
+  {
+    "id": "DEV-15",
+    "group": "DEV Developer and QA",
+    "title": "Claim verifier",
+    "outcome": "Check supported and rejected demo claims with reasons"
+  },
+  {
+    "id": "DEV-16",
+    "group": "DEV Developer and QA",
+    "title": "Scenario tester",
+    "outcome": "Inspect input validation, bounds and expected fixture outputs"
+  },
+  {
+    "id": "DEV-17",
+    "group": "DEV Developer and QA",
+    "title": "Benchmarks",
+    "outcome": "Compare labeled demo runs, denominators and evaluation methods"
+  },
+  {
+    "id": "DEV-18",
+    "group": "DEV Developer and QA",
+    "title": "Automated tests",
+    "outcome": "Inspect suites, failed assertions, artifacts and timestamps"
+  },
+  {
+    "id": "DEV-19",
+    "group": "DEV Developer and QA",
+    "title": "Application logs",
+    "outcome": "Filter sanitized events by severity and correlation ID"
+  },
+  {
+    "id": "DEV-20",
+    "group": "DEV Developer and QA",
+    "title": "Roadmap tracker",
+    "outcome": "Map criteria to evidence and distinguish demo from actual milestones"
+  },
+  {
+    "id": "SYS-01",
+    "group": "SYS Shared states",
+    "title": "Loading",
+    "outcome": "Show stable skeleton, busy semantics and slow response recovery"
+  },
+  {
+    "id": "SYS-02",
+    "group": "SYS Shared states",
+    "title": "Empty",
+    "outcome": "Explain first use and offer a relevant action"
+  },
+  {
+    "id": "SYS-03",
+    "group": "SYS Shared states",
+    "title": "Insufficient evidence",
+    "outcome": "Identify missing records and withhold unsupported result"
+  },
+  {
+    "id": "SYS-04",
+    "group": "SYS Shared states",
+    "title": "Conflicting evidence",
+    "outcome": "Open source comparison from a disputed metric"
+  },
+  {
+    "id": "SYS-05",
+    "group": "SYS Shared states",
+    "title": "Outdated information",
+    "outcome": "Show last valid date and retry or archived view"
+  },
+  {
+    "id": "SYS-06",
+    "group": "SYS Shared states",
+    "title": "Unsupported company",
+    "outcome": "Show issuer identity and available alternatives"
+  },
+  {
+    "id": "SYS-07",
+    "group": "SYS Shared states",
+    "title": "Unsupported market",
+    "outcome": "Explain coverage and switch exchanges"
+  },
+  {
+    "id": "SYS-08",
+    "group": "SYS Shared states",
+    "title": "Offline",
+    "outcome": "Show cached age, unavailable actions and reconnect behavior"
+  },
+  {
+    "id": "SYS-09",
+    "group": "SYS Shared states",
+    "title": "Connection error",
+    "outcome": "Preserve query and retry without duplicate mutation"
+  },
+  {
+    "id": "SYS-10",
+    "group": "SYS Shared states",
+    "title": "Expired session",
+    "outcome": "Reauthenticate and return safely to intended view"
+  },
+  {
+    "id": "SYS-11",
+    "group": "SYS Shared states",
+    "title": "Access denied",
+    "outcome": "Prevent private content display and offer safe navigation"
+  },
+  {
+    "id": "SYS-12",
+    "group": "SYS Shared states",
+    "title": "Page missing",
+    "outcome": "Recover via search, history or home"
+  },
+  {
+    "id": "SYS-13",
+    "group": "SYS Shared states",
+    "title": "Internal error",
+    "outcome": "Show safe error reference and recover without stack trace"
+  },
+  {
+    "id": "SYS-14",
+    "group": "SYS Shared states",
+    "title": "Maintenance",
+    "outcome": "Show affected service and availability of other tasks"
+  },
+  {
+    "id": "SYS-15",
+    "group": "SYS Shared states",
+    "title": "Offline demonstration",
+    "outcome": "Enter isolated fixture mode, identify demo data and reset"
+  },
+  {
+    "id": "FUT-01",
+    "group": "FUT Commercial previews",
+    "title": "Pricing",
+    "outcome": "Compare fictional tiers and simulate plan selection"
+  },
+  {
+    "id": "FUT-02",
+    "group": "FUT Commercial previews",
+    "title": "Billing",
+    "outcome": "Browse mock invoices and download a labeled demo without charging"
+  },
+  {
+    "id": "FUT-03",
+    "group": "FUT Commercial previews",
+    "title": "Broker partnership",
+    "outcome": "Walk through simulated application and status review"
+  },
+  {
+    "id": "FUT-04",
+    "group": "FUT Commercial previews",
+    "title": "Institutional dashboard",
+    "outcome": "Explore fictional organization research and access scope"
+  },
+  {
+    "id": "FUT-05",
+    "group": "FUT Commercial previews",
+    "title": "Organization management",
+    "outcome": "Manage demo members, teams and role assignments"
+  },
+  {
+    "id": "FUT-06",
+    "group": "FUT Commercial previews",
+    "title": "Team research",
+    "outcome": "Assign research, comment and review activity"
+  },
+  {
+    "id": "FUT-07",
+    "group": "FUT Commercial previews",
+    "title": "Shared reports",
+    "outcome": "Simulate viewer permissions, expiry and revocation"
+  },
+  {
+    "id": "FUT-08",
+    "group": "FUT Commercial previews",
+    "title": "White label",
+    "outcome": "Preview accessible theme, brand and reset"
+  },
+  {
+    "id": "FUT-09",
+    "group": "FUT Commercial previews",
+    "title": "API documentation",
+    "outcome": "Browse schemas, examples and fixture responses"
+  },
+  {
+    "id": "FUT-10",
+    "group": "FUT Commercial previews",
+    "title": "API key management",
+    "outcome": "Simulate masked key creation, rotation and revocation only"
+  },
+  {
+    "id": "FUT-11",
+    "group": "FUT Commercial previews",
+    "title": "Data licensing",
+    "outcome": "Inspect allowed uses, expiry and restricted dataset states"
+  },
+  {
+    "id": "FUT-12",
+    "group": "FUT Commercial previews",
+    "title": "International markets",
+    "outcome": "Preview new exchange mapping, locale and coverage validation"
+  },
+  {
+    "id": "FUT-13",
+    "group": "FUT Commercial previews",
+    "title": "Advanced portfolio",
+    "outcome": "Inspect example attribution, scenarios and exposure drill-down"
+  },
+  {
+    "id": "FUT-14",
+    "group": "FUT Commercial previews",
+    "title": "Collaborative research",
+    "outcome": "Handle annotations, revision conflicts and review history"
+  },
+  {
+    "id": "FUT-15",
+    "group": "FUT Commercial previews",
+    "title": "Enterprise usage",
+    "outcome": "Filter demo utilization, quotas and downloadable summaries"
+  }
+]

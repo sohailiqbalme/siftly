@@ -2418,3 +2418,88 @@ html[lang="ur"] .footer-col h3 {
   letter-spacing: normal;
   text-transform: none;
 }
+
+/* FE-03 workspace surfaces */
+.ws-surface {
+  max-width: 1100px;
+  margin-inline: auto;
+  width: 100%;
+}
+.ws-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  margin: 0;
+}
+.ws-purpose {
+  max-width: 68ch;
+}
+.ws-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+.ws-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.ws-error {
+  color: var(--color-danger, #b00020);
+}
+.ws-related {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.ws-directory {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ws-card {
+  display: grid;
+  gap: 6px;
+  text-align: start;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px;
+  border: 1px solid var(--color-border, #ccc);
+  border-radius: 12px;
+  background: var(--color-surface, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+.ws-card:hover,
+.ws-card:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ws-canvas {
+  border: 1px dashed var(--color-border, #999);
+  border-radius: 12px;
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .ws-form {
+    grid-template-columns: 1fr;
+  }
+  .ws-actions > button {
+    min-height: 44px;
+  }
+}
