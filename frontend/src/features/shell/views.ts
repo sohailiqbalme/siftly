@@ -29,7 +29,8 @@ export type View =
   | "verify-email"
   | "check-email"
   | "onboarding"
-  | "account";
+  | "account"
+  | "workspace";
 
 export const VIEW_PATHS: Record<View, string> = {
   landing: "/",
@@ -60,6 +61,7 @@ export const VIEW_PATHS: Record<View, string> = {
   "check-email": "/check-email",
   onboarding: "/onboarding",
   account: "/account",
+  workspace: "/workspace",
 };
 
 /** Views that need a login (FR-19.9, unchanged from v3): company,
@@ -91,11 +93,18 @@ export function hashForView(view: View, ticker?: string | null): string {
   if (view === "company" && ticker) {
     return `#/company/${encodeURIComponent(ticker.toUpperCase())}`;
   }
+  if (view === "workspace" && ticker) {
+    return `#/workspace/${encodeURIComponent(ticker)}`;
+  }
   return `#${VIEW_PATHS[view]}`;
 }
 
 export function parseHash(hash: string): { view: View; ticker: string | null } {
   const path = hash.replace(/^#/, "").split("?")[0] || "/";
+  const workspaceMatch = /^\/workspace\/([^/]+)$/.exec(path);
+  if (workspaceMatch) {
+    return { view: "workspace", ticker: decodeURIComponent(workspaceMatch[1]) };
+  }
   const companyMatch = /^\/company\/([^/]+)$/.exec(path);
   if (companyMatch) {
     return { view: "company", ticker: decodeURIComponent(companyMatch[1]).toUpperCase() };
@@ -145,4 +154,5 @@ export const VIEW_TITLE_KEYS: Record<View, string | null> = {
   "check-email": "auth.verifyHeading",
   onboarding: "nav.onboarding",
   account: "auth.accountAccess",
+  workspace: "nav.workspace",
 };

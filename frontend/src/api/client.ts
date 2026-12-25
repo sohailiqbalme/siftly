@@ -128,7 +128,9 @@ export class ApiError extends Error {
    */
   displayMessage(translate: (key: string) => string, language: string | undefined): string {
     if (this.message) return this.localizedMessage(language);
-    return translate(`apiErrors.${this.code}`);
+    const known = translate(`apiErrors.${this.code}`);
+    // An unknown code makes i18next return the key itself; never show that.
+    return known === `apiErrors.${this.code}` ? translate("auth.genericError") : known;
   }
 }
 

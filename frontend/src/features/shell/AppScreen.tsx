@@ -24,6 +24,7 @@ import {
   SearchScreen,
   SettingsScreen,
   SourcesScreen,
+  WorkspaceScreen,
 } from "./lazyScreens";
 import type { View } from "./views";
 
@@ -51,6 +52,8 @@ export function AppScreen({
   onDismissWelcome,
   onOnboardingFinish,
   onSettingsSignedOut,
+  surfaceSlug,
+  onOpenSurface,
 }: {
   view: View;
   user: UserProfile | null;
@@ -70,6 +73,8 @@ export function AppScreen({
   onDismissWelcome: () => void;
   onOnboardingFinish: () => void;
   onSettingsSignedOut: () => void;
+  surfaceSlug: string | null;
+  onOpenSurface: (slug: string) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -148,6 +153,16 @@ export function AppScreen({
         {view === "not-found" ? <NotFoundPage onNavigate={goTo} /> : null}
         {view === "error" ? <ErrorPage onNavigate={goTo} /> : null}
         {view === "maintenance" ? <MaintenancePage onNavigate={goTo} /> : null}
+        {view === "workspace" ? (
+          <WorkspaceScreen
+            slug={surfaceSlug}
+            user={user}
+            watchlist={watchlist}
+            onOpenSurface={onOpenSurface}
+            onNavigate={goTo}
+            onSelectCompany={selectCompany}
+          />
+        ) : null}
       </Suspense>
     </ErrorBoundary>
   );

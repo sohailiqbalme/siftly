@@ -208,7 +208,7 @@ describe("CompanyReportScreen", () => {
     expect(screen.getByText("Scores by area")).toBeDefined();
     expect(
       screen.getAllByText(
-        "Not available yet — Value, Quality and Growth scores are not defined in the backend (decision D69).",
+        "Not available yet — Value, Quality and Growth scores are not published.",
       ),
     ).toHaveLength(3);
   });
@@ -260,7 +260,7 @@ describe("CompanyReportScreen", () => {
     expect(await screen.findByText("Fair value")).toBeDefined();
     expect(
       screen.getByText(
-        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved.",
       ),
     ).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Valuation" }));
@@ -341,7 +341,7 @@ describe("CompanyReportScreen", () => {
     render(<CompanyReportScreen ticker="SYN" onOpenAssistant={() => {}} />);
 
     expect(await screen.findByText("Fair value")).toBeDefined();
-    expect(screen.getByText(/no fair-value model is approved \(decision D69\)/)).toBeDefined();
+    expect(screen.getByText(/no fair-value model is approved/)).toBeDefined();
     // No Retry: reloading the report cannot create a fair-value
     // model, analyst ratings, ownership or insider source.
     const fairValueSection = screen.getByText("Fair value").closest("section");
@@ -384,9 +384,7 @@ describe("CompanyReportScreen", () => {
 
     expect(await screen.findByText("SYN")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Save this analysis" }));
-    expect(
-      await screen.findByText(/saved analyses are not stored by the backend \(decision D67\)/),
-    ).toBeDefined();
+    expect(await screen.findByText(/saved analyses cannot be stored yet/)).toBeDefined();
   });
 
   test("Export PDF calls window.print and the assistant button opens the assistant", async () => {
@@ -597,7 +595,7 @@ describe("CompanyReportScreen", () => {
     expect(screen.getByText(/Day and 52-week ranges are not available/)).toBeDefined();
     expect(
       screen.getByText(
-        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+        "Not available yet — fair value is not one of the published formulas and no fair-value model is approved.",
       ),
     ).toBeDefined();
   });

@@ -85,7 +85,7 @@ describe("SourcesScreen", () => {
     expect(await screen.findByText("How a new market is added")).toBeDefined();
     expect(screen.getByText(/One data adapter per market/)).toBeDefined();
     expect(screen.getByText(/never silently converted/)).toBeDefined();
-    expect(screen.getByText(/not approved \(decision D81\)/)).toBeDefined();
+    expect(screen.getByText(/Headline tone labels — not approved/)).toBeDefined();
   });
 
   test("ends with the what-Siftly-never-does card", async () => {

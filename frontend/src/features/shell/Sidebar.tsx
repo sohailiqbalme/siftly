@@ -10,6 +10,7 @@ const DESK: { view: View; icon: IconName; labelKey: string }[] = [
   { view: "companies", icon: "building", labelKey: "nav.companies" },
   { view: "assistant", icon: "message", labelKey: "nav.assistant" },
   { view: "saved", icon: "bookmark", labelKey: "nav.saved" },
+  { view: "workspace", icon: "search", labelKey: "nav.workspace" },
 ];
 
 const LEARN: { view: View; icon: IconName; labelKey: string }[] = [

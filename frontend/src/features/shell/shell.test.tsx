@@ -21,6 +21,10 @@ describe("v6 shell", () => {
     expect(parseHash("#/legal/privacy").view).toBe("legal-privacy");
     expect(parseHash("#/company/test")).toEqual({ view: "company", ticker: "TEST" });
     expect(parseHash("#/nope").view).toBe("not-found");
+    // Retired demonstration bookmarks must land on the ordinary
+    // not-found page and never grant access to a simulated surface.
+    expect(parseHash("#/demo195/01").view).toBe("not-found");
+    expect(parseHash("#/demo195/ADM-01").view).toBe("not-found");
     expect(hashForView("company", "test")).toBe("#/company/TEST");
     expect(hashForView("legal-terms")).toBe("#/legal/terms");
   });

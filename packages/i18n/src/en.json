@@ -492,7 +492,7 @@
         "checks": "Checks whether the company can pay its short-term bills.",
         "id": "liquidity-risk",
         "name": "Liquidity risk",
-        "source": "FR-5; [25].",
+        "source": "[25].",
         "test": "Current ratio is below its config value, or quick ratio is below its config value.",
         "threshold": "provisional"
       },
@@ -500,7 +500,7 @@
         "checks": "Checks whether the company is losing money or its profit is very thin.",
         "id": "profitability-risk",
         "name": "Profitability risk",
-        "source": "FR-5; [25].",
+        "source": "[25].",
         "test": "Net margin is below its config value, or net income is negative.",
         "threshold": "provisional"
       },
@@ -508,7 +508,7 @@
         "checks": "Checks whether the company owes too much compared with what the owners put in.",
         "id": "leverage-risk",
         "name": "Leverage risk",
-        "source": "FR-5; [25].",
+        "source": "[25].",
         "test": "Debt-to-equity is above its config value, or interest coverage is below its config value.",
         "threshold": "provisional"
       },
@@ -516,7 +516,7 @@
         "checks": "Checks whether the company is left with no free cash after paying for what it needs.",
         "id": "free-cash-flow-risk",
         "name": "Free cash flow risk",
-        "source": "FR-5; [25].",
+        "source": "[25].",
         "test": "Free cash flow is negative, or free cash flow margin is below its config value.",
         "threshold": "provisional"
       },
@@ -524,7 +524,7 @@
         "checks": "Checks whether margins are falling over recent periods.",
         "id": "margin-pressure",
         "name": "Margin pressure",
-        "source": "FR-5; [25].",
+        "source": "[25].",
         "test": "Gross margin or operating margin falls for a set number of periods in a row (number of periods is a config value).",
         "threshold": "provisional"
       },
@@ -532,7 +532,7 @@
         "checks": "Checks the opposite signal: net income rises while operating cash flow falls in the same period.",
         "id": "profit-up-cash-down",
         "name": "Divergence — profit up, cash down",
-        "source": "FR-5; [4] Sloan (1996).",
+        "source": "[4] Sloan (1996).",
         "test": "Net income rises from last period and operating cash flow falls from last period.",
         "threshold": "none"
       },
@@ -540,7 +540,7 @@
         "checks": "Checks the opposite signal: revenue rises while operating cash flow falls, or receivables grow faster than revenue.",
         "id": "sales-up-cash-down",
         "name": "Divergence — sales up, cash down",
-        "source": "FR-5; [4] Sloan (1996).",
+        "source": "[4] Sloan (1996).",
         "test": "Revenue rises from last period and operating cash flow falls, or receivables growth is higher than revenue growth.",
         "threshold": "none"
       },
@@ -548,8 +548,8 @@
         "checks": "Checks whether the data behind a metric or a rule is missing, stale or inconsistent.",
         "id": "data-quality",
         "name": "Data quality",
-        "source": "FR-5; FR-3.",
-        "test": "A needed input is missing, a filing is stale, or a check in FR-3 fails for that input.",
+        "source": "Data-quality checks.",
+        "test": "A needed input is missing, a filing is stale, or a data-quality check fails for that input.",
         "threshold": "none"
       }
     ],
@@ -627,7 +627,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "disclosures": "Disclosures",
-    "onboarding": "Getting started"
+    "onboarding": "Getting started",
+    "workspace": "Research tools"
   },
   "numberLine": {
     "ariaLabel": "{{label}} number line",
@@ -748,7 +749,7 @@
       {
         "id": "headlineTone",
         "name": "News headline tone",
-        "provides": "Headline tone labels — not approved (decision D81).",
+        "provides": "Headline tone labels — not approved.",
         "freshness": "No news source connected.",
         "does": "Would label headline tone only, never a score, if a licensed news source is approved.",
         "neverDoes": "Never a sentiment score, never used in formulas or risk rules."
@@ -1086,12 +1087,12 @@
   },
   "notAvailable": {
     "market": "Not available yet — no real source is connected for market data.",
-    "fairValue": "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+    "fairValue": "Not available yet — fair value is not one of the published formulas and no fair-value model is approved.",
     "analysts": "Not available yet — no analyst-ratings source is connected.",
     "ownership": "Not available yet — no 13F ownership source is connected.",
     "insiders": "Not available yet — no Form 4 insider-filings source is connected.",
-    "scores": "Not available yet — Value, Quality and Growth scores are not defined in the backend (decision D69).",
-    "saved": "Not available yet — saved analyses are not stored by the backend (decision D67).",
+    "scores": "Not available yet — Value, Quality and Growth scores are not published.",
+    "saved": "Not available yet — saved analyses cannot be stored yet.",
     "price": "Not available yet — no stored end-of-day price data for this company. Price figures are calculated from a free end-of-day provider (Twelve Data or Massive) once one is configured with its key.",
     "chart": "Not available yet — no price-history chart is connected; the trail below uses reported metric values only.",
     "riskMeter": "Not available yet — the risk dials need an index and sector price feed, which the free end-of-day price providers do not supply.",
@@ -1884,6 +1885,619 @@
       "core_pce_yoy": {
         "meaning": "Household price rise over a year, excluding food and energy.",
         "read": "Higher means underlying household prices rose faster; lower means more slowly."
+      }
+    }
+  },
+  "workspace": {
+    "directoryTitle": "Research tools",
+    "directoryIntro": "Every workspace in one place. Tools that need a connected service say so plainly and never invent figures.",
+    "unavailableTitle": "This service is not connected yet",
+    "unavailableBody": "The page, controls and checks work. Live information and saving will appear here when the supporting service is connected. Nothing has been invented to fill the space.",
+    "emptyTitle": "Nothing to show yet",
+    "emptyBody": "No records were returned for these choices. Change a filter or come back when the service is connected.",
+    "primaryGated": "This action needs the connected service, so it stays unavailable for now.",
+    "reset": "Reset choices",
+    "back": "Back to research tools",
+    "related": "Related tools",
+    "accessDeniedTitle": "You do not have access to this workspace",
+    "accessDeniedBody": "This area is limited to authorised operators. Your own research tools remain available.",
+    "signInTitle": "Sign in to use this workspace",
+    "signInBody": "This tool holds your own research, so it needs your account.",
+    "signIn": "Sign in",
+    "required": "This field is needed.",
+    "invalidRange": "Minimum must not be greater than maximum.",
+    "unsaved": "Unsaved changes in this tab only. They are not stored anywhere yet.",
+    "discard": "Discard changes",
+    "keepEditing": "Keep editing",
+    "dirtyTitle": "Leave with unsaved changes?",
+    "appliedLocally": "Choices updated on this page. No service was called and no figures were created.",
+    "addRule": "Add rule",
+    "removeRule": "Remove rule",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "graphView": "Graph view",
+    "listView": "List view",
+    "tableView": "Table view",
+    "mapView": "Map view",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "online": "You are back online.",
+    "offline": "You are offline.",
+    "retryConnection": "Check connection again",
+    "copyMessage": "Copy message",
+    "copied": "Copied. Paste it into your usual support channel.",
+    "watchlistHeading": "Your watchlist",
+    "watchlistEmpty": "Your watchlist is empty. Add companies from search or the directory.",
+    "openCompany": "Open company",
+    "browseCompanies": "Browse companies",
+    "searchCompanies": "Search companies",
+    "columnsNote": "Columns shown",
+    "gainers": "Gainers",
+    "losers": "Losers",
+    "standalone": "Standalone quarter",
+    "cumulative": "Year to date",
+    "filters": "Choices",
+    "results": "Results",
+    "details": "Details",
+    "nextStep": "What you can do now",
+    "nextStepBody": "Use the working tools linked below, or return when this service is connected.",
+    "fields": {
+      "market": "Market",
+      "period": "Period",
+      "date": "Date",
+      "search": "Search",
+      "sector": "Sector",
+      "company": "Company",
+      "currency": "Currency",
+      "status": "Status",
+      "name": "Name",
+      "value": "Value",
+      "change": "Change",
+      "source": "Source",
+      "updated": "Last updated",
+      "action": "Action",
+      "metric": "Measure",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "rule": "Rule",
+      "result": "Result",
+      "count": "Count",
+      "yield": "Dividend yield",
+      "history": "History",
+      "assumption": "Assumption",
+      "scenario": "Scenario",
+      "document": "Document",
+      "question": "Question",
+      "note": "Note",
+      "title": "Title",
+      "type": "Type",
+      "frequency": "Frequency",
+      "channel": "Channel",
+      "event": "Event",
+      "exposure": "Exposure",
+      "dependency": "Dependency",
+      "evidence": "Evidence",
+      "version": "Version",
+      "section": "Section",
+      "holding": "Holding",
+      "quantity": "Quantity",
+      "cost": "Cost basis",
+      "allocation": "Allocation",
+      "benchmark": "Benchmark",
+      "range": "Range",
+      "role": "Role",
+      "permission": "Permission",
+      "reviewer": "Reviewer",
+      "decision": "Decision",
+      "actor": "Actor",
+      "setting": "Setting",
+      "provider": "Provider",
+      "latency": "Response time",
+      "job": "Job",
+      "stage": "Stage",
+      "field": "Field",
+      "formula": "Formula",
+      "input": "Input",
+      "output": "Output",
+      "claim": "Claim",
+      "run": "Run",
+      "severity": "Severity",
+      "plan": "Plan",
+      "invoice": "Invoice",
+      "organization": "Organization",
+      "member": "Member",
+      "usage": "Usage",
+      "limit": "Limit",
+      "expiry": "Expiry",
+      "license": "Licence",
+      "email": "Email",
+      "message": "Message",
+      "topic": "Topic",
+      "filter": "Filter",
+      "sort": "Sort by",
+      "view": "View",
+      "horizon": "Time horizon",
+      "universe": "Eligible companies",
+      "classification": "Classification",
+      "coverage": "Coverage",
+      "weight": "Weight",
+      "volume": "Volume",
+      "price": "Price",
+      "dividend": "Dividend",
+      "holiday": "Holiday",
+      "ownership": "Ownership",
+      "leadership": "Leadership",
+      "summary": "Summary",
+      "alert": "Alert",
+      "snapshot": "Saved copy",
+      "comparison": "Comparison",
+      "report": "Report",
+      "portfolio": "Portfolio",
+      "risk": "Risk",
+      "performance": "Performance",
+      "audit": "Audit record",
+      "backup": "Backup",
+      "health": "Health",
+      "log": "Log entry",
+      "check": "Check",
+      "connection": "Connection",
+      "save": "Save",
+      "submit": "Submit",
+      "create": "Create",
+      "apply": "Apply",
+      "calculate": "Calculate",
+      "download": "Download",
+      "review": "Review",
+      "publish": "Publish",
+      "invite": "Invite",
+      "connect": "Connect",
+      "send": "Send",
+      "ask": "Ask",
+      "export": "Export",
+      "restore": "Restore",
+      "verify": "Verify",
+      "open": "Open",
+      "compare": "Compare"
+    },
+    "families": {
+      "public": "Public",
+      "home": "Your research",
+      "markets": "Markets",
+      "discovery": "Discovery",
+      "company": "Company research",
+      "evidence": "Evidence",
+      "exposure": "What affects companies",
+      "comparison": "Comparison",
+      "assistant": "Assistant",
+      "personal": "Personal research",
+      "reports": "Reports",
+      "portfolio": "Learning portfolio",
+      "settings": "Settings",
+      "admin": "Administration",
+      "operations": "Operations",
+      "system": "Connection",
+      "commercial": "Commercial"
+    },
+    "surfaces": {
+      "contact-support": {
+        "title": "Contact and support",
+        "purpose": "Ask for help with your account or research. Your message is only sent when the support service is connected."
+      },
+      "dashboard": {
+        "title": "Your research home",
+        "purpose": "Start from company search, your watchlist, and the research tools that are available today."
+      },
+      "personalized-feed": {
+        "title": "Updates for you",
+        "purpose": "Filter updates for companies you follow. Nothing is shown until a connected update service returns it."
+      },
+      "recent-activity": {
+        "title": "Recent activity",
+        "purpose": "Reopen your recent research activity when account history is connected."
+      },
+      "what-changed": {
+        "title": "What changed",
+        "purpose": "Compare a saved copy with current figures, with dates on every difference."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "purpose": "Filter unread updates and open the linked research context."
+      },
+      "psx-overview": {
+        "title": "Pakistan market overview",
+        "purpose": "Pakistan exchange coverage, benchmarks and sectors appear here only from an authorised Pakistan data source."
+      },
+      "indices": {
+        "title": "Indices",
+        "purpose": "Filter market benchmarks and compare periods with their basket definitions."
+      },
+      "index-details": {
+        "title": "Index details",
+        "purpose": "Inspect constituents, methodology and effective dates for one benchmark."
+      },
+      "sector-overview": {
+        "title": "Sector overview",
+        "purpose": "Browse sectors and how many issuers each one covers."
+      },
+      "sector-analysis": {
+        "title": "Sector analysis",
+        "purpose": "Compare sector returns, weighting, coverage and representative peers."
+      },
+      "market-heatmap": {
+        "title": "Market heatmap",
+        "purpose": "See sector movement as a map or the same information as an accessible table."
+      },
+      "movers": {
+        "title": "Movers",
+        "purpose": "Switch between gainers and losers for a period and eligible universe."
+      },
+      "most-active": {
+        "title": "Most active",
+        "purpose": "Rank activity by volume or traded value, with units shown."
+      },
+      "market-calendar": {
+        "title": "Market calendar",
+        "purpose": "Navigate trading sessions, earnings, dividends and holidays by month."
+      },
+      "screener": {
+        "title": "Company screener",
+        "purpose": "Apply financial filters and see how many companies remain eligible."
+      },
+      "advanced-screener": {
+        "title": "Advanced screener",
+        "purpose": "Build grouped conditions, validate ranges and inspect exclusions."
+      },
+      "saved-screens": {
+        "title": "Saved screens",
+        "purpose": "Name, duplicate, rename, reopen and delete your filter definitions."
+      },
+      "screener-results": {
+        "title": "Screener results",
+        "purpose": "Manage columns and compare selected issuers from the result set."
+      },
+      "shariah-screen": {
+        "title": "Shariah screen",
+        "purpose": "See classification source, screening date, and eligible, unknown or outdated status."
+      },
+      "dividend-discovery": {
+        "title": "Dividend discovery",
+        "purpose": "Filter by dividend history, yield and dates, with coverage caveats."
+      },
+      "valuation": {
+        "title": "Valuation",
+        "purpose": "Compare provided estimates, assumptions, ranges and limitations. No value is calculated in your browser."
+      },
+      "dividend-analysis": {
+        "title": "Dividend analysis",
+        "purpose": "Inspect dividend history, payout basis, ex-date and payment date."
+      },
+      "price-volume": {
+        "title": "Price and volume",
+        "purpose": "Inspect price points, range, adjustment basis and the same data as a table."
+      },
+      "news-announcements": {
+        "title": "News and announcements",
+        "purpose": "Filter by issuer, source and date, keeping filings separate from commentary."
+      },
+      "governance": {
+        "title": "Governance",
+        "purpose": "Browse leadership, changes and governance disclosures with dates."
+      },
+      "ownership": {
+        "title": "Ownership",
+        "purpose": "See dated ownership distribution and changes, including what is missing."
+      },
+      "research-summary": {
+        "title": "Research summary",
+        "purpose": "Collect findings, caveats and sources into a draft. It is saved only through a connected service."
+      },
+      "document-viewer": {
+        "title": "Document viewer",
+        "purpose": "Search, zoom and move through pages of an authorised document, then return to the figure."
+      },
+      "historical-snapshots": {
+        "title": "Historical saved copies",
+        "purpose": "Open existing saved versions by date. Missing versions are never recreated from current values."
+      },
+      "exposure-map": {
+        "title": "What affects this company",
+        "purpose": "Navigate issuer, dependency, event and source as a graph or an equivalent list."
+      },
+      "sector-exposure": {
+        "title": "Sector exposure",
+        "purpose": "Compare sector dependencies and the companies they affect."
+      },
+      "interest-sensitivity": {
+        "title": "Interest-rate sensitivity",
+        "purpose": "Inspect the rate baseline, exposure evidence and any modelled change."
+      },
+      "currency-exposure": {
+        "title": "Currency exposure",
+        "purpose": "Switch currency pairs and inspect supported revenue or cost links."
+      },
+      "commodity-exposure": {
+        "title": "Commodity exposure",
+        "purpose": "Select inputs and trace cost dependencies to their evidence."
+      },
+      "policy-developments": {
+        "title": "Policy developments",
+        "purpose": "Distinguish a proposal, an announcement and an effective date."
+      },
+      "market-move-explainer": {
+        "title": "Why the market moved",
+        "purpose": "Compare price, benchmark and prior events, with uncertainty stated."
+      },
+      "scenario-calculator": {
+        "title": "Scenario calculator",
+        "purpose": "Enter supported assumptions. Results come only from a connected scenario service."
+      },
+      "scenario-results": {
+        "title": "Scenario results",
+        "purpose": "Compare baseline and output and inspect every assumption."
+      },
+      "saved-comparisons": {
+        "title": "Saved comparisons",
+        "purpose": "Save, rename, reopen, duplicate and delete dated comparisons."
+      },
+      "document-chat": {
+        "title": "Ask about a document",
+        "purpose": "Select filings, ask supported questions and open exact excerpts."
+      },
+      "reports": {
+        "title": "Reports",
+        "purpose": "Filter draft, completed and failed reports."
+      },
+      "report-builder": {
+        "title": "Report builder",
+        "purpose": "Select issuer, date, scope and evidence policy for a report."
+      },
+      "report-customization": {
+        "title": "Report sections",
+        "purpose": "Reorder sections and choose display options for your draft."
+      },
+      "report-preview": {
+        "title": "Report preview",
+        "purpose": "Inspect print pagination, charts, tables and references."
+      },
+      "saved-reports": {
+        "title": "Saved reports",
+        "purpose": "Reopen, duplicate, rename and compare report versions."
+      },
+      "report-evidence": {
+        "title": "Report evidence",
+        "purpose": "Jump between claims and their numbered supporting records."
+      },
+      "portfolio": {
+        "title": "Learning portfolio",
+        "purpose": "Your own educational portfolio records, with nothing seeded for you."
+      },
+      "holdings": {
+        "title": "Holdings",
+        "purpose": "Inspect positions, cost basis and stale valuations."
+      },
+      "transactions": {
+        "title": "Transactions",
+        "purpose": "Manage genuine records you enter yourself. No broker execution happens here."
+      },
+      "portfolio-performance": {
+        "title": "Portfolio performance",
+        "purpose": "Select a benchmark and range, with return basis and coverage stated."
+      },
+      "allocation": {
+        "title": "Allocation",
+        "purpose": "Explore sector, asset and currency breakdowns of your records."
+      },
+      "portfolio-risk": {
+        "title": "Portfolio risk",
+        "purpose": "Inspect concentration, exposure and missing-input warnings."
+      },
+      "bookmarks": {
+        "title": "Bookmarks",
+        "purpose": "Save and organise companies, filings, measures and excerpts."
+      },
+      "notes": {
+        "title": "Notes",
+        "purpose": "Write private notes. Unsaved writing is labelled until a connected service stores it."
+      },
+      "saved-snapshots": {
+        "title": "Saved research copies",
+        "purpose": "Save dated research with source versions and restore it later."
+      },
+      "change-history": {
+        "title": "Change history",
+        "purpose": "View field-level changes with their original evidence."
+      },
+      "alerts": {
+        "title": "Alerts",
+        "purpose": "Manage supported alerts and see their actual delivery state."
+      },
+      "notification-settings": {
+        "title": "Notification settings",
+        "purpose": "Choose channels, digest and quiet hours. Choices apply only when saved by a connected service."
+      },
+      "admin-roles": {
+        "title": "Roles and permissions",
+        "purpose": "Read actual permission assignments and guard any permitted change."
+      },
+      "admin-companies": {
+        "title": "Companies administration",
+        "purpose": "Edit supported company details and validate duplicate identifiers."
+      },
+      "admin-markets": {
+        "title": "Markets administration",
+        "purpose": "Configure market calendars, currencies and coverage scope."
+      },
+      "admin-documents": {
+        "title": "Documents administration",
+        "purpose": "Review document details, versions and authorised viewing."
+      },
+      "admin-review-queue": {
+        "title": "Review queue",
+        "purpose": "Work through actual pending reviews with existing decision controls."
+      },
+      "admin-reconciliation": {
+        "title": "Reconciliation",
+        "purpose": "Compare conflicting values, record a decision and inspect the audit entry."
+      },
+      "admin-events": {
+        "title": "Events administration",
+        "purpose": "Review authorised events, dates and release state."
+      },
+      "admin-exposures": {
+        "title": "Exposure review",
+        "purpose": "Link company dependencies to evidence and review validity dates."
+      },
+      "admin-knowledge-base": {
+        "title": "Knowledge base",
+        "purpose": "Edit glossary drafts and preview translations and revisions."
+      },
+      "admin-audit-log": {
+        "title": "Audit log",
+        "purpose": "Filter by actor, action and time, with private details redacted."
+      },
+      "admin-system-settings": {
+        "title": "System settings",
+        "purpose": "Validate configuration changes and see a confirmation difference first."
+      },
+      "admin-backup-recovery": {
+        "title": "Backup and recovery",
+        "purpose": "See authorised backup status and documented recovery access. Restore is never run from here."
+      },
+      "ops-data-explorer": {
+        "title": "Data explorer",
+        "purpose": "Read permitted records through constrained, read-only views."
+      },
+      "ops-api-console": {
+        "title": "Service console",
+        "purpose": "Inspect documented read operations with private values redacted."
+      },
+      "ops-provider-monitor": {
+        "title": "Provider monitor",
+        "purpose": "Check availability, response time and last successful refresh."
+      },
+      "ops-ingestion-monitor": {
+        "title": "Document intake monitor",
+        "purpose": "Read actual job stages and permitted recovery information."
+      },
+      "ops-extraction-inspector": {
+        "title": "Extraction inspector",
+        "purpose": "Compare source page, extracted text and the selected value."
+      },
+      "ops-normalization-inspector": {
+        "title": "Normalisation inspector",
+        "purpose": "Inspect currency, scale, sign, period and mapping decisions."
+      },
+      "ops-calculation-tester": {
+        "title": "Calculation review",
+        "purpose": "Inspect formula details and returned results. Test inputs stay in test tooling."
+      },
+      "ops-risk-tester": {
+        "title": "Risk review",
+        "purpose": "Inspect risk inputs and what happens when a factor is missing."
+      },
+      "ops-peer-tester": {
+        "title": "Peer cohort review",
+        "purpose": "Inspect the eligible universe, exclusions and expected cohort."
+      },
+      "ops-evidence-pipeline": {
+        "title": "Evidence pipeline",
+        "purpose": "Trace a claim from document through versioned evidence."
+      },
+      "ops-snapshot-inspector": {
+        "title": "Saved-copy inspector",
+        "purpose": "Compare frozen values with later revisions."
+      },
+      "ops-retrieval-inspector": {
+        "title": "Retrieval review",
+        "purpose": "See authorised retrieval diagnostics without private questions."
+      },
+      "ops-decision-gate": {
+        "title": "Answer decision review",
+        "purpose": "Display verification outcomes and their documented reasons."
+      },
+      "ops-claim-verifier": {
+        "title": "Claim verification review",
+        "purpose": "Review supported and withheld claims with safe explanations."
+      },
+      "ops-scenario-tester": {
+        "title": "Scenario review",
+        "purpose": "Inspect validated assumptions and returned results."
+      },
+      "ops-benchmarks": {
+        "title": "Evaluation runs",
+        "purpose": "See genuine published evaluation runs, method and denominators."
+      },
+      "ops-automated-tests": {
+        "title": "Automated test evidence",
+        "purpose": "See authorised test evidence, redacted failures and dates."
+      },
+      "ops-application-logs": {
+        "title": "Application logs",
+        "purpose": "Filter sanitised events by severity and reference."
+      },
+      "release-checks": {
+        "title": "Release checks",
+        "purpose": "A restricted readiness checklist with genuine results and missing-evidence counts. Nothing here changes release status."
+      },
+      "offline-recovery": {
+        "title": "Connection recovery",
+        "purpose": "Reconnect, retry safely and keep unsent writing in this tab until you choose what to do."
+      },
+      "pricing": {
+        "title": "Plans and pricing",
+        "purpose": "Approved published plans only. No price is shown until one is published."
+      },
+      "billing": {
+        "title": "Billing",
+        "purpose": "Read authorised invoices and permitted downloads. No charge is made here."
+      },
+      "broker-partnership": {
+        "title": "Broker partnership",
+        "purpose": "Use the documented partnership contact route and see genuine submitted status."
+      },
+      "institutional-dashboard": {
+        "title": "Institutional research",
+        "purpose": "Your organisation's authorised research scope in one place."
+      },
+      "organization-management": {
+        "title": "Organisation management",
+        "purpose": "Membership and roles under existing organisation contracts."
+      },
+      "team-research": {
+        "title": "Team research",
+        "purpose": "Assign research, comment and review activity with your team."
+      },
+      "shared-reports": {
+        "title": "Shared reports",
+        "purpose": "Sharing scope, expiry and authorised revocation for each report."
+      },
+      "api-documentation": {
+        "title": "Developer documentation",
+        "purpose": "Approved developer documentation in its restricted workspace."
+      },
+      "api-keys": {
+        "title": "API key management",
+        "purpose": "Authorised credential details only. Keys are never shown in full here."
+      },
+      "data-licensing": {
+        "title": "Data licensing",
+        "purpose": "Allowed uses, expiry and restricted dataset states."
+      },
+      "international-markets": {
+        "title": "International markets",
+        "purpose": "Supported exchanges, locales and coverage, as actually available."
+      },
+      "advanced-portfolio": {
+        "title": "Advanced portfolio",
+        "purpose": "Attribution, scenarios and exposure drill-down for authorised records."
+      },
+      "collaborative-research": {
+        "title": "Collaborative research",
+        "purpose": "Annotations, revision conflicts and review history."
+      },
+      "enterprise-usage": {
+        "title": "Enterprise usage",
+        "purpose": "Permitted usage summaries, real limits and supported downloads."
       }
     }
   }

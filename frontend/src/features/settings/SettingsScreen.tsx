@@ -71,9 +71,7 @@ export function SettingsScreen({
             onUserUpdated={onUserUpdated}
             onSignedOut={onSignedOut}
             onMessage={setStatusMessage}
-            onError={(err) =>
-              setErrorMessage(err instanceof Error ? err.message : t("auth.genericError"))
-            }
+            onError={() => setErrorMessage(t("auth.genericError"))}
           />
         </div>
         <div className="stack">

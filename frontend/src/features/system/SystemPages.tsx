@@ -38,7 +38,9 @@ export function NotFoundPage({ onNavigate }: { onNavigate: (view: View) => void 
   return (
     <section className="screen not-found panel" aria-label={t("notFound.title")}>
       <LeafMark size={40} />
-      <p className="not-found-code">{t("notFound.code")}</p>
+      <p className="not-found-code" aria-hidden="true">
+        {t("notFound.code")}
+      </p>
       <h1 className="screen-heading">{t("notFound.title")}</h1>
       <p className="muted">{t("notFound.body")}</p>
       <SystemActions onNavigate={onNavigate} />
@@ -59,7 +61,9 @@ export function ErrorPage({
   return (
     <section className="screen not-found panel" aria-label={t("system.errorTitle")}>
       <LeafMark size={40} />
-      <p className="not-found-code">{t("system.errorCode")}</p>
+      <p className="not-found-code" aria-hidden="true">
+        {t("system.errorCode")}
+      </p>
       <h1 className="screen-heading">{t("system.errorTitle")}</h1>
       <p className="muted">{t("system.errorBody")}</p>
       {requestId && requestId !== "-" ? (
