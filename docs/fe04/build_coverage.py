@@ -11,8 +11,8 @@ def build(inv, manifest):
         cases.setdefault(c["id"], []).append(c)
     rows = []
     for i in inv["items"]:
-        cs = sorted(cases.get(i["id"], []), key=lambda c: c["key"])
-        keys = {c["key"] for c in cs if c.get("outcome") == "passed"}
+        cs = sorted(cases.get(i["id"], []), key=lambda c: c["case_id"])
+        keys = {c["case_id"] for c in cs if c.get("outcome") == "passed"}
         verified = {f"fe04.{i['id']}.primary", f"fe04.{i['id']}.recovery"} <= keys
         rows.append({**i, "primary_key": f"fe04.{i['id']}.primary",
             "recovery_key": f"fe04.{i['id']}.recovery",

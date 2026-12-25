@@ -15,6 +15,6 @@ assert mutated(lambda c: c["items"].pop()), "removed ID must fail"
 assert mutated(lambda c: c["items"].append(dict(c["items"][0]))), "duplicate must fail"
 assert mutated(lambda c: c["items"][0].update(frontend_status="COMPLETE")), "forged COMPLETE must fail"
 assert mutated(lambda c: c.update(baseline_sha="0"*40)), "stale SHA must fail"
-assert mutated(lambda c: c["items"][0].update(test_cases=[{"key":"fe04.01.primary","outcome":"skipped"},{"key":"fe04.01.primary","outcome":"passed"}])), "contradictory/skipped must fail"
+assert mutated(lambda c: c["items"][0].update(test_cases=[{"case_id":"fe04.01.primary","outcome":"skipped"},{"case_id":"fe04.01.primary","outcome":"passed"}])), "contradictory/skipped must fail"
 assert mutated(lambda c: c["counts"].update(total=1)), "inconsistent counts must fail"
 print("validator negative tests: 7/7 passed")

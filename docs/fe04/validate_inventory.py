@@ -17,10 +17,10 @@ def validate(cov, inv):
     if len(set(primaries))!=195: fails.append("duplicate/missing primary keys")
     for r in cov["items"]:
         if r["primary_key"]!=f"fe04.{r['id']}.primary": fails.append(f"{r['id']} wrong primary key")
-        passed={c["key"] for c in r.get("test_cases",[]) if c.get("outcome")=="passed"}
+        passed={c["case_id"] for c in r.get("test_cases",[]) if c.get("outcome")=="passed"}
         for c in r.get("test_cases",[]):
-            if c.get("outcome") in ("skipped","pending") and c["key"] in passed: fails.append(f"{r['id']} skipped-as-pass")
-            if c["key"] not in (r["primary_key"],r["recovery_key"]): fails.append(f"{r['id']} orphan case {c['key']}")
+            if c.get("outcome") in ("skipped","pending") and c["case_id"] in passed: fails.append(f"{r['id']} skipped-as-pass")
+            if c["case_id"] not in (r["primary_key"],r["recovery_key"]): fails.append(f"{r['id']} orphan case {c['key']}")
         if r["frontend_status"]=="COMPLETE" and not {r["primary_key"],r["recovery_key"]}<=passed:
             fails.append(f"{r['id']} COMPLETE without both passed cases")
     c=cov.get("counts",{})
