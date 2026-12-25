@@ -496,7 +496,7 @@ export default function App() {
             <main id="main-content" ref={mainRef} tabIndex={-1}>
               {online ? null : <OfflineBanner message={t("common.offline")} />}
               {gateShown ? (
-                <p role="status">
+                <p role="alert" className="honest-note">
                   <strong>{t("gate.title")}</strong> — {t("gate.message")}
                 </p>
               ) : null}
