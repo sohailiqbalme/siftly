@@ -2475,8 +2475,8 @@
         "title": "Developer documentation",
         "purpose": "Approved developer documentation in its restricted workspace."
       },
-      "api-keys": {
-        "title": "API key management",
+      "developer-credentials": {
+        "title": "Developer credentials",
         "purpose": "Authorised credential details only. Keys are never shown in full here."
       },
       "data-licensing": {

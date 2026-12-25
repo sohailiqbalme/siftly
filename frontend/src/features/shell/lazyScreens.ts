@@ -69,7 +69,7 @@ export const LearnScreen = lazy(() =>
   import("../learn/LearnScreen").then((m) => ({ default: m.LearnScreen })),
 );
 export const WorkspaceScreen = lazy(() =>
-  import("../workspace/WorkspaceScreen").then((m) => ({ default: m.WorkspaceScreen })),
+  import("./workspace/WorkspaceScreen").then((m) => ({ default: m.WorkspaceScreen })),
 );
 export const LegalScreen = lazy(() =>
   import("../legal/LegalScreen").then((m) => ({ default: m.LegalScreen })),

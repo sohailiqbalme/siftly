@@ -411,7 +411,7 @@ test("company tabs: valuation is honestly Not available, evidence tab traces fig
   await expect(panel.getByRole("heading", { name: "Fair value" })).toBeVisible();
   await expect(
     panel.getByText(
-      "Not available yet — fair value is not one of the published formulas and no fair-value model is approved (decision D69).",
+      "Not available yet — fair value is not one of the published formulas and no fair-value model is approved.",
     ),
   ).toBeVisible();
 

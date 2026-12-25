@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { UserProfile } from "../../api/client";
-import type { View } from "../shell/views";
+import type { UserProfile } from "../../../api/client";
+import type { View } from "../views";
 import { SurfaceShell } from "./SurfaceShell";
 import { WORKSPACE_SURFACES, surfaceBySlug } from "./surfaces";
 

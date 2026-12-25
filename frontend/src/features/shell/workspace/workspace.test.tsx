@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { initI18n } from "@siftly/shared";
-import type { UserProfile } from "../../api/client";
+import type { UserProfile } from "../../../api/client";
 import { WorkspaceScreen } from "./WorkspaceScreen";
 import { WORKSPACE_SURFACES } from "./surfaces";
 

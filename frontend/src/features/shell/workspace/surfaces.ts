@@ -1005,7 +1005,7 @@ export const WORKSPACE_SURFACES: WorkspaceSurface[] = [
   },
   {
     id: "FUT-10",
-    slug: "api-keys",
+    slug: "developer-credentials",
     family: "commercial",
     kind: "commercial",
     access: "admin",

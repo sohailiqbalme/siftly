@@ -14,7 +14,7 @@ describe("SavedScreen", () => {
     // One empty message only: the card naming the missing backend.
     expect(screen.queryByText("You have no saved analyses yet.")).toBeNull();
     expect(
-      screen.getByText("Not available yet — saved analyses are not stored by the backend."),
+      screen.getByText("Not available yet — saved analyses cannot be stored yet."),
     ).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Browse companies" }));
     expect(onBrowse).toHaveBeenCalled();
