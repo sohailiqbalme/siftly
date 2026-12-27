@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatIsoDate } from "@siftly/shared";
-import { getPeers, listCompanies } from "../../api/client";
+import { getPeers, getPublicCompanyTrace, listCompanies } from "../../api/client";
+import type { PeerMetric } from "../../api/types";
 import { formatMetricValue, metricSlug } from "../../components/metricGuide";
 import { NavSvg } from "./NavSvg";
 import type { View } from "./views";
@@ -20,15 +21,14 @@ interface StripItem {
 type StripState =
   { kind: "loading" } | { kind: "ready"; items: StripItem[] } | { kind: "unavailable" };
 
-const PREFERRED_TICKERS = ["AAPL", "MSFT", "NVDA", "META"];
 const MAX_CANDIDATES = 5;
 const MAX_ITEMS = 5;
 
 /**
  * FE-06 scrollable data strip (never an automatic marquee):
- * Identifies the measure first, exposes comparable values with directional
- * text, source, and period, and degrades to a compact coverage link when
- * no public report is available.
+ * Identifies the measure first, exposes comparable values with documented
+ * source and period consistency with the landing trace model, and degrades
+ * to a compact coverage notice when no public verified report is available.
  */
 export function TickerTape({
   onSelectCompany,
@@ -43,47 +43,80 @@ export function TickerTape({
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     void (async () => {
       try {
         const companies = await listCompanies();
-        const ordered = [
-          ...PREFERRED_TICKERS.map((tkr) => companies.find((c) => c.ticker === tkr)).filter(
-            (c): c is NonNullable<typeof c> => Boolean(c),
-          ),
-          ...companies.filter((c) => !PREFERRED_TICKERS.includes(c.ticker)),
-        ];
         const items: StripItem[] = [];
-        for (const candidate of ordered.slice(0, MAX_CANDIDATES)) {
+        for (const candidate of companies.slice(0, MAX_CANDIDATES)) {
+          if (!active || controller.signal.aborted) return;
           if (items.length >= MAX_ITEMS) break;
           try {
-            const metrics = await getPeers(candidate.ticker);
-            const preferred =
-              metrics.find((m) => m.metric === "MET-001" && m.companyValue !== null) ??
-              metrics.find((m) => m.companyValue !== null);
-            if (preferred && preferred.companyValue !== null) {
+            const trace = await getPublicCompanyTrace(candidate.ticker, controller.signal);
+            const verified = (trace?.metrics ?? []).filter(
+              (m) =>
+                m.status === "computed" &&
+                m.value !== null &&
+                Number.isFinite(m.value) &&
+                m.periodEnd !== "" &&
+                m.evidence.source.trim() !== "" &&
+                m.evidence.formula.trim() !== "",
+            );
+            const preferredFromTrace =
+              verified.find((m) => m.metricId === "MET-001") ?? verified[0] ?? null;
+            if (preferredFromTrace && preferredFromTrace.value !== null) {
               items.push({
                 ticker: candidate.ticker,
                 companyName: candidate.name,
-                metricId: preferred.metric,
-                metricLabel: preferred.label,
-                unit: preferred.unit ?? "",
-                value: preferred.companyValue,
-                periodEnd: preferred.periodEnd ?? "",
-                source: preferred.source || "SEC EDGAR",
+                metricId: preferredFromTrace.metricId,
+                metricLabel: preferredFromTrace.name,
+                unit: preferredFromTrace.unit,
+                value: preferredFromTrace.value,
+                periodEnd: preferredFromTrace.periodEnd,
+                source: preferredFromTrace.evidence.source,
+              });
+              continue;
+            }
+            const peers = await getPeers(candidate.ticker);
+            const hasPeerProvenance = (m: PeerMetric): boolean =>
+              m.companyValue !== null &&
+              typeof m.source === "string" &&
+              m.source.trim() !== "" &&
+              typeof m.periodEnd === "string" &&
+              m.periodEnd.trim() !== "";
+            const preferredPeer =
+              peers.find((m) => m.metric === "MET-001" && hasPeerProvenance(m)) ??
+              peers.find(hasPeerProvenance);
+            if (
+              preferredPeer &&
+              preferredPeer.companyValue !== null &&
+              preferredPeer.periodEnd &&
+              preferredPeer.source
+            ) {
+              items.push({
+                ticker: candidate.ticker,
+                companyName: candidate.name,
+                metricId: preferredPeer.metric,
+                metricLabel: preferredPeer.label,
+                unit: preferredPeer.unit ?? "",
+                value: preferredPeer.companyValue,
+                periodEnd: preferredPeer.periodEnd,
+                source: preferredPeer.source,
               });
             }
           } catch {
             continue;
           }
         }
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         setState(items.length > 0 ? { kind: "ready", items } : { kind: "unavailable" });
       } catch {
-        if (active) setState({ kind: "unavailable" });
+        if (active && !controller.signal.aborted) setState({ kind: "unavailable" });
       }
     })();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [attempt]);
 
@@ -101,7 +134,7 @@ export function TickerTape({
             <span>{t("shell.stripCoverage")}</span>
           </span>
           <i aria-hidden="true" />
-          <span className="strip-note">{t("tape.notAvailable")}</span>
+          <span className="strip-note">{t("tape.notAvailableWeb")}</span>
           <div className="strip-end row">
             {onNavigate ? (
               <button
@@ -176,9 +209,7 @@ export function TickerTape({
                 </button>
               );
             })}
-            <span className="strip-end">
-              {leadItem?.source ? `${leadItem.source}` : t("shell.stripSnapshot")}
-            </span>
+            {leadItem?.source ? <span className="strip-end">{leadItem.source}</span> : null}
           </>
         )}
       </div>

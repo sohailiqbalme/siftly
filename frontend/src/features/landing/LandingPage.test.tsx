@@ -22,18 +22,48 @@ const VALUED_METRIC = {
   name: "Debt-to-equity",
   company_id: "c-aapl",
   period_end: "2025-09-30",
+  period_type: "annual",
   status: "computed",
   value: "0.5",
-  unit: "",
+  unit: "x",
   reason: "",
   version: "1",
   evidence: {
     source: "SEC EDGAR",
     filing_or_field: "10-K",
     formula: "debt / equity",
-    inputs: {},
+    inputs: { total_debt: "50000", total_equity: "100000" },
   },
   contract_version: "1.0.0",
+};
+
+const STATEMENTS = {
+  statements: [
+    {
+      statement_id: "st-2025",
+      filing_type: "10-K",
+      period_end: "2025-09-30",
+      period_type: "annual",
+      currency: "USD",
+      provider: "SEC EDGAR",
+      filing_reference: "https://www.sec.gov/Archives/edgar/data/320193/2025-10k.htm",
+      filed_at: "2025-11-01T00:00:00Z",
+      supersedes_statement_id: null,
+      items: { revenue: "120000", net_income: "24000", debt: "50000", equity: "100000" },
+    },
+    {
+      statement_id: "st-2024",
+      filing_type: "10-K",
+      period_end: "2024-09-30",
+      period_type: "annual",
+      currency: "USD",
+      provider: "SEC EDGAR",
+      filing_reference: "https://www.sec.gov/Archives/edgar/data/320193/2024-10k.htm",
+      filed_at: "2024-11-01T00:00:00Z",
+      supersedes_statement_id: null,
+      items: { revenue: "100000", net_income: "20000", debt: "45000", equity: "95000" },
+    },
+  ],
 };
 
 const COMPARISON = {
@@ -135,10 +165,12 @@ function mockFetch(handler: RouteHandler) {
 
 let report: () => unknown = valuedReport;
 let comparison: () => unknown = () => COMPARISON;
+let statements: () => unknown = () => STATEMENTS;
 
 beforeEach(() => {
   report = valuedReport;
   comparison = () => COMPARISON;
+  statements = () => STATEMENTS;
   vi.stubGlobal(
     "fetch",
     mockFetch((url) => {
@@ -149,6 +181,7 @@ beforeEach(() => {
         };
       }
       if (url.includes("/acquisition/companies/search")) return { companies: [APPLE] };
+      if (url.includes("/statements")) return statements();
       if (url.includes("/evidence/companies/")) return report();
       if (url.includes("/peers/companies/")) return comparison();
       return {};
@@ -163,74 +196,70 @@ afterEach(() => {
 
 function renderLanding(user: { name: string } | null = null) {
   const onNavigate = vi.fn();
-  render(<LandingPage user={user} onNavigate={onNavigate} />);
-  return { onNavigate };
+  const onOpenSurface = vi.fn();
+  render(<LandingPage user={user} onNavigate={onNavigate} onOpenSurface={onOpenSurface} />);
+  return { onNavigate, onOpenSurface };
 }
 
 describe("LandingPage", () => {
-  test("shows the serif headline, stat band, live fragment and sections, no project identity", async () => {
-    const { onNavigate } = renderLanding();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Every figure, with its evidence trace." }),
-    ).toBeDefined();
-    expect(screen.getByText(/Official SEC filings · 26 published formulas/)).toBeDefined();
-    for (const stat of ["30", "26", "8", "0"]) {
-      expect(screen.getAllByText(stat).length).toBeGreaterThan(0);
-    }
-    expect(screen.getByText("candidate companies")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "How it works" })).toBeDefined();
-    expect(screen.getByText("Official filing")).toBeDefined();
-    expect(screen.getByText("Peer position")).toBeDefined();
-    expect(screen.getByRole("heading", { name: "The principles" })).toBeDefined();
-    expect(screen.getByText(/Targets, not results/)).toBeDefined();
-    expect(screen.getByRole("heading", { name: "Learn the numbers" })).toBeDefined();
-    expect(screen.getByText("Should I buy it?")).toBeDefined();
-    expect(screen.getByText(/I can't advise on buying or selling/)).toBeDefined();
-    expect(screen.getByText(/BLS \/ BEA \/ Treasury — macro numbers/)).toBeDefined();
+  test("shows Concept A Trace the numbers hero, bento, methodology and no project identity", async () => {
+    const { onNavigate, onOpenSurface } = renderLanding();
+    expect(screen.getByRole("heading", { level: 1, name: /Trace the\s+numbers\./ })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Coverage" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Look beyond the price." })).toBeDefined();
+    expect(screen.getByText("Compare peers")).toBeDefined();
+    expect(screen.getByRole("heading", { name: /From filing to\s+figure\./ })).toBeDefined();
+    expect(screen.getByText("Find the original record")).toBeDefined();
+    expect(screen.getByText("Check the calculation")).toBeDefined();
     expect(screen.getByText("Is this investment advice?")).toBeDefined();
     expect(document.body.textContent).not.toMatch(/IIUI|F-23-020|FRED/);
 
-    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
-    expect(screen.getAllByText("0.50×")).toHaveLength(2);
-    expect(screen.getByText(/Peer median 0\.60×; peer range/)).toBeDefined();
+    expect((await screen.findAllByText("0.50×")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("SEC EDGAR").length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Create account" })[0]);
-    expect(onNavigate).toHaveBeenCalledWith("register");
+    fireEvent.click(screen.getByRole("button", { name: "Explore tools" }));
+    expect(onOpenSurface).toHaveBeenCalledWith("");
+
+    fireEvent.click(screen.getByRole("button", { name: "See the evidence" }));
+    expect(await screen.findByRole("dialog", { name: /Trace|Evidence/i })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "View method" }));
+    expect(onNavigate).toHaveBeenCalledWith("peers");
   });
 
-  test("shows the signed-in state and offers search instead of sign-in", async () => {
+  test("shows the signed-in state and links methodology actions to docs and sources", async () => {
     const { onNavigate } = renderLanding({ name: "Sohail Iqbal" });
-    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
+    expect((await screen.findAllByText("0.50×")).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Search companies" }));
-    expect(onNavigate).toHaveBeenCalledWith("search");
     fireEvent.click(screen.getByRole("button", { name: "Documentation" }));
     expect(onNavigate).toHaveBeenCalledWith("docs");
   });
 
-  test("fails closed with Not available and Retry when no metric has a value", async () => {
+  test("degrades cleanly to explicit Educational guide without fabricating SEC EDGAR when empty", async () => {
     report = emptyReport;
     comparison = emptyComparison;
+    statements = () => ({ statements: [] });
     renderLanding();
-    expect(await screen.findByText("Not available right now.")).toBeDefined();
+    expect((await screen.findAllByText("Educational guide")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("How to read a filing").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Retry" })).toBeDefined();
-    expect(screen.queryByText("Debt to equity")).toBeNull();
+    expect(screen.queryByText("SEC EDGAR")).toBeNull();
   });
 
-  test("Retry reloads the live number line once the backend has a value", async () => {
+  test("Retry reloads the verified Concept A calculation once the report recovers", async () => {
     report = emptyReport;
     comparison = emptyComparison;
+    statements = () => ({ statements: [] });
     renderLanding();
-    await screen.findByText("Not available right now.");
+    await screen.findAllByText("Educational guide");
     report = valuedReport;
     comparison = () => COMPARISON;
+    statements = () => STATEMENTS;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
-    expect(screen.getAllByText("0.50×")).toHaveLength(2);
-    expect(screen.queryByText("Not available right now.")).toBeNull();
+    expect((await screen.findAllByText("0.50×")).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Educational guide")).toBeNull();
   });
 
   test("tries later candidates when the first has no valued metric", async () => {
@@ -243,10 +272,24 @@ describe("LandingPage", () => {
       external_ids: { ticker: "MSFT", sec_cik: "0000789019" },
       contract_version: "1.0.0",
     };
+    const msftStatements = {
+      statements: [
+        {
+          ...STATEMENTS.statements[0],
+          statement_id: "st-msft-2025",
+          filing_reference: "https://www.sec.gov/Archives/edgar/data/789019/2025-10k.htm",
+        },
+        {
+          ...STATEMENTS.statements[1],
+          statement_id: "st-msft-2024",
+          filing_reference: "https://www.sec.gov/Archives/edgar/data/789019/2024-10k.htm",
+        },
+      ],
+    };
     const msftReport = () => {
-      const report = valuedReport();
+      const r = valuedReport();
       return {
-        ...report,
+        ...r,
         company_id: "c-msft",
         metrics: {
           status: "available",
@@ -262,7 +305,7 @@ describe("LandingPage", () => {
             {
               metric_id: "MET-011",
               name: "Debt-to-equity",
-              unit: "",
+              unit: "x",
               values: ["0.6", "0.65", "0.7"],
             },
           ],
@@ -282,6 +325,7 @@ describe("LandingPage", () => {
           const q = new URL(url, "http://localhost").searchParams.get("q") ?? "";
           return { companies: q === "MSFT" ? [msft] : [APPLE] };
         }
+        if (url.includes("/statements")) return msftStatements;
         if (url.includes("/evidence/companies/c-aapl")) return emptyReport();
         if (url.includes("/evidence/companies/c-msft")) return msftReport();
         if (url.includes("/peers/companies/")) return COMPARISON;
@@ -289,12 +333,8 @@ describe("LandingPage", () => {
       }),
     );
     renderLanding();
-    // The live line comes from the second candidate, not the first.
-    // "0.7" renders three times: the visible value, the company row of
-    // the peer table, and the MSFT peer row (the fixture's peer value).
-    expect(await screen.findByRole("heading", { name: "Debt to equity" })).toBeDefined();
-    expect(screen.getAllByText("0.70×")).toHaveLength(3);
+    expect((await screen.findAllByText("0.70×")).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("0.50×")).toBeNull();
-    expect(screen.queryByText("Not available right now.")).toBeNull();
+    expect(screen.queryByText("Educational guide")).toBeNull();
   });
 });

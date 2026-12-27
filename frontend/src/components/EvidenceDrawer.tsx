@@ -9,6 +9,7 @@ export interface EvidenceTraceDetail {
   unitText?: string;
   statusLabel?: string;
   periodEnd?: string | null;
+  filingDate?: string | null;
   source: string;
   filingOrField: string;
   sourceUrl?: string | null;
@@ -18,6 +19,22 @@ export interface EvidenceTraceDetail {
   limitation?: string | null;
   restatedNote?: string | null;
   loading?: boolean;
+}
+
+const AUTHORIZED_EVIDENCE_HOSTS = ["sec.gov", "psx.com.pk", "treasury.gov", "bls.gov", "bea.gov"];
+
+function isSafeEvidenceUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    return AUTHORIZED_EVIDENCE_HOSTS.some((d) => host === d || host.endsWith(`.${d}`))
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -48,7 +65,7 @@ export function EvidenceDrawer({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <aside
+      <div
         ref={drawerRef}
         tabIndex={-1}
         className="evidence-drawer"
@@ -83,7 +100,7 @@ export function EvidenceDrawer({
         <dl className="drawer-meta-grid">
           <div>
             <dt>{t("evidence.source")}</dt>
-            <dd>{detail.source}</dd>
+            <dd>{detail.source || t("analysis.notAvailable")}</dd>
           </div>
           <div>
             <dt>{t("evidence.filing")}</dt>
@@ -101,21 +118,30 @@ export function EvidenceDrawer({
               <dd>{formatIsoDate(detail.periodEnd, i18n.language)}</dd>
             </div>
           ) : null}
+          {detail.filingDate ? (
+            <div>
+              <dt>{t("cover.fe06ConceptFilingDateLabel")}</dt>
+              <dd>{formatIsoDate(detail.filingDate, i18n.language)}</dd>
+            </div>
+          ) : null}
         </dl>
 
-        {detail.sourceUrl ? (
-          <p>
-            <a
-              href={detail.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="drawer-source-link"
-            >
-              <span>{t("evidence.source")}</span>
-              <NavSvg name="arrow-up-right" size={16} />
-            </a>
-          </p>
-        ) : null}
+        {(() => {
+          const safeUrl = isSafeEvidenceUrl(detail.sourceUrl);
+          return safeUrl ? (
+            <p>
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="drawer-source-link"
+              >
+                <span>{t("cover.fe06ConceptOpenOriginal")}</span>
+                <NavSvg name="arrow-up-right" size={16} />
+              </a>
+            </p>
+          ) : null;
+        })()}
 
         {detail.formula ? (
           <div className="drawer-section">
@@ -164,7 +190,7 @@ export function EvidenceDrawer({
           <p className="tiny">{t("evidence.limitsLabel")}</p>
           <p className="small muted">{detail.limitation ?? t("evidence.defaultLimit")}</p>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

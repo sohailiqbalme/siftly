@@ -427,7 +427,7 @@ export function SiteHeader({
                   <span>← {t("nav.allSections")}</span>
                 </button>
                 <p className="tiny">{t(activeMobileGroup.labelKey)}</p>
-                <div className="mobile-cat-pills" role="tablist">
+                <div className="mobile-cat-pills" role="group">
                   {activeMobileGroup.categories.map((cat, idx) => (
                     <button
                       key={cat.id}

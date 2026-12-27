@@ -109,7 +109,12 @@ export function AdminScreen({ currentUserId }: { currentUserId?: string } = {}) 
           {t("admin.noMatch")}
         </p>
       ) : (
-        <div className="panel table-scroll">
+        <div
+          className="panel table-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={t("admin.heading")}
+        >
           <table className="data-table">
             <thead>
               <tr>

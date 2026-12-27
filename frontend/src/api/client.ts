@@ -961,6 +961,7 @@ export interface PublicStatementItem {
   filingReference: string;
   filedAt: string;
   supersedesStatementId: string | null;
+  version?: number;
   items: Record<string, string>;
 }
 
@@ -995,15 +996,21 @@ export interface PublicCompanyTrace {
  * statements, and peer comparison without triggering any POST report-build
  * mutation. Missing statements or comparisons resolve cleanly to empty lists.
  */
-export async function getPublicCompanyTrace(ticker: string): Promise<PublicCompanyTrace | null> {
+export async function getPublicCompanyTrace(
+  ticker: string,
+  signal?: AbortSignal,
+): Promise<PublicCompanyTrace | null> {
+  if (signal?.aborted) throw abortError();
   const { company, report, comparison } = await loadCompanyBundle(ticker);
+  if (signal?.aborted) throw abortError();
   if (!report && !comparison) return null;
 
   const rawStatements = await requestJson<{ statements?: BackendFinancialStatement[] }>(
     `/api/v1/acquisition/companies/${encodeURIComponent(company.company_id)}/statements`,
     { method: "GET" },
-    { retry: false },
+    { retry: false, signal },
   ).catch(() => ({ statements: [] as BackendFinancialStatement[] }));
+  if (signal?.aborted) throw abortError();
 
   const statements: PublicStatementItem[] = (rawStatements.statements ?? []).map((stmt) => ({
     statementId: stmt.statement_id,
@@ -1015,6 +1022,7 @@ export async function getPublicCompanyTrace(ticker: string): Promise<PublicCompa
     filingReference: stmt.filing_reference,
     filedAt: stmt.filed_at,
     supersedesStatementId: stmt.supersedes_statement_id ?? null,
+    version: "version" in stmt && typeof stmt.version === "number" ? stmt.version : undefined,
     items: stmt.items ?? {},
   }));
 

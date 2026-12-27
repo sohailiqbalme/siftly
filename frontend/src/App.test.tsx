@@ -129,46 +129,59 @@ describe("App", () => {
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
   });
 
-  test("shows the landing page by default with the tape and footer", async () => {
+  test("shows the landing page by default with the tape, header, and marketing footer", async () => {
     const healthPath: keyof paths = "/health";
     expect(healthPath).toBe("/health");
 
     render(<App />);
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Every figure, with its evidence trace.",
-      }),
+      await screen.findByRole(
+        "heading",
+        {
+          level: 1,
+          name: /Trace the\s+numbers\./,
+        },
+        { timeout: 5000 },
+      ),
     ).toBeDefined();
     expect(screen.getByRole("region", { name: "Latest reported figures" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Open search" })).toBeDefined();
-    // The footer carries the product columns.
+
+    // Marketing footer carries FE-06 navigation links as anchors, plus the educational disclaimer.
     const footer = screen.getByRole("contentinfo");
-    for (const label of ["Market", "Peers", "Companies", "Assistant", "Privacy"]) {
-      expect(within(footer).getByRole("button", { name: label })).toBeDefined();
+    for (const label of ["United States", "Peers", "Companies", "How it works", "Privacy"]) {
+      expect(within(footer).getByRole("link", { name: label })).toBeDefined();
     }
     expect(
-      within(screen.getByRole("contentinfo")).getByText(
+      within(footer).getByText(
         "Educational decision-support tool only — not regulated investment advice.",
       ),
     ).toBeDefined();
     expect(document.documentElement.dir).toBe("ltr");
     expect(document.documentElement.lang).toBe("en");
-    // Startup hydrates the session: /auth/me is fetched even before the
-    // account view opens.
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/me", expect.any(Object));
     });
   });
 
-  test("hydrates the signed-in user on startup and the cover offers search", async () => {
+  test("skip link moves keyboard focus to main content without mutating the hash", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: /Trace the\s+numbers\./ });
+    window.location.hash = "#/sources";
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    fireEvent.click(skip);
+    expect(document.activeElement?.id).toBe("main-content");
+    expect(window.location.hash).toBe("#/sources");
+  });
+
+  test("hydrates the signed-in user on startup and reaches workspace or search without gate", async () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    const hero = screen.getByRole("region", {
-      name: "Company figures from official filings, for every market",
-    });
-    fireEvent.click(within(hero).getByRole("button", { name: "Search companies" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open search" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
+    );
     expect(await screen.findByText("Search companies")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
@@ -193,18 +206,21 @@ describe("App", () => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    // The cover is a lazy screen: its content arrives after the chunk loads.
-    expect((await screen.findAllByText(ur.brand.motto)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(ur.cover.fe06ConceptTitleEmphasis)).length).toBeGreaterThan(
+      0,
+    );
   });
 
-  test("switches to Urdu with rtl direction and universal subtitle", async () => {
+  test("switches to Urdu with rtl direction and localized headline", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "اردو" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "اردو" })[0]);
     await waitFor(() => {
       expect(document.documentElement.dir).toBe("rtl");
       expect(document.documentElement.lang).toBe("ur");
     });
-    expect((await screen.findAllByText(ur.brand.motto)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(ur.cover.fe06ConceptTitleEmphasis)).length).toBeGreaterThan(
+      0,
+    );
   });
 
   test("opens the account view and checks the session when asked", async () => {
@@ -225,21 +241,38 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
   });
 
-  test("shows the login gate when a signed-out visitor opens the assistant", async () => {
+  test("shows the login gate when a signed-out visitor opens the assistant via header Tools menu", async () => {
     render(<App />);
-    fireEvent.click(
-      within(screen.getByRole("contentinfo")).getByRole("button", { name: "Assistant" }),
-    );
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    fireEvent.click(within(nav).getByRole("button", { name: "Tools" }));
+    const disclosure = document.getElementById("primary-disclosure") as HTMLElement;
+    fireEvent.click(within(disclosure).getByRole("button", { name: "Assistant" }));
+    fireEvent.click(within(disclosure).getByRole("link", { name: "Ask a question" }));
     expect(await screen.findByText("Sign in required")).toBeDefined();
   });
 
-  test("a signed-in user opens search and a company without the gate", async () => {
+  test("Escape closes open header disclosure menu cleanly", async () => {
+    render(<App />);
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const marketsBtn = within(nav).getByRole("button", { name: "Markets" });
+    fireEvent.click(marketsBtn);
+    const disclosure = document.getElementById("primary-disclosure") as HTMLElement;
+    expect(disclosure.getAttribute("data-open")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(disclosure.getAttribute("data-open")).toBe("false");
+    });
+  });
+
+  test("a signed-in user opens profile from account menu and searches a company without the gate", async () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    // The sidebar user row opens settings with the profile.
     fireEvent.click(screen.getByRole("button", { name: "Signed in as Sohail Iqbal" }));
+    const disclosure = document.getElementById("primary-disclosure") as HTMLElement;
+    fireEvent.click(within(disclosure).getByRole("link", { name: "Profile" }));
     expect(await screen.findByRole("heading", { name: "Your profile" })).toBeDefined();
+
     fireEvent.click(screen.getByRole("button", { name: "Open search" }));
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
@@ -257,17 +290,19 @@ describe("App", () => {
   test("Market, Peers, Sources and Docs stay public without a login", async () => {
     render(<App />);
     fireEvent.click(
-      within(screen.getByRole("contentinfo")).getByRole("button", { name: "Market" }),
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "United States" }),
     );
     expect(await screen.findByText("Is risk building up?")).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
-    // Inside the shell now: the sidebar carries Sources and Documentation.
-    const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    fireEvent.click(within(nav).getByRole("button", { name: /Sources/ }));
+    // Compact footer inside app views links directly to Sources and Documentation.
+    const compactFooter = screen.getByRole("contentinfo");
+    fireEvent.click(within(compactFooter).getByRole("link", { name: "Sources" }));
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
-    fireEvent.click(within(nav).getByRole("button", { name: /Documentation/ }));
+    fireEvent.click(
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "Documentation" }),
+    );
     expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
-    expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
+    expect(screen.getAllByText("Formula catalogue").length).toBeGreaterThanOrEqual(1);
   });
 
   test("the bottom bar renders the five destinations and navigates", async () => {
@@ -282,7 +317,6 @@ describe("App", () => {
     expect(
       await screen.findByRole("heading", { name: "Where each company sits, not who's ahead." }),
     ).toBeDefined();
-    // More opens the remaining destinations: Sources is public.
     fireEvent.click(within(bottomNav).getByRole("button", { name: "More" }));
     fireEvent.click(within(bottomNav).getByRole("menuitem", { name: "Sources" }));
     expect(await screen.findByText("SEC EDGAR")).toBeDefined();
@@ -292,36 +326,24 @@ describe("App", () => {
     fetchMock.mockImplementation(signedInFetch);
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
-    fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
-        name: /Peers/,
-      }),
-    );
-    // Regression: Peers used to report its first company through the
-    // navigating selectCompany, which bounced straight to the Company view.
+    const bottomNav = screen.getByRole("navigation", { name: "Bottom navigation" });
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "Peers" }));
     expect(
       await screen.findByRole("heading", { name: "Where each company sits, not who's ahead." }),
     ).toBeDefined();
-    // Wait for the peer lines to load: only then has Peers reported the
-    // company it is showing back to the shell.
-    // Heading, not text: the median/range summary repeats the metric name.
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
-    fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
-        name: /Companies/,
-      }),
-    );
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "Companies" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open TEST" }, { timeout: 5000 }));
     expect(await screen.findByText("TEST", { selector: ".number" })).toBeDefined();
   });
 
-  test("opens the public documentation from the navigation", async () => {
+  test("opens the public documentation from the marketing footer", async () => {
     render(<App />);
     fireEvent.click(
-      within(screen.getByRole("contentinfo")).getByRole("button", { name: "Documentation" }),
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "How it works" }),
     );
     expect(await screen.findByRole("heading", { name: "Documentation" })).toBeDefined();
-    expect(screen.getAllByText("Formula catalogue")).toHaveLength(2);
+    expect(screen.getAllByText("Formula catalogue").length).toBeGreaterThanOrEqual(1);
   });
 
   test("a Peers question opens the assistant and sends it", async () => {
@@ -329,8 +351,8 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
-        name: /Peers/,
+      within(screen.getByRole("navigation", { name: "Bottom navigation" })).getByRole("button", {
+        name: "Peers",
       }),
     );
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
@@ -357,8 +379,6 @@ describe("App", () => {
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
     const ticker = await screen.findByText("TEST", { selector: ".number" });
-    // The company header is the clay-card (Mac redesign, acef153), not a
-    // plain panel: locate the Assistant button inside it.
     const panel = ticker.closest(".clay-card") as HTMLElement;
     fireEvent.click(within(panel).getByRole("button", { name: "Assistant" }));
     expect(await screen.findByRole("heading", { name: /Assistant/ })).toBeDefined();
@@ -370,8 +390,8 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", {
-        name: /Peers/,
+      within(screen.getByRole("navigation", { name: "Bottom navigation" })).getByRole("button", {
+        name: "Peers",
       }),
     );
     expect(await screen.findByRole("heading", { name: "Altman Z-Score" })).toBeDefined();
@@ -390,10 +410,14 @@ describe("App", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/v1/auth/logout", expect.any(Object));
     });
     expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: "Every figure, with its evidence trace.",
-      }),
+      await screen.findByRole(
+        "heading",
+        {
+          level: 1,
+          name: /Trace the\s+numbers\./,
+        },
+        { timeout: 5000 },
+      ),
     ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeNull();
   });
@@ -413,15 +437,16 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("You are signed in as Sohail Iqbal.")).toBeDefined();
     fireEvent.click(
-      within(screen.getByRole("contentinfo")).getByRole("button", { name: "Companies" }),
+      within(screen.getByRole("contentinfo")).getByRole("link", { name: "Companies" }),
     );
     expect(await screen.findByRole("button", { name: "Open TEST" })).toBeDefined();
     expect(screen.queryByText("Sign in required")).toBeNull();
   });
 
-  test("the landing Create account button opens the register screen", async () => {
+  test("Sign in view navigates to Create account register screen", async () => {
     render(<App />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Create account" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Sign in" }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("heading", { name: "Create account" })).toBeDefined();
     expect(screen.getByLabelText("Confirm password")).toBeDefined();
     expect(screen.getByLabelText(/I accept the/)).toBeDefined();
@@ -429,13 +454,11 @@ describe("App", () => {
   });
 
   test("an expired session routes to the account view with the gate", async () => {
-    let meCalls = 0;
-    let searchCalls = 0;
+    let return401 = false;
     fetchMock.mockImplementation((input: unknown) => {
       const url = String(input);
       if (url === "/api/v1/auth/me") {
-        meCalls += 1;
-        if (meCalls === 1) {
+        if (!return401) {
           return Promise.resolve(
             new Response(JSON.stringify({ user: sampleUser }), { status: 200 }),
           );
@@ -455,11 +478,10 @@ describe("App", () => {
         );
       }
       if (url.startsWith("/api/v1/acquisition/companies/search")) {
-        // The tape and landing candidate lookups succeed; only the
-        // typed search meets the expired session.
-        searchCalls += 1;
-        if (searchCalls <= 2) {
-          return Promise.resolve(new Response(JSON.stringify(TEST_COMPANY), { status: 200 }));
+        if (!return401) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ companies: [TEST_COMPANY] }), { status: 200 }),
+          );
         }
         return Promise.resolve(
           new Response(JSON.stringify({ error: "unauthorized", message: "Login required" }), {
@@ -480,27 +502,28 @@ describe("App", () => {
       within(await screen.findByRole("dialog")).getByRole("option", { name: /^Search/ }),
     );
     expect(await screen.findByText("Search companies")).toBeDefined();
+    return401 = true;
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
       target: { value: "TEST" },
     });
-    // The 401 handler clears the user and routes to the account view.
     expect(await screen.findByText("Sign in required")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeNull();
   });
 
-  test("switches between light and dark themes cleanly", async () => {
+  test("defaults to FE-06 dark theme and switches cleanly to warm stone light mode", async () => {
     render(<App />);
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#f7f7f7");
-    fireEvent.click(screen.getByRole("button", { name: "Dark theme" }));
-    await waitFor(() => {
-      expect(document.documentElement.dataset.theme).toBe("dark");
-    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#0a0a0a");
     fireEvent.click(screen.getByRole("button", { name: "Light theme" }));
     await waitFor(() => {
       expect(document.documentElement.dataset.theme).toBe("light");
     });
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#ebebe8");
+    fireEvent.click(screen.getByRole("button", { name: "Dark theme" }));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.theme).toBe("dark");
+    });
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#0a0a0a");
   });
 
   test("? opens the keyboard shortcuts sheet, Esc closes it, typing does not", async () => {

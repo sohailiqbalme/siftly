@@ -9,19 +9,34 @@ initI18n();
 describe("AppFooter and brand lockup", () => {
   afterEach(cleanup);
 
-  test("footer carries the educational notice, sign-off and legal links", () => {
+  test("compact footer carries the educational notice and legal links without project identity", () => {
     const onNavigate = vi.fn();
     render(<AppFooter onNavigate={onNavigate} />);
     const footer = screen.getByRole("contentinfo");
     expect(
-      within(footer).getByText(
-        "Educational decision-support tool only — not regulated investment advice.",
-      ),
+      within(footer).getByText("Educational only · Verify figures in the source filing."),
     ).toBeDefined();
-    expect(within(footer).getByText(/not investment advice/)).toBeDefined();
-    expect(within(footer).getByText(/Read the filing · Trust the evidence/)).toBeDefined();
-    fireEvent.click(within(footer).getByRole("button", { name: "Privacy" }));
+    fireEvent.click(within(footer).getByRole("link", { name: "Privacy" }));
     expect(onNavigate).toHaveBeenCalledWith("legal-privacy");
+    expect(footer.textContent).not.toMatch(/IIUI|F-23-020/);
+  });
+
+  test("marketing footer shows closing band, research columns, educational disclaimer, and theme/language controls", () => {
+    const onNavigate = vi.fn();
+    const onToggleTheme = vi.fn();
+    render(
+      <AppFooter
+        variant="marketing"
+        theme="dark"
+        onToggleTheme={onToggleTheme}
+        onNavigate={onNavigate}
+      />,
+    );
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText(/Educational decision-support tool only/)).toBeDefined();
+    expect(within(footer).getByText(/Stock research for curious investors/)).toBeDefined();
+    fireEvent.click(within(footer).getByRole("link", { name: "Peers" }));
+    expect(onNavigate).toHaveBeenCalledWith("peers");
     expect(footer.textContent).not.toMatch(/IIUI|F-23-020/);
   });
 

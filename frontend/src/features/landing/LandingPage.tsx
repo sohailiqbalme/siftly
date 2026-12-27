@@ -54,15 +54,19 @@ export function LandingPage({
   const [drawerDetail, setDrawerDetail] = useState<EvidenceTraceDetail | null>(null);
   const [faqQuery, setFaqQuery] = useState("");
   const methodRef = useRef<HTMLElement>(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const reqId = requestSeqRef.current + 1;
+    requestSeqRef.current = reqId;
     void (async () => {
       const [macroResult, companiesResult] = await Promise.allSettled([
         getMacro(),
         listCompanies(),
       ]);
-      if (!active) return;
+      if (!active || requestSeqRef.current !== reqId) return;
 
       let hadFailure = false;
       if (macroResult.status === "fulfilled") {
@@ -74,9 +78,10 @@ export function LandingPage({
       if (companiesResult.status === "fulfilled") {
         let resolvedTrace: PublicCompanyTrace | null = null;
         for (const candidate of companiesResult.value.slice(0, 5)) {
+          if (!active || requestSeqRef.current !== reqId) return;
           try {
-            const fetched = await getPublicCompanyTrace(candidate.ticker);
-            if (!active) return;
+            const fetched = await getPublicCompanyTrace(candidate.ticker, controller.signal);
+            if (!active || requestSeqRef.current !== reqId) return;
             if (fetched && (fetched.metrics.length > 0 || fetched.statements.length > 0)) {
               resolvedTrace = fetched;
               if (fetched.metrics.some((m) => m.status === "computed" && m.value !== null)) {
@@ -84,28 +89,32 @@ export function LandingPage({
               }
             }
           } catch {
-            hadFailure = true;
+            if (!controller.signal.aborted) hadFailure = true;
             continue;
           }
         }
-        if (active) setTrace(resolvedTrace);
+        if (active && requestSeqRef.current === reqId) {
+          setTrace(resolvedTrace);
+          setSelectedMetricId(null);
+        }
       } else {
         hadFailure = true;
       }
 
-      if (active) {
+      if (active && requestSeqRef.current === reqId) {
         setError(hadFailure);
         setLoading(false);
       }
     })();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [attempt]);
 
   const scene = useMemo(
-    () => buildHeroTraceScene(trace, selectedMetricId, i18n.language),
-    [trace, selectedMetricId, i18n.language],
+    () => buildHeroTraceScene(trace, selectedMetricId),
+    [trace, selectedMetricId],
   );
 
   const activeOption =
@@ -169,8 +178,8 @@ export function LandingPage({
         valueText: liveFormattedValue,
         statusLabel: t("evidence.outputCalculated"),
         periodEnd: live.metric.periodEnd ?? null,
-        source: live.metric.source || "SEC EDGAR",
-        filingOrField: "10-K / 10-Q",
+        source: live.metric.source || t("analysis.notAvailable"),
+        filingOrField: live.metric.source ? "10-K / 10-Q" : t("analysis.notAvailable"),
         inputs,
         limitation: liveSlug ? t(`figures.metrics.${liveSlug}.read`) : t("evidence.defaultLimit"),
       });
@@ -379,7 +388,7 @@ export function LandingPage({
                     </div>
                   ) : null}
                 </div>
-                <span className="tiny">{live.metric.source || "SEC EDGAR"}</span>
+                <span className="tiny">{live.metric.source || t("analysis.notAvailable")}</span>
                 <button type="button" className="card-action-btn" onClick={openBentoEvidence}>
                   <span>{t("cover.fe06SeeCalculation")}</span>
                   <NavSvg name="arrow-right" size={16} />

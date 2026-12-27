@@ -297,17 +297,19 @@ const company = () =>
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 
 describe("FE-04 CHECK public and auth", () => {
-  test("fe04.01.primary landing offers a real research path into search", async () => {
+  test("fe04.01.primary landing offers a real research path into workspace", async () => {
     const onNavigate = vi.fn();
     render(<LandingPage user={{ name: "Test User" }} onNavigate={onNavigate} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Search companies|Search/ }));
-    expect(onNavigate).toHaveBeenCalledWith("search");
+    fireEvent.click(await screen.findByRole("button", { name: "Explore tools" }));
+    expect(onNavigate).toHaveBeenCalledWith("workspace");
   });
 
   test("fe04.01.recovery live fragment failure is honest and retryable", async () => {
     m.listCompanies.mockRejectedValueOnce(apiError());
     render(<LandingPage user={null} onNavigate={() => undefined} />);
-    expect((await screen.findAllByText(/Not available/)).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText(/Educational guide|How to read a filing/)).length,
+    ).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
     await waitFor(() => expect(m.listCompanies.mock.calls.length).toBeGreaterThan(1));
   });
@@ -315,15 +317,15 @@ describe("FE-04 CHECK public and auth", () => {
   test("fe04.02.primary features link to production workflows", async () => {
     const onNavigate = vi.fn();
     render(<LandingPage user={{ name: "Test User" }} onNavigate={onNavigate} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Companies" }));
-    expect(onNavigate).toHaveBeenCalledWith("companies");
+    fireEvent.click(await screen.findByRole("button", { name: "View method" }));
+    expect(onNavigate).toHaveBeenCalledWith("peers");
   });
 
-  test("fe04.02.recovery signed-out landing offers account creation, not fake access", async () => {
-    const onNavigate = vi.fn();
-    render(<LandingPage user={null} onNavigate={onNavigate} />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Create account" }))[0]);
-    expect(onNavigate).toHaveBeenCalledWith("register");
+  test("fe04.02.recovery signed-out landing keeps evidence educational without fake auth access", async () => {
+    m.listCompanies.mockRejectedValueOnce(apiError());
+    render(<LandingPage user={null} onNavigate={() => undefined} />);
+    expect((await screen.findAllByText("Educational guide")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/You are signed in as/)).toBeNull();
   });
 
   test("fe04.03.primary how-it-works traces collection through verification", () => {
@@ -371,7 +373,7 @@ describe("FE-04 CHECK public and auth", () => {
     const { container } = render(<LandingPage user={null} onNavigate={() => undefined} />);
     const search = await screen.findByLabelText("Search questions");
     fireEvent.change(search, { target: { value: "advice" } });
-    const open = container.querySelectorAll("details[open]");
+    const open = container.querySelectorAll(".method-faq-box details[open]");
     expect(open.length).toBeGreaterThan(0);
     expect(open[0].id).toMatch(/^faq-\d$/);
   });

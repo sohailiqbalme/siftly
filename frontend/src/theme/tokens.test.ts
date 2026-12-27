@@ -28,39 +28,40 @@ function contrastRatio(a: string, b: string): number {
 }
 
 describe("design tokens", () => {
-  it("uses the black-and-white palette, light by default", () => {
-    expect(tokens.color.background).toBe("#f7f7f7");
-    expect(tokens.color.panel).toBe("#ffffff");
-    expect(tokens.color.text).toBe("#111111");
-    expect(tokens.color.forest).toBe("#111111");
+  it("uses the FE-06 obsidian and lime palette, dark by default, with warm stone light mode", () => {
+    expect(tokens.color.background).toBe("#0a0a0a");
+    expect(tokens.color.panel).toBe("#151616");
+    expect(tokens.color.text).toBe("#ebebeb");
+    expect(tokens.color.forest).toBe("#0c0c0c");
     expect(tokens.color.forestDeep).toBe("#000000");
-    expect(tokens.color.gold).toBe("#7a7a7a");
-    expect(tokens.color.sage).toBe("#8a8a8a");
-    expect(tokens.color.olive).toBe("#262626");
-    expect(tokens.color.aboveMedian).toBe("#111111");
-    expect(tokens.color.belowMedian).toBe("#595959");
-    expect(tokens.color.accent).toBe("#000000");
-    expect(tokens.color.onAccent).toBe("#ffffff");
-    expect(themes.light.background).toBe("#f7f7f7");
+    expect(tokens.color.gold).toBe("#ccff00");
+    expect(tokens.color.sage).toBe("#62daba");
+    expect(tokens.color.olive).toBe("#ccff00");
+    expect(tokens.color.aboveMedian).toBe("#62daba");
+    expect(tokens.color.belowMedian).toBe("#ff9aab");
+    expect(tokens.color.accent).toBe("#ccff00");
+    expect(tokens.color.onAccent).toBe("#101400");
     expect(themes.dark.background).toBe("#0a0a0a");
-    expect(themes.dark.panel).toBe("#161616");
-    expect(themes.dark.text).toBe("#f5f5f5");
-    // The black sidebar is the same in both themes.
-    expect(themes.dark.sidebarFrom).toBe(themes.light.sidebarFrom);
-    expect(themes.dark.sidebarTo).toBe(themes.light.sidebarTo);
-    expect(tokens.font.display).toContain("Playfair Display");
-    expect(tokens.font.mono).toContain("IBM Plex Mono");
-    expect(tokens.font.urdu).toContain("Noto Nastaliq Urdu");
+    expect(themes.dark.panel).toBe("#151616");
+    expect(themes.dark.text).toBe("#ebebeb");
+    expect(themes.light.background).toBe("#ebebe8");
+    expect(themes.light.shell).toBe("#fcfbf9");
+    expect(themes.light.backgroundSecondary).toBe("#eeefea");
+    expect(themes.light.panel).toBe("#ffffff");
+    expect(themes.light.text).toBe("#18181b");
+    expect(tokens.font.display).toContain("Space Grotesk");
+    expect(tokens.font.italic).toContain("Playfair Display");
+    expect(tokens.font.mono).toContain("JetBrains Mono");
+    expect(tokens.font.urdu).toContain("Noto Sans Arabic");
   });
 
-  it("is fully monochrome: every palette value is black, white, or grey", () => {
-    for (const mode of ["dark", "light"] as ThemeMode[]) {
-      for (const value of Object.values(themes[mode])) {
-        const [r, g, b] = hexToRgb(value);
-        expect(r).toBe(g);
-        expect(g).toBe(b);
-      }
-    }
+  it("uses distinct semantic accents with non-greyscale signal colors in dark and light themes", () => {
+    expect(themes.dark.lime).toBe("#ccff00");
+    expect(themes.dark.positive).toBe("#62daba");
+    expect(themes.dark.negative).toBe("#ff9aab");
+    expect(themes.light.actionText).toBe("#475900");
+    expect(themes.light.positive).toBe("#00624f");
+    expect(themes.light.negative).toBe("#ae2448");
   });
 
   it("meets WCAG AA contrast ratio (>= 4.5:1) for text pairs in dark and light themes", () => {
@@ -92,22 +93,22 @@ describe("design tokens", () => {
     expect(contrastRatio(tokens.color.onAccent, tokens.color.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("uses 16px cards, 12px sidebar panels and pill buttons (brief section 3)", () => {
-    expect(tokens.radius.card).toBe(16);
-    expect(tokens.radius.panel).toBe(12);
-    expect(tokens.radius.tile).toBe(9);
+  it("uses FE-06 32px cards, 24px panels, 14px tiles and pill buttons with >= 44px touch targets", () => {
+    expect(tokens.radius.shell).toBe(40);
+    expect(tokens.radius.card).toBe(32);
+    expect(tokens.radius.panel).toBe(24);
+    expect(tokens.radius.tile).toBe(14);
     expect(tokens.radius.pill).toBe(999);
-    expect(tokens.layout.sidebar).toBe(232);
     expect(tokens.layout.minTarget).toBe(44);
   });
 
-  it("applies selected theme mode to document root", () => {
+  it("applies selected theme mode to document root (dark default, light override)", () => {
     applyTheme();
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#f7f7f7");
-
-    applyTheme("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#0a0a0a");
+
+    applyTheme("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe("#ebebe8");
   });
 });

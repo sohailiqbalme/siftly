@@ -286,6 +286,14 @@
     "fe06ConceptStatementCaption": "Filing statement excerpt",
     "fe06ConceptSubstitutionLabel": "Calculation substitution",
     "fe06ConceptRestatedNote": "Supersedes an earlier filing version (restated period).",
+    "fe06ConceptWithheldDenominator": "Comparison withheld because the prior-period base is zero or negative.",
+    "fe06ConceptWithheldUnmatched": "No verified calculation matches this filing period yet.",
+    "fe06ConceptWithheldIncomplete": "Reported figures exist, but full calculation provenance or matched inputs are incomplete.",
+    "fe06ConceptWithheldConflict": "Ambiguous duplicate filings or conflicting period values prevent calculation.",
+    "fe06ConceptWithheldPeriodMismatch": "Comparable periods or currencies do not match across available filings.",
+    "fe06ConceptFilingDateLabel": "Filing date",
+    "fe06ConceptEducationalSource": "Authorized filing source",
+    "fe06ConceptOpenOriginal": "View original filing",
     "fe06ConceptPeriodComparison": "{{prior}} vs {{current}}",
     "fe06ConceptAbsChange": "Change {{change}}",
     "fe06ConceptRows": {
@@ -861,7 +869,7 @@
     "lessonsGroup": "Lessons",
     "filingsGroup": "Filings",
     "lessonsNotAvailable": "Not available yet — lesson content is being built from the formula catalogue.",
-    "filingsNotAvailable": "Not available yet — no filings search endpoint is connected; open a company to see its filing references.",
+    "filingsNotAvailable": "Not available yet — filings search is unavailable; open a company to view its filing references.",
     "suggestions": "Try a ticker, a company name, or a formula name such as revenue growth."
   },
   "sources": {
@@ -1081,7 +1089,7 @@
     "statusColumn": "Status",
     "filingsHeading": "Filings behind these figures",
     "filingsNote": "Filing and field references carried by the stored report's evidence records.",
-    "filingsEmpty": "Not available yet — the report carries no filing references and no filings-list endpoint is connected.",
+    "filingsEmpty": "Not available yet — no filing references were included in this report.",
     "filingEvents": {
       "heading": "Filing events to know about",
       "note": "Dated facts from the company's SEC filing list. This is an observation only — not advice and not a score.",
@@ -1276,7 +1284,7 @@
     "delete": "Delete",
     "immutableBadge": "Immutable snapshot",
     "snapshotBanner": "Snapshot from {{date}}. Figures are frozen; open the live report for today's numbers.",
-    "subheading": "Frozen snapshots of past analyses will live here once the backend stores them."
+    "subheading": "Frozen snapshots of past analyses appear here once saved reports are enabled."
   },
   "notAvailable": {
     "market": "Not available yet — no real source is connected for market data.",
@@ -1307,6 +1315,7 @@
   "tape": {
     "label": "Latest reported figures",
     "notAvailable": "Reported figures are not available yet — no company report could be loaded from the backend.",
+    "notAvailableWeb": "Company reports are temporarily unavailable. Please try again.",
     "priceNotAvailable": "Prices not shown here — price figures are calculated from free end-of-day data on the company page.",
     "clockLabel": "Pakistan time",
     "retry": "Retry loading reported figures"
@@ -1382,8 +1391,8 @@
     "goDocs": "Open documentation",
     "goHome": "Go to the home page",
     "adminTitle": "Admin",
-    "adminBody": "The admin user list is being wired to the accounts backend.",
-    "adminMissing": "Missing source: admin user list endpoint in the interface.",
+    "adminBody": "Administrator account management requires an active administrator directory.",
+    "adminMissing": "Required source: administrator account directory.",
     "settingsTitle": "Settings",
     "settingsBody": "Profile and account settings open after sign-in.",
     "settingsMissing": "Missing source: a signed-in session."
@@ -1393,10 +1402,10 @@
     "resultsCount_one": "Showing 1 company.",
     "resultsCount_other": "Showing {{count}} companies.",
     "heading": "Companies",
-    "subheading": "Candidate companies from the backend, grouped by sector. Open one to see its verified figures.",
+    "subheading": "Covered companies grouped by sector. Open one to inspect its verified figures.",
     "loading": "Loading companies…",
-    "empty": "No candidate companies were returned by the backend.",
-    "error": "Companies could not be loaded from the backend.",
+    "empty": "No covered companies are available right now.",
+    "error": "Companies are temporarily unavailable. Please try again.",
     "open": "Open {{ticker}}",
     "searchLabel": "Search candidate companies",
     "searchPlaceholder": "Type a ticker or name",
@@ -1421,7 +1430,7 @@
     "howItWorks": "See how it works",
     "trustLine": "Official SEC filings · 26 published formulas · English + اردو",
     "liveHeading": "Live from the latest filings",
-    "liveNote": "A real company figure from the backend, against its peers. Nothing here is staged.",
+    "liveNote": "Verified company figures compared against peers. Every number links to a filing.",
     "statCompanies": "candidate companies",
     "statFormulas": "published formulas",
     "statRules": "risk rules",
@@ -1508,7 +1517,7 @@
     "levelNonExpertBody": "I invest or save, but filings are new to me.",
     "levelIntermediate": "Intermediate",
     "levelIntermediateBody": "I read ratios and filings already; I want the evidence trace.",
-    "savedNote": "Onboarding choices are saved on this device only — there is no preference endpoint yet, so nothing here pretends to sync.",
+    "savedNote": "Onboarding choices are saved on this device only until cross-device preferences are supported.",
     "welcomeHeading": "Welcome to Siftly",
     "welcomeBody": "Your watchlist and language choices are saved on this device. Start with the market overview or search a company."
   },
@@ -1526,9 +1535,9 @@
     "watchlistEmpty": "Your watchlist is empty.",
     "watchlistNote": "Watchlist is saved on this device only — price figures are calculated from free end-of-day data on the company page, not shown here.",
     "remove": "Remove {{ticker}}",
-    "deleteNote": "Deleting removes your account. The backend asks for explicit confirmation only; it does not re-check your password, so the confirmation below is the safeguard.",
+    "deleteNote": "Deleting removes your account after explicit confirmation; confirm below before continuing.",
     "deleteConfirmTitle": "Delete your account?",
-    "deleteConfirmBody": "This permanently deletes your account and signs you out. Audit records are kept by the backend.",
+    "deleteConfirmBody": "This permanently deletes your account and signs you out. Security audit logs are retained.",
     "cancel": "Cancel",
     "signOut": "Sign out",
     "adminLink": "Open admin user list"

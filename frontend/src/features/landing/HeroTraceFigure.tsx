@@ -4,6 +4,7 @@ import { formatIsoDate } from "@siftly/shared";
 import { NavSvg } from "../shell/NavSvg";
 import {
   formatStatementCell,
+  resolveWithheldText,
   type HeroTraceScene,
   type QualifiedTraceOption,
 } from "./heroTraceModel";
@@ -368,14 +369,9 @@ export function HeroTraceFigure({
                         <bdi>
                           {isEducational
                             ? row.id === "source"
-                              ? scene.sourceName
+                              ? t("cover.fe06ConceptEducationalSource")
                               : "—"
-                            : formatStatementCell(
-                                row.priorNum,
-                                row.priorRaw,
-                                scene.scaleDivisor,
-                                i18n.language,
-                              )}
+                            : formatStatementCell(row.priorNum, row.priorRaw, scene.scaleDivisor)}
                         </bdi>
                       </td>
                       <td className="trace-num" data-numeric="">
@@ -388,7 +384,6 @@ export function HeroTraceFigure({
                                 row.currentNum,
                                 row.currentRaw,
                                 scene.scaleDivisor,
-                                i18n.language,
                               )}
                         </bdi>
                         {attachDot ? (
@@ -438,19 +433,29 @@ export function HeroTraceFigure({
             <>
               <div className="trace-result-reported-note">
                 <strong>{t("cover.fe06ConceptCompareUnavailable")}</strong>
-                <p className="small">
-                  {activeOption?.withheldReason ?? t("cover.fe06GuideCardBody")}
-                </p>
+                <p className="small">{resolveWithheldText(activeOption, (k) => t(k))}</p>
               </div>
               <div className="trace-result-meta mono">
                 <span>
                   {[scene.ticker, scene.filingType, scene.sourceName].filter(Boolean).join(" · ")}
                 </span>
               </div>
-              <button type="button" className="proof-trace-btn" onClick={() => onInspect(false)}>
-                <span>{t("cover.fe06ConceptViewFiling")}</span>
-                <NavSvg name="arrow-up-right" size={15} />
-              </button>
+              <div className="trace-result-actions">
+                <button type="button" className="proof-trace-btn" onClick={() => onInspect(false)}>
+                  <span>{t("cover.fe06ConceptViewFiling")}</span>
+                  <NavSvg name="arrow-up-right" size={15} />
+                </button>
+                {scene.sourceUrl ? (
+                  <a
+                    href={scene.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="proof-retry-btn"
+                  >
+                    {t("cover.fe06ConceptOpenOriginal")}
+                  </a>
+                ) : null}
+              </div>
             </>
           ) : (
             <>

@@ -281,7 +281,12 @@ export function PeersScreen({
           </details>
           <section className="panel stack" aria-label={t("peers.companiesHeading")}>
             <h2>{t("peers.companiesHeading")}</h2>
-            <div className="table-scroll">
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label={t("peers.companiesHeading")}
+            >
               <table className="data-table">
                 <thead>
                   <tr>
@@ -421,7 +426,12 @@ export function PeersScreen({
               })}
               <section className="panel stack" aria-label={t("peers.summaryHeading")}>
                 <h2>{t("peers.summaryHeading")}</h2>
-                <div className="table-scroll">
+                <div
+                  className="table-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={t("peers.summaryHeading")}
+                >
                   <table className="data-table">
                     <thead>
                       <tr>

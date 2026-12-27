@@ -102,6 +102,52 @@ const METRIC_NAMES: Record<string, string> = {
   "MET-011": "Debt / Equity",
 };
 
+function statementsFor(ticker: string) {
+  const values = COMPANY_VALUES[ticker] ?? COMPANY_VALUES.SYN1;
+  const revGrowth = values["MET-001"] ?? 0.07;
+  const currRev = String(Math.round(1000 * (1 + revGrowth)));
+  return {
+    statements: [
+      {
+        statement_id: `st-${ticker.toLowerCase()}-2025`,
+        filing_type: "10-K",
+        period_end: "2025-12-31",
+        period_type: "annual",
+        currency: "USD",
+        provider: "SEC EDGAR",
+        filing_reference: `https://www.sec.gov/Archives/edgar/data/1/${ticker.toLowerCase()}-2025-10k.htm`,
+        filed_at: "2026-02-15T00:00:00Z",
+        supersedes_statement_id: null,
+        items: {
+          revenue: currRev,
+          operating_income: "214",
+          net_income: "107",
+          debt: "450",
+          equity: "500",
+        },
+      },
+      {
+        statement_id: `st-${ticker.toLowerCase()}-2024`,
+        filing_type: "10-K",
+        period_end: "2024-12-31",
+        period_type: "annual",
+        currency: "USD",
+        provider: "SEC EDGAR",
+        filing_reference: `https://www.sec.gov/Archives/edgar/data/1/${ticker.toLowerCase()}-2024-10k.htm`,
+        filed_at: "2025-02-15T00:00:00Z",
+        supersedes_statement_id: null,
+        items: {
+          revenue: "1000",
+          operating_income: "180",
+          net_income: "95",
+          debt: "400",
+          equity: "480",
+        },
+      },
+    ],
+  };
+}
+
 function reportFor(ticker: string) {
   const values = COMPANY_VALUES[ticker] ?? {};
   return {
@@ -111,23 +157,34 @@ function reportFor(ticker: string) {
     metrics: {
       status: "available",
       reason: "",
-      // Full contract shape (name/period_end/unit/evidence), as the real
-      // backend returns — the v6 company screen sorts by period_end.
-      results: Object.entries(values).map(([metric_id, value]) => ({
-        metric_id,
-        name: METRIC_NAMES[metric_id],
-        period_end: "2025-12-31",
-        status: "computed",
-        value,
-        unit: "ratio",
-        reason: "",
-        evidence: {
-          source: "SEC EDGAR",
-          filing_or_field: "10-K",
-          formula: "synthetic test formula",
-          inputs: { synthetic_input: String(value) },
-        },
-      })),
+      // Full contract shape (name/period_end/period_type/unit/evidence), as the real
+      // backend returns — sorted and bound strictly by period_end and period_type.
+      results: Object.entries(values).map(([metric_id, value]) => {
+        const isGrowth = metric_id === "MET-001";
+        return {
+          metric_id,
+          name: METRIC_NAMES[metric_id],
+          period_end: "2025-12-31",
+          period_type: "annual",
+          status: "computed",
+          value,
+          previous_value: isGrowth ? 1000 : undefined,
+          change: isGrowth ? Math.round(1000 * value) : undefined,
+          direction: isGrowth ? "up" : undefined,
+          unit: "ratio",
+          reason: "",
+          evidence: {
+            source: "SEC EDGAR",
+            filing_or_field: "10-K",
+            formula: isGrowth
+              ? "(revenue_current - revenue_prior) / revenue_prior"
+              : "synthetic test formula",
+            inputs: isGrowth
+              ? { revenue_current: String(Math.round(1000 * (1 + value))), revenue_prior: "1000" }
+              : { synthetic_input: String(value) },
+          },
+        };
+      }),
       chart_series: Object.entries(values).map(([metric_id, value]) => ({
         metric_id,
         name: METRIC_NAMES[metric_id],
@@ -254,6 +311,13 @@ async function mockApi(page: Page, state: MockState): Promise<void> {
         const query = (url.searchParams.get("q") ?? "SYN1").toUpperCase();
         return json(200, { companies: [companyFor(query)] });
       }
+      const statementsMatch = path.match(
+        /^\/api\/v1\/acquisition\/companies\/([^/]+)\/statements$/,
+      );
+      if (statementsMatch) {
+        const ticker = statementsMatch[1].replace(/^c-/, "").toUpperCase();
+        return json(200, statementsFor(ticker));
+      }
       const evidenceMatch = path.match(/^\/api\/v1\/evidence\/companies\/([^/]+)$/);
       if (evidenceMatch) {
         const ticker = evidenceMatch[1].replace(/^c-/, "").toUpperCase();
@@ -295,68 +359,115 @@ async function mockApi(page: Page, state: MockState): Promise<void> {
   );
 }
 
-/** The v6 sidebar / landing topbar navigation (footer nav is separate). */
+/** The FE-06 header capsule navigation (footer nav is separate). */
 function mainNav(page: Page) {
   return page.getByRole("navigation", { name: "Main navigation" });
 }
 
-/** Open Peers from the main navigation, so a company is selected. */
+/** Open a destination from the FE-06 header disclosure panel. */
+async function openHeaderDestination(
+  page: Page,
+  groupName: string,
+  categoryName: string | null,
+  linkName: string,
+): Promise<void> {
+  await mainNav(page).getByRole("button", { name: groupName, exact: true }).click();
+  const disclosure = page.locator("#primary-disclosure");
+  await expect(disclosure).toHaveAttribute("data-open", "true");
+  if (categoryName) {
+    await disclosure.getByRole("button", { name: categoryName, exact: true }).click();
+  }
+  await disclosure.getByRole("link", { name: linkName, exact: true }).click();
+}
+
+/** Open Peers from the header Research disclosure, so a company is selected. */
 async function selectCompanyViaPeers(page: Page): Promise<void> {
-  await mainNav(page).getByRole("button", { name: "Peers", exact: true }).click();
+  await openHeaderDestination(page, "Research", "Compare", "Compare peers");
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
 }
 
 /** Open the SYN1 company page through the Companies list. */
 async function openCompany(page: Page): Promise<void> {
-  await mainNav(page).getByRole("button", { name: "Companies", exact: true }).click();
+  await openHeaderDestination(page, "Research", "Companies", "Companies");
   await page.getByRole("button", { name: "Open SYN1", exact: true }).click();
   await expect(page.getByRole("heading", { name: "SYN1" })).toBeVisible();
 }
 
-test("landing loads with the v6 headline, footer notices and no invented figures", async ({
+test("landing loads with Concept A headline, matched provenance figures, footer notices and no invented figures", async ({
   page,
 }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Every figure, with its evidence trace.", level: 1 }),
+    page.getByRole("heading", { name: /Trace the\s+numbers\./, level: 1 }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Look beyond the price." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /From filing to\s+figure\./ })).toBeVisible();
   await expect(
     page
       .locator("footer")
       .getByText("Educational decision-support tool only — not regulated investment advice."),
   ).toBeVisible();
-  await expect(
-    page
-      .locator("footer")
-      .getByText(
-        "Educational research tool, not investment advice. Data may be delayed — check the filing before acting.",
-      ),
-  ).toBeVisible();
-  // The live number line loads from the mocked backend too, and the only
-  // figures on the landing page are the fixture's own values.
-  await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();
-  await expect(page.getByText(/Peer median 2\.20; peer range 1\.10 to 3\.30\./)).toBeVisible();
-  // Macro sources are named BLS / BEA / Treasury, never FRED, and
-  // no FYP identity appears on the public landing page.
-  await expect(
-    page.getByRole("heading", { name: "BLS / BEA / Treasury — macro numbers" }),
-  ).toBeVisible();
+
+  // Verified Concept A trace from mocked statements + MET-001 (1000 -> 1070 = +7.0%).
+  const heroFigure = page.getByRole("figure", { name: "Filing statement excerpt" });
+  await expect(heroFigure).toContainText("+7.0%");
+  await expect(heroFigure).toContainText("SYN1");
+  await expect(heroFigure).toContainText("10-K");
+  await expect(heroFigure).toContainText("SEC EDGAR");
+
+  // No FRED or FYP internal project identity appears on the public landing page.
   await expect(page.locator("body")).not.toContainText("FRED");
   await expect(page.locator("body")).not.toContainText("IIUI");
   await expect(page.locator("body")).not.toContainText("F-23-020");
+});
+
+test("F40: Concept A metric switch, evidence drawer focus/Escape restoration, FAQ search, and theme persistence", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: false, failCandidates: false });
+  await page.goto("/");
+
+  const heroFigure = page.getByRole("figure", { name: "Filing statement excerpt" });
+  await expect(heroFigure).toContainText("+7.0%");
+
+  // Switch active calculation pill to Debt / Equity -> card updates to 0.90×.
+  await heroFigure.getByRole("button", { name: "Debt / Equity" }).click();
+  await expect(heroFigure).toContainText("0.90×");
+
+  // Open calculation drawer -> verify dialog -> Escape closes & restores focus to trigger.
+  const calcBtn = heroFigure.getByRole("button", { name: "Check the calculation" });
+  await calcBtn.click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("SEC EDGAR");
+  await expect(drawer).toContainText("0.90×");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(calcBtn).toBeFocused();
+
+  // FAQ search filtering & no-match recovery.
+  const faqInput = page.getByLabel("Search questions");
+  await faqInput.fill("advice");
+  await expect(page.locator("#faq-1[open]")).toBeVisible();
+  await faqInput.fill("zzzz-no-match");
+  await expect(page.getByText("No question matches this search.")).toBeVisible();
+  await faqInput.fill("");
+  await expect(page.getByText("No question matches this search.")).toBeHidden();
+
+  // Light theme persists across reload.
+  await page.getByRole("banner").getByRole("button", { name: "Light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("login gate: signed out, a gated destination shows the sign-in gate", async ({ page }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
-  // Assistant is gated (FR-19.9); the footer Product nav reaches it.
-  await page
-    .getByRole("navigation", { name: "Product" })
-    .getByRole("button", { name: "Assistant", exact: true })
-    .click();
+  await openHeaderDestination(page, "Tools", "Assistant", "Ask a question");
 
   await expect(page.getByRole("alert")).toContainText("Sign in required");
   await expect(page.getByRole("alert")).toContainText(
@@ -384,9 +495,6 @@ test("company report: signed in, the ticker and an evidence chip are shown", asy
   await selectCompanyViaPeers(page);
   await openCompany(page);
 
-  // The price evidence chip is a plain span (no source to open), and the
-  // deterministic summary carries its honest badge (no verifier ran on
-  // those lines, so it never claims one did).
   await expect(page.locator("span.evidence-chip", { hasText: "SEC EDGAR" }).first()).toBeVisible();
   await expect(page.getByText("From the verified figures", { exact: true })).toBeVisible();
   await expect(
@@ -406,7 +514,6 @@ test("company tabs: valuation is honestly Not available, evidence tab traces fig
   await openCompany(page);
 
   await page.getByRole("tab", { name: "Valuation", exact: true }).click();
-  // Scoped to the tab panel: the right rail repeats the fair-value card.
   const panel = page.getByRole("tabpanel", { name: "Valuation" });
   await expect(panel.getByRole("heading", { name: "Fair value" })).toBeVisible();
   await expect(
@@ -426,7 +533,7 @@ test("assistant: signed in with a company, the answer appears with the verifier 
   await page.goto("/");
 
   await selectCompanyViaPeers(page);
-  await mainNav(page).getByRole("button", { name: "Assistant", exact: true }).click();
+  await openHeaderDestination(page, "Tools", "Assistant", "Ask a question");
 
   await page.getByLabel("Your question").fill("What is the Altman Z-Score?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
@@ -453,8 +560,6 @@ test("login flow: signed out, the sign-in form signs the user in to onboarding",
     .getByRole("button", { name: "Sign in", exact: true })
     .click();
 
-  // First sign-in lands on onboarding (device state only); the sidebar
-  // shows the signed-in user.
   await expect(page.getByRole("heading", { name: "Getting started" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeVisible();
 });
@@ -465,10 +570,8 @@ test("register flow: creating an account lands on check-email with the honest de
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.goto("/");
 
-  await page
-    .getByRole("banner")
-    .getByRole("button", { name: "Create account", exact: true })
-    .click();
+  await page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
   await page.getByLabel("Full name").fill("Test User");
   await page.getByLabel("Email").fill("test@example.com");
@@ -492,39 +595,68 @@ test("legal pages: footer Privacy opens the privacy draft with a last-updated da
   await page.goto("/");
 
   await page
-    .getByRole("navigation", { name: "Legal" })
-    .getByRole("button", { name: "Privacy", exact: true })
+    .getByRole("navigation", { name: "Siftly" })
+    .getByRole("link", { name: "Privacy", exact: true })
     .click();
 
   await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
   await expect(page.getByText("Last updated: 12 December 2026")).toBeVisible();
 });
 
-test("bottom bar at 360px: the five destinations show and navigate, the sidebar hides", async ({
+test("mobile 360px: signed-out mobile menu sheet and signed-in bottom bar navigate cleanly", async ({
   page,
 }) => {
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
 
+  await expect(mainNav(page)).toBeHidden();
+  const menuTrigger = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(menuTrigger).toBeVisible();
+  await menuTrigger.click();
+  const sheet = page.locator("#mobile-nav-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Research" }).click();
+  await sheet.getByRole("button", { name: "Compare" }).click();
+  await sheet.getByRole("link", { name: "Compare peers" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Where each company sits, not who's ahead." }),
+  ).toBeVisible();
+
+  // Signed-in 360px adds the bottom bar with More -> Sources.
+  await mockApi(page, { signedIn: true, failCandidates: false });
+  await page.goto("/");
   const bottomNav = page.getByRole("navigation", { name: "Bottom navigation" });
   await expect(bottomNav).toBeVisible();
-  for (const label of ["Market", "Peers", "Companies", "Assistant", "More"]) {
-    await expect(bottomNav.getByRole("button", { name: label, exact: true })).toBeVisible();
-  }
-
   await bottomNav.getByRole("button", { name: "Peers", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Where each company sits, not who's ahead." }),
   ).toBeVisible();
-  // In the app shell at this width the sidebar is hidden; the bottom
-  // bar is the navigation.
-  await expect(mainNav(page)).toBeHidden();
-
-  // More opens the remaining destinations: Sources is public.
   await bottomNav.getByRole("button", { name: "More", exact: true }).click();
   await bottomNav.getByRole("menuitem", { name: "Sources" }).click();
   await expect(page.getByText("SEC EDGAR").first()).toBeVisible();
+});
+
+test("F40: contact support draft guard, screener rule edits, and role boundary enforcement", async ({
+  page,
+}) => {
+  await mockApi(page, { signedIn: true, failCandidates: false });
+  await page.goto("/#/workspace/contact-support");
+  const messageField = page.getByLabel(/^Message/);
+  await messageField.fill("Draft report inquiry");
+  await page
+    .getByRole("navigation", { name: "Legal" })
+    .getByRole("link", { name: "Sources", exact: true })
+    .click();
+  const guardDialog = page.getByRole("alertdialog");
+  await expect(guardDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(guardDialog).toBeHidden();
+  await expect(messageField).toHaveValue("Draft report inquiry");
+
+  // Regular user visiting #/admin hits role boundary (cannot view admin user directory).
+  await page.goto("/#/admin");
+  await expect(page.getByRole("button", { name: "Disable user" })).toBeHidden();
 });
 
 test("API failure: a 500 on candidates shows an error state with Retry", async ({ page }) => {
@@ -532,13 +664,12 @@ test("API failure: a 500 on candidates shows an error state with Retry", async (
   await mockApi(page, state);
   await page.goto("/");
 
-  await mainNav(page).getByRole("button", { name: "Peers", exact: true }).click();
+  await openHeaderDestination(page, "Research", "Compare", "Compare peers");
 
   await expect(page.getByText("Candidates unavailable.")).toBeVisible();
   const retry = page.getByRole("main").getByRole("button", { name: "Retry", exact: true });
   await expect(retry).toBeVisible();
 
-  // The retry re-requests: once the endpoint recovers, the screen loads.
   state.failCandidates = false;
   await retry.click();
   await expect(page.getByRole("heading", { name: "Altman Z-Score" })).toBeVisible();

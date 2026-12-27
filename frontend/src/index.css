@@ -1309,6 +1309,8 @@ html[lang="ur"] body,
   position: relative;
   z-index: 2;
   inline-size: 74%;
+  max-width: 100%;
+  min-width: 0;
   margin-inline-start: 2%;
   background: #f4f4ed;
   color: #1d241e;
@@ -3401,16 +3403,24 @@ html[dir="rtl"] .evidence-drawer {
   .trace-composition {
     min-block-size: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
   .trace-paper {
-    inline-size: 94%;
+    inline-size: 96%;
+    max-width: 100%;
+    min-width: 0;
     margin: 8px auto 0;
-    padding: 14px;
-    transform: rotate(-2deg);
+    padding: 13px;
+    transform: rotate(-1.5deg);
+  }
+  .trace-table th,
+  .trace-table td {
+    padding: 6px 4px;
+    font-size: 11.5px;
   }
   html[dir="rtl"] .trace-paper {
-    transform: rotate(2deg);
+    transform: rotate(1.5deg);
   }
   .trace-result {
     position: relative;

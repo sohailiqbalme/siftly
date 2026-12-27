@@ -438,6 +438,6 @@ describe("SearchScreen", () => {
     expect(screen.getByText("Revenue growth")).toBeDefined();
     expect(screen.getByRole("heading", { name: "Companies" })).toBeDefined();
     expect(screen.getByText(/lesson content is being built/)).toBeDefined();
-    expect(screen.getByText(/no filings search endpoint is connected/)).toBeDefined();
+    expect(screen.getByText(/filings search is unavailable/)).toBeDefined();
   });
 });

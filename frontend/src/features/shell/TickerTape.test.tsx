@@ -47,9 +47,16 @@ describe("TickerTape", () => {
               {
                 metric_id: "MET-001",
                 name: "Revenue growth",
+                period_end: "2025-12-31",
                 status: "computed",
                 value: "0.125",
                 unit: "ratio",
+                evidence: {
+                  source: "SEC EDGAR",
+                  filing_or_field: "10-K",
+                  formula: "(revenue_current - revenue_prior) / revenue_prior",
+                  inputs: { revenue_current: "112500", revenue_prior: "100000" },
+                },
               },
             ],
             chart_series: [],
@@ -78,19 +85,21 @@ describe("TickerTape", () => {
     expect(await screen.findAllByText("TEST")).not.toHaveLength(0);
     expect(screen.getAllByText(/Revenue growth/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("SEC EDGAR").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Prices not shown here/)).toBeDefined();
-    expect(screen.getByText(/PKT/)).toBeDefined();
+    expect(screen.getByText("31 Dec 2025")).toBeDefined();
     expect(document.body.textContent).not.toMatch(/[▲▼]/);
   });
 
-  test("fails closed with a Not-available strip and Retry when nothing loads", async () => {
+  test("rejects unsourced computed metrics and fails closed with user-friendly message and Retry", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(
         new Response(JSON.stringify({ error: "x", message: "x" }), { status: 500 }),
       );
     render(<TickerTape />);
-    expect(await screen.findByText(/Reported figures are not available yet/)).toBeDefined();
+    expect(
+      await screen.findByText("Company reports are temporarily unavailable. Please try again."),
+    ).toBeDefined();
+    expect(screen.queryByText("SEC EDGAR")).toBeNull();
     const callsBefore = fetchMock.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Retry loading reported figures" }));
     expect(fetchMock.mock.calls.length).toBeGreaterThan(callsBefore);

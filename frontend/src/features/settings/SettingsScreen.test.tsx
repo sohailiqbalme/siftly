@@ -47,6 +47,7 @@ describe("SettingsScreen", () => {
     expect(onThemeChange).toHaveBeenCalledWith("dark");
     fireEvent.click(screen.getByRole("button", { name: "Remove TEST" }));
     expect(onRemoveWatchlist).toHaveBeenCalledWith("TEST");
-    expect(screen.getByText(/does not re-check your password/)).toBeDefined();
+    expect(screen.getByText(/removes your account after explicit confirmation/)).toBeDefined();
+    expect(document.body.textContent).not.toMatch(/backend/i);
   });
 });
