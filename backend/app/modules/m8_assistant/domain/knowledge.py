@@ -70,6 +70,28 @@ class KnowledgeCollection:
     version: str
     status: str  # active | blocked
 
+    @property
+    def internal_use_only(self) -> bool:
+        """True when entries may be used in-app but not redistributed.
+
+        Repo-authored entries have no chosen project licence yet, so
+        they are labelled internal-use only everywhere they surface;
+        a collection with no licensed source is not for use at all.
+        """
+        return self.license_status == "repo_owned_unlicensed"
+
+    @property
+    def licence_label(self) -> str:
+        """Plain licence label shown with retrieved entries."""
+        if self.license_status == "repo_owned_unlicensed":
+            return (
+                "Internal use only: written for this project, project "
+                "licence not chosen yet; not licensed third-party content."
+            )
+        if self.license_status == "no_licensed_source":
+            return "No licensed source connected; this content is not available for use."
+        return self.license_note
+
 
 @dataclass(frozen=True)
 class KnowledgeEntry:

@@ -3,11 +3,15 @@
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.contracts.assistant import AssistantHistoryEntry, VerifiedExplanation
-from app.modules.m8_assistant.models import AssistantHistoryRow
+from app.core.db import allow_immutable_mutation
+from app.modules.m8_assistant.models import (
+    AssistantConversationRow,
+    AssistantHistoryRow,
+)
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -39,6 +43,7 @@ def _row_to_entry(row: AssistantHistoryRow) -> AssistantHistoryEntry:
         id=row.id,
         user_id=row.user_id,
         company_id=row.company_id,
+        conversation_id=row.conversation_id,
         question=row.question,
         input_method=row.input_method,  # type: ignore[arg-type]
         language=row.language,  # type: ignore[arg-type]
@@ -53,6 +58,7 @@ def save_entry(db: Session, entry: AssistantHistoryEntry) -> AssistantHistoryEnt
         id=entry.id,
         user_id=entry.user_id,
         company_id=entry.company_id,
+        conversation_id=entry.conversation_id,
         question=entry.question,
         input_method=entry.input_method,
         language=entry.language,
@@ -88,3 +94,65 @@ def get_entry(db: Session, user_id: str, entry_id: str) -> AssistantHistoryEntry
     if row is None:
         return None
     return _row_to_entry(row)
+
+
+def save_conversation(db: Session, row: AssistantConversationRow) -> AssistantConversationRow:
+    """Insert or update one conversation row (its context is mutable)."""
+    existing = db.get(AssistantConversationRow, row.id)
+    if existing is None:
+        db.add(row)
+        db.commit()
+        return row
+    existing.company_id = row.company_id
+    existing.company_label = row.company_label
+    existing.peer_company_ids = list(row.peer_company_ids)
+    existing.period_year = row.period_year
+    existing.topic = row.topic
+    existing.language_kind = row.language_kind
+    existing.expertise = row.expertise
+    existing.updated_at = datetime.now(UTC)
+    db.commit()
+    return existing
+
+
+def get_conversation(
+    db: Session, user_id: str, conversation_id: str
+) -> AssistantConversationRow | None:
+    """One conversation, only when it belongs to `user_id` (P09-017)."""
+    stmt = select(AssistantConversationRow).where(
+        AssistantConversationRow.id == conversation_id,
+        AssistantConversationRow.user_id == user_id,
+    )
+    return db.scalars(stmt).first()
+
+
+def list_all_entries(db: Session, user_id: str) -> list[AssistantHistoryEntry]:
+    """Every entry the owner has, for retention/export decisions."""
+    stmt = (
+        select(AssistantHistoryRow)
+        .where(AssistantHistoryRow.user_id == user_id)
+        .order_by(AssistantHistoryRow.created_at.desc(), AssistantHistoryRow.id.desc())
+    )
+    return [_row_to_entry(row) for row in db.scalars(stmt).all()]
+
+
+def delete_entries(db: Session, user_id: str, entry_ids: list[str]) -> int:
+    """Delete the owner's own history rows by id; returns rows deleted.
+
+    Owner-scoped in the WHERE clause, so another user's ids delete
+    nothing. Bulk delete (not ORM entity delete) with the
+    transaction-scoped immutability bypass: history is append-only
+    against edits, but the owner may delete their own history under
+    the retention/deletion policy (P09-027).
+    """
+    if not entry_ids:
+        return 0
+    allow_immutable_mutation(db)
+    result = db.execute(
+        delete(AssistantHistoryRow).where(
+            AssistantHistoryRow.user_id == user_id,
+            AssistantHistoryRow.id.in_(entry_ids),
+        )
+    )
+    db.commit()
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]

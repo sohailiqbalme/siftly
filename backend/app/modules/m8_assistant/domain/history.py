@@ -23,12 +23,14 @@ def new_history_entry(
     input_method: InputMethod,
     language: AssistantLanguage,
     answer: VerifiedExplanation,
+    conversation_id: str | None = None,
 ) -> AssistantHistoryEntry:
     """Build one history entry with a fresh id and timestamp."""
     return AssistantHistoryEntry(
         id=str(uuid4()),
         user_id=user_id,
         company_id=company_id,
+        conversation_id=conversation_id,
         question=question,
         input_method=input_method,
         language=language,

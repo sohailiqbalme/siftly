@@ -277,6 +277,7 @@ describe("AssistantScreen", () => {
       company_id: null,
       peer_company_ids: null,
       speak_answer: false,
+      conversation_id: null,
     });
 
     fireEvent.change(screen.getByLabelText("Your question"), {
@@ -337,6 +338,7 @@ describe("AssistantScreen", () => {
       company_id: null,
       peer_company_ids: null,
       speak_answer: false,
+      conversation_id: null,
     });
   });
 });

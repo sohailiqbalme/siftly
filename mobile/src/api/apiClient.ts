@@ -248,6 +248,7 @@ export async function askQuestion(
     language: "en" | "ur";
     speakAnswer: boolean;
     peerCompanyIds?: string[];
+    conversationId?: string;
   },
 ): Promise<AssistantAnswer> {
   return requestJson<AssistantAnswer>(
@@ -259,6 +260,7 @@ export async function askQuestion(
         language: input.language,
         peer_company_ids: input.peerCompanyIds ?? null,
         speak_answer: input.speakAnswer,
+        conversation_id: input.conversationId ?? null,
       }),
     },
   );
@@ -275,6 +277,7 @@ export async function askQuestion(
 export async function askStandaloneQuestion(input: {
   question: string;
   language: "en" | "ur";
+  conversationId?: string;
 }): Promise<AssistantAnswer> {
   return requestJson<AssistantAnswer>("/api/v1/assistant/ask", {
     method: "POST",
@@ -284,7 +287,15 @@ export async function askStandaloneQuestion(input: {
       company_id: null,
       peer_company_ids: null,
       speak_answer: false,
+      conversation_id: input.conversationId ?? null,
     }),
+  });
+}
+
+/** Delete one of the caller's own history entries (owner-only). */
+export async function deleteHistoryEntry(entryId: string): Promise<void> {
+  await requestJson(`/api/v1/assistant/history/${encodeURIComponent(entryId)}`, {
+    method: "DELETE",
   });
 }
 

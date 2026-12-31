@@ -9,6 +9,7 @@ import { Icon } from "../../components/Icon";
 import {
   askQuestion,
   askStandaloneQuestion,
+  deleteHistoryEntry,
   fetchHistory,
   type AssistantAnswer,
   type AssistantHistoryEntry,
@@ -101,8 +102,16 @@ export function AssistantScreen({
   const [historyError, setHistoryError] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyAttempt, setHistoryAttempt] = useState(0);
+  const [conversation, setConversation] = useState<AssistantAnswer["conversation"]>(null);
 
   const companyId = company?.company_id ?? null;
+
+  const [prevCompanyId, setPrevCompanyId] = useState(companyId);
+  if (prevCompanyId !== companyId) {
+    setPrevCompanyId(companyId);
+    setConversation(null);
+    setAnswer(null);
+  }
   const matchingHistory = (entries: AssistantHistoryEntry[]) =>
     entries.filter((entry) => (entry.company_id ?? null) === companyId);
 
@@ -135,16 +144,24 @@ export function AssistantScreen({
     setHistoryAttempt((count) => count + 1);
   };
 
-  const submit = () => {
-    const text = question.trim();
+  const submit = (override?: string) => {
+    const text = (override ?? question).trim();
     if (text === "" || asking) return;
     setAsking(true);
     setAskError("");
     // Keep the previous answer until the new one arrives; a failed
     // re-ask must not blank it.
     const language = i18n.language === "ur" ? "ur" : "en";
-    const ask =
-      company === null
+    // Once a thread exists the backend carried context decides the
+    // company (switch/clear/compare/follow-up); resending the
+    // originally selected company would switch it back.
+    const ask = conversation
+      ? askStandaloneQuestion({
+          question: text,
+          language,
+          conversationId: conversation.conversation_id,
+        })
+      : company === null
         ? askStandaloneQuestion({ question: text, language })
         : askQuestion(company.company_id, {
             question: text,
@@ -154,6 +171,7 @@ export function AssistantScreen({
     void ask.then(
       (data) => {
         setAnswer(data);
+        if (data.conversation) setConversation(data.conversation);
         setAsking(false);
         void fetchHistory().then(
           (entries) => setHistory(matchingHistory(entries)),
@@ -230,7 +248,7 @@ export function AssistantScreen({
         autoComplete="off"
         autoCapitalize="sentences"
         returnKeyType="send"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => submit()}
         style={styles.input}
       />
       {question.trim() === "" ? (
@@ -240,7 +258,7 @@ export function AssistantScreen({
         accessibilityRole="button"
         accessibilityLabel={t("assistant.askButton")}
         accessibilityState={{ disabled: asking || question.trim() === "" }}
-        onPress={submit}
+        onPress={() => submit()}
         disabled={asking || question.trim() === ""}
         style={({ pressed }: { pressed: boolean }) => [
           styles.button,
@@ -256,7 +274,7 @@ export function AssistantScreen({
 
       {asking ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {askError ? (
-        <ErrorWithRetry message={askError} onRetry={submit} retryDisabled={asking} />
+        <ErrorWithRetry message={askError} onRetry={() => submit()} retryDisabled={asking} />
       ) : null}
       {answer !== null ? <ExplainPanel explanation={answer.answer} /> : null}
       {answer !== null ? (
@@ -264,17 +282,19 @@ export function AssistantScreen({
           <Text accessibilityRole="header" style={styles.sectionHeading}>
             {t("assistant.followUpHeading")}
           </Text>
-          {(company === null
-            ? [
-                t("assistant.followUpStandalone1"),
-                t("assistant.followUpStandalone2"),
-                t("assistant.followUpStandalone3"),
-              ]
-            : [
-                t("assistant.followUpCompany1"),
-                t("assistant.followUpCompany2"),
-                t("assistant.followUpCompany3"),
-              ]
+          {(answer.follow_ups?.length
+            ? answer.follow_ups
+            : company === null
+              ? [
+                  t("assistant.followUpStandalone1"),
+                  t("assistant.followUpStandalone2"),
+                  t("assistant.followUpStandalone3"),
+                ]
+              : [
+                  t("assistant.followUpCompany1"),
+                  t("assistant.followUpCompany2"),
+                  t("assistant.followUpCompany3"),
+                ]
           ).map((followUp) => (
             <Pressable
               key={followUp}
@@ -292,6 +312,68 @@ export function AssistantScreen({
               </View>
             </Pressable>
           ))}
+        </>
+      ) : null}
+
+      {conversation ? (
+        <>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("assistant.conversationHeading")}
+          </Text>
+          <Text accessibilityLiveRegion="polite">
+            {t("assistant.contextCompany")}:{" "}
+            {conversation.company_label ?? t("assistant.noCompany")}
+            {conversation.period_year
+              ? ` · ${t("assistant.contextPeriod")}: ${conversation.period_year}`
+              : ""}
+            {conversation.topic ? ` · ${t("assistant.contextTopic")}: ${conversation.topic}` : ""}
+            {` · ${t("assistant.contextAction")}: ${conversation.action}`}
+          </Text>
+          {(
+            [
+              t("assistant.clearCompany"),
+              t("assistant.lastYearQuestion"),
+              t("assistant.compareQuestion"),
+            ] as const
+          ).map((chip) => (
+            <Pressable
+              key={chip}
+              accessibilityRole="button"
+              accessibilityLabel={chip}
+              accessibilityState={{ disabled: asking || conversation.company_id === null }}
+              disabled={asking || conversation.company_id === null}
+              onPress={() => submit(chip)}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.button,
+                pressed ? styles.buttonPressed : null,
+              ]}
+            >
+              <View style={styles.buttonContent}>
+                <Icon name="message" />
+                <Text style={styles.buttonText}>{chip}</Text>
+              </View>
+            </Pressable>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("assistant.newConversation")}
+            disabled={asking}
+            onPress={() => {
+              setConversation(null);
+              setAnswer(null);
+              setQuestion("");
+            }}
+            style={({ pressed }: { pressed: boolean }) => [
+              styles.button,
+              pressed ? styles.buttonPressed : null,
+            ]}
+          >
+            <View style={styles.buttonContent}>
+              <Icon name="message" />
+              <Text style={styles.buttonText}>{t("assistant.newConversation")}</Text>
+            </View>
+          </Pressable>
+          <Text style={styles.hint}>{t("assistant.correctionHint")}</Text>
         </>
       ) : null}
 
@@ -324,6 +406,24 @@ export function AssistantScreen({
                 · {formatIsoDate(entry.created_at, i18n.language)}
               </Text>
               <Text>{plainBackendText(entry.answer.answer_text, plainTextLabels(t))}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t("assistant.deleteHistoryEntry")}: ${entry.question}`}
+                onPress={() => {
+                  void deleteHistoryEntry(entry.id).then(
+                    () => setHistoryAttempt((count) => count + 1),
+                    () => setHistoryAttempt((count) => count + 1),
+                  );
+                }}
+                style={({ pressed }: { pressed: boolean }) => [
+                  styles.button,
+                  pressed ? styles.buttonPressed : null,
+                ]}
+              >
+                <View style={styles.buttonContent}>
+                  <Text style={styles.buttonText}>{t("common.delete")}</Text>
+                </View>
+              </Pressable>
             </View>
           ))
         )

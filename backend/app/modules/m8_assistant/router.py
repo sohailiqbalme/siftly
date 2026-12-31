@@ -27,6 +27,10 @@ from app.modules.m8_assistant.domain.rate_limit import (
 from app.modules.m8_assistant.schemas import (
     MAX_AUDIO_BASE64_LENGTH,
     AskRequest,
+    HistoryDeleteRequest,
+    HistoryDeleteResponse,
+    HistoryExportEntry,
+    HistoryRetentionResponse,
     StandaloneAskRequest,
     TranscribeRequest,
     TranscribeResponse,
@@ -88,6 +92,7 @@ def ask_standalone_question(
         company_id=body.company_id,
         peer_company_ids=body.peer_company_ids,
         speak_answer=body.speak_answer,
+        conversation_id=body.conversation_id,
     )
 
 
@@ -112,6 +117,7 @@ def ask_company_question(
         language=body.language,
         peer_company_ids=body.peer_company_ids,
         speak_answer=body.speak_answer,
+        conversation_id=body.conversation_id,
     )
 
 
@@ -152,7 +158,63 @@ def ask_company_question_by_voice(
         _decode_audio(body.audio_base64),
         language=body.language,
         peer_company_ids=body.peer_company_ids,
+        conversation_id=body.conversation_id,
     )
+
+
+@router.get(
+    "/history/export",
+    response_model=list[HistoryExportEntry],
+    responses={401: {"model": ErrorResponse}},
+)
+def export_own_history(
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict[str, object]]:
+    """Export the caller's own history, minimised (P10-007)."""
+    return api.export_own_history(db, user)
+
+
+@router.post(
+    "/history/delete",
+    response_model=HistoryDeleteResponse,
+    responses={401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
+)
+def delete_own_history_entries(
+    body: HistoryDeleteRequest,
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> HistoryDeleteResponse:
+    """Delete named entries from the caller's own history only (P09-027)."""
+    return HistoryDeleteResponse(deleted=api.delete_history_entries(db, user, body.entry_ids))
+
+
+@router.post(
+    "/history/retention/run",
+    response_model=HistoryRetentionResponse,
+    responses={401: {"model": ErrorResponse}},
+)
+def run_own_history_retention(
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> HistoryRetentionResponse:
+    """Delete the caller's expired history under the retention policy."""
+    return HistoryRetentionResponse.model_validate(api.run_history_retention(db, user))
+
+
+@router.delete(
+    "/history/{entry_id}",
+    response_model=HistoryDeleteResponse,
+    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+)
+def delete_own_history_entry(
+    entry_id: str,
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> HistoryDeleteResponse:
+    """Delete one entry from the caller's own history (P09-027)."""
+    api.delete_history_entry(db, user, entry_id)
+    return HistoryDeleteResponse(deleted=1)
 
 
 @router.get(

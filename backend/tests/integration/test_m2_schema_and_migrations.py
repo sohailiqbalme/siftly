@@ -136,11 +136,13 @@ def test_alembic_0005_upgrade_downgrade_upgrade_cycle(
     command.upgrade(alembic_cfg, "head")
     engine = create_engine(db_url)
     assert "assistant_history" in set(inspect(engine).get_table_names())
+    assert "assistant_conversations" in set(inspect(engine).get_table_names())
     history_cols = {c["name"]: c for c in inspect(engine).get_columns("assistant_history")}
     assert set(history_cols) == {
         "id",
         "user_id",
         "company_id",
+        "conversation_id",
         "question",
         "input_method",
         "language",

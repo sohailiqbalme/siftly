@@ -93,6 +93,11 @@ Every shared Pydantic contract carries `contract_version = "1.0.0"` (see `docs/0
   - `POST /api/v1/assistant/companies/{company_id}/voice` (user) — ask by voice (`{"audio_base64": "..."}`); transcribes through the speech adapter, then the same ask flow, returns `AssistantAnswer` with `speak_text` taken from the verified answer
   - `GET /api/v1/assistant/history` (user) — own question history, owner-scoped (`?limit=20&offset=0`, limit max 100)
   - `GET /api/v1/assistant/history/{entry_id}` (user) — one saved entry; another user's entry returns `404`
+  - Round 2 (Phase 07-09): ask bodies accept `conversation_id`; the deterministic planner plans and allowlisted read-only tools run for the caller on every ask, the conversation turn (switch/clear/compare/follow-up date/correction/topic) resolves the effective company (a named stored company wins over the selected one; ambiguity clarifies; an unstored named company is not available), and `AssistantAnswer` returns `conversation` (persisted owner-scoped context, action, follow-ups, tools used) plus `follow_ups`. Profit-change questions reconcile reported lines arithmetically with an unexplained residual. Knowledge retrieval is lexical + local TF-IDF (honestly not semantic embeddings); repo-authored entries are labelled internal-use only (project licence not chosen) in tool results and cited evidence. News/macro/PSX tools stay not-available (no licensed source).
+  - `GET /api/v1/assistant/history/export` (user) — minimised export of the caller's own history only
+  - `POST /api/v1/assistant/history/delete` (user) — delete named entries from the caller's own history only (other users' ids delete nothing)
+  - `POST /api/v1/assistant/history/retention/run` (user) — delete the caller's expired history under the provisional retention policy; returns deleted/kept counts
+  - `DELETE /api/v1/assistant/history/{entry_id}` (user) — delete one own entry; another user's entry returns `404`
 
 ## Authentication and API keys (FR-22.4, NFR-5)
 - API keys are **built** (issue D59): a logged-in user issues, lists, and

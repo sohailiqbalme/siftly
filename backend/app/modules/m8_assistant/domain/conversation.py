@@ -27,6 +27,8 @@ _CLEAR_WORDS = (
     "deselect",
     "company hatao",
     "company clear",
+    "کمپنی صاف کریں",
+    "کمپنی ہٹاؤ",
 )
 _CORRECTION_WORDS = ("no,", "no ", "i meant", "actually", "instead", "correction", "galat")
 _LAST_YEAR_WORDS = ("last year", "previous year", "year before", "pichla saal", "پچھلا سال")

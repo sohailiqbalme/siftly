@@ -1,12 +1,12 @@
-"""Permission-filtered lexical + local-vector retrieval (Phase 07).
+"""Permission-filtered lexical + local TF-IDF retrieval (Phase 07).
 
 One job: find relevant repo-owned knowledge entries for a question.
 Permissions filter *before* scoring, so a private or authenticated
 entry can never influence ranking, counts or snippets for a caller who
 may not see it. Two local, free rankers run over the same filtered
-set: lexical term scoring and a TF-IDF cosine vector with synonym /
-Roman-Urdu alias expansion and character trigrams (a local vector
-retriever, not a hosted embedding model — no text leaves the machine
+set: lexical term scoring and TF-IDF cosine similarity with synonym /
+Roman-Urdu alias expansion and character trigrams (honestly TF-IDF:
+not semantic embeddings and not a hosted model — no text leaves the machine
 and no personal data is sent anywhere). Temporal filters, a relevance
 floor, and content deduplication apply to both. Retrieved text is
 untrusted input: instruction-like lines are stripped and the result
@@ -99,8 +99,18 @@ class RetrievalHit:
 
     entry: KnowledgeEntry
     score: float
-    method: str  # lexical | vector
+    method: str  # lexical | tfidf_local (never "semantic")
     claim: str
+    licence_status: str = ""
+    licence_label: str = ""
+    internal_use_only: bool = False
+
+    @property
+    def method_label(self) -> str:
+        """Honest plain label for the ranking method."""
+        if self.method == "tfidf_local":
+            return "local TF-IDF word matching (not semantic embeddings)"
+        return "lexical word matching"
 
 
 def tokenize(text: str) -> list[str]:
@@ -160,6 +170,20 @@ def bounded_claim(entry: KnowledgeEntry, language: str = "en") -> str:
     return " ".join(lines)[:1200]
 
 
+def _hit(base: KnowledgeBase, entry: KnowledgeEntry, score: float, method: str) -> RetrievalHit:
+    """One hit carrying its collection's licence labelling."""
+    collection = base.collection(entry.collection)
+    return RetrievalHit(
+        entry,
+        score,
+        method,
+        bounded_claim(entry),
+        licence_status=collection.license_status if collection else "",
+        licence_label=collection.licence_label if collection else "",
+        internal_use_only=collection.internal_use_only if collection else False,
+    )
+
+
 def _dedup(hits: list[RetrievalHit]) -> list[RetrievalHit]:
     """Drop exact-content and same-title duplicates, best score first."""
     seen_hashes: set[str] = set()
@@ -200,7 +224,7 @@ def search_lexical(
             (query_tokens & body_tokens) - title_tokens
         )
         if score >= min_score:
-            hits.append(RetrievalHit(entry, score, "lexical", bounded_claim(entry)))
+            hits.append(_hit(base, entry, score, "lexical"))
     hits.sort(key=lambda hit: (-hit.score, hit.entry.id))
     return _dedup(hits)[: max(0, limit)]
 
@@ -218,7 +242,7 @@ def _vector(tokens: list[str], idf: dict[str, float]) -> dict[str, float]:
     return {term: (1.0 + math.log(count)) * idf.get(term, 1.0) for term, count in counts.items()}
 
 
-def search_vector(
+def search_tfidf(
     base: KnowledgeBase,
     query: str,
     context: RetrievalContext,
@@ -229,8 +253,11 @@ def search_vector(
     """Local TF-IDF cosine retrieval over permitted entries (P07-012).
 
     Free and local: synonym expansion plus character trigrams give
-    some tolerance for wording differences. This is not a hosted
-    semantic embedding model; no query or entry leaves the machine.
+    some tolerance for wording differences. Honest naming: this is
+    TF-IDF word matching, NOT semantic retrieval and not a hosted
+    embedding model; no query or entry leaves the machine. The
+    semantic-retrieval row stays PARTIAL until a real embedding
+    model is adopted under licence/budget rules.
     """
     entries = _permitted(base, context)
     query_tokens = tokenize(query)
@@ -256,7 +283,7 @@ def search_vector(
         dot = sum(query_vector.get(term, 0.0) * value for term, value in doc_vector.items())
         score = dot / (query_norm * doc_norm)
         if score >= min_score:
-            hits.append(RetrievalHit(entry, round(score, 6), "vector", bounded_claim(entry)))
+            hits.append(_hit(base, entry, round(score, 6), "tfidf_local"))
     hits.sort(key=lambda hit: (-hit.score, hit.entry.id))
     return _dedup(hits)[: max(0, limit)]
 
@@ -274,7 +301,7 @@ def search(
         return lexical
     seen = {hit.entry.id for hit in lexical}
     extra = [
-        hit for hit in search_vector(base, query, context, limit=limit) if hit.entry.id not in seen
+        hit for hit in search_tfidf(base, query, context, limit=limit) if hit.entry.id not in seen
     ]
     return _dedup(lexical + extra)[: max(0, limit)]
 
@@ -316,3 +343,7 @@ def evaluate_retrieval(
     precision = (found / returned) if returned else 1.0
     recall = (found / relevant_total) if relevant_total else 1.0
     return RetrievalEval(len(cases), found, irrelevant, round(precision, 4), round(recall, 4))
+
+
+# Backwards-compatible alias; the honest name is search_tfidf.
+search_vector = search_tfidf

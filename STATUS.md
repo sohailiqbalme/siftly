@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-31 by engineering-agent (Phase 11 QA + Phase 12 thesis/docs + Phase 13 publish prep on cont-f, local commit only, not pushed)
+Last updated: 2027-01-01 by engineering-agent (Phase 07-09 round-2 live wiring on cont-g, local commit only, not pushed)
 
 ## Current phase
 
@@ -9,6 +9,7 @@ Step 1 (M2 contracts + schema), Step 2 (M11 login), Step 3 (M1 data acquisition)
 ## Done
 
 - Round 2 Phase 04/12 + P01 partials (2026-12-31, branch cont-i, local only): SEC guide verified unpaginated (official sec.gov sections + stable link, Feb 2007) and FASB Concepts No. 8 Ch. 4 definition paragraphs E16/E37/E61/E80/E81 added as REF-FASB-CON8 (definitions only; authoritative ASC/IFRS paragraphs and Graham & Dodd edition/pages remain BLOCKED, none invented); methodology catalogue 1.1.0 with checker requiring stable link/sections/verified-on for unpaginated refs. Thesis Appendix H TOC/header/pagination/captions fixed in the revised copy outside Git (108pp render inspected, original preserved, nothing sent); SRS living copy §3.10 top-5 risk table added, AUD-042 generator still not found (PARTIAL). RM-02 re-proved (AUD-005 dummy-key run 0 provider calls + --out honoured, AUD-041 62/62 0 unsupported, AUD-049 18 passed deprecation-as-error); RM-04/05/06 targeted 173 passed, AUD-024 price + AUD-040 BEA live remain BLOCKED. Evidence: `docs/qa/phase11-13/ROUND2_PHASE04_12_P01.md`. Ledger not edited.
+- Phase 07-09 round 2 (2027-01-01, branch cont-g, local only): planner + allowlisted tools wired into the live ask path (tools used returned in the conversation context; knowledge hits answer definition/unmatched questions with licence-labelled evidence); sentence-evidence pipeline gates the live LLM draft path with bounded regeneration (wrong entity/period/unit/denominator/link/causality blocks, then redraft or deterministic fallback); profit reconciliation has a live caller (reported annual lines, arithmetic contributions, unexplained residual, missing operating-expenses line stays missing); conversation persistence (migration 0017 `assistant_conversations` + history `conversation_id`, owner-scoped) with switch/clear/compare/follow-up/correction/topic in API + web/mobile context bar, server follow-ups, correction hint, new-conversation reset; history retention/deletion/export endpoints owner-only; retrieval licence internal-use labelling and honest local TF-IDF naming (not semantic); J1-J8 web/mobile journey tests strengthened. Row verdicts in `docs/qa/phase07-09-round2/ROW_VERDICTS.md`; ledger untouched. Blocked unchanged: PSX/news/macro licences, book edition/pages, native device/screen-reader evidence, semantic embeddings, relevance/user-study gates. No advice/demo/personal data to any model.
 
 - Phase 11/12/13 (2026-12-31, branch cont-f, local only): QA/docs/publish-prep package `docs/qa/phase11-13/` with row verdicts, mismatch log, inventory + manifest; thesis Appendix H revised copy outside Git; no push/deploy/send. Blockers unchanged (PSX, price TBD, book pages, native/screen-reader, relevance gate, user study).
 

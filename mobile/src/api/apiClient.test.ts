@@ -298,6 +298,7 @@ describe("explain and assistant fetchers", () => {
       language: "en",
       peer_company_ids: null,
       speak_answer: true,
+      conversation_id: null,
     });
   });
 
@@ -319,6 +320,7 @@ describe("explain and assistant fetchers", () => {
       company_id: null,
       peer_company_ids: null,
       speak_answer: false,
+      conversation_id: null,
     });
   });
 

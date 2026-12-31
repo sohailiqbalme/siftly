@@ -10,12 +10,14 @@ export function AssistantHistoryPanel({
   historyError,
   loadHistory,
   onPickQuestion,
+  onDeleteEntry,
 }: {
   history: HistoryEntry[] | null;
   historyLoading: boolean;
   historyError: ApiError | null;
   loadHistory: (showLoading: boolean) => void;
   onPickQuestion: (question: string) => void;
+  onDeleteEntry?: (entryId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   return (
@@ -39,10 +41,20 @@ export function AssistantHistoryPanel({
         ) : (
           <ul className="stack">
             {history.map((entry) => (
-              <li key={entry.id}>
+              <li key={entry.id} className="row">
                 <button type="button" onClick={() => onPickQuestion(entry.question)}>
                   {entry.question}
                 </button>
+                {onDeleteEntry ? (
+                  <button
+                    type="button"
+                    className="pill"
+                    aria-label={`${t("assistant.deleteHistoryEntry")}: ${entry.question}`}
+                    onClick={() => onDeleteEntry(entry.id)}
+                  >
+                    {t("common.delete")}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

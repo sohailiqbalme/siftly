@@ -111,3 +111,147 @@ describe("assistant journeys (web)", () => {
     expect(screen.queryByText("Synthetic verified answer.")).toBeNull();
   });
 });
+
+/**
+ * Round-2 journeys J2-J7 (web): conversation context is carried by
+ * conversation_id, switch/clear/compare/follow-up/correction/topic
+ * controls send through the same thread, and blocked legs (PSX,
+ * book+page, native) stay honest not-available text from the backend.
+ */
+function conversationPayload(text: string, action = "ask", companyLabel: string | null = null) {
+  return {
+    answer: {
+      answer_text: text,
+      mode: "deterministic_fallback",
+      claims: [{ claim_text: "synthetic test claim", supported: true, reason: "" }],
+      cited_evidence: [
+        { source: "TEST filing", filing_or_field: "TEST-10K", inputs: { synthetic: "1" } },
+      ],
+    },
+    history_id: "h-test",
+    input_method: "typed",
+    conversation: {
+      conversation_id: "conv-test",
+      action,
+      company_id: companyLabel ? "comp-test" : null,
+      company_label: companyLabel,
+      peer_company_ids: action === "compare" ? ["comp-peer"] : [],
+      period_year: 2024,
+      topic: "metric",
+      follow_ups: ["What is a screener?", "What about last year?"],
+      tools_used: ["metrics"],
+    },
+    follow_ups: ["What is a screener?", "What about last year?"],
+    contract_version: "1.0.0",
+  };
+}
+
+function installConversationFetch() {
+  const questions: string[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+    if (url.includes("/assistant/history")) {
+      return { ok: true, status: 200, json: async () => [] };
+    }
+    if (url.includes("/ask")) {
+      const body = JSON.parse(init?.body ?? "{}") as {
+        question: string;
+        conversation_id?: string | null;
+      };
+      questions.push(body.question);
+      const q = body.question.toLowerCase();
+      const payload = q.includes("clear company")
+        ? conversationPayload("Company cleared.", "clear", null)
+        : q.includes("compare")
+          ? conversationPayload("Comparison with peer median.", "compare", "AAPL")
+          : q.includes("last year")
+            ? conversationPayload("Last year figures.", "followup_date", "AAPL")
+            : q.includes("screener")
+              ? conversationPayload("A screener filters companies; no live screen is released.")
+              : q.includes("psx") || q.includes("pakistan stock")
+                ? conversationPayload("Not available: no licensed PSX source is connected.")
+                : q.includes("inflation") || q.includes("mehngai")
+                  ? conversationPayload("Inflation mechanism, values not available.")
+                  : q.includes("student") || q.includes("simple")
+                    ? conversationPayload(
+                        "In simple words, net margin is profit per rupee of sales.",
+                      )
+                    : q.includes("analyst") || q.includes("denominator")
+                      ? conversationPayload(
+                          "Net margin: net income divided by revenue (denominator).",
+                        )
+                      : q.includes("meta")
+                        ? conversationPayload(
+                            "That name could mean more than one thing; I will not guess.",
+                            "clarify",
+                          )
+                        : conversationPayload("Apple net margin, verified.", "switch", "AAPL");
+      return { ok: true, status: 200, json: async () => payload };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { fetchMock, questions };
+}
+
+async function askWeb(question: string) {
+  fireEvent.change(screen.getByLabelText("Your question"), { target: { value: question } });
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+}
+
+describe("assistant journeys round 2 (web)", () => {
+  test("J3 switch, compare, last-year follow-up and clear stay in one thread", async () => {
+    const { fetchMock, questions } = installConversationFetch();
+    render(<AssistantChatScreen ticker={null} companyName={null} onSelectCompany={vi.fn()} />);
+    await askWeb("What is Apple net margin?");
+    await screen.findByText("Apple net margin, verified.");
+    expect(screen.getByText(/Company: AAPL/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Compare with peers" }));
+    await screen.findByText("Comparison with peer median.");
+    fireEvent.click(screen.getAllByRole("button", { name: "What about last year?" })[0]);
+    await screen.findByText("Last year figures.");
+    fireEvent.click(screen.getByRole("button", { name: "Clear company" }));
+    await screen.findByText("Company cleared.");
+    const askBodies = fetchMock.mock.calls
+      .filter(([url]) => String(url).includes("/ask"))
+      .map(([, init]) => JSON.parse((init as { body: string }).body));
+    expect(askBodies[0].conversation_id).toBeNull();
+    expect(askBodies.slice(1).every((body) => body.conversation_id === "conv-test")).toBe(true);
+    expect(questions).toContain("Clear company");
+  });
+
+  test("J2 screener help does not present a live screen; J5 PSX stays not available", async () => {
+    installConversationFetch();
+    render(<AssistantChatScreen ticker={null} companyName={null} onSelectCompany={vi.fn()} />);
+    await askWeb("What is a screener?");
+    await screen.findByText(/no live screen is released/);
+    await askWeb("Show the PSX filing for this company");
+    await screen.findByText(/no licensed PSX source/);
+  });
+
+  test("J5 ambiguous name clarifies; J6 inflation mechanism; J7 student vs analyst", async () => {
+    installConversationFetch();
+    render(<AssistantChatScreen ticker={null} companyName={null} onSelectCompany={vi.fn()} />);
+    await askWeb("What about meta?");
+    await screen.findByText(/will not guess/);
+    await askWeb("How does inflation affect cement companies?");
+    await screen.findByText(/Inflation mechanism/);
+    await askWeb("Explain net margin simply for a student");
+    await screen.findByText(/In simple words/);
+    await askWeb("Analyst detail: net margin denominator");
+    await screen.findByText(/divided by revenue/);
+  });
+
+  test("J4 correction wording is offered and new conversation resets the thread", async () => {
+    const { fetchMock } = installConversationFetch();
+    render(<AssistantChatScreen ticker={null} companyName={null} onSelectCompany={vi.fn()} />);
+    await askWeb("What is Apple net margin?");
+    await screen.findByText("Apple net margin, verified.");
+    expect(screen.getByText(/To correct, say what you meant/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    await askWeb("What is net margin?");
+    const askBodies = fetchMock.mock.calls
+      .filter(([url]) => String(url).includes("/ask"))
+      .map(([, init]) => JSON.parse((init as { body: string }).body));
+    expect(askBodies[askBodies.length - 1].conversation_id).toBeNull();
+  });
+});

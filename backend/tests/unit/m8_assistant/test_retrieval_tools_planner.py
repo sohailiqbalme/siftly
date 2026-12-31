@@ -339,3 +339,27 @@ def test_standalone_retrieval_journeys_and_clarification() -> None:
     assert "will not guess" in ambiguous.answer_text
     advice = answer_standalone_question("Should I buy Apple?", "en")
     assert advice.mode == "scope_declined"
+
+
+def test_retrieval_licence_labelling_and_honest_tfidf() -> None:
+    """Round 2: internal-use labelling; TF-IDF never called semantic."""
+    from app.modules.m8_assistant.domain.retrieval import search_tfidf
+
+    base = load_knowledge_base()
+    context = RetrievalContext(user_id="u1", authenticated=True)
+    hits = search(base, "net margin profit revenue", context, limit=3)
+    assert hits
+    for hit in hits:
+        assert hit.method in ("lexical", "tfidf_local")
+        assert "semantic" not in hit.method
+        if hit.internal_use_only:
+            assert "Internal use only" in hit.licence_label
+            assert hit.licence_status == "repo_owned_unlicensed"
+    tfidf_hits = search_tfidf(base, "munafa qarz khatra", context, limit=3)
+    for hit in tfidf_hits:
+        assert hit.method == "tfidf_local"
+        assert "not semantic" in hit.method_label
+    for collection in base.collections:
+        assert collection.licence_label
+        if collection.status == "blocked":
+            assert "No licensed source" in collection.licence_label

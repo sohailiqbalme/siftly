@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, event
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, event
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Mapped, Mapper, mapped_column
 
@@ -48,6 +48,14 @@ class AssistantHistoryRow(Base):
     company_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    # Thread this ask belongs to (migration 0017); null only for rows
+    # saved before conversation persistence existed.
+    conversation_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("assistant_conversations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     question: Mapped[str] = mapped_column(Text, nullable=False)
     input_method: Mapped[str] = mapped_column(String(16), nullable=False)
     language: Mapped[str] = mapped_column(String(8), nullable=False)
@@ -57,7 +65,47 @@ class AssistantHistoryRow(Base):
     )
 
 
+class AssistantConversationRow(Base):
+    """One owner-scoped assistant thread's carried context (P09-011..017).
+
+    Mutable by design: switch/clear/compare/follow-up/correction/topic
+    turns update this row, while each answer stays an immutable history
+    row. Only context fields are stored — never carried claim text, so a
+    corrected or cleared context cannot resurrect an old claim. A thread
+    belongs to exactly one user; another user's id reads as not found.
+    """
+
+    __tablename__ = "assistant_conversations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    company_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    peer_company_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    period_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    topic: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    language_kind: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    expertise: Mapped[str] = mapped_column(String(16), nullable=False, default="general")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+
 event.listen(AssistantHistoryRow, "before_update", _block_history_update)
+# ORM entity deletes stay blocked; owner-requested history deletion goes
+# through the repository's bulk delete with the transaction-scoped
+# immutability bypass (retention/deletion policy, P09-027).
 event.listen(AssistantHistoryRow, "before_delete", _block_history_update)
 
-__all__ = ["AssistantHistoryImmutabilityError", "AssistantHistoryRow"]
+__all__ = [
+    "AssistantConversationRow",
+    "AssistantHistoryImmutabilityError",
+    "AssistantHistoryRow",
+]

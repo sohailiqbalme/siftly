@@ -97,6 +97,32 @@ class VerifiedExplanation(BaseModel):
     contract_version: str = Field(default="1.0.0", min_length=1)
 
 
+class ConversationContext(BaseModel):
+    """Persisted conversation state returned with one answer (P09-011..017).
+
+    The client sends `conversation_id` back on the next ask so switch,
+    clear, compare, follow-up dates, corrections and topic changes act
+    on the same owner-scoped thread. `action` names what this turn did;
+    `company_id`/`peer_company_ids` are the carried context after the
+    turn (null/empty after a clear). No claim text is carried over.
+    """
+
+    model_config = STRICT_FROZEN_CONFIG
+
+    conversation_id: str = Field(min_length=1)
+    action: str = Field(min_length=1, max_length=32)
+    company_id: str | None = Field(default=None, min_length=1)
+    company_label: str | None = Field(default=None, min_length=1, max_length=200)
+    peer_company_ids: list[str] = Field(default_factory=list, max_length=20)
+    period_year: int | None = Field(default=None, ge=1900, le=2100)
+    topic: str | None = Field(default=None, max_length=64)
+    language_kind: str = Field(default="en", max_length=16)
+    expertise: str = Field(default="general", max_length=16)
+    follow_ups: list[str] = Field(default_factory=list, max_length=6)
+    plan_intent: str = Field(default="", max_length=64)
+    tools_used: list[str] = Field(default_factory=list, max_length=13)
+
+
 class AssistantAnswer(BaseModel):
     """One assistant ask response: the verified answer plus its record (FR-12, M8).
 
@@ -114,6 +140,8 @@ class AssistantAnswer(BaseModel):
     input_method: InputMethod
     speak_text: str | None = None
     audio_base64: str | None = None
+    conversation: ConversationContext | None = None
+    follow_ups: list[str] = Field(default_factory=list, max_length=6)
     contract_version: str = Field(default="1.0.0", min_length=1)
 
 
@@ -132,6 +160,7 @@ class AssistantHistoryEntry(BaseModel):
     id: str = Field(min_length=1)
     user_id: str = Field(min_length=1)
     company_id: str | None = Field(default=None, min_length=1)
+    conversation_id: str | None = Field(default=None, min_length=1)
     question: str = Field(min_length=1)
     input_method: InputMethod
     language: AssistantLanguage = "en"

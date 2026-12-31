@@ -14,13 +14,15 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import replace as _dataclass_replace
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
 from app.contracts.assistant import (
     AssistantLanguage,
+    ClaimCheckResult,
     ExplanationStatement,
     LlmCallRecord,
     VerifiedExplanation,
@@ -63,6 +65,7 @@ from app.modules.m7_explain_verify.domain.company_summary import (
 from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
 from app.modules.m7_explain_verify.domain.explanation import assemble_explanation
 from app.modules.m7_explain_verify.domain.explanation_pipeline import (
+    MAX_REGENERATIONS,
     Composer,
     PipelineResult,
     run_explanation_pipeline,
@@ -207,6 +210,84 @@ def _log_attempts(
         log_llm_call(adapter.describe_call(prompt, draft, response_ms))
 
 
+def _entity_name(issuer: str) -> str:
+    """Display name for an issuer label, via the alias config when known.
+
+    A ticker issuer (``AAPL``) resolves to its company name so the
+    sentence entity check compares names with names; an opaque id or
+    empty issuer stays empty (entity unjudged, never guessed).
+    """
+    if not issuer:
+        return ""
+    try:
+        raw = load_domain_config("entity_aliases.yaml")
+    except Exception:
+        return issuer if " " in issuer else ""
+    for item in raw.get("entities", []):
+        if isinstance(item, dict) and str(item.get("ticker", "")).upper() == issuer.upper():
+            return str(item.get("name", ""))
+    return issuer if " " in issuer else ""
+
+
+def _evidence_facts(prompt: LlmPrompt) -> list[EvidenceFact]:
+    """Sentence-evidence facts aligned 1:1 with `prompt.evidence`.
+
+    Entity/period/unit/currency come from the caller's evidence
+    context; the denominator is parsed from the evidence formula
+    (``Net income / Revenue``); the numeric value is only carried for
+    money/count facts, where magnitude wording can be judged — a
+    ratio's stated input magnitude is the structured verifier's job.
+    """
+    facts: list[EvidenceFact] = []
+    for index, record in enumerate(prompt.evidence):
+        context = prompt.evidence_context[index] if index < len(prompt.evidence_context) else None
+        unit = context.unit if context is not None else ""
+        value: Decimal | None = None
+        if unit not in ("ratio", "x", "points", "percent"):
+            try:
+                value = Decimal(record.result)
+            except InvalidOperation:
+                value = None
+        denominator = ""
+        if "/" in record.formula:
+            denominator = record.formula.rsplit("/", 1)[1].strip().lower()
+        facts.append(
+            EvidenceFact(
+                entity=_entity_name(context.issuer if context is not None else ""),
+                period=context.period if context is not None else "",
+                value=value,
+                unit=unit,
+                currency=context.currency if context is not None else "",
+                denominator=denominator,
+                formula=record.formula,
+                source=record.source,
+            )
+        )
+    return facts
+
+
+def _sentence_failures(
+    statements: list[ExplanationStatement], facts: list[EvidenceFact]
+) -> tuple[str, ...]:
+    """Sentence-evidence failures for one LLM draft (P08-010..017).
+
+    Number statements must bind to their evidence fact (entity,
+    period, sign, unit/currency/magnitude, denominator, attribution);
+    plain/evaluative/causal statements keep link/advice/causality
+    checks and are bound by the structured verifier instead.
+    """
+    bound = [
+        BoundSentence(
+            text=statement.text,
+            evidence_index=statement.evidence_index,
+            requires_binding=statement.kind == "number",
+        )
+        for statement in statements
+    ]
+    checks = verify_bound_sentences(bound, facts)
+    return tuple(failure for check in checks for failure in check.failures)
+
+
 def _generate_explanation(
     prompt: LlmPrompt,
     fallback_text: str,
@@ -215,7 +296,7 @@ def _generate_explanation(
     *,
     quota_required: bool | None = None,
 ) -> VerifiedExplanation:
-    """Run one adapter call, verify the draft, assemble the answer.
+    """Run the adapter, verify each draft, assemble the answer.
 
     The adapter receives only the prompt (verified numbers and the
     question). Every attempt is logged with its NFR-9 record. No
@@ -243,22 +324,6 @@ def _generate_explanation(
         _fallback_metrics.record_fallback("quota_reached")
         logger.warning("llm daily quota reached; using fallback")
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
-    started = time.perf_counter()
-    try:
-        draft = chosen_adapter.explain(prompt)
-    except LlmProviderError as exc:
-        _fallback_metrics.record_fallback("provider_error")
-        response_ms = (time.perf_counter() - started) * 1000
-        _log_attempts(chosen_adapter, prompt, None, response_ms, exc.details)
-        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
-    except Exception:
-        # Fault isolation: a broken adapter must not kill the answer
-        # when a verified deterministic fallback exists (FR-24).
-        _fallback_metrics.record_fallback("model_unavailable")
-        logger.exception("llm adapter failed unexpectedly; using fallback")
-        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
-    response_ms = (time.perf_counter() - started) * 1000
-    _log_attempts(chosen_adapter, prompt, draft, response_ms)
     contexts: list[DisplayContext | None] = [
         DisplayContext(
             metric_id=context.metric_id,
@@ -282,14 +347,81 @@ def _generate_explanation(
         prompt.evidence_context[index].period if index < len(prompt.evidence_context) else None
         for index in range(len(prompt.evidence))
     ]
-    checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts, periods)
-    explanation = assemble_explanation(
-        draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
-    )
-    if explanation.mode == "llm_verified":
-        _fallback_metrics.record_verified()
+    facts = _evidence_facts(prompt)
+    # Bounded regeneration (P08-018): a draft blocked by the structured
+    # verifier or the sentence-evidence pipeline may be redrafted up to
+    # MAX_REGENERATIONS times inside this one quota unit, with only the
+    # failure reasons added to the prompt. Unchecked text never streams;
+    # after the bound, the deterministic fallback answers.
+    draft = None
+    explanation = None
+    failures: tuple[str, ...] = ()
+    for _attempt in range(MAX_REGENERATIONS + 1):
+        attempt_prompt = prompt
+        if failures:
+            note = (
+                "Previous draft was blocked by verification: "
+                + "; ".join(failures[:5])
+                + ". Rewrite using only the verified evidence above."
+            )
+            attempt_prompt = _dataclass_replace(
+                prompt,
+                question=f"{prompt.question}\n{note}" if prompt.question else note,
+            )
+        started = time.perf_counter()
+        try:
+            draft = chosen_adapter.explain(attempt_prompt)
+        except LlmProviderError as exc:
+            _fallback_metrics.record_fallback("provider_error")
+            response_ms = (time.perf_counter() - started) * 1000
+            _log_attempts(chosen_adapter, attempt_prompt, None, response_ms, exc.details)
+            return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
+        except Exception:
+            # Fault isolation: a broken adapter must not kill the answer
+            # when a verified deterministic fallback exists (FR-24).
+            _fallback_metrics.record_fallback("model_unavailable")
+            logger.exception("llm adapter failed unexpectedly; using fallback")
+            return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
+        response_ms = (time.perf_counter() - started) * 1000
+        _log_attempts(chosen_adapter, attempt_prompt, draft, response_ms)
+        checks = _verify(draft.statements, prompt.evidence, prompt.findings, contexts, periods)
+        sentence_failures = _sentence_failures(list(draft.statements), facts)
+        explanation = assemble_explanation(
+            draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
+        )
+        if explanation.mode == "llm_verified" and not sentence_failures:
+            _fallback_metrics.record_verified()
+            break
+        failures = (
+            sentence_failures
+            or tuple(check.reason for check in checks if not check.supported and check.reason)
+            or ("draft did not verify",)
+        )
+        # Keep the blocked draft's claim checks for the inspector, but
+        # the displayed text is the deterministic fallback.
+        if explanation.mode == "llm_verified":
+            explanation = explanation.model_copy(
+                update={
+                    "answer_text": fallback_text,
+                    "mode": "deterministic_fallback",
+                    "claims": list(explanation.claims)
+                    + [
+                        ClaimCheckResult(
+                            claim_text="sentence-evidence check",
+                            supported=False,
+                            reason=failure,
+                        )
+                        for failure in sentence_failures
+                    ],
+                    "cited_evidence": list(fallback_cited)
+                    if fallback_cited is not None
+                    else list(prompt.evidence),
+                }
+            )
     else:
         _fallback_metrics.record_fallback("verification_blocked")
+    if draft is None or explanation is None:  # pragma: no cover - loop always sets both
+        return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     if explanation.mode != "llm_verified" or not prompt.required_notes:
         return explanation
     missing_notes = [note for note in prompt.required_notes if note not in explanation.answer_text]

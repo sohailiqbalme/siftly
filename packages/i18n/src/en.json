@@ -131,7 +131,18 @@
     "followUpCompany3": "Show the source filing for that figure",
     "followUpStandalone1": "How does inflation affect cement companies?",
     "followUpStandalone2": "What is a screener?",
-    "followUpStandalone3": "Why can profit fall?"
+    "followUpStandalone3": "Why can profit fall?",
+    "conversationHeading": "Conversation",
+    "contextCompany": "Company",
+    "contextPeriod": "Period",
+    "contextTopic": "Topic",
+    "contextAction": "Last step",
+    "clearCompany": "Clear company",
+    "newConversation": "New conversation",
+    "lastYearQuestion": "What about last year?",
+    "compareQuestion": "Compare with peers",
+    "correctionHint": "To correct, say what you meant, for example: No, for 2023 instead.",
+    "deleteHistoryEntry": "Delete this history entry"
   },
   "auth": {
     "errorPasswordRequired": "Enter your password.",
@@ -246,7 +257,8 @@
     "retry": "Retry",
     "close": "Close",
     "themeDark": "Dark",
-    "themeLight": "Light"
+    "themeLight": "Light",
+    "delete": "Delete"
   },
   "cover": {
     "heading": "About this project",

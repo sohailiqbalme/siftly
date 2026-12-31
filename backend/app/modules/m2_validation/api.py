@@ -129,6 +129,16 @@ def get_company(db: Session, company_id: str) -> Company:
     return company
 
 
+def find_company_by_ticker(db: Session, ticker: str) -> Company | None:
+    """Stored company for an exact ticker, or None (never a guess).
+
+    Used by the assistant when a question names a company: the named
+    company resolves to its stored record before selected context is
+    used, and an unstored or ambiguous ticker stays not available.
+    """
+    return repository.find_company_by_ticker(db, ticker)
+
+
 def list_valid_statements(
     db: Session,
     company_id: str,
@@ -203,6 +213,7 @@ __all__ = [
     "LoadedCompanyBundle",
     "MarketDataSource",
     "ValidationDomainError",
+    "find_company_by_ticker",
     "get_company",
     "get_latest_report",
     "is_record_valid",

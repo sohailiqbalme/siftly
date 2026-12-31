@@ -100,6 +100,8 @@ def plan_query(question: str, *, selected_company_id: str | None = None) -> Quer
     intent = classification.intent
     if intent == "definition":
         tools.append("education")
+        if classification.metric_ids:
+            tools.append("metrics")
         collections.extend(["education", "accounting_definitions", "bilingual_terminology"])
     elif intent == "metric":
         tools.append("metrics")

@@ -87,7 +87,7 @@ numbers stay `TODO(supervisor)`.
 - `TODO(supervisor)`: token expiry and lockout numbers, rate-limit numbers. (Token storage
   is decided — see "Safe sessions" above.)
 
-## Retrieval, tools and assistant surface (Phase 07-10, reviewed 2026-12-31)
+## Retrieval, tools and assistant surface (Phase 07-10, reviewed 2026-12-31; round-2 live wiring 2027-01-01)
 
 The assistant now retrieves from repo-owned knowledge collections
 (`config/knowledge.yaml`) and plans over typed read-only tools. The
@@ -116,7 +116,14 @@ threat list above gains these reviewed surfaces:
   until a licensed source is connected.
 - **Ownership and isolation.** History, exports and conversation
   context are owner-scoped server-side; another account reading,
-  exporting or deleting them gets nothing. Sessions stay httpOnly
+  exporting or deleting them gets nothing. Round 2 persists
+  conversation context (migration 0017, context fields only, never
+  claim text) and exposes owner-only history deletion, bulk delete,
+  retention run and export endpoints; another user's conversation or
+  history id returns 404 and bulk deletion of another user's ids
+  deletes nothing. Retrieval ranking is lexical + local TF-IDF —
+  honestly not semantic embeddings — and repo-authored entries carry
+  an internal-use-only licence label in tool results and evidence. Sessions stay httpOnly
   cookies with revocation; history is protected by the login gate and
   per-user rate limits.
 - **Rendering, SSRF and files.** Answer text renders as text, never

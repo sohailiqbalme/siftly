@@ -2446,6 +2446,250 @@
         }
       }
     },
+    "/api/v1/assistant/history/export": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Export Own History",
+        "description": "Export the caller's own history, minimised (P10-007).",
+        "operationId": "export_own_history_api_v1_assistant_history_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryExportEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Export Own History Api V1 Assistant History Export Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/history/delete": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Delete Own History Entries",
+        "description": "Delete named entries from the caller's own history only (P09-027).",
+        "operationId": "delete_own_history_entries_api_v1_assistant_history_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryDeleteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/history/retention/run": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Run Own History Retention",
+        "description": "Delete the caller's expired history under the retention policy.",
+        "operationId": "run_own_history_retention_api_v1_assistant_history_retention_run_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryRetentionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/history/{entry_id}": {
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Delete Own History Entry",
+        "description": "Delete one entry from the caller's own history (P09-027).",
+        "operationId": "delete_own_history_entry_api_v1_assistant_history__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryDeleteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Fetch History Entry",
+        "description": "Return one history entry, only when it belongs to the caller (FR-19.9).",
+        "operationId": "fetch_history_entry_api_v1_assistant_history__entry_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantHistoryEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assistant/history": {
       "get": {
         "tags": [
@@ -2503,69 +2747,6 @@
               }
             },
             "description": "Unauthorized"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/assistant/history/{entry_id}": {
-      "get": {
-        "tags": [
-          "assistant"
-        ],
-        "summary": "Fetch History Entry",
-        "description": "Return one history entry, only when it belongs to the caller (FR-19.9).",
-        "operationId": "fetch_history_entry_api_v1_assistant_history__entry_id__get",
-        "parameters": [
-          {
-            "name": "entry_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Entry Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssistantHistoryEntry"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
           },
           "422": {
             "description": "Validation Error",
@@ -3327,6 +3508,19 @@
             "type": "boolean",
             "title": "Speak Answer",
             "default": false
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
           }
         },
         "additionalProperties": false,
@@ -3377,6 +3571,24 @@
             ],
             "title": "Audio Base64"
           },
+          "conversation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follow_ups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Follow Ups"
+          },
           "contract_version": {
             "type": "string",
             "minLength": 1,
@@ -3416,6 +3628,18 @@
               }
             ],
             "title": "Company Id"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
           },
           "question": {
             "type": "string",
@@ -4778,6 +5002,120 @@
         "title": "CompanyStatementsResponse",
         "description": "Stored canonical financial statements for a company."
       },
+      "ConversationContext": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Conversation Id"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Action"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "company_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Label"
+          },
+          "peer_company_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Peer Company Ids"
+          },
+          "period_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Year"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "language_kind": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Language Kind",
+            "default": "en"
+          },
+          "expertise": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Expertise",
+            "default": "general"
+          },
+          "follow_ups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Follow Ups"
+          },
+          "plan_intent": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Plan Intent",
+            "default": ""
+          },
+          "tools_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 13,
+            "title": "Tools Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "action"
+        ],
+        "title": "ConversationContext",
+        "description": "Persisted conversation state returned with one answer (P09-011..017).\n\nThe client sends `conversation_id` back on the next ask so switch,\nclear, compare, follow-up dates, corrections and topic changes act\non the same owner-scoped thread. `action` names what this turn did;\n`company_id`/`peer_company_ids` are the carried context after the\nturn (null/empty after a clear). No claim text is carried over."
+      },
       "CreateApiKeyRequest": {
         "properties": {
           "name": {
@@ -6120,6 +6458,120 @@
         ],
         "title": "HistoricalReportComparison",
         "description": "Exact agreement/difference between two saved report snapshots.\n\nValues are the frozen snapshot strings; a figure present in only\none snapshot is listed with that note. This compares snapshots,\nit never recalculates or restates a figure."
+      },
+      "HistoryDeleteRequest": {
+        "properties": {
+          "entry_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Entry Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_ids"
+        ],
+        "title": "HistoryDeleteRequest",
+        "description": "Owner-requested deletion of named history entries (P09-027)."
+      },
+      "HistoryDeleteResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "HistoryDeleteResponse",
+        "description": "How many of the caller's own entries were deleted."
+      },
+      "HistoryExportEntry": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer_text": {
+            "type": "string",
+            "title": "Answer Text"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "cited_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cited Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer_text",
+          "language",
+          "created_at"
+        ],
+        "title": "HistoryExportEntry",
+        "description": "One minimised owner history export row (P10-007)."
+      },
+      "HistoryRetentionResponse": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Deleted"
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Kept"
+          },
+          "retention_days": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Retention Days"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted",
+          "kept",
+          "retention_days"
+        ],
+        "title": "HistoryRetentionResponse",
+        "description": "Retention run outcome for the caller's own history."
       },
       "IngestionRequest": {
         "properties": {
@@ -9089,6 +9541,19 @@
             "type": "boolean",
             "title": "Speak Answer",
             "default": false
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
           }
         },
         "additionalProperties": false,
@@ -9803,6 +10268,19 @@
               }
             ],
             "title": "Peer Company Ids"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
           }
         },
         "additionalProperties": false,

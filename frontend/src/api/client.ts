@@ -868,6 +868,18 @@ function mapAssistantAnswer(data: {
     }[];
   };
   history_id: string;
+  conversation?: {
+    conversation_id: string;
+    action: string;
+    company_id: string | null;
+    company_label: string | null;
+    peer_company_ids: string[];
+    period_year: number | null;
+    topic: string | null;
+    follow_ups: string[];
+    tools_used: string[];
+  } | null;
+  follow_ups?: string[];
 }): AssistantAnswer {
   const figures: Figure[] = (data.answer.cited_evidence ?? []).map((evidence) => {
     // D99: a raw-close input is never a displayable figure.
@@ -888,6 +900,20 @@ function mapAssistantAnswer(data: {
       data.answer.mode !== "scope_declined" &&
       (data.answer.claims ?? []).every((claim) => claim.supported),
     historyId: data.history_id,
+    conversation: data.conversation
+      ? {
+          conversationId: data.conversation.conversation_id,
+          action: data.conversation.action,
+          companyId: data.conversation.company_id,
+          companyLabel: data.conversation.company_label,
+          peerCompanyIds: data.conversation.peer_company_ids,
+          periodYear: data.conversation.period_year,
+          topic: data.conversation.topic,
+          followUps: data.conversation.follow_ups,
+          toolsUsed: data.conversation.tools_used,
+        }
+      : null,
+    followUps: data.follow_ups ?? data.conversation?.follow_ups ?? [],
   };
 }
 
@@ -1508,6 +1534,7 @@ export async function askAssistant(
   question: string,
   language: "en" | "ur",
   ticker?: string,
+  conversationId?: string,
 ): Promise<AssistantAnswerWithFlag> {
   // Advice questions get the fixed reply, never a backend call. The
   // assistant screen shows the current company's verified figures under
@@ -1532,6 +1559,18 @@ export async function askAssistant(
       }[];
     };
     history_id: string;
+    conversation?: {
+      conversation_id: string;
+      action: string;
+      company_id: string | null;
+      company_label: string | null;
+      peer_company_ids: string[];
+      period_year: number | null;
+      topic: string | null;
+      follow_ups: string[];
+      tools_used: string[];
+    } | null;
+    follow_ups?: string[];
   };
   if (!ticker) {
     const data = await requestJson<AskResponse>("/api/v1/assistant/ask", {
@@ -1542,6 +1581,7 @@ export async function askAssistant(
         company_id: null,
         peer_company_ids: null,
         speak_answer: false,
+        conversation_id: conversationId ?? null,
       }),
     });
     return { ...mapAssistantAnswer(data), isAdvice: false };
@@ -1556,6 +1596,7 @@ export async function askAssistant(
         language,
         peer_company_ids: null,
         speak_answer: false,
+        conversation_id: conversationId ?? null,
       }),
     },
   );
@@ -1571,6 +1612,12 @@ export async function askAssistant(
  * askAssistant's guard. No automatic retry: audio is never re-sent
  * blindly after a timeout.
  */
+export async function deleteAssistantHistoryEntry(entryId: string): Promise<void> {
+  await requestJson(`/api/v1/assistant/history/${encodeURIComponent(entryId)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function transcribeVoice(audioBase64: string, language: "en" | "ur"): Promise<string> {
   const data = await requestJson<{ transcript?: unknown; text?: unknown; question?: unknown }>(
     "/api/v1/assistant/transcribe",

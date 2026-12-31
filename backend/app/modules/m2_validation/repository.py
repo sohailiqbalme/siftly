@@ -483,6 +483,35 @@ def get_company_valid_price_bar_ids(db: Session, company_id: str) -> list[str]:
     return [str(rid) for rid in rows]
 
 
+def find_company_by_ticker(db: Session, ticker: str) -> Company | None:
+    """The stored company whose external ticker matches, or None.
+
+    Exact match on `external_ids["ticker"]` (case-insensitive on the
+    stored value via upper-casing both sides in Python over the JSON
+    extraction, which SQLite and Postgres both support through
+    SQLAlchemy). Ambiguity fails closed: two stored companies with the
+    same ticker return None rather than a guessed company.
+    """
+    wanted = ticker.strip().upper()
+    if not wanted:
+        return None
+    stmt = select(CompanyRow).where(
+        func.upper(CompanyRow.external_ids["ticker"].as_string()) == wanted
+    )
+    rows = db.scalars(stmt).all()
+    if len(rows) != 1:
+        return None
+    row = rows[0]
+    return Company(
+        company_id=row.id,
+        name=row.name,
+        sector=row.sector,
+        market_code=row.market_code,
+        fiscal_year_end_month=row.fiscal_year_end_month,
+        external_ids=dict(row.external_ids),
+    )
+
+
 def company_exists(db: Session, company_id: str) -> Company | None:
     """Verify company presence cleanly."""
     row = db.get(CompanyRow, company_id)

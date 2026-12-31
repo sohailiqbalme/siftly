@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
+from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
@@ -12,15 +13,24 @@ from app.contracts.assistant import (
     AssistantAnswer,
     AssistantHistoryEntry,
     AssistantLanguage,
+    ClaimCheckResult,
+    ConversationContext,
     InputMethod,
     VerifiedExplanation,
 )
 from app.contracts.auth import User
+from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison, PeerMetricComparison
 from app.contracts.risk import RiskFinding
-from app.modules.m2_validation.api import get_company, list_valid_statements
+from app.core.plain_format import format_plain_number
+from app.modules.m2_validation.api import (
+    ValidationDomainError,
+    find_company_by_ticker,
+    get_company,
+    list_valid_statements,
+)
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
 from app.modules.m5_peers.api import (
@@ -37,6 +47,7 @@ from app.modules.m7_explain_verify.api import (
     check_question_scope,
     explain_evidence,
     has_llm_provider,
+    reconcile_profit_change,
     result_period_types,
     validate_company_has_data,
     verify_statements,
@@ -76,6 +87,7 @@ from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from app.modules.m8_assistant.domain.history import new_history_entry
 from app.modules.m8_assistant.domain.history_policy import (
     RetentionDecision,
+    deletable_entry_ids,
     export_history,
     retention_decision,
 )
@@ -90,6 +102,7 @@ from app.modules.m8_assistant.domain.tools import (
     ToolInput,
     ToolResult,
 )
+from app.modules.m8_assistant.models import AssistantConversationRow
 
 logger = logging.getLogger(__name__)
 
@@ -217,7 +230,9 @@ def _localize(explanation: VerifiedExplanation, language: AssistantLanguage) -> 
     return explanation.model_copy(update={"language": language})
 
 
-def _scope_check(db: Session, company_id: str, question: str) -> VerifiedExplanation | None:
+def _scope_check(
+    db: Session, company_id: str, question: str, *, scope_checked: bool = False
+) -> VerifiedExplanation | None:
     """Run M7's keyword scope guard directly; return the decline when out of scope.
 
     The guard runs before any load, so an out-of-scope question needs no
@@ -225,7 +240,7 @@ def _scope_check(db: Session, company_id: str, question: str) -> VerifiedExplana
     the company here: an unknown company raises 404 and a company with
     no validated statements raises 422 `insufficient_data`.
     """
-    declined = check_question_scope(question)
+    declined = None if scope_checked else check_question_scope(question)
     if declined is not None:
         return declined
     try:
@@ -935,6 +950,8 @@ def _answer_question(
     classification: QuestionClassification,
     language: AssistantLanguage,
     peer_company_ids: list[str] | None,
+    tool_results: list[ToolResult] | None = None,
+    scope_checked: bool = False,
 ) -> VerifiedExplanation:
     """Answer one classified question (guards first, then the intent).
 
@@ -946,9 +963,15 @@ def _answer_question(
     non_stock = query_guard.classify_non_stock_query(question)
     if non_stock is not None:
         return _non_stock_explanation(non_stock, language)
-    declined = _scope_check(db, company_id, question)
+    declined = _scope_check(db, company_id, question, scope_checked=scope_checked)
     if declined is not None:
         return _localize(declined, language)
+    if _is_profit_change_question(question):
+        return _answer_profit_reconciliation(db, company_id, classification, language)
+    if classification.intent in ("definition", "unmatched") and not classification.metric_ids:
+        knowledge = _knowledge_answer(tool_results or [], language)
+        if knowledge is not None:
+            return knowledge
     if classification.intent == "metric":
         return _answer_metrics(db, company_id, question, classification, language)
     if classification.intent == "line_item":
@@ -966,6 +989,533 @@ def _answer_question(
     return _answer_unmatched(db, company_id, question, classification, language)
 
 
+# --- Round 2 live wiring: planner+tools, conversation persistence,
+# profit reconciliation, history retention/deletion (Phase 07-09). ---
+
+_PROFIT_CHANGE_WORDS = (
+    "why did profit",
+    "why profit",
+    "profit decline",
+    "profit declined",
+    "profit fell",
+    "profit fall",
+    "profit change",
+    "profit changed",
+    "profit drop",
+    "profit dropped",
+    "why did net income",
+    "net income decline",
+    "munafa kam",
+    "منافع کم",
+)
+
+
+def _company_label(db: Session, company_id: str | None) -> str | None:
+    """Ticker-or-name label for a stored company, or None."""
+    if not company_id:
+        return None
+    try:
+        company = get_company(db, company_id)
+    except Exception:
+        return None
+    return company.external_ids.get("ticker") or company.name
+
+
+def _load_conversation(
+    db: Session, user: User, conversation_id: str | None
+) -> AssistantConversationRow:
+    """The caller's thread, or a fresh one; another user's id is 404."""
+    if conversation_id is not None:
+        row = repository.get_conversation(db, user.id, conversation_id)
+        if row is None:
+            raise AssistantDomainError("not_found", 404)
+        return row
+    row = AssistantConversationRow(
+        id=str(uuid4()),
+        user_id=user.id,
+        company_id=None,
+        company_label=None,
+        peer_company_ids=[],
+        period_year=None,
+        topic=None,
+        language_kind="en",
+        expertise="general",
+    )
+    return repository.save_conversation(db, row)
+
+
+def _run_plan_tools(
+    db: Session,
+    user: User,
+    plan: QueryPlan,
+    *,
+    company_id: str | None,
+    peer_company_ids: list[str],
+    question: str,
+) -> list[ToolResult]:
+    """Execute the planner's allowlisted tools for this ask (P09-018).
+
+    Every call is permission-checked by the executor for this caller;
+    news/macro stay not-available (no licensed source) and personal
+    research is owner-only. Results gate the answer paths below —
+    e.g. a knowledge hit answers a definition the catalogue cannot,
+    and a denied/not-available tool is never dressed as data.
+    """
+    executor = build_tool_executor(db, user)
+    context = ToolContext(
+        user_id=user.id, authenticated=True, licensed_source=False, owner_id=user.id
+    )
+    tool_input = ToolInput(
+        company_id=company_id,
+        peer_company_ids=peer_company_ids[:20],
+        metric_ids=list(plan.metric_ids)[:30],
+        period_year=plan.period_year,
+        question=question,
+    )
+    return executor.call_many([(tool, tool_input) for tool in plan.tools], context)
+
+
+def _knowledge_answer(
+    results: list[ToolResult], language: AssistantLanguage
+) -> VerifiedExplanation | None:
+    """Answer from a planned education/product-help tool hit, if any.
+
+    The claim text is the bounded retrieved entry, bound to Evidence
+    carrying its collection, licence label and internal-use marking.
+    """
+    for result in results:
+        if result.tool not in ("education", "product_help") or result.status != "ok":
+            continue
+        entries = result.data.get("entries")
+        if not isinstance(entries, list) or not entries:
+            continue
+        first = entries[0]
+        if not isinstance(first, dict):
+            continue
+        claim = str(first.get("claim", "")).strip()
+        if not claim:
+            continue
+        evidence = Evidence(
+            source=f"Knowledge collection: {first.get('collection', '')}",
+            filing_or_field=f"{first.get('id', '')} / {first.get('section', '')}",
+            formula="repo-owned knowledge entry",
+            inputs={
+                "collection": str(first.get("collection", "")),
+                "version": str(first.get("version", "")),
+                "license_status": str(first.get("licence_status", "")),
+                "licence_label": str(first.get("licence_label", "")),
+                "internal_use_only": str(first.get("internal_use_only", "")),
+                "retrieval_method": str(first.get("retrieval_method", "")),
+            },
+            timestamp=datetime.now(UTC),
+            version=str(first.get("version", "")) or "1.0.0",
+            result=str(first.get("title", "")),
+            output_label="system_calculated",
+        )
+        return VerifiedExplanation(
+            answer_text=claim,
+            mode="deterministic_fallback",
+            language=language,
+            claims=[
+                ClaimCheckResult(
+                    claim_text=claim,
+                    supported=True,
+                    supporting_evidence_index=0,
+                    reason=f"bound to knowledge entry {first.get('id', '')}",
+                )
+            ],
+            cited_evidence=[evidence],
+            generated_at=datetime.now(UTC),
+        )
+    return None
+
+
+def _is_profit_change_question(question: str) -> bool:
+    lowered = question.lower()
+    return any(word in lowered for word in _PROFIT_CHANGE_WORDS)
+
+
+def _answer_profit_reconciliation(
+    db: Session,
+    company_id: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+) -> VerifiedExplanation:
+    """Live profit-decline reconciliation caller (P08-003..008).
+
+    Reads the two most recent validated annual statements (the asked
+    year and the one before it when a year is named), reconciles the
+    net-income change into arithmetic contributions of the reported
+    lines, and states the unexplained residual. Arithmetic only —
+    no management attribution or causal claim is manufactured, and
+    a missing reported line (e.g. operating expenses, which the
+    canonical model does not carry) stays missing.
+    """
+    try:
+        statements = list_valid_statements(db, company_id)
+    except Exception:
+        return _not_available(language, reason="validated statements are not available")
+    annual = [row for row in statements if row.period_type == "annual"] or list(statements)
+    by_period: dict[date, FinancialStatement] = {}
+    for row in annual:
+        existing = by_period.get(row.period_end)
+        if existing is None or row.filed_at > existing.filed_at:
+            by_period[row.period_end] = row
+    periods = sorted(by_period)
+    if classification.period_year is not None:
+        periods = [day for day in periods if day.year <= classification.period_year]
+    if len(periods) < 2:
+        return _not_available(
+            language, reason="two reported periods are needed to reconcile a profit change"
+        )
+    previous = by_period[periods[-2]]
+    current = by_period[periods[-1]]
+    keys = (
+        "revenue",
+        "cost_of_goods_sold",
+        "operating_expenses",
+        "interest_expense",
+        "income_tax_expense",
+        "net_income",
+    )
+    reconciliation = reconcile_profit_change(
+        {key: previous.items.get(key) for key in keys},
+        {key: current.items.get(key) for key in keys},
+        currency=current.currency,
+        period_label=f"{previous.period_end.isoformat()} to {current.period_end.isoformat()}",
+    )
+    if reconciliation.net_income_change is None:
+        return _not_available(language, reason="net income is not reported for both periods")
+    currency = current.currency
+    change = reconciliation.net_income_change
+    if language == "ur":
+        intro = (
+            f"خالص منافع {previous.period_end.year} سے {current.period_end.year} تک "
+            f"{format_plain_number(change)} {currency} تبدیل ہوا۔ "
+            "یہ حسابی حصہ داری ہے، سبب کا دعویٰ نہیں:"
+        )
+        note = "جہاں رپورٹ شدہ سطر موجود نہیں، وہاں حصہ بیان نہیں کیا گیا۔"
+    else:
+        intro = (
+            f"Net income changed by {format_plain_number(change)} {currency} "
+            f"from {previous.period_end.year} to {current.period_end.year}. "
+            "These are arithmetic contributions, not a claimed cause:"
+        )
+        note = (
+            "Where a reported line is missing, its contribution is not stated "
+            "and the rest stays in the unexplained residual."
+        )
+    lines = [intro, *reconciliation.summary_lines(), note]
+    evidence = Evidence(
+        source=current.provider or "validated filing",
+        filing_or_field=current.filing_reference,
+        formula="profit reconciliation from reported lines",
+        inputs={
+            "previous_period_end": previous.period_end.isoformat(),
+            "current_period_end": current.period_end.isoformat(),
+            "previous_net_income": str(reconciliation.previous_net_income),
+            "current_net_income": str(reconciliation.current_net_income),
+            "explained_change": str(reconciliation.explained_change),
+            "unexplained_residual": str(reconciliation.unexplained_residual),
+            "currency": currency,
+        },
+        timestamp=datetime.now(UTC),
+        version="1.0.0",
+        result=str(change),
+        output_label="system_calculated",
+    )
+    return VerifiedExplanation(
+        answer_text="\n".join(lines),
+        mode="deterministic_fallback",
+        language=language,
+        claims=[
+            ClaimCheckResult(
+                claim_text=line,
+                supported=True,
+                supporting_evidence_index=0,
+                reason="arithmetic contribution from reported lines",
+            )
+            for line in lines
+        ],
+        cited_evidence=[evidence],
+        generated_at=datetime.now(UTC),
+    )
+
+
+@dataclass(frozen=True)
+class _TurnContext:
+    """Resolved live-ask context after planner + conversation turn."""
+
+    conversation: AssistantConversationRow
+    action: str
+    plan: QueryPlan
+    company_id: str | None
+    peer_company_ids: list[str]
+    classification: QuestionClassification
+    tool_results: list[ToolResult]
+    named_unstored: str | None = None
+
+
+def _resolve_turn(
+    db: Session,
+    user: User,
+    question: str,
+    *,
+    conversation_id: str | None,
+    request_company_id: str | None,
+    request_peer_ids: list[str] | None,
+) -> _TurnContext:
+    """Planner + conversation turn + tools, resolved to stored ids.
+
+    Entities named in the question win over selected/carried context
+    (switch/compare/correction); clear drops the company; a follow-up
+    date or correction moves the carried period; a topic change keeps
+    the company. The resolved context is persisted before answering,
+    so the next ask in the thread continues from it.
+    """
+    conversation = _load_conversation(db, user, conversation_id)
+    carried_company_id = conversation.company_id
+    carried_label = conversation.company_label
+    if request_company_id is not None and request_company_id != carried_company_id:
+        # The UI selection changed: it becomes the carried company
+        # unless the question itself names another one.
+        carried_company_id = request_company_id
+        carried_label = _company_label(db, request_company_id)
+    state = ConversationState(
+        owner_id=user.id,
+        thread_id=conversation.id,
+        company_ticker=carried_label,
+        peer_tickers=tuple(conversation.peer_company_ids),
+        period_year=conversation.period_year,
+        topic=conversation.topic,
+        language_kind=conversation.language_kind,
+        expertise=conversation.expertise,
+    )
+    outcome = apply_turn(state, question)
+    plan = outcome.plan
+    action = outcome.action
+    company_id: str | None = carried_company_id
+    label: str | None = carried_label
+    peer_ids: list[str] = list(request_peer_ids or conversation.peer_company_ids)
+    named_unstored: str | None = None
+    if action == "clear":
+        company_id = None
+        label = None
+        peer_ids = []
+    elif plan.entities:
+        resolved = [find_company_by_ticker(db, entity.ticker) for entity in plan.entities]
+        first = resolved[0]
+        if first is None:
+            named_unstored = plan.entities[0].name
+            company_id = None
+            label = plan.entities[0].ticker
+            peer_ids = []
+        else:
+            company_id = first.company_id
+            label = plan.entities[0].ticker
+            peer_ids = [
+                company.company_id
+                for company in resolved[1:]
+                if company is not None and company.company_id != company_id
+            ]
+            if len(plan.entities) > 1 and len(peer_ids) < len(plan.entities) - 1:
+                named_unstored = plan.entities[1].name
+    classification = classify_question(question)
+    period_year = classification.period_year or outcome.state.period_year
+    if period_year != classification.period_year:
+        classification = QuestionClassification(
+            intent=classification.intent,
+            metric_ids=classification.metric_ids,
+            rule_ids=classification.rule_ids,
+            period_year=period_year,
+            line_item_keys=classification.line_item_keys,
+        )
+    # Persist the carried context (never claim text).
+    conversation.company_id = company_id
+    conversation.company_label = label
+    conversation.peer_company_ids = peer_ids
+    conversation.period_year = outcome.state.period_year or period_year
+    if company_id is not None and conversation.period_year is None:
+        # Seed the carried period from the latest validated annual
+        # statement so a bare "last year" follow-up has a year to move
+        # from. Failure leaves it unset, never guessed.
+        try:
+            annual_years = [
+                row.period_end.year
+                for row in list_valid_statements(db, company_id)
+                if row.period_type == "annual"
+            ]
+            if annual_years:
+                conversation.period_year = max(annual_years)
+        except Exception:
+            pass
+    conversation.topic = outcome.state.topic
+    conversation.language_kind = outcome.state.language_kind
+    conversation.expertise = outcome.state.expertise
+    conversation = repository.save_conversation(db, conversation)
+    tool_results = _run_plan_tools(
+        db, user, plan, company_id=company_id, peer_company_ids=peer_ids, question=question
+    )
+    return _TurnContext(
+        conversation=conversation,
+        action=action,
+        plan=plan,
+        company_id=company_id,
+        peer_company_ids=peer_ids,
+        classification=classification,
+        tool_results=tool_results,
+        named_unstored=named_unstored,
+    )
+
+
+def _conversation_context(turn: _TurnContext, language: AssistantLanguage) -> ConversationContext:
+    """The persisted context + follow-ups returned with the answer."""
+    state = ConversationState(
+        owner_id=turn.conversation.user_id,
+        thread_id=turn.conversation.id,
+        company_ticker=turn.conversation.company_label if turn.company_id else None,
+        peer_tickers=tuple(turn.peer_company_ids),
+        period_year=turn.conversation.period_year,
+        topic=turn.conversation.topic,
+        language_kind=turn.conversation.language_kind,
+        expertise=turn.conversation.expertise,
+    )
+    follow_ups = list(follow_up_suggestions(state, language))
+    return ConversationContext(
+        conversation_id=turn.conversation.id,
+        action=turn.action,
+        company_id=turn.company_id,
+        company_label=turn.conversation.company_label if turn.company_id else None,
+        peer_company_ids=list(turn.peer_company_ids),
+        period_year=turn.conversation.period_year,
+        topic=turn.conversation.topic,
+        language_kind=turn.conversation.language_kind,
+        expertise=turn.conversation.expertise,
+        follow_ups=follow_ups,
+        plan_intent=turn.plan.intent,
+        tools_used=[result.tool for result in turn.tool_results],
+    )
+
+
+def _save_answer(
+    db: Session,
+    user: User,
+    turn: _TurnContext,
+    *,
+    question: str,
+    language: AssistantLanguage,
+    explanation: VerifiedExplanation,
+    input_method: InputMethod,
+    speak_answer: bool,
+) -> AssistantAnswer:
+    """Save the answer to history in its thread and build the response."""
+    entry = new_history_entry(
+        user_id=user.id,
+        company_id=turn.company_id,
+        question=question,
+        input_method=input_method,
+        language=language,
+        answer=explanation,
+        conversation_id=turn.conversation.id,
+    )
+    repository.save_entry(db, entry)
+    context = _conversation_context(turn, language)
+    return AssistantAnswer(
+        answer=explanation,
+        history_id=entry.id,
+        input_method=input_method,
+        speak_text=explanation.answer_text if speak_answer else None,
+        conversation=context,
+        follow_ups=list(context.follow_ups),
+    )
+
+
+def _answer_turn(
+    db: Session,
+    user: User,
+    turn: _TurnContext,
+    question: str,
+    language: AssistantLanguage,
+    *,
+    roman: bool = False,
+    scope_checked: bool = False,
+) -> VerifiedExplanation:
+    """Answer one resolved turn: clear/clarify/named/company/standalone."""
+    if turn.action == "clear":
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(language, "standalone_cleared", roman=roman),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
+    if turn.plan.needs_clarification:
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(
+                language, "standalone_clarification", roman=roman
+            ),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
+    if turn.company_id is None and turn.named_unstored:
+        return _not_available(
+            language,
+            reason=f"{turn.named_unstored} is not stored in this system yet",
+        )
+    if turn.action == "compare" and turn.named_unstored and not turn.peer_company_ids:
+        return _not_available(
+            language,
+            reason=f"{turn.named_unstored} is not stored in this system yet",
+        )
+    if turn.company_id is not None:
+        classification = turn.classification
+        if turn.action == "compare" and classification.intent != "comparison":
+            classification = QuestionClassification(
+                intent="comparison",
+                metric_ids=classification.metric_ids,
+                rule_ids=classification.rule_ids,
+                period_year=classification.period_year,
+                line_item_keys=classification.line_item_keys,
+            )
+        elif (
+            turn.action in ("switch", "correction", "followup_date")
+            and classification.intent == "unmatched"
+            and not _is_profit_change_question(question)
+        ):
+            classification = QuestionClassification(
+                intent="summary",
+                metric_ids=classification.metric_ids,
+                rule_ids=classification.rule_ids,
+                period_year=classification.period_year,
+                line_item_keys=classification.line_item_keys,
+            )
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            classification,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+        )
+    return standalone.answer_standalone_question(question, language, roman=roman)
+
+
+def _guarded(question: str) -> bool:
+    """True when the non-stock or scope guard will decline/redirect.
+
+    Guarded questions never validate or persist a requested company:
+    an advice question about an unknown company still gets the plain
+    decline, exactly as before conversation persistence.
+    """
+    return query_guard.classify_non_stock_query(question) is not None
+
+
 def ask_question(
     db: Session,
     user: User,
@@ -976,13 +1526,16 @@ def ask_question(
     peer_company_ids: list[str] | None = None,
     input_method: InputMethod = "typed",
     speak_answer: bool = False,
+    conversation_id: str | None = None,
 ) -> AssistantAnswer:
-    """Ask one question and save the verified answer to the user's history (FR-12).
+    """Ask one question in a persisted conversation (FR-12, P09-011..018).
 
-    The request is validated before any input is loaded, so a load
-    failure is never misreported as 404. If the history save fails the
-    ask fails with the standard error — an answer is never returned
-    without its saved record.
+    The planner plans, allowlisted tools run for this caller, and the
+    conversation turn (switch/clear/compare/follow-up/correction/
+    topic) resolves the effective company before answering — a company
+    named in the question wins over the selected one. The answer and
+    its thread context are saved; if the history save fails the ask
+    fails — an answer is never returned without its saved record.
     """
     resolved_language = _resolve_language(language, user)
     clean_question = question.strip()
@@ -992,24 +1545,78 @@ def ask_question(
         raise AssistantDomainError("validation_error", 422)
     if peer_company_ids is not None and len(set(peer_company_ids)) != len(peer_company_ids):
         raise AssistantDomainError("validation_error", 422)
-    classification = classify_question(clean_question)
-    explanation = _answer_question(
-        db, company_id, clean_question, classification, resolved_language, peer_company_ids
+    declined = check_question_scope(clean_question)
+    guarded = declined is not None or _guarded(clean_question)
+    company_stored = True
+    try:
+        get_company(db, company_id)
+    except ValidationDomainError as exc:
+        if not guarded:
+            raise AssistantDomainError(exc.code, exc.status_code) from exc
+        company_stored = False
+    turn = _resolve_turn(
+        db,
+        user,
+        clean_question,
+        conversation_id=conversation_id,
+        request_company_id=company_id if company_stored else None,
+        request_peer_ids=peer_company_ids,
     )
-    entry = new_history_entry(
-        user_id=user.id,
-        company_id=company_id,
+    if declined is not None:
+        explanation = _localize(declined, resolved_language)
+        return _save_answer(
+            db,
+            user,
+            turn,
+            question=clean_question,
+            language=resolved_language,
+            explanation=explanation,
+            input_method=input_method,
+            speak_answer=speak_answer,
+        )
+    if guarded and turn.company_id is None:
+        # Decline/redirect in the selected company's context without
+        # persisting an unvalidated company id.
+        explanation = _answer_question(
+            db,
+            company_id,
+            clean_question,
+            turn.classification,
+            resolved_language,
+            peer_company_ids,
+            tool_results=turn.tool_results,
+        )
+        entry = new_history_entry(
+            user_id=user.id,
+            company_id=None,
+            question=clean_question,
+            input_method=input_method,
+            language=resolved_language,
+            answer=explanation,
+            conversation_id=turn.conversation.id,
+        )
+        repository.save_entry(db, entry)
+        context = _conversation_context(turn, resolved_language)
+        return AssistantAnswer(
+            answer=explanation,
+            history_id=entry.id,
+            input_method=input_method,
+            speak_text=explanation.answer_text if speak_answer else None,
+            conversation=context,
+            follow_ups=list(context.follow_ups),
+        )
+    explanation = _answer_turn(
+        db, user, turn, clean_question, resolved_language, scope_checked=True
+    )
+    return _save_answer(
+        db,
+        user,
+        turn,
         question=clean_question,
-        input_method=input_method,
         language=resolved_language,
-        answer=explanation,
-    )
-    repository.save_entry(db, entry)
-    return AssistantAnswer(
-        answer=explanation,
-        history_id=entry.id,
+        explanation=explanation,
         input_method=input_method,
-        speak_text=explanation.answer_text if speak_answer else None,
+        speak_answer=speak_answer,
     )
 
 
@@ -1023,16 +1630,17 @@ def ask_standalone_question(
     peer_company_ids: list[str] | None = None,
     input_method: InputMethod = "typed",
     speak_answer: bool = False,
+    conversation_id: str | None = None,
 ) -> AssistantAnswer:
     """Ask one question with an optional company (FR-12, FR-19).
 
-    With `company_id` this is exactly the company ask. Without one it
-    answers educational, methodology, and product-help questions
-    deterministically from the published formula catalogue and risk
-    config (`domain/standalone.py`) — no LLM, no company figure, and
-    an honest not-available answer for a company-specific question.
-    Either way the answer is saved to the asker's history (login is
-    required by the router); a standalone row carries a null company.
+    With `company_id` this is exactly the company ask. Without one,
+    the conversation turn still applies: naming a stored company
+    switches the thread to it, "clear company" drops it, and a
+    follow-up continues the carried context. With no company in
+    context it answers educational, methodology, and product-help
+    questions deterministically — no LLM, no company figure, and an
+    honest not-available answer for a company-specific question.
 
     Language: an explicit choice wins. Otherwise the question's own
     script decides — Urdu script answers in Urdu, Roman Urdu answers
@@ -1052,9 +1660,10 @@ def ask_standalone_question(
             peer_company_ids=peer_company_ids,
             input_method=input_method,
             speak_answer=speak_answer,
+            conversation_id=conversation_id,
         )
-    if peer_company_ids:
-        # Peers only mean something against a selected company.
+    if peer_company_ids and conversation_id is None:
+        # Peers only mean something against a selected/carried company.
         raise AssistantDomainError("validation_error", 422)
     roman = False
     if language is not None:
@@ -1068,23 +1677,24 @@ def ask_standalone_question(
             resolved_language = "ur"
         else:
             resolved_language = _resolve_language(None, user)
-    explanation = standalone.answer_standalone_question(
-        clean_question, resolved_language, roman=roman
+    turn = _resolve_turn(
+        db,
+        user,
+        clean_question,
+        conversation_id=conversation_id,
+        request_company_id=None,
+        request_peer_ids=peer_company_ids,
     )
-    entry = new_history_entry(
-        user_id=user.id,
-        company_id=None,
+    explanation = _answer_turn(db, user, turn, clean_question, resolved_language, roman=roman)
+    return _save_answer(
+        db,
+        user,
+        turn,
         question=clean_question,
-        input_method=input_method,
         language=resolved_language,
-        answer=explanation,
-    )
-    repository.save_entry(db, entry)
-    return AssistantAnswer(
-        answer=explanation,
-        history_id=entry.id,
+        explanation=explanation,
         input_method=input_method,
-        speak_text=explanation.answer_text if speak_answer else None,
+        speak_answer=speak_answer,
     )
 
 
@@ -1097,6 +1707,7 @@ def ask_question_by_voice(
     language: str | None = None,
     peer_company_ids: list[str] | None = None,
     speech_adapter: SpeechAdapter | None = None,
+    conversation_id: str | None = None,
 ) -> AssistantAnswer:
     """Ask a spoken question: transcribe, then ask exactly like a typed question (FR-16).
 
@@ -1128,6 +1739,7 @@ def ask_question_by_voice(
         peer_company_ids=peer_company_ids,
         input_method="spoken",
         speak_answer=True,
+        conversation_id=conversation_id,
     )
     try:
         spoken = adapter.speak(answer.answer.answer_text, resolved_language)
@@ -1327,7 +1939,18 @@ def build_tool_executor(db: Session, user: User) -> ToolExecutor:
                 "ok" if hits else "not_available",
                 {
                     "entries": [
-                        {"id": hit.entry.id, "title": hit.entry.title, "claim": hit.claim}
+                        {
+                            "id": hit.entry.id,
+                            "title": hit.entry.title,
+                            "claim": hit.claim,
+                            "collection": hit.entry.collection,
+                            "section": hit.entry.section,
+                            "version": hit.entry.version,
+                            "licence_status": hit.licence_status,
+                            "licence_label": hit.licence_label,
+                            "internal_use_only": "true" if hit.internal_use_only else "false",
+                            "retrieval_method": hit.method_label,
+                        }
                         for hit in hits
                     ]
                 },
@@ -1382,14 +2005,54 @@ def assistant_follow_ups(state: ConversationState, language: str = "en") -> tupl
 
 def history_retention(db: Session, user: User, *, now: datetime | None = None) -> RetentionDecision:
     """Keep/expired split for the caller's own history (P09-027)."""
-    entries = repository.list_entries(db, user.id, limit=_MAX_HISTORY_LIMIT)
+    entries = repository.list_all_entries(db, user.id)
     return retention_decision(entries, owner_id=user.id, now=now or datetime.now(UTC))
 
 
 def export_own_history(db: Session, user: User) -> list[dict[str, object]]:
     """Minimised export of the caller's own history only (P10-007)."""
-    entries = repository.list_entries(db, user.id, limit=_MAX_HISTORY_LIMIT)
+    entries = repository.list_all_entries(db, user.id)
     return export_history(entries, owner_id=user.id)
+
+
+def delete_history_entry(db: Session, user: User, entry_id: str) -> None:
+    """Delete one of the caller's own history entries (P09-027).
+
+    Another user's entry (or a missing id) is 404 — deletion never
+    reveals or touches another account's history.
+    """
+    if repository.get_entry(db, user.id, entry_id) is None:
+        raise AssistantDomainError("not_found", 404)
+    repository.delete_entries(db, user.id, [entry_id])
+
+
+def delete_history_entries(db: Session, user: User, entry_ids: list[str]) -> int:
+    """Delete the caller's own entries among `entry_ids`; returns count.
+
+    Ids belonging to another user are silently excluded by the
+    owner-scoped policy and repository delete.
+    """
+    entries = repository.list_all_entries(db, user.id)
+    deletable = deletable_entry_ids(entries, owner_id=user.id, requested_ids=entry_ids)
+    return repository.delete_entries(db, user.id, list(deletable))
+
+
+def run_history_retention(
+    db: Session, user: User, *, now: datetime | None = None
+) -> dict[str, object]:
+    """Apply the retention policy to the caller's own history.
+
+    Deletes only the owner's expired entries and reports the counts
+    plus the provisional retention length, labelled as provisional.
+    """
+    decision = history_retention(db, user, now=now)
+    deleted = repository.delete_entries(db, user.id, [entry.id for entry in decision.expired])
+    return {
+        "deleted": deleted,
+        "kept": len(decision.keep),
+        "retention_days": decision.retention_days,
+        "provisional": decision.provisional,
+    }
 
 
 __all__ = [
@@ -1409,10 +2072,13 @@ __all__ = [
     "ask_standalone_question",
     "assistant_follow_ups",
     "build_tool_executor",
+    "delete_history_entries",
+    "delete_history_entry",
     "export_own_history",
     "get_history_entry",
     "history_retention",
     "list_history",
     "plan_assistant_query",
+    "run_history_retention",
     "transcribe_audio",
 ]

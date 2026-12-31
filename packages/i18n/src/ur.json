@@ -131,7 +131,18 @@
     "followUpCompany3": "اس عدد کا ماخذ فائلنگ دکھائیں",
     "followUpStandalone1": "مہنگائی سیمنٹ کمپنیوں کو کیسے متاثر کرتی ہے؟",
     "followUpStandalone2": "اسکرینر کیا ہے؟",
-    "followUpStandalone3": "منافع کیوں کم ہو سکتا ہے؟"
+    "followUpStandalone3": "منافع کیوں کم ہو سکتا ہے؟",
+    "conversationHeading": "گفتگو",
+    "contextCompany": "کمپنی",
+    "contextPeriod": "مدت",
+    "contextTopic": "موضوع",
+    "contextAction": "آخری قدم",
+    "clearCompany": "کمپنی صاف کریں",
+    "newConversation": "نئی گفتگو",
+    "lastYearQuestion": "پچھلے سال کے بارے میں کیا ہے؟",
+    "compareQuestion": "ہم عصروں سے موازنہ کریں",
+    "correctionHint": "درستگی کے لیے کہیں کہ آپ کا مطلب کیا تھا، مثلاً: نہیں، 2023 کے لیے۔",
+    "deleteHistoryEntry": "یہ تاریخ اندراج حذف کریں"
   },
   "auth": {
     "errorPasswordRequired": "اپنا پاس ورڈ درج کریں۔",
@@ -246,7 +257,8 @@
     "retry": "دوبارہ کوشش کریں",
     "close": "بند کریں",
     "themeDark": "تاریک",
-    "themeLight": "روشن"
+    "themeLight": "روشن",
+    "delete": "حذف کریں"
   },
   "cover": {
     "heading": "اس منصوبے کے بارے میں",

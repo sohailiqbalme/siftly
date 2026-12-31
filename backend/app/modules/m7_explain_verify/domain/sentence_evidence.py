@@ -57,6 +57,10 @@ class BoundSentence:
     text: str
     evidence_index: int | None = None
     attribution: AttributionKind | None = None
+    # Plain/evaluative/causal LLM statements are bound through the
+    # structured verifier (finding link / linked numbers), not an
+    # evidence index; they still get link/advice/causality checks here.
+    requires_binding: bool = True
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,10 @@ def _check_sentence(
     if not _is_factual(text):
         return SentenceCheck(text, not failures, sentence.evidence_index, tuple(failures))
     index = sentence.evidence_index
+    if index is None and not sentence.requires_binding:
+        if causal_claim_in(text) and classify_attribution(text) == "unsupported_causality":
+            failures.append("unsupported causality: causal claim with no sourced attribution")
+        return SentenceCheck(text, not failures, None, tuple(failures))
     if index is None or index < 0 or index >= len(facts):
         failures.append("factual sentence is not bound to evidence")
         return SentenceCheck(text, False, index, tuple(failures))
@@ -185,7 +193,7 @@ def _check_sentence(
                     failures.append(f"magnitude mismatch: stated {scale_match.group(0)}")
     # Denominator/formula: "per X" or "divided by X" must match.
     denominator_match = re.search(
-        r"(?:per|divided by|over)\s+([a-z' ]+?)(?:[.,;]|\s+in\s+\d{4}\b|$)", lowered
+        r"(?:per|divided by)\s+([a-z' ]+?)(?:[.,;]|\s+in\s+\d{4}\b|$)", lowered
     )
     if denominator_match and fact.denominator:
         claimed = denominator_match.group(1).strip()

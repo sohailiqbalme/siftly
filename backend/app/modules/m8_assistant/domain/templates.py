@@ -366,6 +366,10 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "That name could mean more than one thing, so I will not guess. "
             "Please name the company in full or select it from search, then ask again."
         ),
+        "standalone_cleared": (
+            "Company cleared. Ask what a figure means, or name or select a "
+            "company to ask about its verified figures."
+        ),
         "standalone_named_company": (
             "That question names a specific company, and no company is selected "
             "here. Select that company first so its own verified figures and "
@@ -570,6 +574,10 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "اس نام کا مطلب ایک سے زیادہ ہو سکتا ہے، اس لیے میں اندازہ نہیں لگاؤں گا۔ "
             "براہ کرم کمپنی کا پورا نام لکھیں یا تلاش سے اسے منتخب کریں، پھر دوبارہ پوچھیں۔"
         ),
+        "standalone_cleared": (
+            "کمپنی صاف کر دی گئی ہے۔ کسی عدد کا مطلب پوچھیں، یا کمپنی کا نام لیں "
+            "یا منتخب کریں تاکہ اس کے تصدیق شدہ اعداد پوچھ سکیں۔"
+        ),
         "standalone_named_company": (
             "یہ سوال کسی خاص کمپنی کا نام لیتا ہے، اور یہاں کوئی کمپنی منتخب نہیں۔ "
             "پہلے وہ کمپنی منتخب کریں تاکہ اس کے اپنے تصدیق شدہ اعداد اور شواہد "
@@ -709,6 +717,11 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "Is naam ka matlab aik se zyada ho sakta hai, is liye main andaza nahi "
         "lagaon ga. Company ka pura naam likhein ya search se select karein, "
         "phir dobara poochein."
+    ),
+    "standalone_cleared": (
+        "Company clear kar di gayi hai. Kisi figure ka matlab poochein, ya "
+        "company ka naam lein ya select karein taake us ke verified figures "
+        "pooch sakein."
     ),
     "standalone_named_company": (
         "Yeh sawal kisi khaas company ka naam leta hai, aur yahan koi company "

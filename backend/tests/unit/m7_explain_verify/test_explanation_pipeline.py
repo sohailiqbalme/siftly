@@ -215,3 +215,104 @@ def test_pipeline_false_premise_uncertainty_and_expertise() -> None:
     assert "not available rather than guessed" in student.answer_text
     assert "25%" in student.answer_text and "25%" in analyst.answer_text
     assert "denominator detail" in analyst.answer_text
+
+
+def test_live_llm_path_sentence_evidence_and_bounded_regeneration() -> None:
+    """Round 2: sentence pipeline gates the live LLM draft path (P08-010..018).
+
+    A draft stating the right figure under the wrong year is blocked by
+    sentence-evidence even though the structured verifier passes it;
+    the bounded regeneration redrafts with the failure named and the
+    corrected draft is shown. An always-wrong adapter falls back after
+    the bound, never streaming unchecked text.
+    """
+    from app.contracts.assistant import ExplanationStatement, LlmCallRecord
+    from app.modules.m7_explain_verify import api as m7_api
+    from app.modules.m7_explain_verify.adapters.llm_adapter import (
+        EvidenceContext,
+        LlmDraft,
+        LlmPrompt,
+    )
+    from tests.unit.m6_evidence.example_inputs import make_evidence
+
+    evidence = make_evidence(result="0.25", formula="Net income / Revenue")
+    context = EvidenceContext(
+        metric_id="MET-005",
+        metric_name="Net margin",
+        period="2024-09-30",
+        unit="ratio",
+        currency="USD",
+        issuer="AAPL",
+    )
+
+    class _Adapter:
+        model_name = "controlled-test-adapter"
+        model_version = "test"
+
+        def __init__(self, drafts: list[list[ExplanationStatement]]) -> None:
+            self.drafts = drafts
+            self.calls = 0
+            self.questions: list[str | None] = []
+
+        def explain(self, prompt: LlmPrompt, deadline_seconds: float | None = None) -> LlmDraft:
+            del deadline_seconds
+            self.questions.append(prompt.question)
+            draft = self.drafts[min(self.calls, len(self.drafts) - 1)]
+            self.calls += 1
+            return LlmDraft(statements=list(draft))
+
+        def describe_call(
+            self, prompt: LlmPrompt, draft: LlmDraft, response_ms: float
+        ) -> LlmCallRecord:
+            return LlmCallRecord(
+                model_name=self.model_name,
+                model_version=self.model_version,
+                tokens_used=0,
+                response_ms=response_ms,
+                estimated_cost=Decimal("0"),
+            )
+
+    wrong_year = [
+        ExplanationStatement(
+            kind="number",
+            text="Apple net margin was 0.25 of revenue in 2023.",
+            value="0.25",
+            evidence_index=0,
+        )
+    ]
+    right_year = [
+        ExplanationStatement(
+            kind="number",
+            text="Apple net margin was 0.25 of revenue in 2024.",
+            value="0.25",
+            evidence_index=0,
+        )
+    ]
+    adapter = _Adapter([wrong_year, right_year])
+    explanation = m7_api.explain_evidence(
+        subject="test",
+        question="What is Apple net margin?",
+        evidence=[evidence],
+        contexts=[context],
+        fallback_text="Fallback text.",
+        adapter=adapter,
+    )
+    assert explanation.mode == "llm_verified"
+    assert "2024" in explanation.answer_text
+    assert adapter.calls == 2
+    assert adapter.questions[1] is not None
+    assert "period mismatch" in adapter.questions[1]
+
+    always_wrong = _Adapter([wrong_year])
+    blocked = m7_api.explain_evidence(
+        subject="test",
+        question="What is Apple net margin?",
+        evidence=[evidence],
+        contexts=[context],
+        fallback_text="Fallback text.",
+        adapter=always_wrong,
+    )
+    assert blocked.mode == "deterministic_fallback"
+    assert blocked.answer_text == "Fallback text."
+    assert always_wrong.calls == 3  # first draft + bounded regenerations
+    assert any(not claim.supported for claim in blocked.claims)

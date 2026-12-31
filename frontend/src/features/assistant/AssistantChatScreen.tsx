@@ -4,11 +4,12 @@ import { normalizeLanguage } from "@siftly/i18n";
 import {
   ApiError,
   askAssistant,
+  deleteAssistantHistoryEntry,
   getAssistantHistory,
   getPeers,
   type AssistantAnswerWithFlag,
 } from "../../api/client";
-import type { HistoryEntry, PeerMetric } from "../../api/types";
+import type { AssistantConversationContext, HistoryEntry, PeerMetric } from "../../api/types";
 import { EvidenceDrawer, type EvidenceTraceDetail } from "../../components/EvidenceDrawer";
 import { Icon } from "../../components/Icon";
 import { ErrorState } from "../../components/ScreenStates";
@@ -59,6 +60,7 @@ export function AssistantChatScreen({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<ApiError | null>(null);
   const [peers, setPeers] = useState<PeerMetric[] | null>(null);
+  const [conversation, setConversation] = useState<AssistantConversationContext | null>(null);
   const nextId = useRef(0);
   const activeRequestId = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +103,7 @@ export function AssistantChatScreen({
     peersFetchedRef.current = false;
     activeRequestId.current = null;
     setPeers(null);
+    setConversation(null);
     setEntries([]);
     setSelectedEntryId(null);
     setStoppedNote(false);
@@ -127,7 +130,16 @@ export function AssistantChatScreen({
     activeRequestId.current = entryId;
     setStoppedNote(false);
     try {
-      const answer = await askAssistant(text, askLanguage, ticker ?? undefined);
+      // Once a thread exists, the backend carried context (switch /
+      // clear / compare / follow-up) decides the company; resending
+      // the originally selected ticker would switch it back.
+      const answer = await askAssistant(
+        text,
+        askLanguage,
+        conversation ? undefined : (ticker ?? undefined),
+        conversation?.conversationId,
+      );
+      if (answer.conversation) setConversation(answer.conversation);
       if (activeRequestId.current !== entryId) return;
       setEntries((prev) =>
         prev.map((entry) =>
@@ -262,9 +274,70 @@ export function AssistantChatScreen({
             setQuestion(text);
             inputRef.current?.focus();
           }}
+          onDeleteEntry={(entryId) => {
+            void deleteAssistantHistoryEntry(entryId).then(
+              () => loadHistory(false),
+              () => loadHistory(false),
+            );
+          }}
         />
 
         <div className="stack">
+          {conversation ? (
+            <div className="panel stack" aria-label={t("assistant.conversationHeading")}>
+              <h2 className="panel-heading">{t("assistant.conversationHeading")}</h2>
+              <p className="small muted" role="status">
+                {t("assistant.contextCompany")}:{" "}
+                {conversation.companyLabel ?? t("assistant.noCompany")}
+                {conversation.periodYear
+                  ? ` · ${t("assistant.contextPeriod")}: ${conversation.periodYear}`
+                  : ""}
+                {conversation.topic
+                  ? ` · ${t("assistant.contextTopic")}: ${conversation.topic}`
+                  : ""}
+                {` · ${t("assistant.contextAction")}: ${conversation.action}`}
+              </p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="pill"
+                  disabled={sending || conversation.companyId === null}
+                  onClick={() => send(t("assistant.clearCompany"))}
+                >
+                  {t("assistant.clearCompany")}
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  disabled={sending}
+                  onClick={() => {
+                    setConversation(null);
+                    setEntries([]);
+                    setSelectedEntryId(null);
+                  }}
+                >
+                  {t("assistant.newConversation")}
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  disabled={sending || conversation.companyId === null}
+                  onClick={() => send(t("assistant.lastYearQuestion"))}
+                >
+                  {t("assistant.lastYearQuestion")}
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  disabled={sending || conversation.companyId === null}
+                  onClick={() => send(t("assistant.compareQuestion"))}
+                >
+                  {t("assistant.compareQuestion")}
+                </button>
+              </div>
+              <p className="small muted">{t("assistant.correctionHint")}</p>
+            </div>
+          ) : null}
           <div className="panel stack">
             <AssistantComposer
               standalone={ticker === null}
@@ -361,17 +434,19 @@ export function AssistantChatScreen({
             <div className="panel stack">
               <h2 className="panel-heading">{t("assistant.followUpHeading")}</h2>
               <div className="row">
-                {(ticker === null
-                  ? [
-                      t("assistant.followUpStandalone1"),
-                      t("assistant.followUpStandalone2"),
-                      t("assistant.followUpStandalone3"),
-                    ]
-                  : [
-                      t("assistant.followUpCompany1"),
-                      t("assistant.followUpCompany2"),
-                      t("assistant.followUpCompany3"),
-                    ]
+                {(conversation?.followUps.length
+                  ? conversation.followUps
+                  : ticker === null
+                    ? [
+                        t("assistant.followUpStandalone1"),
+                        t("assistant.followUpStandalone2"),
+                        t("assistant.followUpStandalone3"),
+                      ]
+                    : [
+                        t("assistant.followUpCompany1"),
+                        t("assistant.followUpCompany2"),
+                        t("assistant.followUpCompany3"),
+                      ]
                 ).map((followUp) => (
                   <button
                     key={followUp}

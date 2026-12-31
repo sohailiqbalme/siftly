@@ -259,11 +259,25 @@ export interface CompanySearchOutcome {
   noticeUr: string | null;
 }
 
+export interface AssistantConversationContext {
+  conversationId: string;
+  action: string;
+  companyId: string | null;
+  companyLabel: string | null;
+  peerCompanyIds: string[];
+  periodYear: number | null;
+  topic: string | null;
+  followUps: string[];
+  toolsUsed: string[];
+}
+
 export interface AssistantAnswer {
   text: string;
   figures: Figure[];
   verifierPassed: boolean;
   historyId?: string;
+  conversation?: AssistantConversationContext | null;
+  followUps?: string[];
 }
 
 export interface HistoryEntry {

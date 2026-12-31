@@ -747,7 +747,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assistant/history": {
+    "/api/v1/assistant/history/export": {
         parameters: {
             query?: never;
             header?: never;
@@ -755,12 +755,52 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Own History
-         * @description List the logged-in user's own assistant history, newest first (FR-19.9).
+         * Export Own History
+         * @description Export the caller's own history, minimised (P10-007).
          */
-        get: operations["list_own_history_api_v1_assistant_history_get"];
+        get: operations["export_own_history_api_v1_assistant_history_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/history/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Own History Entries
+         * @description Delete named entries from the caller's own history only (P09-027).
+         */
+        post: operations["delete_own_history_entries_api_v1_assistant_history_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/history/retention/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Own History Retention
+         * @description Delete the caller's expired history under the retention policy.
+         */
+        post: operations["run_own_history_retention_api_v1_assistant_history_retention_run_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -779,6 +819,30 @@ export interface paths {
          * @description Return one history entry, only when it belongs to the caller (FR-19.9).
          */
         get: operations["fetch_history_entry_api_v1_assistant_history__entry_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Own History Entry
+         * @description Delete one entry from the caller's own history (P09-027).
+         */
+        delete: operations["delete_own_history_entry_api_v1_assistant_history__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own History
+         * @description List the logged-in user's own assistant history, newest first (FR-19.9).
+         */
+        get: operations["list_own_history_api_v1_assistant_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1134,6 +1198,8 @@ export interface components {
              * @default false
              */
             speak_answer: boolean;
+            /** Conversation Id */
+            conversation_id?: string | null;
         };
         /**
          * AssistantAnswer
@@ -1158,6 +1224,9 @@ export interface components {
             speak_text?: string | null;
             /** Audio Base64 */
             audio_base64?: string | null;
+            conversation?: components["schemas"]["ConversationContext"] | null;
+            /** Follow Ups */
+            follow_ups?: string[];
             /**
              * Contract Version
              * @default 1.0.0
@@ -1181,6 +1250,8 @@ export interface components {
             user_id: string;
             /** Company Id */
             company_id?: string | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
             /** Question */
             question: string;
             /**
@@ -1805,6 +1876,51 @@ export interface components {
             company_id: string;
             /** Statements */
             statements: components["schemas"]["FinancialStatement"][];
+        };
+        /**
+         * ConversationContext
+         * @description Persisted conversation state returned with one answer (P09-011..017).
+         *
+         *     The client sends `conversation_id` back on the next ask so switch,
+         *     clear, compare, follow-up dates, corrections and topic changes act
+         *     on the same owner-scoped thread. `action` names what this turn did;
+         *     `company_id`/`peer_company_ids` are the carried context after the
+         *     turn (null/empty after a clear). No claim text is carried over.
+         */
+        ConversationContext: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Action */
+            action: string;
+            /** Company Id */
+            company_id?: string | null;
+            /** Company Label */
+            company_label?: string | null;
+            /** Peer Company Ids */
+            peer_company_ids?: string[];
+            /** Period Year */
+            period_year?: number | null;
+            /** Topic */
+            topic?: string | null;
+            /**
+             * Language Kind
+             * @default en
+             */
+            language_kind: string;
+            /**
+             * Expertise
+             * @default general
+             */
+            expertise: string;
+            /** Follow Ups */
+            follow_ups?: string[];
+            /**
+             * Plan Intent
+             * @default
+             */
+            plan_intent: string;
+            /** Tools Used */
+            tools_used?: string[];
         };
         /**
          * CreateApiKeyRequest
@@ -2487,6 +2603,57 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * HistoryDeleteRequest
+         * @description Owner-requested deletion of named history entries (P09-027).
+         */
+        HistoryDeleteRequest: {
+            /** Entry Ids */
+            entry_ids: string[];
+        };
+        /**
+         * HistoryDeleteResponse
+         * @description How many of the caller's own entries were deleted.
+         */
+        HistoryDeleteResponse: {
+            /** Deleted */
+            deleted: number;
+        };
+        /**
+         * HistoryExportEntry
+         * @description One minimised owner history export row (P10-007).
+         */
+        HistoryExportEntry: {
+            /** Question */
+            question: string;
+            /** Answer Text */
+            answer_text: string;
+            /** Language */
+            language: string;
+            /** Company Id */
+            company_id?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Cited Sources */
+            cited_sources?: string[];
+        };
+        /**
+         * HistoryRetentionResponse
+         * @description Retention run outcome for the caller's own history.
+         */
+        HistoryRetentionResponse: {
+            /** Deleted */
+            deleted: number;
+            /** Kept */
+            kept: number;
+            /** Retention Days */
+            retention_days: number;
+            /**
+             * Provisional
+             * @default true
+             */
+            provisional: boolean;
         };
         /**
          * IngestionRequest
@@ -3944,6 +4111,8 @@ export interface components {
              * @default false
              */
             speak_answer: boolean;
+            /** Conversation Id */
+            conversation_id?: string | null;
         };
         /**
          * ThresholdDistance
@@ -4252,6 +4421,8 @@ export interface components {
             language?: ("en" | "ur") | null;
             /** Peer Company Ids */
             peer_company_ids?: string[] | null;
+            /** Conversation Id */
+            conversation_id?: string | null;
         };
     };
     responses: never;
@@ -5988,12 +6159,9 @@ export interface operations {
             };
         };
     };
-    list_own_history_api_v1_assistant_history_get: {
+    export_own_history_api_v1_assistant_history_export_get: {
         parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -6006,7 +6174,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AssistantHistoryEntry"][];
+                    "application/json": components["schemas"]["HistoryExportEntry"][];
                 };
             };
             /** @description Unauthorized */
@@ -6018,13 +6186,75 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+        };
+    };
+    delete_own_history_entries_api_v1_assistant_history_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryDeleteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_own_history_retention_api_v1_assistant_history_retention_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryRetentionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -6060,6 +6290,96 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_own_history_entry_api_v1_assistant_history__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryDeleteResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_history_api_v1_assistant_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantHistoryEntry"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
