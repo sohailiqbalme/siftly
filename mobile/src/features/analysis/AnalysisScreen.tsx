@@ -57,11 +57,13 @@ export function AnalysisScreen({
   onOpenReport,
   onOpenEvidence,
   onOpenAssistant,
+  onOpenStatements,
 }: {
   company: Company;
   onOpenReport: (company: Company) => void;
   onOpenEvidence: (company: Company, reportId: string, figureId: string) => void;
   onOpenAssistant: (company: Company) => void;
+  onOpenStatements?: (company: Company) => void;
 }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
@@ -190,6 +192,16 @@ export function AnalysisScreen({
       >
         <Text style={styles.buttonText}>{t("report.heading")}</Text>
       </Pressable>
+      {onOpenStatements ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("parity.statementsHeading")}
+          onPress={() => onOpenStatements(company)}
+          style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
+        >
+          <Text style={styles.buttonText}>{t("parity.statementsHeading")}</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("assistant.heading")}

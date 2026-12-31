@@ -175,7 +175,9 @@ describe("SearchScreen", () => {
     render(<SearchScreen onSelect={() => undefined} />);
     searchFor("ZZZZ");
     expect(await screen.findByText(NOTICE_EN)).toBeDefined();
-    expect(screen.getByText('No companies found for "ZZZZ".')).toBeDefined();
+    // QA-S3-06: degraded empty is not a true no-match.
+    expect(screen.getByText(/does not mean the company does not exist/)).toBeDefined();
+    expect(screen.queryByText('No companies found for "ZZZZ".')).toBeNull();
   });
 
   test("search is disabled while the query is empty", () => {

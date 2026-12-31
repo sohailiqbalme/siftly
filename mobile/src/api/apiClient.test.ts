@@ -16,6 +16,16 @@ import {
   fetchPeerSuggestions,
   fetchReport,
   searchCompanies,
+  fetchStatements,
+  fetchFilingEvents,
+  fetchReportExport,
+  fetchHistoryExport,
+  runHistoryRetention,
+  listApiKeys,
+  createApiKey,
+  revokeApiKey,
+  adminListUsers,
+  adminDisableUser,
   type ApiErrorShape,
 } from "./apiClient";
 
@@ -118,6 +128,7 @@ describe("searchCompanies", () => {
       degraded: false,
       notice: null,
       noticeUr: null,
+      state: "complete",
     });
   });
 
@@ -137,6 +148,22 @@ describe("searchCompanies", () => {
     );
     expect(outcome.noticeUr).toBe("تلاش کا کچھ حصہ جانچا نہیں جا سکا۔ نتائج نامکمل ہو سکتے ہیں۔");
     expect(outcome.companies).toEqual([testCompany]);
+    expect(outcome.state).toBe("degraded");
+  });
+
+  test("distinguishes degraded no-match from a true no-match (QA-S3-06)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        companies: [],
+        degraded: true,
+        state: "degraded_no_match",
+        notice: "No saved company matches and the directory is unavailable.",
+        notice_ur: "محفوظ کوئی کمپنی نہیں ملتی اور ڈائریکٹری دستیاب نہیں ہے۔",
+      }),
+    );
+    const outcome = await searchCompanies("ZZZZ");
+    expect(outcome.companies).toEqual([]);
+    expect(outcome.state).toBe("degraded_no_match");
   });
 
   test("throws ApiError with the API code on an error response", async () => {
@@ -400,5 +427,99 @@ describe("explain and assistant fetchers", () => {
       "http://127.0.0.1:8000/api/v1/assistant/history/hist-1",
       expect.any(Object),
     );
+  });
+});
+
+describe("slice-4 parity clients", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("statements and filing events hit the existing endpoints", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce(jsonResponse({ company_id: "c1", statements: [] }));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ status: "not_available", events: [], company_id: "c1" }),
+    );
+    expect(await fetchStatements("c1")).toEqual([]);
+    expect((await fetchFilingEvents("c1")).status).toBe("not_available");
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "http://127.0.0.1:8000/api/v1/acquisition/companies/c1/statements",
+      expect.any(Object),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "http://127.0.0.1:8000/api/v1/acquisition/companies/c1/filing-events",
+      expect.any(Object),
+    );
+  });
+
+  test("report export downloads text and binary honestly", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"ok":true}', {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "content-disposition": 'attachment; filename="company-report.json"',
+        },
+      }),
+    );
+    const json = await fetchReportExport("c1", "r1", "json", "en");
+    expect(json.filename).toBe("company-report.json");
+    expect(json.text).toBe('{"ok":true}');
+    expect(json.byteLength).toBeGreaterThan(0);
+    fetchMock.mockResolvedValueOnce(
+      new Response(new Uint8Array([37, 80, 68, 70]), {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+      }),
+    );
+    const pdf = await fetchReportExport("c1", "r1", "pdf", "ur");
+    expect(pdf.text).toBeNull();
+    expect(pdf.base64).toBeTruthy();
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "http://127.0.0.1:8000/api/v1/evidence/companies/c1/reports/r1/export.pdf?language=ur",
+      expect.any(Object),
+    );
+  });
+
+  test("history export and retention use owner endpoints", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"entries":[],"count":0}', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    expect((await fetchHistoryExport()).filename).toBe("assistant-history.json");
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ deleted: 2, kept: 3, retention_days: 365, provisional: true }),
+    );
+    expect((await runHistoryRetention()).deleted).toBe(2);
+  });
+
+  test("api keys and admin users use existing contracts", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    const key = {
+      id: "k1",
+      name: "mine",
+      key_prefix: "sk-test",
+      created_at: "2027-01-01T00:00:00Z",
+      last_used_at: null,
+      revoked_at: null,
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse({ keys: [key] }));
+    expect(await listApiKeys()).toEqual([key]);
+    fetchMock.mockResolvedValueOnce(jsonResponse({ api_key: "secret-once", key }));
+    expect((await createApiKey("mine")).apiKey).toBe("secret-once");
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: "revoked" }));
+    await revokeApiKey("k1");
+    fetchMock.mockResolvedValueOnce(jsonResponse({ users: [] }));
+    expect(await adminListUsers()).toEqual([]);
+    fetchMock.mockResolvedValueOnce(jsonResponse({ user: { id: "u2", is_active: false } }));
+    expect((await adminDisableUser("u2")).is_active).toBe(false);
   });
 });

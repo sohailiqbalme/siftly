@@ -302,11 +302,24 @@ async function searchBackendCompanies(
     // A stale search must not retry behind the newer one.
     { signal, retry: signal ? false : undefined },
   );
+  const companies = res.companies ?? [];
+  const degraded = res.degraded === true;
   return {
-    companies: res.companies ?? [],
-    degraded: res.degraded === true,
+    companies,
+    degraded,
     notice: typeof res.notice === "string" ? res.notice : null,
     notice_ur: typeof res.notice_ur === "string" ? res.notice_ur : null,
+    // QA-S3-06 explicit state; derived only for an older backend that
+    // does not send it yet.
+    state:
+      res.state ??
+      (degraded
+        ? companies.length > 0
+          ? "degraded"
+          : "degraded_no_match"
+        : companies.length > 0
+          ? "complete"
+          : "no_match"),
   };
 }
 
@@ -1466,6 +1479,7 @@ export async function searchCompaniesV3(
     degraded: found.degraded,
     notice: found.notice ?? null,
     noticeUr: found.notice_ur ?? null,
+    state: found.state ?? "complete",
   };
 }
 
@@ -1492,6 +1506,7 @@ export async function searchVerifiedCompanies(
     degraded: found.degraded,
     notice: found.notice ?? null,
     noticeUr: found.notice_ur ?? null,
+    state: found.state ?? "complete",
   };
 }
 
@@ -1898,4 +1913,35 @@ export async function adminDisableUser(userId: string): Promise<UserProfile> {
     { method: "POST" },
   );
   return res.user;
+}
+
+/** Own API keys, metadata only (FR-22.4): GET /api/v1/auth/api-keys. */
+export interface ApiKeyMetadata {
+  id: string;
+  name: string;
+  key_prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+}
+
+export async function listApiKeys(): Promise<ApiKeyMetadata[]> {
+  const res = await requestJson<{ keys?: ApiKeyMetadata[] }>("/api/v1/auth/api-keys", {
+    method: "GET",
+  });
+  return res.keys ?? [];
+}
+
+/** Create an API key; plaintext returned exactly once, never stored. */
+export async function createApiKey(name: string): Promise<{ apiKey: string; key: ApiKeyMetadata }> {
+  const res = await requestJson<{ api_key: string; key: ApiKeyMetadata }>("/api/v1/auth/api-keys", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+  return { apiKey: res.api_key, key: res.key };
+}
+
+/** Revoke one of the caller's own API keys. */
+export async function revokeApiKey(keyId: string): Promise<void> {
+  await requestJson(`/api/v1/auth/api-keys/${encodeURIComponent(keyId)}`, { method: "DELETE" });
 }

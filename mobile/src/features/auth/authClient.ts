@@ -11,8 +11,9 @@ export interface ApiErrorShape {
   request_id?: string;
 }
 
-/** Auth errors on mobile, following the web auth client shape. Sign-in
- * only: register, reset, verify and profile stay web-only for now (D56). */
+/** Auth errors on mobile, following the web auth client shape.
+ * Sign-in plus password reset / email verification (slice-4 parity);
+ * register and profile editing stay web-only for now (D56). */
 export class AuthApiError extends Error {
   readonly code: string;
   readonly messageUr: string;
@@ -115,4 +116,34 @@ export async function logoutAccount(): Promise<AuthMessage> {
   return requestJson<AuthMessage>("/api/v1/auth/logout", {
     method: "POST",
   });
+}
+
+/** Request a password-reset link; identical response for unknown
+ * emails, so account existence is never leaked (FR-19.5). */
+export async function requestPasswordReset(email: string): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/password/reset-request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** Confirm a single-use reset token and set a new password. */
+export async function confirmPasswordReset(input: {
+  token: string;
+  new_password: string;
+}): Promise<AuthMessage> {
+  return requestJson<AuthMessage>("/api/v1/auth/password/reset-confirm", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/** Verify an email address with its single-use token (FR-19.11).
+ * Verification does not sign the user in by itself. */
+export async function verifyEmailToken(token: string): Promise<UserProfile> {
+  const res = await requestJson<{ user: UserProfile }>("/api/v1/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return res.user;
 }

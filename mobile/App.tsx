@@ -34,6 +34,8 @@ import { MarketScreen } from "./src/features/market/MarketScreen";
 import { MoreScreen } from "./src/features/more/MoreScreen";
 import { PeersScreen } from "./src/features/peers/PeersScreen";
 import { SavedScreen } from "./src/features/saved/SavedScreen";
+import { StatementsScreen } from "./src/features/company/StatementsScreen";
+import { AccountParityPanel } from "./src/features/auth/AccountParityPanel";
 import { SearchScreen } from "./src/features/search/SearchScreen";
 import { SettingsScreen } from "./src/features/settings/SettingsScreen";
 import { TickerTape } from "./src/features/shell/TickerTape";
@@ -65,6 +67,7 @@ type AppView =
   | "privacy"
   | "terms"
   | "disclosures"
+  | "statements"
   | "account";
 
 type Tab = "market" | "peers" | "company" | "assistant" | "more";
@@ -77,6 +80,7 @@ const GATED_VIEWS: AppView[] = [
   "analysis",
   "report",
   "evidence",
+  "statements",
   "assistant",
   "voice",
   "saved",
@@ -93,7 +97,8 @@ const TABS: { tab: Tab; view: AppView; icon: IconName; labelKey: string }[] = [
 function activeTab(view: AppView): Tab {
   if (view === "market") return "market";
   if (view === "peers") return "peers";
-  if (["company", "search", "analysis", "report", "evidence"].includes(view)) return "company";
+  if (["company", "search", "analysis", "report", "evidence", "statements"].includes(view))
+    return "company";
   if (view === "assistant" || view === "voice") return "assistant";
   return "more";
 }
@@ -382,6 +387,7 @@ function AppShell() {
                   onOpenReport={() => goTo("report")}
                   onOpenEvidence={openEvidence}
                   onOpenAssistant={() => goTo("assistant")}
+                  onOpenStatements={() => goTo("statements")}
                 />
                 <CompanyNotAvailable />
               </View>
@@ -451,6 +457,7 @@ function AppShell() {
                   }}
                 />
               )}
+              <AccountParityPanel user={user} />
             </View>
           ) : null}
           {view === "search" ? <SearchScreen onSelect={selectCompany} /> : null}
@@ -462,6 +469,7 @@ function AppShell() {
                 onOpenReport={() => goTo("report")}
                 onOpenEvidence={openEvidence}
                 onOpenAssistant={() => goTo("assistant")}
+                onOpenStatements={() => goTo("statements")}
               />
               <CompanyNotAvailable />
             </View>
@@ -471,6 +479,13 @@ function AppShell() {
               key={company.company_id}
               company={company}
               onOpenEvidence={openEvidence}
+              onBack={() => goTo("analysis")}
+            />
+          ) : null}
+          {view === "statements" && company ? (
+            <StatementsScreen
+              key={company.company_id}
+              company={company}
               onBack={() => goTo("analysis")}
             />
           ) : null}

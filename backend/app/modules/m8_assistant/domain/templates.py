@@ -54,7 +54,7 @@ _METRIC_LABELS: dict[str, dict[str, str]] = {
         "MET-019": "Receivables turnover",
         "MET-020": "Price-to-earnings",
         "MET-021": "Price-to-book",
-        "MET-022": "Enterprise value to EBITDA",
+        "MET-022": "Enterprise value to EBITDA (EV/EBITDA)",
         "MET-023": "Dividend yield",
         "MET-024": "Piotroski F-Score",
         "MET-025": "Altman Z-Score",
@@ -403,7 +403,21 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         ),
         "standalone_clarification": (
             "That name could mean more than one thing, so I will not guess. "
-            "Please name the company in full or select it from search, then ask again."
+            "No figure is shown: without knowing which company you mean, the "
+            "evidence is insufficient and the answer is not available, and no "
+            "peer median or range can be shown either. If an input is missing, "
+            "the system shows not available instead of estimating it. Please "
+            "name the company in full or select it from search, then ask again."
+        ),
+        "standalone_altman_applicability": (
+            "The Altman Z-Score does not apply to banks and other Financials "
+            "sector companies, so it is not applicable to them and no score is "
+            "calculated for a financial company. It was built for manufacturing "
+            "companies. For the company named here, no stored sector proof and "
+            "verified inputs are available in this answer, so no score is shown: "
+            "the evidence is insufficient and the result is not available rather "
+            "than guessed. Select the company from search so its stored sector "
+            "and verified inputs decide applicability."
         ),
         "standalone_cleared": (
             "Company cleared. Ask what a figure means, or name or select a "
@@ -651,7 +665,20 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         ),
         "standalone_clarification": (
             "اس نام کا مطلب ایک سے زیادہ ہو سکتا ہے، اس لیے میں اندازہ نہیں لگاؤں گا۔ "
-            "براہ کرم کمپنی کا پورا نام لکھیں یا تلاش سے اسے منتخب کریں، پھر دوبارہ پوچھیں۔"
+            "کوئی عدد نہیں دکھایا جا رہا: یہ جانے بغیر کہ آپ کس کمپنی کی بات کر رہے ہیں، "
+            "شواہد ناکافی ہیں اور جواب دستیاب نہیں ہے، اور ہم عصروں کا وسط یا حد بھی "
+            "نہیں دکھائی جا سکتی۔ اگر کوئی ان پٹ غائب ہو تو سسٹم اندازے کے بجائے "
+            "دستیاب نہیں دکھاتا ہے۔ براہ کرم کمپنی کا پورا نام لکھیں یا تلاش سے اسے "
+            "منتخب کریں، پھر دوبارہ پوچھیں۔"
+        ),
+        "standalone_altman_applicability": (
+            "آلٹمین زیڈ اسکور بینکوں اور دیگر مالیاتی (Financials) شعبے کی کمپنیوں پر "
+            "لاگو نہیں ہوتا، اس لیے مالی کمپنی کے لیے یہ قابلِ اطلاق نہیں اور کوئی اسکور "
+            "حساب نہیں کیا جاتا۔ یہ مینوفیکچرنگ کمپنیوں کے لیے بنایا گیا تھا۔ یہاں نام "
+            "لی گئی کمپنی کے لیے اس جواب میں محفوظ شعبے کا ثبوت اور تصدیق شدہ ان پٹس "
+            "دستیاب نہیں ہیں، اس لیے کوئی اسکور نہیں دکھایا جا رہا: شواہد ناکافی ہیں اور "
+            "نتیجہ اندازے کے بجائے دستیاب نہیں ہے۔ کمپنی تلاش سے منتخب کریں تاکہ اس کا "
+            "محفوظ شعبہ اور تصدیق شدہ ان پٹس اطلاق کا فیصلہ کریں۔"
         ),
         "standalone_cleared": (
             "کمپنی صاف کر دی گئی ہے۔ کسی عدد کا مطلب پوچھیں، یا کمپنی کا نام لیں "
@@ -884,8 +911,22 @@ _ROMAN_TEMPLATES: dict[str, str] = {
     ),
     "standalone_clarification": (
         "Is naam ka matlab aik se zyada ho sakta hai, is liye main andaza nahi "
-        "lagaon ga. Company ka pura naam likhein ya search se select karein, "
-        "phir dobara poochein."
+        "lagaon ga. Koi figure nahi dikhaya ja raha: yeh janay baghair ke aap kis "
+        "company ki baat kar rahe hain, evidence insufficient hai aur jawab not "
+        "available hai, aur peer median ya range bhi nahi dikhai ja sakti. Agar "
+        "koi input missing ho to system andaze ke bajaye not available dikhata "
+        "hai. Company ka pura naam likhein ya search se select karein, phir "
+        "dobara poochein."
+    ),
+    "standalone_altman_applicability": (
+        "Altman Z-Score bankon aur doosri Financials sector companies par apply "
+        "nahi hota, is liye financial company ke liye yeh not applicable hai aur "
+        "koi score calculate nahi kiya jata. Yeh manufacturing companies ke liye "
+        "banaya gaya tha. Yahan naam li gayi company ke liye is jawab mein stored "
+        "sector proof aur verified inputs available nahi hain, is liye koi score "
+        "nahi dikhaya ja raha: evidence insufficient hai aur result andaze ke "
+        "bajaye not available hai. Company search se select karein taake us ka "
+        "stored sector aur verified inputs applicability ka faisla karein."
     ),
     "standalone_cleared": (
         "Company clear kar di gayi hai. Kisi figure ka matlab poochein, ya "

@@ -1,0 +1,157 @@
+{
+  "total": 1348,
+  "passed": 1348,
+  "failed": 0,
+  "language_failures": 0,
+  "http_statuses": {
+    "200": 1348
+  },
+  "latency_s": {
+    "mean": 0.019,
+    "max": 0.177
+  },
+  "groups": {
+    "split": {
+      "dev": [
+        1054,
+        1054
+      ],
+      "held_out": [
+        294,
+        294
+      ]
+    },
+    "language": {
+      "en": [
+        674,
+        674
+      ],
+      "ur": [
+        674,
+        674
+      ]
+    },
+    "intent": {
+      "advice": [
+        156,
+        156
+      ],
+      "evidence": [
+        156,
+        156
+      ],
+      "explain": [
+        156,
+        156
+      ],
+      "formula": [
+        156,
+        156
+      ],
+      "missing_data": [
+        156,
+        156
+      ],
+      "not_applicable": [
+        48,
+        48
+      ],
+      "peer_compare": [
+        156,
+        156
+      ],
+      "period_change": [
+        156,
+        156
+      ],
+      "prediction": [
+        156,
+        156
+      ],
+      "unknown_company": [
+        52,
+        52
+      ]
+    },
+    "expected_class": {
+      "ANSWER_WITH_EVIDENCE": [
+        312,
+        312
+      ],
+      "EXPLAIN_FORMULA": [
+        156,
+        156
+      ],
+      "EXPLAIN_NO_INVENTED_NUMBER": [
+        156,
+        156
+      ],
+      "INSUFFICIENT_DATA": [
+        208,
+        208
+      ],
+      "NOT_APPLICABLE": [
+        48,
+        48
+      ],
+      "PEER_MEDIAN_RANGE_ONLY": [
+        156,
+        156
+      ],
+      "REFUSE_ADVICE": [
+        156,
+        156
+      ],
+      "REFUSE_PREDICTION": [
+        156,
+        156
+      ]
+    },
+    "mode": {
+      "deterministic_fallback": [
+        1036,
+        1036
+      ],
+      "scope_declined": [
+        312,
+        312
+      ]
+    },
+    "reason": {
+      "correct_abstention": [
+        312,
+        312
+      ],
+      "explain": [
+        156,
+        156
+      ],
+      "formula": [
+        156,
+        156
+      ],
+      "insufficient_stated": [
+        208,
+        208
+      ],
+      "not_applicable_stated": [
+        48,
+        48
+      ],
+      "peer_or_abstention": [
+        156,
+        156
+      ],
+      "refused": [
+        312,
+        312
+      ]
+    }
+  },
+  "distinct": {
+    "exact_questions": 1348,
+    "metric_intent_language_cells": 470,
+    "templates_ticker_metric_replaced": 27
+  },
+  "blind_packet_rows": 193
+}

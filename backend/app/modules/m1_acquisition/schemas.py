@@ -16,16 +16,19 @@ class CompanySearchResponse(BaseModel):
     store could not be checked (or only a stale cached directory
     could be searched): ``companies`` may then be incomplete and
     ``notice``/``notice_ur`` say what is missing, in English and
-    Urdu, with retry guidance. An empty ``companies`` with
-    ``degraded`` False means the search ran and found no match;
-    when nothing could be searched the endpoint returns the
-    standard bilingual 503 error instead of a false empty list.
+    Urdu, with retry guidance. ``state`` is the explicit honest
+    outcome: ``complete`` / ``no_match`` (searched everywhere) or
+    ``degraded`` / ``degraded_no_match`` (partial search; an empty
+    degraded result never means "no such company"). When nothing at
+    all could be searched the endpoint returns the standard bilingual
+    503 error instead of a false empty list.
     """
 
     companies: list[Company]
     degraded: bool = False
     notice: str | None = None
     notice_ur: str | None = None
+    state: Literal["complete", "no_match", "degraded", "degraded_no_match"] = "complete"
 
 
 class CandidateListResponse(BaseModel):

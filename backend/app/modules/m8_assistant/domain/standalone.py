@@ -515,6 +515,20 @@ def answer_standalone_question(
     # Names in the question resolve before any selected context
     # (P09-010): material ambiguity clarifies, a named company with
     # none selected asks for that company, never a guessed figure.
+    # Altman applicability (QA-S3-07): a value/evidence/change question
+    # about the Altman Z-Score with no selected company must state the
+    # Financials exclusion and the insufficient-inputs abstention, never
+    # a generic evidence/method answer and never a guessed sector. The
+    # exclusion comes from config/metrics.yaml (MET-025 exclude_sectors:
+    # Financials); sector proof for a named company needs its stored
+    # record, so applicability for that company is not asserted here.
+    # Definition questions keep the catalogue definition, whose wording
+    # already states the same exclusion.
+    if "MET-025" in classification.metric_ids and classification.intent != "definition":
+        return _answer(
+            templates.standalone_text(language, "standalone_altman_applicability", roman=roman),
+            language,
+        )
     resolution = resolve_entities(clean)
     # Definition/formula questions need no company resolution either:
     # an ambiguous ticker ("MS") must not block explaining the metric

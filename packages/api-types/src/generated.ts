@@ -56,10 +56,12 @@ export interface paths {
          * @description Search supported companies by name or ticker (FR-1, per-IP rate limited).
          *
          *     Degrades honestly when the directory provider fails: local or
-         *     stale-cached results return 200 with ``degraded`` True and a
-         *     bilingual notice with retry guidance; only when nothing could
-         *     be searched does it return the standard bilingual 503 error —
-         *     never a false empty list (FR-24).
+         *     stale-cached results (or a degraded empty list when saved
+         *     companies were searched and none matched) return 200 with
+         *     ``degraded`` True, an explicit ``state`` and a bilingual notice
+         *     with retry guidance; only when nothing at all could be searched
+         *     does it return the standard bilingual 503 error — never a false
+         *     empty list (FR-24).
          */
         get: operations["search_companies_endpoint_api_v1_acquisition_companies_search_get"];
         put?: never;
@@ -1873,10 +1875,12 @@ export interface components {
          *     store could not be checked (or only a stale cached directory
          *     could be searched): ``companies`` may then be incomplete and
          *     ``notice``/``notice_ur`` say what is missing, in English and
-         *     Urdu, with retry guidance. An empty ``companies`` with
-         *     ``degraded`` False means the search ran and found no match;
-         *     when nothing could be searched the endpoint returns the
-         *     standard bilingual 503 error instead of a false empty list.
+         *     Urdu, with retry guidance. ``state`` is the explicit honest
+         *     outcome: ``complete`` / ``no_match`` (searched everywhere) or
+         *     ``degraded`` / ``degraded_no_match`` (partial search; an empty
+         *     degraded result never means "no such company"). When nothing at
+         *     all could be searched the endpoint returns the standard bilingual
+         *     503 error instead of a false empty list.
          */
         CompanySearchResponse: {
             /** Companies */
@@ -1890,6 +1894,12 @@ export interface components {
             notice?: string | null;
             /** Notice Ur */
             notice_ur?: string | null;
+            /**
+             * State
+             * @default complete
+             * @enum {string}
+             */
+            state: "complete" | "no_match" | "degraded" | "degraded_no_match";
         };
         /**
          * CompanyStatementsResponse

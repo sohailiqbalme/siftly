@@ -427,7 +427,9 @@ describe("SearchScreen", () => {
     render(<SearchScreen onSelectCompany={() => undefined} />);
     typeQuery("nomatch");
     expect(await screen.findByText(NOTICE_EN)).toBeDefined();
-    expect(screen.getByText("No company matches that search.")).toBeDefined();
+    // QA-S3-06: degraded empty is not a true no-match.
+    expect(screen.getByText(/does not mean the company does not exist/)).toBeDefined();
+    expect(screen.queryByText("No company matches that search.")).toBeNull();
   });
 
   test("grouped results: formulas from the catalogue, lessons and filings not available", async () => {

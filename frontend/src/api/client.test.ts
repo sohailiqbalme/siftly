@@ -1008,7 +1008,25 @@ describe("client", () => {
       degraded: false,
       notice: null,
       noticeUr: null,
+      state: "complete",
     });
+  });
+
+  test("search distinguishes degraded no-match from a true no-match (QA-S3-06)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockFetch(() => ({
+        companies: [],
+        degraded: true,
+        state: "degraded_no_match",
+        notice: "No saved company matches and the directory is unavailable.",
+        notice_ur: "محفوظ کوئی کمپنی نہیں ملتی اور ڈائریکٹری دستیاب نہیں ہے۔",
+      })),
+    );
+    const outcome = await searchCompaniesV3("zzzz", null);
+    expect(outcome.results).toEqual([]);
+    expect(outcome.state).toBe("degraded_no_match");
+    expect(outcome.degraded).toBe(true);
   });
 
   test("search keeps the degraded bilingual notice instead of dropping it", async () => {

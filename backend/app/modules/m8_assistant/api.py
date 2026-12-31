@@ -1664,6 +1664,25 @@ def _answer_turn(
         check_question_scope(question) is not None or turn.classification.intent == "definition"
     ):
         return standalone.answer_standalone_question(question, language, roman=roman)
+    # Altman applicability (QA-S3-07): with no stored/selected company,
+    # state the Financials exclusion + insufficient verified inputs
+    # instead of a bare clarification / not-stored line. No sector is
+    # guessed for the named company and no score is stated.
+    if (
+        turn.company_id is None
+        and "MET-025" in turn.classification.metric_ids
+        and turn.classification.intent != "definition"
+    ):
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(
+                language, "standalone_altman_applicability", roman=roman
+            ),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
     if turn.plan.needs_clarification:
         return VerifiedExplanation(
             answer_text=templates.standalone_text(

@@ -120,6 +120,7 @@ def test_healthy_search_is_not_degraded(search_db: Session) -> None:
         "sec:0000000003",
     ]
     assert outcome.degraded is False
+    assert outcome.state == "complete"
     assert outcome.notice_en is None
     assert outcome.notice_ur is None
 
@@ -130,6 +131,7 @@ def test_healthy_no_match_is_a_true_empty(search_db: Session) -> None:
     outcome = search_companies_detailed("ZZZZ", db=search_db, edgar_client=client)
     assert outcome.companies == []
     assert outcome.degraded is False
+    assert outcome.state == "no_match"
 
 
 @pytest.mark.parametrize(
@@ -168,16 +170,46 @@ def test_malformed_directory_is_not_a_false_empty(
     assert outcome.degraded is True
 
 
-def test_provider_failure_with_no_local_match_raises_503(search_db: Session) -> None:
-    """Nothing found and directory down: honest 503, never a false empty list."""
+def test_provider_failure_with_no_local_match_is_degraded_no_match(
+    search_db: Session,
+) -> None:
+    """QA-S3-06: saved companies searched, none matched, directory down.
+
+    Distinct from a true no-match (degraded False, state no_match) and
+    from provider-down 503 (nothing searchable): 200-style degraded
+    empty outcome whose notice says this does not mean the company
+    does not exist. No fake results are invented.
+    """
+    client = FakeDirectoryClient(error=_provider_down())
+    outcome = search_companies_detailed("AAPL", db=search_db, edgar_client=client)
+    assert outcome.companies == []
+    assert outcome.degraded is True
+    assert outcome.state == "degraded_no_match"
+    assert outcome.notice_en is not None
+    assert "does not mean the company does not exist" in outcome.notice_en
+    assert "try again" in outcome.notice_en
+    assert outcome.notice_ur is not None
+    assert "دوبارہ کوشش" in outcome.notice_ur
+    # The list-only view returns the same honest empty list.
+    assert search_companies("AAPL", db=search_db, edgar_client=client) == []
+
+
+def test_provider_failure_with_nothing_searchable_raises_503() -> None:
+    """Local store down AND directory down: honest 503, never false empty."""
+
+    class BrokenSession:
+        def get_bind(self) -> object:
+            raise RuntimeError("database unavailable")
+
     client = FakeDirectoryClient(error=_provider_down())
     with pytest.raises(AcquisitionDomainError) as exc_info:
-        search_companies_detailed("AAPL", db=search_db, edgar_client=client)
+        search_companies_detailed(
+            "AAPL",
+            db=BrokenSession(),  # type: ignore[arg-type]
+            edgar_client=client,
+        )
     assert exc_info.value.code == "provider_unavailable"
     assert exc_info.value.status_code == 503
-    # The list-only view behaves the same.
-    with pytest.raises(AcquisitionDomainError):
-        search_companies("AAPL", db=search_db, edgar_client=client)
 
 
 def test_stale_cached_directory_is_served_when_refresh_fails(
@@ -262,16 +294,21 @@ def test_search_endpoint_degrades_to_local_on_provider_503(
     assert "دوبارہ کوشش" in body["notice_ur"]
 
 
-def test_search_endpoint_503_bilingual_when_nothing_searchable(
+def test_search_endpoint_degraded_no_match_when_provider_down(
     search_db: Session,
 ) -> None:
-    """HTTP: provider 503 + no local match -> standard bilingual 503 shape."""
+    """HTTP QA-S3-06: provider 503 + no local match -> 200 degraded_no_match.
+
+    The empty list is explicitly degraded with a bilingual notice, so
+    it cannot be read as a true no-match; no fake company is returned.
+    """
     transport = httpx.MockTransport(lambda _req: httpx.Response(503, json={"error": "busy"}))
     with _endpoint_client(search_db, transport) as client:
         response = client.get("/api/v1/acquisition/companies/search", params={"q": "AAPL"})
-    assert response.status_code == 503
+    assert response.status_code == 200
     body = response.json()
-    assert body["error"] == "provider_unavailable"
-    assert "try again" in body["message"]
-    assert body["message_ur"]
-    assert body["request_id"]
+    assert body["companies"] == []
+    assert body["degraded"] is True
+    assert body["state"] == "degraded_no_match"
+    assert "does not mean the company does not exist" in body["notice"]
+    assert "دوبارہ کوشش" in body["notice_ur"]

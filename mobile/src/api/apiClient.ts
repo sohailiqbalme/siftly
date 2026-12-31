@@ -17,11 +17,16 @@ type CompanySearchResponse = components["schemas"]["CompanySearchResponse"];
  * (English) and `noticeUr` (Urdu) say what is missing. Both notices
  * are null when the search ran in full.
  */
+export type CompanySearchState = "complete" | "no_match" | "degraded" | "degraded_no_match";
+
 export interface CompanySearchOutcome {
   companies: Company[];
   degraded: boolean;
   notice: string | null;
   noticeUr: string | null;
+  /** Explicit honest state (QA-S3-06): degraded_no_match never means
+   * "no such company". */
+  state: CompanySearchState;
 }
 export type MetricResult = components["schemas"]["MetricResult"];
 export type ChartSeries = components["schemas"]["ChartSeries"];
@@ -137,11 +142,22 @@ export async function searchCompanies(query: string): Promise<CompanySearchOutco
   // The degraded notice fields are normalised, never dropped: a
   // missing or non-string value reads as null, so screens render a
   // notice only when the backend actually sent one (BUG-02).
+  const companies = res.companies ?? [];
+  const degraded = res.degraded === true;
   return {
-    companies: res.companies ?? [],
-    degraded: res.degraded === true,
+    companies,
+    degraded,
     notice: typeof res.notice === "string" ? res.notice : null,
     noticeUr: typeof res.notice_ur === "string" ? res.notice_ur : null,
+    state:
+      res.state ??
+      (degraded
+        ? companies.length > 0
+          ? "degraded"
+          : "degraded_no_match"
+        : companies.length > 0
+          ? "complete"
+          : "no_match"),
   };
 }
 
@@ -369,4 +385,150 @@ export function fetchMacro(): Promise<MacroData> {
 /** Backend health/config payload, for honest source-card status. */
 export async function fetchHealth(): Promise<Record<string, unknown>> {
   return requestJson<Record<string, unknown>>("/health", { method: "GET" });
+}
+
+/* ------------------------------------------------------------------ */
+/* Slice-4 parity: statements, filing events, report export, history  */
+/* retention/export, API keys and admin users — existing backend      */
+/* contracts only (no new endpoints, no invented data).               */
+/* ------------------------------------------------------------------ */
+
+export type FinancialStatement = components["schemas"]["FinancialStatement"];
+export type FilingEventCheck = components["schemas"]["FilingEventCheck"];
+export type ApiKeyMetadata = components["schemas"]["ApiKeyMetadataResponse"];
+export type HistoryRetention = components["schemas"]["HistoryRetentionResponse"];
+
+/** Stored canonical statements for a company (FR-2 surface). */
+export async function fetchStatements(companyId: string): Promise<FinancialStatement[]> {
+  const res = await requestJson<{ statements?: FinancialStatement[] }>(
+    `/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/statements`,
+    { method: "GET" },
+  );
+  return res.statements ?? [];
+}
+
+/** Dated filing-event check (OBS-001); not_available stays honest. */
+export async function fetchFilingEvents(companyId: string): Promise<FilingEventCheck> {
+  return requestJson<FilingEventCheck>(
+    `/api/v1/acquisition/companies/${encodeURIComponent(companyId)}/filing-events`,
+    { method: "GET" },
+  );
+}
+
+export interface DownloadedExport {
+  filename: string;
+  contentType: string;
+  byteLength: number;
+  /** Text body for json/csv; null for binary pdf/xlsx. */
+  text: string | null;
+  /** Base64 body for binary formats, for the OS share sheet. */
+  base64: string | null;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function downloadExport(path: string, fallbackName: string): Promise<DownloadedExport> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "GET",
+      credentials: "include",
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new ApiError(NETWORK_ERROR, 0);
+  }
+  if (!response.ok) {
+    throw new ApiError((await parseJsonBody(response)) as ApiErrorShape, response.status);
+  }
+  const buffer = await response.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const contentType = response.headers.get("content-type") ?? "application/octet-stream";
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const rawFilename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+  const filename = rawFilename.split(/[\\/]/).pop()?.trim() || fallbackName;
+  const isText = /json|csv|text/.test(contentType) || /\.(json|csv)$/.test(filename);
+  return {
+    filename,
+    contentType,
+    byteLength: bytes.byteLength,
+    text: isText ? new TextDecoder().decode(bytes) : null,
+    base64: isText ? null : bytesToBase64(bytes),
+  };
+}
+
+/** Report evidence-bundle export (login required, same as web). */
+export async function fetchReportExport(
+  companyId: string,
+  reportId: string,
+  format: "json" | "csv" | "pdf" | "xlsx",
+  language: "en" | "ur",
+): Promise<DownloadedExport> {
+  const query = format === "pdf" || format === "xlsx" ? `?language=${language}` : "";
+  return downloadExport(
+    `/api/v1/evidence/companies/${encodeURIComponent(companyId)}` +
+      `/reports/${encodeURIComponent(reportId)}/export.${format}${query}`,
+    `company-report.${format}`,
+  );
+}
+
+/** Own assistant-history export.json (owner only, minimised). */
+export async function fetchHistoryExport(): Promise<DownloadedExport> {
+  return downloadExport("/api/v1/assistant/history/export.json", "assistant-history.json");
+}
+
+/** Apply the (provisional) retention policy to own history. */
+export async function runHistoryRetention(): Promise<HistoryRetention> {
+  return requestJson<HistoryRetention>("/api/v1/assistant/history/retention/run", {
+    method: "POST",
+  });
+}
+
+/** Own API keys, metadata only (FR-22.4). */
+export async function listApiKeys(): Promise<ApiKeyMetadata[]> {
+  const res = await requestJson<{ keys?: ApiKeyMetadata[] }>("/api/v1/auth/api-keys", {
+    method: "GET",
+  });
+  return res.keys ?? [];
+}
+
+/** Create an API key; the plaintext is returned exactly once. */
+export async function createApiKey(name: string): Promise<{ apiKey: string; key: ApiKeyMetadata }> {
+  const res = await requestJson<{ api_key: string; key: ApiKeyMetadata }>("/api/v1/auth/api-keys", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+  return { apiKey: res.api_key, key: res.key };
+}
+
+/** Revoke one of the caller's own API keys. */
+export async function revokeApiKey(keyId: string): Promise<void> {
+  await requestJson(`/api/v1/auth/api-keys/${encodeURIComponent(keyId)}`, { method: "DELETE" });
+}
+
+export type AdminUser = components["schemas"]["User"];
+
+/** Admin user list (FR-19.8, Admin role only; backend enforces). */
+export async function adminListUsers(limit = 50, offset = 0): Promise<AdminUser[]> {
+  const res = await requestJson<{ users?: AdminUser[] }>(
+    `/api/v1/auth/users?limit=${limit}&offset=${offset}`,
+    { method: "GET" },
+  );
+  return res.users ?? [];
+}
+
+/** Disable a user and revoke their sessions (Admin role only). */
+export async function adminDisableUser(userId: string): Promise<AdminUser> {
+  const res = await requestJson<{ user: AdminUser }>(
+    `/api/v1/auth/users/${encodeURIComponent(userId)}/disable`,
+    { method: "POST" },
+  );
+  return res.user;
 }

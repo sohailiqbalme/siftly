@@ -48,6 +48,9 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
           { status: 200 },
         );
       }
+      if (url === "/api/v1/auth/api-keys") {
+        return new Response(JSON.stringify({ keys: [] }), { status: 200 });
+      }
       return new Response("{}", { status: 404 });
     });
 
@@ -150,6 +153,9 @@ describe("ProfilePanel (via AuthWorkspace)", () => {
         return new Response(JSON.stringify({ user: { ...sampleUser, name: "Sohail Updated" } }), {
           status: 200,
         });
+      }
+      if (url === "/api/v1/auth/api-keys") {
+        return new Response(JSON.stringify({ keys: [] }), { status: 200 });
       }
       return new Response("{}", { status: 404 });
     });

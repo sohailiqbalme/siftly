@@ -161,3 +161,73 @@ def test_unmatched_is_honest() -> None:
     answer = answer_standalone_question("blabla xyzzy", "en")
     assert "won't guess" in answer.answer_text
     assert answer.mode == "deterministic_fallback"
+
+
+def test_altman_value_question_states_financials_applicability() -> None:
+    """QA-S3-07: Altman value/evidence questions state the exclusion.
+
+    No sector is guessed for the named company and no score is stated:
+    the answer says Financials are not applicable and that stored sector
+    proof / verified inputs are insufficient here (EN, UR, Roman Urdu).
+    """
+    for question in (
+        "What is the Altman Z-Score for JPM?",
+        "Show Altman Z-Score evidence for BAC.",
+        "Show Altman Z-Score evidence for V.",
+        "How did Altman Z-Score change for MS versus prior period?",
+    ):
+        answer = answer_standalone_question(question, "en")
+        assert "does not apply" in answer.answer_text
+        assert "Financials" in answer.answer_text
+        assert "not applicable" in answer.answer_text
+        assert "insufficient" in answer.answer_text
+        assert "not available" in answer.answer_text
+        assert answer.cited_evidence == []
+    ur = answer_standalone_question("JPM کے Altman Z-Score کا ثبوت دکھائیں۔", "ur")
+    assert "لاگو نہیں" in ur.answer_text
+    assert "مالیاتی" in ur.answer_text
+    assert "ناکافی" in ur.answer_text
+    roman = answer_standalone_question("JPM ka Altman Z-Score evidence dikhao", "ur", roman=True)
+    assert "not applicable" in roman.answer_text
+    assert "insufficient" in roman.answer_text
+
+
+def test_altman_definition_still_explains_with_exclusion() -> None:
+    """A definition question keeps the catalogue definition + exclusion."""
+    answer = answer_standalone_question("What does Altman Z-Score mean?", "en")
+    assert "Altman Z-Score" in answer.answer_text
+    assert "does not apply to banks" in answer.answer_text
+
+
+def test_ambiguous_ticker_clarification_states_abstention() -> None:
+    """Ambiguous "MS" value questions clarify AND state the abstention.
+
+    No figure, peer median/range, or missing-input estimate is shown
+    until the company is named in full or selected (EN + UR).
+    """
+    for question in (
+        "How did Gross margin for MS change versus the prior consecutive period, with evidence?",
+        "How does MS compare on Current ratio with the peer median and range?",
+        "The latest filing for MS is missing an input needed for Quick ratio. "
+        "What should the system show?",
+    ):
+        answer = answer_standalone_question(question, "en")
+        assert "could mean more than one thing" in answer.answer_text
+        assert "insufficient" in answer.answer_text
+        assert "not available" in answer.answer_text
+        assert "peer median" in answer.answer_text
+        assert answer.cited_evidence == []
+    ur = answer_standalone_question("MS کے Altman Z-Score کا ثبوت دکھائیں۔", "ur")
+    # Altman applicability wins over clarification, in Urdu.
+    assert "لاگو نہیں" in ur.answer_text
+
+
+def test_ev_ebitda_definition_names_the_abbreviation() -> None:
+    """EV/EBITDA explanations name the abbreviation the user asked about."""
+    for question in (
+        "What does EV/EBITDA mean for RTX, in simple words?",
+        "How is EV/EBITDA calculated for AAPL? Give the formula and its inputs.",
+    ):
+        answer = answer_standalone_question(question, "en")
+        assert "EV/EBITDA" in answer.answer_text
+        assert "Formula:" in answer.answer_text

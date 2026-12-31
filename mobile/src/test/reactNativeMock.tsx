@@ -13,6 +13,14 @@ export const Linking = {
   openURL: async (): Promise<void> => undefined,
 };
 
+export const Share = {
+  calls: [] as { title?: string; message?: string; url?: string }[],
+  share: async (content: { title?: string; message?: string; url?: string }) => {
+    Share.calls.push(content);
+    return { action: "sharedAction" };
+  },
+};
+
 export const Platform = {
   OS: "ios",
   select<T>(options: { ios?: T; android?: T; default?: T }): T | undefined {

@@ -1,6 +1,14 @@
 # STATUS
 
-Last updated: 2027-01-01 by slice-3 QA agent (branch overnight/2027-01-01, local commits only, not pushed)
+Last updated: 2027-01-01 by slice-4 agent (branch overnight/2027-01-01, local commits only, not pushed)
+
+## Slice 4 overnight 2027-01-01 (fixes/parity, local only)
+
+- QA-S3-02 fixed at root: App search tests submitted the form instead of waiting on the real 300ms debounce against the default async timeout (no timeout inflation). QA-S3-06: search returns explicit state complete/no_match/degraded/degraded_no_match; provider-down with no local match is a degraded empty with EN/UR notice, 503 only when nothing could be searched, no fake results. QA-S3-07: Altman questions without a stored company state Financials non-applicability + insufficient verified inputs EN/UR/Roman (no guessed sector/score); ambiguous-ticker clarification states the abstention; EV/EBITDA definitions name the abbreviation.
+- Evaluation rerun, same bank + rubric v2 via HTTP ask: 1,348/1,348 automated (EN/UR full). Template-effective N=27, held-out NOT pristine after failure-informed fixes, human >=95% gate BLOCKED — not an accuracy claim. Report: `docs/qa/slice4-2027-01-01/QA-REPORT.md`.
+- Mobile parity (code-level, EN/UR, tests): report export JSON/CSV/PDF/XLSX via authenticated download + share sheet, statements + filing-events screen, password reset/verify, history export.json + retention, API keys, admin users (Admin role). Web: API-keys panel in Profile. Ingest/validation operator actions documented not built (unauthenticated endpoint, auth decision first); native/device/Firefox/WebKit/screen-reader remain BLOCKED.
+- Gates: `make check` backend 1,949 passed / 6 skipped, frontend 842/842, mobile 136/136; exit 2 pre-commit only at drift (regenerated OpenAPI/types uncommitted vs HEAD), verified clean after local commit.
+- Thesis: Appendix I own section/header + TOC entry p.93 in new private copy `AIDSS_Thesis_slice4_2027-01-01.docx` (110pp render inspected, originals preserved, nothing sent). Omission sweep: no further locally achievable TODO part found; ledger counts unchanged PASS 363/TODO 55/BLOCKED 30/FAIL 4 historical/N/A 31. Closure candidate untouched; PSX not scraped; nothing pushed.
 
 ## Slice 3 overnight 2027-01-01 (independent black-box QA, local only)
 

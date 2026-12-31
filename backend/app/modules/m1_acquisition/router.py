@@ -61,10 +61,12 @@ def search_companies_endpoint(
     """Search supported companies by name or ticker (FR-1, per-IP rate limited).
 
     Degrades honestly when the directory provider fails: local or
-    stale-cached results return 200 with ``degraded`` True and a
-    bilingual notice with retry guidance; only when nothing could
-    be searched does it return the standard bilingual 503 error —
-    never a false empty list (FR-24).
+    stale-cached results (or a degraded empty list when saved
+    companies were searched and none matched) return 200 with
+    ``degraded`` True, an explicit ``state`` and a bilingual notice
+    with retry guidance; only when nothing at all could be searched
+    does it return the standard bilingual 503 error — never a false
+    empty list (FR-24).
     """
     check_compute_rate_limit("company_search", _client_ip(request), default_max_requests=60)
     outcome = search_companies_detailed(q, db=db, edgar_client=edgar_client)
@@ -73,6 +75,7 @@ def search_companies_endpoint(
         degraded=outcome.degraded,
         notice=outcome.notice_en,
         notice_ur=outcome.notice_ur,
+        state=outcome.state,
     )
 
 

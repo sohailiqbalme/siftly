@@ -10,6 +10,7 @@ import {
   type UserProfile,
 } from "../../api/client";
 import { useDialogFocus } from "../../components/useDialogFocus";
+import { ApiKeysPanel } from "./ApiKeysPanel";
 
 export function ProfilePanel({
   user,
@@ -229,6 +230,7 @@ export function ProfilePanel({
       </button>
 
       <div className="panel danger-zone stack">
+        <ApiKeysPanel />
         <h3>{t("auth.deleteAccountHeading")}</h3>
         <p className="muted small">{t("settings.deleteNote")}</p>
         <button

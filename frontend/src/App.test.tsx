@@ -282,6 +282,11 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
       target: { value: "TEST" },
     });
+    // Submit runs the search immediately (QA-S3-02): waiting on the
+    // real 300ms debounce made this test flaky under parallel load.
+    fireEvent.submit(
+      screen.getByLabelText("Company name or ticker").closest("form") as HTMLElement,
+    );
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
     expect(await screen.findByText("TEST", { selector: ".number" })).toBeDefined();
@@ -376,6 +381,11 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
       target: { value: "TEST" },
     });
+    // Submit runs the search immediately (QA-S3-02): waiting on the
+    // real 300ms debounce made this test flaky under parallel load.
+    fireEvent.submit(
+      screen.getByLabelText("Company name or ticker").closest("form") as HTMLElement,
+    );
     expect(await screen.findByText(/TEST Company/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /TEST Company/ }));
     const ticker = await screen.findByText("TEST", { selector: ".number" });
@@ -506,6 +516,11 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Company name or ticker"), {
       target: { value: "TEST" },
     });
+    // Submit runs the search immediately (QA-S3-02): waiting on the
+    // real 300ms debounce made this test flaky under parallel load.
+    fireEvent.submit(
+      screen.getByLabelText("Company name or ticker").closest("form") as HTMLElement,
+    );
     expect(await screen.findByText("Sign in required")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Signed in as Sohail Iqbal" })).toBeNull();
   });

@@ -82,6 +82,7 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
   const [searchNotice, setSearchNotice] = useState<{
     notice: string | null;
     noticeUr: string | null;
+    state?: string;
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -112,7 +113,11 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
         const outcome = await searchCompanies(trimmed);
         if (mountedRef.current) {
           setCompanies(outcome.companies);
-          setSearchNotice({ notice: outcome.notice, noticeUr: outcome.noticeUr });
+          setSearchNotice({
+            notice: outcome.notice,
+            noticeUr: outcome.noticeUr,
+            state: outcome.state,
+          });
         }
       } catch (err) {
         if (!mountedRef.current) return;
@@ -201,7 +206,11 @@ export function SearchScreen({ onSelect }: { onSelect: (company: Company) => voi
       ) : null}
       {companies !== null && !loading && !errorMessage ? (
         companies.length === 0 ? (
-          <Text>{t("search.noResultsFor", { query: searchedQuery })}</Text>
+          <Text>
+            {searchNotice?.state === "degraded_no_match"
+              ? t("search.degradedNoMatch")
+              : t("search.noResultsFor", { query: searchedQuery })}
+          </Text>
         ) : (
           <View>
             <Text accessibilityRole="header">{t("search.resultsHeading")}</Text>

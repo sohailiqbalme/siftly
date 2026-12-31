@@ -5,6 +5,7 @@ import re
 import time
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from typing import Literal
 from weakref import WeakKeyDictionary
 
 from sqlalchemy.orm import Session
@@ -166,6 +167,14 @@ _SEARCH_NOTICE_STALE_DIRECTORY = (
     "کمپنی ڈائریکٹری تازہ نہیں ہو سکی، اس لیے نتائج پرانے ہو سکتے ہیں۔ "
     "براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
 )
+_SEARCH_NOTICE_PROVIDER_DOWN_NO_LOCAL_MATCH = (
+    "No company already saved here matches, and the company directory is "
+    "temporarily unavailable, so this does not mean the company does not "
+    "exist. Please try again in a few minutes for the full list.",
+    "یہاں پہلے سے محفوظ کوئی کمپنی اس تلاش سے نہیں ملتی، اور کمپنی ڈائریکٹری "
+    "عارضی طور پر دستیاب نہیں ہے، اس لیے اس کا مطلب یہ نہیں کہ کمپنی موجود "
+    "نہیں ہے۔ مکمل فہرست کے لیے براہ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
+)
 _SEARCH_NOTICE_LOCAL_UNAVAILABLE = (
     "Saved companies could not be checked, so results may be incomplete. "
     "Please try again in a few minutes.",
@@ -181,17 +190,22 @@ class CompanySearchOutcome:
     ``degraded`` is True when a source (the EDGAR directory or the
     local store) could not be checked, or only a stale cached
     directory could be searched; ``notice_en``/``notice_ur`` then say
-    what is missing and when to retry. A degraded outcome always
-    carries at least one result or a searched (stale) directory —
-    when nothing at all could be searched, search raises
-    ``provider_unavailable`` (503) instead of returning a false
-    empty list.
+    what is missing and when to retry. ``state`` distinguishes a true
+    no-match from a degraded no-match. Only when nothing at all could
+    be searched does search raise ``provider_unavailable`` (503)
+    instead of returning a false empty list.
     """
 
     companies: list[Company]
     degraded: bool = False
     notice_en: str | None = None
     notice_ur: str | None = None
+    # Explicit honest state (QA-S3-06): "complete" (searched, matches),
+    # "no_match" (searched everywhere, no match), "degraded" (partial
+    # search, matches shown), "degraded_no_match" (partial search, no
+    # match in the part searched — never read as "no such company").
+    # When nothing at all could be searched, search raises 503 instead.
+    state: Literal["complete", "no_match", "degraded", "degraded_no_match"] = "complete"
 
 
 def _search_directory_index(
@@ -228,25 +242,28 @@ def search_companies_detailed(
     results (fault isolation). When the directory provider fails
     (timeout, 5xx, malformed payload) the search falls back to a
     stale cached directory, then to local results alone, each marked
-    degraded with a bilingual notice and retry guidance. Only when
-    no source could be searched and nothing was found does it raise
-    ``provider_unavailable`` (503, standard bilingual error shape) —
-    an empty list always means "searched, no match", never "the
-    provider was down".
+    degraded with a bilingual notice and retry guidance. The
+    ``state`` field distinguishes complete / no_match / degraded /
+    degraded_no_match; only when no source could be searched at all
+    does it raise ``provider_unavailable`` (503, standard bilingual
+    error shape) — a degraded empty list never reads as "no such
+    company".
     """
     clean = query.strip()
     if not clean:
-        return CompanySearchOutcome(companies=[])
+        return CompanySearchOutcome(companies=[], state="no_match")
 
     seen_ids: set[str] = set()
     results: list[Company] = []
     notice: tuple[str, str] | None = None
     source_failed = False
     directory_searched = False
+    local_searched = False
 
     if db is not None:
         try:
             stored = repository.search_stored_companies(db, clean)
+            local_searched = True
         except Exception as exc:  # local store down: directory may still answer
             logger.warning("stored-company search failed (%s)", type(exc).__name__)
             stored = []
@@ -279,18 +296,24 @@ def search_companies_detailed(
                     seen_ids.add(comp.company_id)
                     results.append(comp)
 
-    if source_failed and not results and not directory_searched:
-        # Nothing could be searched and nothing was found: an empty
-        # list here would falsely read as "no such company".
+    if source_failed and not results and not directory_searched and not local_searched:
+        # Nothing could be searched at all: an empty list here would
+        # falsely read as "no such company", so fail closed (503).
         raise AcquisitionDomainError("provider_unavailable", 503)
     if notice is not None:
+        if not results and local_searched and not directory_searched:
+            # QA-S3-06: saved companies were searched and none matched,
+            # but the directory is down. That is a degraded no-match,
+            # distinct from a true no-match and from provider-down 503.
+            notice = _SEARCH_NOTICE_PROVIDER_DOWN_NO_LOCAL_MATCH
         return CompanySearchOutcome(
             companies=results,
             degraded=True,
             notice_en=notice[0],
             notice_ur=notice[1],
+            state="degraded" if results else "degraded_no_match",
         )
-    return CompanySearchOutcome(companies=results)
+    return CompanySearchOutcome(companies=results, state="complete" if results else "no_match")
 
 
 def search_companies(
@@ -302,9 +325,10 @@ def search_companies(
     """Search companies by ticker or name across local DB and/or EDGAR directory (FR-1).
 
     List-only view of `search_companies_detailed`: provider failure
-    still degrades to local/cached results, and raises
+    still degrades to local/cached results (or a degraded empty list
+    when saved companies were searched and none matched), and raises
     ``provider_unavailable`` (503) only when nothing could be
-    searched — never a false empty list.
+    searched at all — never a false empty list.
     """
     return search_companies_detailed(query, db=db, edgar_client=edgar_client).companies
 

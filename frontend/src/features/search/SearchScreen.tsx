@@ -41,6 +41,7 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
   const [searchNotice, setSearchNotice] = useState<{
     notice: string | null;
     noticeUr: string | null;
+    state?: string;
   } | null>(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -109,7 +110,11 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
           : await searchCompaniesV3(trimmed, searchSector, controller.signal);
         if (requestRef.current !== requestId) return;
         setResults(outcome.results);
-        setSearchNotice({ notice: outcome.notice, noticeUr: outcome.noticeUr });
+        setSearchNotice({
+          notice: outcome.notice,
+          noticeUr: outcome.noticeUr,
+          state: outcome.state,
+        });
         setSearched(true);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -310,7 +315,11 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
         results.length === 0 && formulaMatches.length === 0 ? (
           <div className="stack">
             <EmptyState
-              message={t("search.empty")}
+              message={
+                searchNotice?.state === "degraded_no_match"
+                  ? t("search.degradedNoMatch")
+                  : t("search.empty")
+              }
               actionLabel={t("search.clear")}
               onAction={handleClear}
             />
@@ -325,7 +334,9 @@ export function SearchScreen({ onSelectCompany }: { onSelectCompany: (ticker: st
               </p>
               {results.length === 0 ? (
                 <p role="status" className="muted">
-                  {t("search.empty")}
+                  {searchNotice?.state === "degraded_no_match"
+                    ? t("search.degradedNoMatch")
+                    : t("search.empty")}
                 </p>
               ) : (
                 <ul className="card-grid">

@@ -105,6 +105,39 @@ def test_nfr5_keys_server_side_only() -> None:
         # in that exact denylist (and its test URL) are not key material.
         text_content = text_content.replace('"api_key", "apikey"', '""')
         text_content = re.sub(r"\?api_key=[^\" ]+", "", text_content)
+        # User API-key management (FR-22.4) legitimately names the
+        # endpoint, its metadata types, the one-time response field and
+        # its i18n labels in clients -- the user's own key management
+        # surface, not provider key material. Exempt only those exact
+        # tokens; any other api-key naming still fails.
+        for token in (
+            "/api/v1/auth/api-keys",
+            "ApiKeyMetadata",
+            "ApiKeysPanel",
+            "listApiKeys",
+            "createApiKey",
+            "revokeApiKey",
+            "api_key:",
+            "res.api_key",
+            "apiKeysHeading",
+            "apiKeysNote",
+            "apiKeyName",
+            "apiKeyCreate",
+            "apiKeyCreated",
+            "apiKeyRevoke",
+            "apiKeyRevoked",
+            "apiKeyActive",
+            "apiKeysEmpty",
+            "apiKeysError",
+            "apiKeyPrefix",
+            "apiKeyCreatedOn",
+            "API keys",
+            "API key",
+            "apiKey:",
+            ".apiKey",
+            "api-keys",
+        ):
+            text_content = text_content.replace(token, "")
         if re.search(r"api[_-]?key|llm[_-]?api[_-]?key", text_content, re.IGNORECASE):
             hits.append(str(path))
     assert hits == [], f"key material referenced outside the backend: {hits}"

@@ -252,11 +252,16 @@ export interface SearchResult extends CompanyListItem {
  * (English) and `noticeUr` (Urdu) say what is missing. Both notices
  * are null when the search ran in full.
  */
+export type CompanySearchState = "complete" | "no_match" | "degraded" | "degraded_no_match";
+
 export interface CompanySearchOutcome {
   results: SearchResult[];
   degraded: boolean;
   notice: string | null;
   noticeUr: string | null;
+  /** Explicit honest state (QA-S3-06): a degraded_no_match empty list
+   * never means "no such company". */
+  state: CompanySearchState;
 }
 
 export interface AssistantConversationContext {

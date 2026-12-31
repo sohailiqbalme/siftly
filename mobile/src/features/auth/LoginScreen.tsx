@@ -48,8 +48,8 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   });
 }
 
-/** Sign-in only. Register, password reset, email verification and the
- * profile stay web-only for now (D56). */
+/** Sign-in form. Password reset / email verification live in the
+ * account parity panel below it; register/profile stay web-only (D56). */
 export function LoginScreen({ onSignedIn }: { onSignedIn: (user: UserProfile) => void }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);

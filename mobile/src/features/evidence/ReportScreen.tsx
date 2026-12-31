@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, Share, StyleSheet, View } from "react-native";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
 import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
-import { fetchReport, type Company, type CompanyReport } from "../../api/apiClient";
+import {
+  fetchReport,
+  fetchReportExport,
+  type Company,
+  type CompanyReport,
+} from "../../api/apiClient";
 import { ErrorWithRetry } from "../../components/ErrorWithRetry";
 import { pressedStyle } from "../../components/pressedStyle";
 import { loadErrorMessage } from "../../api/loadErrorMessage";
@@ -56,6 +61,46 @@ export function ReportScreen({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [exportMessage, setExportMessage] = useState("");
+  const [exportError, setExportError] = useState("");
+  const [exporting, setExporting] = useState<string | null>(null);
+
+  // Slice-4 export parity: authenticated export.{json,csv,pdf,xlsx}
+  // download (same endpoint as web), then the OS share sheet. Text
+  // formats share their body; binary formats share a data URI. No
+  // native file-system library is in this build, so saving to a file
+  // goes through the share sheet — stated honestly in the UI note.
+  const exportReport = (format: "json" | "csv" | "pdf" | "xlsx") => {
+    if (!report || exporting) return;
+    setExporting(format);
+    setExportError("");
+    setExportMessage("");
+    void fetchReportExport(
+      company.company_id,
+      report.report_id,
+      format,
+      i18n.language?.startsWith("ur") ? "ur" : "en",
+    ).then(
+      async (exported) => {
+        setExportMessage(
+          t("parity.exportReady", { format: format.toUpperCase(), bytes: exported.byteLength }),
+        );
+        await Share.share(
+          exported.text
+            ? { title: exported.filename, message: exported.text }
+            : {
+                title: exported.filename,
+                url: `data:${exported.contentType};base64,${exported.base64 ?? ""}`,
+              },
+        );
+        setExporting(null);
+      },
+      (err: unknown) => {
+        setExportError(loadErrorMessage(err, i18n.language, t("parity.exportError")));
+        setExporting(null);
+      },
+    );
+  };
 
   const retryLoad = () => {
     setLoading(true);
@@ -216,6 +261,42 @@ export function ReportScreen({
           ) : (
             <Text>{plainBackendText(report.data_quality.reason, plainTextLabels(t))}</Text>
           )}
+
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("parity.exportHeading")}
+          </Text>
+          <Text style={styles.small}>{t("parity.exportNote")}</Text>
+          {(
+            [
+              ["json", "company.exportBundleJson"],
+              ["csv", "company.exportBundleCsv"],
+              ["pdf", "company.exportBundlePdf"],
+              ["xlsx", "company.exportBundleXlsx"],
+            ] as const
+          ).map(([format, labelKey]) => (
+            <Pressable
+              key={format}
+              accessibilityRole="button"
+              accessibilityLabel={t(labelKey)}
+              accessibilityState={{ disabled: exporting !== null }}
+              disabled={exporting !== null}
+              onPress={() => exportReport(format)}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.backButton,
+                pressedStyle(pressed),
+              ]}
+            >
+              <Text style={styles.buttonText}>
+                {exporting === format ? t("company.exporting") : t(labelKey)}
+              </Text>
+            </Pressable>
+          ))}
+          {exportMessage ? <Text accessibilityLiveRegion="polite">{exportMessage}</Text> : null}
+          {exportError ? (
+            <Text accessibilityLiveRegion="assertive" style={styles.error}>
+              {exportError}
+            </Text>
+          ) : null}
         </>
       ) : null}
     </View>
