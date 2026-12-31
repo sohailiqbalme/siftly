@@ -333,8 +333,12 @@ def test_standalone_retrieval_journeys_and_clarification() -> None:
     assert roman.cited_evidence
     screener = answer_standalone_question("What is a screener?", "en")
     assert "not a recommendation" in screener.answer_text
+    # Slice-3 QA: a definition question naming a company explains the
+    # metric and asks for selection for the figure; it invents none.
     named = answer_standalone_question("What is Apple net margin?", "en")
-    assert "Select that company" in named.answer_text
+    assert "Net income / Revenue" in named.answer_text
+    assert "select a company" in named.answer_text
+    assert "%" not in named.answer_text
     ambiguous = answer_standalone_question("What about meta?", "en")
     assert "will not guess" in ambiguous.answer_text
     advice = answer_standalone_question("Should I buy Apple?", "en")

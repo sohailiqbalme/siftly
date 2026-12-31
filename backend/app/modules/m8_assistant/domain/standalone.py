@@ -516,13 +516,17 @@ def answer_standalone_question(
     # (P09-010): material ambiguity clarifies, a named company with
     # none selected asks for that company, never a guessed figure.
     resolution = resolve_entities(clean)
-    if resolution.needs_clarification:
+    # Definition/formula questions need no company resolution either:
+    # an ambiguous ticker ("MS") must not block explaining the metric
+    # (slice-3 black-box QA).
+    if resolution.needs_clarification and classification.intent != "definition":
         return _answer(
             templates.standalone_text(language, "standalone_clarification", roman=roman),
             language,
         )
+    # A definition/formula question is educational and needs no stored
+    # company (slice-3 black-box QA), so "definition" is not gated here.
     if resolution.entities and classification.intent in (
-        "definition",
         "metric",
         "line_item",
         "finding",

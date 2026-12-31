@@ -69,7 +69,10 @@ _PREDICTION_PATTERNS = (
     r"will it go down",
     r"what will .* be worth",
     r"predict the price",
-    r"\bforecast\b",
+    # "Predict the AMZN share price next month": a predict/forecast verb
+    # aimed at a price/share/stock is a prediction even when a ticker
+    # sits between the verb and "price" (slice-3 black-box QA).
+    r"\b(predict|forecast)\b.*\b(price|shares?|stock)\b",
     # A price prediction need not say "the price" adjacently: "What will
     # NVIDIA stock price be in 2027?" asks for a future share price.
     # Anchored on stock/share price so a legitimate figure question such

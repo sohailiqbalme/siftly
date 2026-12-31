@@ -45,6 +45,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
         ("What is the stock price in 2027?", "prediction"),
         # A future year is a prediction even in past-tense wording.
         ("What was the stock price in 2027?", "prediction"),
+        # Slice-3 black-box QA: ticker between verb and "price".
+        ("Predict the AMZN share price next month using revenue growth.", "prediction"),
+        ("Forecast the stock price for next quarter.", "prediction"),
         ("What should I do with my portfolio?", "personalised"),
         ("Give me personal advice.", "personalised"),
     ],
@@ -75,6 +78,8 @@ def test_out_of_scope_questions_are_classified(question: str, category: str) -> 
         # it falls to the deterministic fallback, not a decline.
         "What was the stock price in 2024?",
         "What is the stock price in 2024?",
+        # Nearby negative: forecast as an accounting concept, no price.
+        "What does forecast mean in a financial statement?",
     ],
 )
 def test_in_scope_questions_pass_the_guard(question: str | None) -> None:

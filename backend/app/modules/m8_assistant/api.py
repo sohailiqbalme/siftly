@@ -1655,6 +1655,15 @@ def _answer_turn(
             cited_evidence=[],
             generated_at=datetime.now(UTC),
         )
+    # Scope and definition questions never need a stored company
+    # (slice-3 black-box QA): an advice/prediction question naming an
+    # unstored or ambiguous company must still be declined, and a
+    # "what does X mean / how is X calculated" question must still be
+    # explained, instead of hitting the named-company gate below.
+    if turn.company_id is None and (
+        check_question_scope(question) is not None or turn.classification.intent == "definition"
+    ):
+        return standalone.answer_standalone_question(question, language, roman=roman)
     if turn.plan.needs_clarification:
         return VerifiedExplanation(
             answer_text=templates.standalone_text(
