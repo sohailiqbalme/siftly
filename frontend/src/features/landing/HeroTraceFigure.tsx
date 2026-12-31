@@ -345,7 +345,12 @@ export function HeroTraceFigure({
             </span>
           </div>
 
-          <div className="trace-table-wrap">
+          <div
+            className="trace-table-wrap"
+            role="region"
+            aria-label={t("cover.fe06ConceptStatementCaption")}
+            tabIndex={0}
+          >
             <table className="trace-table">
               <thead>
                 <tr>

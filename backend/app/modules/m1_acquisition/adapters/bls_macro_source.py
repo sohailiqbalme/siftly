@@ -19,6 +19,7 @@ import httpx
 
 from app.contracts.macro import MacroIndicator, MacroSnapshot, MacroUnavailable
 from app.core.decimal_precision import ROUNDING_MODE
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.payload_parsing import (
     as_dict,
     as_list,
@@ -36,6 +37,7 @@ from app.modules.m1_acquisition.domain.macro_port import BLS_INDICATOR_IDS
 
 SOURCE_NAME = "BLS"
 _PROVIDER = "bls"
+_ALLOWED_HOSTS = frozenset({"api.bls.gov"})  # SSRF pin (P10-009)
 
 # Canonical indicator id -> config key in config/providers.yaml macro.bls.series
 _SERIES_KEYS: dict[str, str] = {
@@ -71,7 +73,7 @@ class BlsMacroSource:
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._base_url = base_url.rstrip("/")
+        self._base_url = validate_outbound_url(base_url, allowed_hosts=_ALLOWED_HOSTS).rstrip("/")
         self._api_key = api_key.strip()
         merged = dict(_DEFAULT_SERIES)
         if series:
@@ -79,6 +81,7 @@ class BlsMacroSource:
         self._series = merged
         self._http = ProviderHttpClient(
             _PROVIDER,
+            allowed_hosts=_ALLOWED_HOSTS,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
             max_response_bytes=max_response_bytes,

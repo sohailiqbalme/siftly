@@ -189,8 +189,8 @@ def test_export_requires_login_and_never_leaks_close_or_user(
     assert csv_response.status_code == 200, csv_response.text
     assert csv_response.headers["content-type"].startswith("text/csv")
     # UTF-8 BOM first so spreadsheet apps open Urdu titles correctly.
-    assert csv_response.text.startswith("\ufeffsection,figure_id,id,")
-    assert "MET-005" in csv_response.text
+    assert csv_response.text.startswith("\ufeffsection,name,period_end,")
+    assert "MET-005" not in csv_response.text  # internal codes never download
     assert str(SYNTHETIC_CLOSE) not in csv_response.text
 
     pdf_response = client.get(f"{base}/export.pdf")

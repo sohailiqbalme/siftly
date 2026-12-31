@@ -32,6 +32,7 @@ import httpx
 
 from app.contracts.macro import MacroIndicator, MacroSnapshot, MacroUnavailable
 from app.core.decimal_precision import ROUNDING_MODE
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.payload_parsing import (
     as_dict,
     as_list,
@@ -49,6 +50,7 @@ from app.modules.m1_acquisition.domain.macro_port import BEA_INDICATOR_IDS
 
 SOURCE_NAME = "BEA"
 _PROVIDER = "bea"
+_ALLOWED_HOSTS = frozenset({"apps.bea.gov"})  # SSRF pin (P10-009)
 _GDP_TABLE = "T10101"
 _PCE_TABLE = "T20804"
 _QUARTER_RE = re.compile(r"^(\d{4})Q([1-4])$")
@@ -101,7 +103,7 @@ class BeaMacroSource:
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._base_url = base_url.rstrip("/")
+        self._base_url = validate_outbound_url(base_url, allowed_hosts=_ALLOWED_HOSTS).rstrip("/")
         # Table ids come from config/providers.yaml (macro.bea); the
         # defaults are the fixture-verified ids, still unverified live.
         self._gdp_table = gdp_table.strip() or _GDP_TABLE
@@ -109,6 +111,7 @@ class BeaMacroSource:
         self._api_key = api_key
         self._http = ProviderHttpClient(
             _PROVIDER,
+            allowed_hosts=_ALLOWED_HOSTS,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
             max_response_bytes=max_response_bytes,

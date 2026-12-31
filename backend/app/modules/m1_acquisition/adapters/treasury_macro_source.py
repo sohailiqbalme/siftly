@@ -18,6 +18,7 @@ from xml.etree import ElementTree
 import httpx
 
 from app.contracts.macro import MacroIndicator, MacroSnapshot
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.payload_parsing import (
     format_decimal,
     parse_decimal,
@@ -32,6 +33,7 @@ from app.modules.m1_acquisition.domain.macro_port import TREASURY_INDICATOR_IDS
 
 SOURCE_NAME = "US Treasury"
 _PROVIDER = "treasury"
+_ALLOWED_HOSTS = frozenset({"home.treasury.gov"})  # SSRF pin (P10-009)
 
 
 class _TableParser(HTMLParser):
@@ -164,9 +166,10 @@ class TreasuryMacroSource:
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._url_template = yield_curve_url
+        self._url_template = validate_outbound_url(yield_curve_url, allowed_hosts=_ALLOWED_HOSTS)
         self._http = ProviderHttpClient(
             _PROVIDER,
+            allowed_hosts=_ALLOWED_HOSTS,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
             max_response_bytes=max_response_bytes,

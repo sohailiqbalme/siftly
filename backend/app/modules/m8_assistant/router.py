@@ -9,9 +9,11 @@ the API layer before any provider call.
 
 import base64
 import binascii
+import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.contracts.assistant import AssistantAnswer, AssistantHistoryEntry
@@ -230,6 +232,31 @@ def list_own_history(
 ) -> list[AssistantHistoryEntry]:
     """List the logged-in user's own assistant history, newest first (FR-19.9)."""
     return api.list_history(db, user, limit=limit, offset=offset)
+
+
+@router.get(
+    "/history/export.json",
+    responses={
+        401: {"model": ErrorResponse},
+        200: {"content": {"application/json": {"schema": {"type": "object"}}}},
+    },
+)
+def export_own_history(
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download the caller's own history export (login, owner only).
+
+    Minimised by the history policy: question, verified answer,
+    language, company, time and cited source names — never another
+    user's entries, ids, secrets or raw provider payloads (P10-006/007).
+    """
+    entries = api.export_own_history(db, user)
+    return Response(
+        content=json.dumps({"entries": entries, "count": len(entries)}, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="assistant-history.json"'},
+    )
 
 
 @router.get(

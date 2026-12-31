@@ -54,7 +54,9 @@ def test_ssrf_guard_allows_only_allowlisted_https() -> None:
 def test_file_type_and_size_limits_by_magic_bytes() -> None:
     """P10-010: type by magic bytes, size capped, rename cannot fool."""
     assert (
-        validate_file_upload(b"%PDF-1.7 test", allowed_types=frozenset({"pdf"}), max_bytes=100)
+        validate_file_upload(
+            b"%PDF-1.7 test %%EOF", allowed_types=frozenset({"pdf"}), max_bytes=100
+        )
         == "pdf"
     )
     with pytest.raises(ValueError):

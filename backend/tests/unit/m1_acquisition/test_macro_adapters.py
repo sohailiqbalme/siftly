@@ -61,13 +61,13 @@ def test_treasury_parses_latest_yields_and_derived_spread(payload: bytes) -> Non
         return httpx.Response(200, content=payload)
 
     source = TreasuryMacroSource(
-        yield_curve_url="https://example.test/yield?month={month}",
+        yield_curve_url="https://home.treasury.gov/yield?month={month}",
         http_client=_client(handler),
         sleep_fn=lambda _s: None,
     )
     snapshot = source.fetch_snapshot(RETRIEVED)
     by_id = {indicator.id: indicator for indicator in snapshot.indicators}
-    assert seen == ["https://example.test/yield?month=202612"]
+    assert seen == ["https://home.treasury.gov/yield?month=202612"]
     assert by_id["treasury_2y"].value == "4.74"
     assert by_id["treasury_10y"].value == "4.88"
     assert by_id["treasury_2y"].derived is False
@@ -304,7 +304,7 @@ class _StubSource:
 
 def test_macro_service_one_source_down_others_still_served_and_cached() -> None:
     treasury = TreasuryMacroSource(
-        yield_curve_url="https://example.test/yield?month={month}",
+        yield_curve_url="https://home.treasury.gov/yield?month={month}",
         http_client=_client(lambda r: httpx.Response(200, content=TREASURY_XML)),
         sleep_fn=lambda _s: None,
     )
@@ -358,7 +358,7 @@ def test_treasury_handles_gzip_encoded_response() -> None:
         )
 
     source = TreasuryMacroSource(
-        yield_curve_url="https://example.test/yield?month={month}",
+        yield_curve_url="https://home.treasury.gov/yield?month={month}",
         http_client=_client(handler),
         sleep_fn=lambda _s: None,
     )

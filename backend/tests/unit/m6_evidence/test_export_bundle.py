@@ -192,13 +192,13 @@ def test_bundle_contains_no_user_data() -> None:
 
 
 def test_csv_is_flat_with_header_and_input_rows() -> None:
-    """CSV: one row per input, formula/version/threshold columns present."""
+    """CSV: one row per input; internal ids/versions never print."""
     rows = list(csv.DictReader(io.StringIO(bundle_to_csv(_bundle()))))
     assert tuple(rows[0].keys()) == CSV_COLUMNS
-    margin_rows = [r for r in rows if r["id"] == "MET-005" and r["period_end"] == "2024-09-30"]
+    margin_rows = [r for r in rows if r["name"] == "Net margin" and r["period_end"] == "2024-09-30"]
     assert margin_rows
     assert all(r["value"] == "0.12" for r in margin_rows)
-    assert all(r["version"] == "1.1.0" for r in margin_rows)
+    assert "version" not in rows[0] and "figure_id" not in rows[0] and "id" not in rows[0]
     revenue_row = next(
         r for r in margin_rows if r["input_name"] == "revenue" and r["input_role"] == "current"
     )
@@ -207,7 +207,7 @@ def test_csv_is_flat_with_header_and_input_rows() -> None:
     assert revenue_row["filed_at"].startswith("2024-10-15")
     finding_rows = [r for r in rows if r["section"] == "finding"]
     assert finding_rows
-    assert all(r["threshold_version"] == "1.0.0" for r in finding_rows)
+    assert all("MET-" not in str(r) and "RULE-" not in str(r) for r in rows)
 
 
 def test_recompute_clean_bundle_has_no_mismatches() -> None:
@@ -373,7 +373,6 @@ def test_csv_neutralises_every_text_cell() -> None:
     assert metric_rows[0]["value"] == "-0.12"  # plain negative preserved
     assert metric_rows[0]["unit"] == "'=unit"
     assert metric_rows[0]["formula"] == "'=formula"
-    assert metric_rows[0]["version"] == "'@version"
     assert metric_rows[0]["input_name"] == "'=input_name"
     assert metric_rows[0]["input_value"] == "'-1+1"
     assert metric_rows[0]["source_filing"] == "'@filing"
@@ -382,7 +381,6 @@ def test_csv_neutralises_every_text_cell() -> None:
     assert metric_rows[1]["input_value"] == "-120"  # plain negative preserved
     finding_rows = [r for r in rows if r["section"] == "finding"]
     assert finding_rows[0]["name"] == "'=finding"
-    assert finding_rows[0]["threshold_version"] == "'-threshold"
     if finding.inputs:
         assert finding_rows[0]["input_value"] == "'=finding_input"
 

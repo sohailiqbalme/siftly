@@ -25,13 +25,25 @@ from functools import lru_cache
 import httpx
 
 from app.core.config import load_domain_config, settings
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.provider_http import ProviderHttpClient
 from app.modules.m1_acquisition.domain.errors import AcquisitionDomainError, ProviderFetchError
 
+_ALLOWED_HOSTS = frozenset({"www.sec.gov", "data.sec.gov"})  # SSRF pin (P10-009)
 SEC_DIRECTORY_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSIONS_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik10}.json"
 SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE = "https://data.sec.gov/submissions/{file_name}"
 SEC_COMPANY_FACTS_URL_TEMPLATE = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik10}.json"
+for _template in (
+    SEC_DIRECTORY_URL,
+    SEC_SUBMISSIONS_URL_TEMPLATE,
+    SEC_SUBMISSIONS_ARCHIVE_URL_TEMPLATE,
+    SEC_COMPANY_FACTS_URL_TEMPLATE,
+):
+    validate_outbound_url(
+        _template.replace("{cik10}", "0000000001").replace("{file_name}", "x.json"),
+        allowed_hosts=_ALLOWED_HOSTS,
+    )
 MAX_SEC_REQUESTS_PER_SECOND = 10
 _MIN_ANNUAL_FILINGS_IN_RECENT = 5
 _DEFAULT_MAX_RESPONSE_BYTES = 64 * 1024 * 1024
@@ -131,6 +143,7 @@ class SecEdgarClient:
             retries = _config_int(section, "max_retries", 2, minimum=0)
         self._http = ProviderHttpClient(
             "sec_edgar",
+            allowed_hosts=_ALLOWED_HOSTS,
             timeout_seconds=timeout,
             max_retries=retries,
             min_interval_seconds=1.0 / float(rps),

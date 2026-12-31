@@ -55,33 +55,66 @@ _FILE_MAGIC: dict[str, tuple[bytes, ...]] = {
 }
 
 
-def validate_outbound_url(url: str, *, allowed_hosts: frozenset[str]) -> str:
+def validate_outbound_url(
+    url: str,
+    *,
+    allowed_hosts: frozenset[str],
+    allow_loopback_http: bool = False,
+) -> str:
     """Return the URL when it is safe to fetch, else raise ValueError.
 
     Https only, host on the explicit allowlist, no credentials, no
-    IP-literal private/loopback/link-local host, no fragment tricks.
-    A URL from untrusted document text therefore cannot steer the
-    server to an internal address (SSRF) or a new destination.
+    IP-literal private/loopback/link-local host, no fragment, no
+    non-standard port, no whitespace/backslash/percent-encoded host
+    tricks. A URL from untrusted document text therefore cannot steer
+    the server to an internal address (SSRF) or a new destination.
+    The one exception is an explicitly configured local model server:
+    ``allow_loopback_http`` permits plain http only to a loopback host
+    that is itself on the allowlist. DNS rebinding by an allowlisted
+    public host is out of scope here: hosts are pinned by name in code
+    (never taken from document text), and redirects are re-validated
+    by the calling client before any follow.
     """
-    parsed = urlparse(url.strip())
-    if parsed.scheme != "https":
-        raise ValueError("outbound URL must use https")
+    candidate = url.strip()
+    if not candidate or any(ord(char) <= 32 for char in candidate) or "\\" in candidate:
+        raise ValueError("outbound URL is malformed")
+    parsed = urlparse(candidate)
+    host = (parsed.hostname or "").lower()
+    if not host or "%" in host or host.endswith("."):
+        raise ValueError("outbound host is not allowlisted")
+    if host not in {h.lower() for h in allowed_hosts}:
+        raise ValueError("outbound host is not allowlisted")
     if parsed.username or parsed.password:
         raise ValueError("outbound URL must not carry credentials")
-    host = (parsed.hostname or "").lower()
-    if not host or host not in {h.lower() for h in allowed_hosts}:
-        raise ValueError("outbound host is not allowlisted")
+    if parsed.fragment:
+        raise ValueError("outbound URL must not carry a fragment")
+    try:
+        port = parsed.port
+    except ValueError:
+        raise ValueError("outbound URL has an invalid port") from None
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
         address = None
+    loopback = host == "localhost" or (address is not None and address.is_loopback)
+    if parsed.scheme == "http" and allow_loopback_http and loopback:
+        return candidate
+    if parsed.scheme != "https":
+        raise ValueError("outbound URL must use https")
+    if port is not None and port != 443:
+        raise ValueError("outbound URL must use the standard https port")
     if address is not None and (
         address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
     ):
         raise ValueError("outbound URL points at a non-public address")
     if host in ("localhost",) or host.endswith(".local") or host.endswith(".internal"):
         raise ValueError("outbound URL points at an internal host")
-    return url.strip()
+    return candidate
+
+
+def outbound_host(url: str) -> str:
+    """Lowercase host of a URL, or '' when it has none (for pinning)."""
+    return (urlparse(url.strip()).hostname or "").lower()
 
 
 def validate_file_upload(
@@ -104,6 +137,15 @@ def validate_file_upload(
         if any(data.startswith(magic) for magic in magics):
             if file_type not in allowed_types:
                 raise ValueError(f"file type {file_type} is not allowed here")
+            # Truncated/polyglot guard: container trailer must exist.
+            trailer_ok = {
+                "pdf": b"%%EOF" in data[-1024:],
+                "png": b"IEND" in data[-64:],
+                "jpeg": data.rstrip().endswith(b"\xff\xd9"),
+                "zip": b"PK\x05\x06" in data[-66000:],
+            }.get(file_type, True)
+            if not trailer_ok:
+                raise ValueError(f"file type {file_type} is truncated or malformed")
             return file_type
     raise ValueError("file type could not be verified")
 

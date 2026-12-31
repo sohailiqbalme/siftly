@@ -65,7 +65,7 @@ describe("assistant journeys (web)", () => {
     // Inline cited evidence is a real button opening the source panel.
     const chip = await screen.findByRole("button", { name: /TEST filing/ });
     fireEvent.click(chip);
-    expect(await screen.findByText(/Cited evidence #1/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Cited evidence #1/ })).toBeTruthy();
     // Relevant follow-ups are offered and send a new standalone ask.
     expect(screen.getByText("Follow-up questions")).toBeTruthy();
     const followUps = screen.getAllByRole("button", { name: "What is a screener?" });

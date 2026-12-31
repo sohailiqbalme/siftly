@@ -95,6 +95,20 @@ describe("EvidenceDrawer source panel", () => {
     expect(screen.getByText(/Access to the direct document is restricted/)).toBeDefined();
   });
 
+  test("announces figure, value and source politely on open and after loading", () => {
+    const { rerender } = render(
+      <EvidenceDrawer detail={{ ...DETAIL, loading: true }} onClose={() => undefined} />,
+    );
+    const region = screen.getByTestId("evidence-announcement");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.getAttribute("aria-atomic")).toBe("true");
+    expect(region.textContent).toContain("Loading evidence");
+    rerender(<EvidenceDrawer detail={DETAIL} onClose={() => undefined} />);
+    expect(screen.getByTestId("evidence-announcement").textContent).toContain(
+      "Evidence for Net margin: 12.0% from SEC EDGAR.",
+    );
+  });
+
   test("Urdu panel is right-to-left with localised labels", async () => {
     await i18n.changeLanguage("ur");
     render(<EvidenceDrawer detail={DETAIL} onClose={() => undefined} />);

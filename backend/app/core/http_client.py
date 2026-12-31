@@ -7,6 +7,8 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
+from app.core.security_guards import outbound_host, validate_outbound_url
+
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_BACKOFF_SECONDS = 0.5
@@ -74,6 +76,7 @@ def get_with_retry(
     params: Mapping[str, str] | None = None,
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff_seconds: float = DEFAULT_BACKOFF_SECONDS,
+    allowed_hosts: frozenset[str] | None = None,
 ) -> httpx.Response:
     """Perform a GET with bounded retries on network errors, 5xx, or 429 responses.
 
@@ -83,6 +86,13 @@ def get_with_retry(
     """
     if max_retries < 0:
         raise ValueError("max_retries must be >= 0")
+    # SSRF guard (P10-009) before any request; pinned hosts when the
+    # caller names them, generic https/public otherwise.
+    allowed = allowed_hosts
+    if allowed is None:
+        host = outbound_host(url)
+        allowed = frozenset({host}) if host else frozenset()
+    url = validate_outbound_url(url, allowed_hosts=allowed)
     last_error: Exception | None = None
     last_response: httpx.Response | None = None
     for attempt in range(max_retries + 1):

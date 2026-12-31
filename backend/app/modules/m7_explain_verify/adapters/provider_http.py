@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from app.core.security_guards import outbound_host, validate_outbound_url
 from app.modules.m7_explain_verify.adapters.llm_adapter import LlmProviderError
 
 
@@ -22,8 +23,25 @@ def post_provider_json(
     headers: dict[str, str],
     payload: dict[str, Any],
     timeout_seconds: float,
+    allowed_hosts: frozenset[str] | None = None,
+    allow_loopback_http: bool = False,
 ) -> dict[str, Any]:
-    """POST `payload` as JSON and return the decoded JSON object."""
+    """POST `payload` as JSON and return the decoded JSON object.
+
+    SSRF pin (P10-009): the URL is validated against the provider's
+    pinned hosts before any request; a blocked URL is a provider
+    failure (failover/fallback), never a fetch.
+    """
+    allowed = allowed_hosts
+    if allowed is None:
+        host = outbound_host(url)
+        allowed = frozenset({host}) if host else frozenset()
+    try:
+        url = validate_outbound_url(
+            url, allowed_hosts=allowed, allow_loopback_http=allow_loopback_http
+        )
+    except ValueError:
+        raise LlmProviderError(provider, "blocked_url") from None
     try:
         response = client.post(url, json=payload, headers=headers, timeout=timeout_seconds)
     except httpx.TimeoutException as exc:

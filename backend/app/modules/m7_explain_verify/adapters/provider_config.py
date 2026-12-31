@@ -29,6 +29,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.config import load_domain_config
+from app.core.security_guards import validate_outbound_url
 from app.modules.m7_explain_verify.adapters.local_llm_config import (
     LocalLlmSettings,
     parse_local_llm_settings,
@@ -162,6 +163,19 @@ def parse_llm_settings(
             # Keys travel in headers to this URL; plain HTTP would leak
             # them, so a non-HTTPS endpoint is a config error.
             raise ValueError(f"providers.yaml llm.{name}.base_url must use https")
+        # SSRF pin (P10-009): a config edit cannot point a named
+        # provider (and its header key) at another host.
+        _pinned_hosts = {
+            "gemini": frozenset({"generativelanguage.googleapis.com"}),
+            "groq": frozenset({"api.groq.com"}),
+        }.get(name)
+        if _pinned_hosts is not None:
+            try:
+                base_url = validate_outbound_url(base_url, allowed_hosts=_pinned_hosts)
+            except ValueError:
+                raise ValueError(
+                    f"providers.yaml llm.{name}.base_url host is not the pinned provider host"
+                ) from None
         providers[name] = LlmProviderSettings(
             provider=name,
             model=_non_empty_str(section["model"], f"llm.{name}.model"),

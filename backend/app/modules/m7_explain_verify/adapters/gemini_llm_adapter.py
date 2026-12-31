@@ -81,6 +81,7 @@ class GeminiLlmAdapter(HttpLlmAdapter):
             headers={"x-goog-api-key": self._api_key},
             payload=payload,
             timeout_seconds=timeout_seconds,
+            allowed_hosts=frozenset({"generativelanguage.googleapis.com"}),  # SSRF pin (P10-009)
         )
         # Usage is validated first so a later reply-shape failure still
         # records the tokens the provider reported consuming.

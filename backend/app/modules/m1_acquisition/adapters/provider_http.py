@@ -17,10 +17,12 @@ import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from urllib.parse import urljoin
 
 import httpx
 
 from app.core.http_client import build_http_client
+from app.core.security_guards import outbound_host, validate_outbound_url
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 
 # A Retry-After longer than this is not waited out inside a request; the
@@ -43,12 +45,18 @@ class ProviderHttpClient:
         min_interval_seconds: float = 0.0,
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         daily_call_quota: int | None = None,
+        allowed_hosts: frozenset[str] | None = None,
         http_client: httpx.Client | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
         now_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._provider = provider
+        # SSRF pin (P10-009): every adapter names its provider hosts in
+        # code; a request or redirect anywhere else is blocked before
+        # quota is claimed. None keeps the generic https/public guard
+        # for direct test construction only.
+        self._allowed_hosts = allowed_hosts
         self._max_retries = max(0, max_retries)
         self._min_interval = max(0.0, min_interval_seconds)
         self._max_response_bytes = max(1, max_response_bytes)
@@ -75,6 +83,19 @@ class ProviderHttpClient:
                 timeout_seconds=timeout_seconds,
             )
         )
+
+    def _guard_url(self, url: str, *, kind: str = "blocked_url") -> str:
+        """Validate one outbound URL against the pinned hosts (SSRF)."""
+        allowed = self._allowed_hosts
+        if allowed is None:
+            host = outbound_host(url)
+            allowed = frozenset({host}) if host else frozenset()
+        try:
+            return validate_outbound_url(url, allowed_hosts=allowed)
+        except ValueError:
+            raise ProviderFetchError(
+                self._provider, "outbound URL blocked by the SSRF guard", kind=kind
+            ) from None
 
     def close(self) -> None:
         """Close the underlying httpx client if owned. Safe to call twice."""
@@ -194,6 +215,14 @@ class ProviderHttpClient:
             # iter_bytes() yields decoded bytes, so drop content-encoding and
             # content-length before constructing Response; otherwise httpx
             # attempts to decompress already-decoded content and fails.
+            if 300 <= streamed.status_code < 400:
+                location = streamed.headers.get("location")
+                if location:
+                    # Redirects are never followed by this client
+                    # (follow_redirects=False); a redirect pointing
+                    # off the pinned hosts is blocked outright so no
+                    # caller can be steered to an internal address.
+                    self._guard_url(urljoin(url, location), kind="blocked_redirect")
             headers = httpx.Headers(streamed.headers)
             headers.pop("content-encoding", None)
             headers.pop("content-length", None)
@@ -220,6 +249,7 @@ class ProviderHttpClient:
         ProviderFetchError only when no response could be obtained at all,
         the daily quota is exhausted, or the response exceeds the size cap.
         """
+        url = self._guard_url(url)
         attempt = 0
         while True:
             self._claim_quota()

@@ -519,12 +519,12 @@ def _raw_config() -> dict[str, Any]:
             "gemini": {
                 "model": "gemini-test",
                 "timeout_seconds": 7,
-                "base_url": "https://example.com/v1",
+                "base_url": "https://generativelanguage.googleapis.com/v1beta",
             },
             "groq": {
                 "model": "groq-test",
                 "timeout_seconds": 4,
-                "base_url": "https://example.com/v1",
+                "base_url": "https://api.groq.com/openai/v1",
             },
             "circuit_breaker": {"failure_threshold": 3, "cooldown_seconds": 300},
             "shadow_price_usd_per_1m_tokens": {

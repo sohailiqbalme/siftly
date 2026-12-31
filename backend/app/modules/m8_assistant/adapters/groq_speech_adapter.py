@@ -39,6 +39,7 @@ from collections.abc import Callable
 import httpx
 
 from app.core.http_client import build_http_client
+from app.core.security_guards import validate_outbound_url
 from app.modules.m8_assistant.adapters.speech_adapter import (
     SpeechOutput,
     SpeechProviderError,
@@ -91,8 +92,13 @@ class GroqWhisperSpeechAdapter:
             raise SpeechProviderError("voice transcription is not configured (no Groq key)")
         if not model.strip():
             raise SpeechProviderError("voice provider config has no transcription model")
-        if not base_url.strip().startswith("https://"):
-            raise SpeechProviderError("voice provider config has no valid base URL")
+        try:
+            # SSRF pin (P10-009): audio + header key go only to Groq.
+            base_url = validate_outbound_url(
+                base_url.strip(), allowed_hosts=frozenset({"api.groq.com"})
+            )
+        except ValueError:
+            raise SpeechProviderError("voice provider config has no valid base URL") from None
         if timeout_seconds <= 0:
             raise SpeechProviderError("voice provider config has no valid timeout")
         if not 0 <= max_retries <= 3:
@@ -148,8 +154,12 @@ class GroqWhisperSpeechAdapter:
     def _transcribe_once(self, audio: bytes, extension: str, pinned: str, started: float) -> str:
         """One transcription attempt; transient failures are marked as such."""
         try:
-            response = self._client.post(
+            url = validate_outbound_url(
                 f"{self._base_url}/audio/transcriptions",
+                allowed_hosts=frozenset({"api.groq.com"}),
+            )
+            response = self._client.post(
+                url,
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 files={"file": (f"audio.{extension}", audio, "application/octet-stream")},
                 data={

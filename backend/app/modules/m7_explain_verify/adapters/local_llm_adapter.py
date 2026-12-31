@@ -29,6 +29,7 @@ from typing import Any
 
 import httpx
 
+from app.core.security_guards import outbound_host
 from app.modules.m7_explain_verify.adapters.http_llm_adapter import (
     HttpLlmAdapter,
     validate_token_count,
@@ -105,6 +106,8 @@ class LocalLlmAdapter(HttpLlmAdapter):
             headers=headers,
             payload=payload,
             timeout_seconds=timeout_seconds,
+            allowed_hosts=frozenset({outbound_host(settings.base_url)}),
+            allow_loopback_http=True,
         )
         # Usage is validated first so a later reply-shape failure still
         # records the tokens the server reported. Many local servers

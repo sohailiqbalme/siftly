@@ -18,6 +18,7 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
 from app.contracts.canonical import MarketDataSource
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.bea_macro_source import BeaMacroSource
 from app.modules.m1_acquisition.adapters.bls_macro_source import BlsMacroSource
 from app.modules.m1_acquisition.adapters.massive_price_source import MassivePriceSource
@@ -78,6 +79,20 @@ def _valid_https_url(value: object, *, allow_query: bool = False) -> str | None:
     return text
 
 
+def _pinned(url: str | None, hosts: frozenset[str]) -> str | None:
+    """Config URL only when its host is the provider's pinned host.
+
+    A config edit pointing a provider at another host (SSRF via
+    config) fails closed to the unavailable adapter, never fetches.
+    """
+    if url is None:
+        return None
+    try:
+        return validate_outbound_url(url, allowed_hosts=hosts)
+    except ValueError:
+        return None
+
+
 def selected_price_provider(settings_provider: str, config: Mapping[str, object] | None) -> str:
     """Resolve the effective price provider name (env wins, then YAML)."""
     env_value = settings_provider.strip().lower()
@@ -126,7 +141,12 @@ def build_market_data_source(
     provider_cfg = _mapping(price_cfg.get(provider))
     if timeout is None or max_retries is None or max_response_bytes is None or provider_cfg is None:
         return _unconfigured(provider)
-    base_url = _valid_https_url(provider_cfg.get("base_url"))
+    base_url = _pinned(
+        _valid_https_url(provider_cfg.get("base_url")),
+        frozenset({"api.twelvedata.com"})
+        if provider == "twelve_data"
+        else frozenset({"api.massive.com"}),
+    )
     min_interval = _number(provider_cfg.get("min_interval_seconds"), minimum=0, maximum=3600)
     daily_quota = _integer(provider_cfg.get("daily_call_quota"), minimum=1, maximum=1_000_000)
     if base_url is None or min_interval is None or daily_quota is None:
@@ -261,7 +281,10 @@ def build_macro_service(
         )
 
     treasury_cfg = _mapping(macro_cfg.get("treasury")) or {}
-    treasury_url = _valid_https_url(treasury_cfg.get("yield_curve_url"), allow_query=True)
+    treasury_url = _pinned(
+        _valid_https_url(treasury_cfg.get("yield_curve_url"), allow_query=True),
+        frozenset({"home.treasury.gov"}),
+    )
     treasury_quota = _integer(treasury_cfg.get("daily_call_quota"), minimum=1, maximum=1_000_000)
     treasury: MacroDataSource = (
         TreasuryMacroSource(
@@ -276,7 +299,7 @@ def build_macro_service(
     )
 
     bls_cfg = _mapping(macro_cfg.get("bls")) or {}
-    bls_url = _valid_https_url(bls_cfg.get("base_url"))
+    bls_url = _pinned(_valid_https_url(bls_cfg.get("base_url")), frozenset({"api.bls.gov"}))
     bls_quota = _integer(bls_cfg.get("daily_call_quota"), minimum=1, maximum=1_000_000)
     series_cfg = _mapping(bls_cfg.get("series")) or {}
     bls_series = {
@@ -299,7 +322,7 @@ def build_macro_service(
     )
 
     bea_cfg = _mapping(macro_cfg.get("bea")) or {}
-    bea_url = _valid_https_url(bea_cfg.get("base_url"))
+    bea_url = _pinned(_valid_https_url(bea_cfg.get("base_url")), frozenset({"apps.bea.gov"}))
     bea_quota = _integer(bea_cfg.get("daily_call_quota"), minimum=1, maximum=1_000_000)
     bea_gdp_table = _text(bea_cfg.get("gdp_table"))
     bea_pce_table = _text(bea_cfg.get("pce_table"))

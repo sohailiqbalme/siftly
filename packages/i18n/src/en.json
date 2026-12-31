@@ -770,7 +770,8 @@
     "providerUnavailableNote": "The publisher is temporarily unavailable, so this opens the full document listing. Please try again later.",
     "defaultRounding": "Screens show a rounded plain figure; the exact stored value is in this evidence trace and in exports.",
     "defaultAssumptions": "Reported lines only, in the filing currency and period; no figure is derived from other lines unless the formula above says so.",
-    "defaultApplicability": "Applies only where the inputs above are reported for a comparable period; otherwise the figure is shown as not available."
+    "defaultApplicability": "Applies only where the inputs above are reported for a comparable period; otherwise the figure is shown as not available.",
+    "announcement": "Evidence for {{title}}: {{value}} from {{source}}."
   },
   "gate": {
     "message": "Deep analysis needs a login. Sign in or create an account to continue.",

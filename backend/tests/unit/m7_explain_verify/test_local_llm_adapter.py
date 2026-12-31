@@ -76,12 +76,12 @@ def _providers_raw(primary: str = "local", backup: str = "groq") -> dict[str, An
             "gemini": {
                 "model": "gemini-test",
                 "timeout_seconds": 7,
-                "base_url": "https://example.com/v1",
+                "base_url": "https://generativelanguage.googleapis.com/v1beta",
             },
             "groq": {
                 "model": "groq-test",
                 "timeout_seconds": 8,
-                "base_url": "https://example.com/v1",
+                "base_url": "https://api.groq.com/openai/v1",
             },
             "circuit_breaker": {"failure_threshold": 3, "cooldown_seconds": 300},
             "shadow_price_usd_per_1m_tokens": {
@@ -510,6 +510,6 @@ def test_factory_local_primary_fails_over_to_groq(monkeypatch: pytest.MonkeyPatc
     adapter = build_default_llm_adapter(parsed, http_client=_client(handler))
     assert isinstance(adapter, FailoverLlmAdapter)
     draft = adapter.explain(_prompt())
-    assert calls == ["127.0.0.1", "example.com"]
+    assert calls == ["127.0.0.1", "api.groq.com"]
     assert [d.provider for d in draft.details] == ["local", "groq"]
     assert draft.statements[1].value == "0.120000"

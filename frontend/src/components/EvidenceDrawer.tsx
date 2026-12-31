@@ -96,6 +96,26 @@ export function EvidenceDrawer({
         </div>
 
         <h2 className="drawer-title">{detail.title}</h2>
+        {/* Screen-reader announcement (P03-032): opening the panel, and
+            loading finishing, announces figure + value + source once,
+            politely, without moving focus. Link-fallback notes below
+            carry their own role="status". Real screen-reader evidence
+            remains a separate blocked gate. */}
+        <p
+          className="visually-hidden"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="evidence-announcement"
+        >
+          {detail.loading
+            ? t("evidence.loading")
+            : t("evidence.announcement", {
+                title: detail.title,
+                value: detail.valueText ?? t("analysis.notAvailable"),
+                source: detail.source || t("analysis.notAvailable"),
+              })}
+        </p>
         <div className="drawer-section">
           <p className="tiny">{t("evidence.plainMeaning")}</p>
           <p className="small">{detail.plainMeaning ?? t("analysis.notAvailable")}</p>
@@ -111,7 +131,7 @@ export function EvidenceDrawer({
         ) : null}
 
         {detail.loading ? (
-          <p role="status" className="muted small">
+          <p className="muted small" aria-hidden="true">
             {t("evidence.loading")}
           </p>
         ) : null}

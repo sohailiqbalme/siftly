@@ -202,7 +202,8 @@ def test_pdf_render_inspect_agrees_with_snapshot() -> None:
     text = _pdf_text(pdf)
     # Exact snapshot figures, sections, peers, references, page footer.
     assert "Test Synthetic Corp" in text
-    assert "MET-005" in text and "0.12" in text
+    # Internal metric codes never print in the human PDF (P03-044).
+    assert "MET-005" not in text and "0.12" in text
     assert "Peer comparison (median and range only)" in text
     assert "median 0.100000" in text
     assert "accn-test-2024" in text
@@ -216,9 +217,16 @@ def test_pdf_render_inspect_agrees_with_snapshot() -> None:
 
 
 def test_pdf_urdu_language_states_shaping_limit_honestly() -> None:
-    text = _pdf_text(bundle_to_pdf(_bundle(), language="ur"))
-    assert "Urdu note" in text
-    assert "garbled" in text
+    pdf = bundle_to_pdf(_bundle(), language="ur")
+    text = _pdf_text(pdf)
+    if b"/FontFile2" in pdf:
+        # Free system Nastaliq + HarfBuzz present: font embedded and
+        # the note says so; Urdu glyphs are not ASCII Tj text.
+        assert "embedded" in text
+        assert b"/ToUnicode" in pdf
+    else:
+        assert "Urdu note" in text
+        assert "garbled" in text
 
 
 def _xlsx_sheets(workbook: bytes) -> dict[str, str]:

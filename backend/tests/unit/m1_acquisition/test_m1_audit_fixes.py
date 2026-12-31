@@ -658,7 +658,7 @@ def test_treasury_future_and_conflicting_entries_are_dropped() -> None:
       </m:properties></content></entry>
     </feed>"""
     source = TreasuryMacroSource(
-        yield_curve_url="https://example.test/yield?month={month}",
+        yield_curve_url="https://home.treasury.gov/yield?month={month}",
         http_client=_client(lambda r: httpx.Response(200, content=payload)),
         sleep_fn=lambda _s: None,
     )

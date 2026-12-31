@@ -37,7 +37,8 @@ def _cell_xml(row: int, column: int, value: Cell, *, numeric: bool = False) -> s
         return f'<c r="{ref}"/>'
     if numeric and _PLAIN_NUMBER.match(value):
         return f'<c r="{ref}"><v>{escape(value)}</v></c>'
-    return f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{escape(value)}</t></is></c>'
+    cleaned = re.sub(r"\b(?:MET|RULE|FR|AUD|RM)-\d+:\s*|\b(?:MET|RULE|FR|AUD|RM)-\d+\b", "", value)
+    return f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{escape(cleaned)}</t></is></c>'
 
 
 def _sheet_xml(
@@ -130,8 +131,6 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
         ["company", bundle.company.name],
         ["sector", bundle.company.sector],
         ["market", bundle.company.market_code],
-        ["report_id", bundle.report_id],
-        ["snapshot_id", bundle.snapshot_id],
         ["report_created_at", bundle.report_created_at.isoformat()],
         ["exported_at", bundle.exported_at.isoformat()],
         [
@@ -140,7 +139,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
         ],
         ["freshness", bundle.freshness_note or "not recorded in this snapshot"],
         ["data_quality", bundle.quality_note or "not recorded in this snapshot"],
-        ["notices", ", ".join(bundle.notices)],
+        ["notices", "; ".join(notice.replace("_", " ") for notice in bundle.notices)],
         ["language", "ur" if urdu else "en"],
         ["note", "Educational only. No advice, prediction, ranking or best company."],
     ]
@@ -153,74 +152,55 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
     sheets.append(("Cover", cover, set(), cover_links))
 
     section_rows: list[list[Cell]] = [
-        ["section_id", "title", "kind", "status", "summary_or_reason", "evidence_refs", "as_of"]
+        ["title", "kind", "status", "summary_or_reason", "evidence_refs", "as_of"]
     ]
     for section in bundle.sections:
         section_rows.append(
             [
-                section.section_id,
                 section.title_ur if urdu else section.title_en,
                 section.kind,
                 section.status,
                 section.summary or section.reason,
-                "; ".join(section.evidence_refs),
+                "; ".join(re.sub(r" v[0-9][0-9.]*$", "", ref) for ref in section.evidence_refs),
                 section.freshness_as_of.isoformat() if section.freshness_as_of else "",
             ]
         )
     if len(section_rows) == 1:
-        section_rows.append(
-            ["", "snapshot predates section records", "", "not_available", "", "", ""]
-        )
+        section_rows.append(["snapshot predates section records", "", "not_available", "", "", ""])
     sheets.append(("Sections", section_rows, set(), []))
 
     metric_rows: list[list[Cell]] = [
-        [
-            "metric_id",
-            "name",
-            "period_end",
-            "status",
-            "value",
-            "unit",
-            "formula",
-            "version",
-            "reason",
-        ]
+        ["name", "period_end", "status", "value", "unit", "formula", "reason"]
     ]
     for metric in bundle.metrics:
         metric_rows.append(
             [
-                metric.metric_id,
                 metric.name,
                 metric.period_end.isoformat(),
                 metric.status,
                 metric.value or "",
                 metric.unit,
                 metric.formula,
-                metric.formula_version,
                 metric.reason,
             ]
         )
-    sheets.append(("Metrics", metric_rows, {4}, []))
+    sheets.append(("Metrics", metric_rows, {3}, []))
 
-    chart_rows: list[list[Cell]] = [["metric_id", "period_end", "value", "unit"]]
+    chart_rows: list[list[Cell]] = [["name", "period_end", "value", "unit"]]
     for metric in bundle.metrics:
         if metric.status == "computed" and metric.value is not None:
             chart_rows.append(
-                [metric.metric_id, metric.period_end.isoformat(), metric.value, metric.unit]
+                [metric.name, metric.period_end.isoformat(), metric.value, metric.unit]
             )
     sheets.append(("ChartData", chart_rows, {2}, []))
 
-    finding_rows: list[list[Cell]] = [
-        ["rule_id", "name", "period_end", "triggered", "threshold_version", "reason"]
-    ]
+    finding_rows: list[list[Cell]] = [["name", "period_end", "triggered", "reason"]]
     for finding in bundle.findings:
         finding_rows.append(
             [
-                finding.rule_id,
                 finding.name,
                 finding.period_end.isoformat(),
                 "triggered" if finding.triggered else "not_triggered",
-                finding.threshold_version,
                 finding.reason,
             ]
         )
@@ -228,7 +208,6 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
 
     peer_rows: list[list[Cell]] = [
         [
-            "metric_id",
             "name",
             "status",
             "target_value",
@@ -248,7 +227,6 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
     if bundle.peers is not None:
         for comparison in bundle.peers.comparisons:
             base: list[Cell] = [
-                comparison.metric_id,
                 comparison.name,
                 comparison.status,
                 str(comparison.target_value) if comparison.target_value is not None else "",
@@ -275,7 +253,6 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
         for member in bundle.peers.cohort:
             peer_rows.append(
                 [
-                    "cohort",
                     member.name,
                     "included" if member.included else "excluded",
                     "",
@@ -292,11 +269,11 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
                     "; ".join(f"{c.criterion}={c.status}: {c.detail}" for c in member.criteria),
                 ]
             )
-    sheets.append(("Peers", peer_rows, {3, 4, 5, 6, 11}, []))
+    sheets.append(("Peers", peer_rows, {2, 3, 4, 5, 10}, []))
 
     refs: set[str] = set()
     for section in bundle.sections:
-        refs.update(section.evidence_refs)
+        refs.update(re.sub(r" v[0-9][0-9.]*$", "", ref) for ref in section.evidence_refs)
     for statement in bundle.validation.statements:
         refs.add(
             f"{statement.provider} {statement.filing_type} {statement.filing_reference} "

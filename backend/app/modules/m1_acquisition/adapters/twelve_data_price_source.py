@@ -21,6 +21,7 @@ from datetime import UTC, date, datetime
 import httpx
 
 from app.contracts.canonical import PriceBar
+from app.core.security_guards import validate_outbound_url
 from app.modules.m1_acquisition.adapters.exchange_identity import verify_listing_identity
 from app.modules.m1_acquisition.adapters.payload_parsing import (
     as_dict,
@@ -42,6 +43,7 @@ from app.modules.m1_acquisition.adapters.provider_http import (
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 
 PROVIDER_NAME = "twelve_data"
+_ALLOWED_HOSTS = frozenset({"api.twelvedata.com"})  # SSRF pin (P10-009)
 
 
 class TwelveDataPriceSource:
@@ -64,11 +66,12 @@ class TwelveDataPriceSource:
         now_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._api_key = api_key
-        self._base_url = base_url.rstrip("/")
+        self._base_url = validate_outbound_url(base_url, allowed_hosts=_ALLOWED_HOSTS).rstrip("/")
         self._max_output_size = max(1, max_output_size)
         self._now = now_fn
         self._http = ProviderHttpClient(
             PROVIDER_NAME,
+            allowed_hosts=_ALLOWED_HOSTS,
             timeout_seconds=timeout_seconds,
             max_retries=max_retries,
             min_interval_seconds=min_interval_seconds,

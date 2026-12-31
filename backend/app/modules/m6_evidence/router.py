@@ -1,6 +1,5 @@
 # m6_evidence — FastAPI router (/api/v1/evidence).
 
-import re
 from datetime import date
 from typing import Any
 
@@ -31,10 +30,9 @@ _EXPORT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
-def _export_filename(company_id: str, report_id: str, extension: str) -> str:
-    """Attachment filename from ids only; anything unsafe becomes `_`."""
-    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{company_id}-{report_id}")
-    return f"evidence-bundle-{safe}.{extension}"
+def _export_filename(extension: str) -> str:
+    """Plain attachment filename; raw internal ids never download."""
+    return f"company-report.{extension}"
 
 
 @router.post(
@@ -154,11 +152,7 @@ def export_report_json(
     return Response(
         content=bundle.model_dump_json(indent=2),
         media_type="application/json",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{_export_filename(company_id, report_id, "json")}"'
-            )
-        },
+        headers={"Content-Disposition": (f'attachment; filename="{_export_filename("json")}"')},
     )
 
 
@@ -181,11 +175,7 @@ def export_report_csv(
         # UTF-8 BOM so spreadsheet apps open Urdu titles correctly.
         content="\ufeff" + csv_text,
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{_export_filename(company_id, report_id, "csv")}"'
-            )
-        },
+        headers={"Content-Disposition": (f'attachment; filename="{_export_filename("csv")}"')},
     )
 
 
@@ -208,11 +198,7 @@ def export_report_pdf(
     return Response(
         content=pdf,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{_export_filename(company_id, report_id, "pdf")}"'
-            )
-        },
+        headers={"Content-Disposition": (f'attachment; filename="{_export_filename("pdf")}"')},
     )
 
 
@@ -241,9 +227,5 @@ def export_report_xlsx(
     return Response(
         content=workbook,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{_export_filename(company_id, report_id, "xlsx")}"'
-            )
-        },
+        headers={"Content-Disposition": (f'attachment; filename="{_export_filename("xlsx")}"')},
     )
