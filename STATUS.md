@@ -1,6 +1,15 @@
 # STATUS
 
-Last updated: 2027-01-01 by slice-2 agent (branch overnight/2027-01-01, local commits only, not pushed)
+Last updated: 2027-01-01 by slice-3 QA agent (branch overnight/2027-01-01, local commits only, not pushed)
+
+## Slice 3 overnight 2027-01-01 (independent black-box QA, local only)
+
+- `make check` single invocation exit 0: backend 1,944 passed / 6 skipped, frontend 840/840, mobile 127/127, drift clean. Earlier exit-2 runs (lint, flaky frontend test, fmt, stale gate test) recorded in `docs/qa/slice3-2027-01-01/QA-REPORT.md`.
+- Evaluation: 1,348 bank through HTTP assistant ask; template-effective N=27 with dev/held-out leakage, so no >=1000-distinct or accuracy claim. Rubric v1 pre-fix 791/1,348; v2 post-fix 1,315/1,348 automated only (EN 647/674, UR 668/674; 307 correct abstentions, 312 refusals). Human >=95% gate BLOCKED, blind packet empty ratings.
+- Finance: 26/26 independent agreement (transcribed inputs, Decimal oracle); chat and CSV/JSON/PDF/XLSX agree. Cross-feature journey search->statements->ratio->peers->assistant->save->reload->download->sources plus Urdu/other-account isolation in `test_slice3_blackbox_journey.py`. Chromium e2e 23/23 mocked API; Firefox/WebKit/native/screen-reader BLOCKED (Chromium only present).
+- Defects fixed with regressions: prediction guard, scope/definition before named-company gate, ambiguous-ticker definition, lint. Open: flaky frontend test, search degraded-empty 503, Altman applicability for named financials.
+- Thesis: Appendix I measured update in new private copy outside Git (`AIDSS_Thesis_slice3_2027-01-01.docx`, 110pp render, original preserved, nothing sent; header/TOC final pass pending). SRS living copy verified, `build_srs.py` not found, Word untouched. Evaluation protocol in `docs/evaluation/PROTOCOL.md`.
+- Ledger regenerated: PASS 363, TODO 55, BLOCKED 30, FAIL 4 historical, N/A 31 (483 rows). Closure candidate untouched; PSX not scraped; nothing pushed.
 
 ## Slice 2 overnight 2027-01-01 (local only)
 

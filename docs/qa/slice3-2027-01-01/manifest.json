@@ -1,0 +1,78 @@
+{
+  "blocked": [
+    "Firefox",
+    "WebKit",
+    "native Android",
+    "native iOS",
+    "physical device",
+    "real screen reader",
+    "PostgreSQL",
+    "PSX licence",
+    "price provider TBD",
+    "book pages",
+    "human 95% gate",
+    "SRS generator build_srs.py not found"
+  ],
+  "branch": "overnight/2027-01-01",
+  "browsers_present": [
+    "chromium"
+  ],
+  "candidate_start": "5f465827169dc29eaeec9288e3c909aa3387ca16",
+  "chromium_e2e": "23/23 passed, mocked API, production build",
+  "date": "2027-01-01",
+  "evaluation": {
+    "bank_total": 1348,
+    "correct_abstentions_in_passes": 307,
+    "dev": "1031/1054",
+    "en": "647/674",
+    "exact_distinct": 1348,
+    "held_out": "284/294 (no longer pristine after fixes)",
+    "http": "1348x200, no timeouts/429",
+    "human_ratings": "none; blind packet empty fields; P11-042 BLOCKED",
+    "metric_intent_language_cells": 470,
+    "postfix_rubric_v2": "1315/1348",
+    "prefixed_rubric_v1": "791/1348",
+    "refusals_in_passes": 312,
+    "template_leakage": "25/27 templates and 220/470 cells in both dev and held-out",
+    "templates": 27,
+    "ur": "668/674"
+  },
+  "finance": "26/26 agreement (25 computed match independent Decimal tol 1e-9; Piotroski honest insufficient); chat and CSV/JSON/PDF/XLSX agree",
+  "journey": "backend/tests/integration/test_slice3_blackbox_journey.py 3 passed",
+  "make_check": {
+    "backend": "1944 passed, 6 skipped",
+    "drift": "exit 0, no diff",
+    "final_exit": 0,
+    "frontend": "840 passed",
+    "mobile": "127 passed",
+    "run1_exit": 2,
+    "run1_failure": "lint import order test_phase06_reports.py",
+    "run2_exit": 2,
+    "run2_failure": "frontend 839/840 flaky App search test under load; backend 1938 passed/6 skipped; mobile 127/127; drift separately exit 0"
+  },
+  "next_command": "git log --oneline -3 && make check",
+  "pushed": false,
+  "requirements_to_tests": {
+    "FR-12/13 assistant scope": "journey named-unstored + eval advice/prediction 312/312 refused",
+    "FR-16/17 Urdu": "journey Urdu ask; eval UR 668/674",
+    "FR-19 accounts/isolation": "journey other-account history 404",
+    "FR-22 API": "62 OpenAPI operations inventoried; journey over HTTP",
+    "FR-23 security": "exploratory anon 401, XSS not echoed, SQLi search fail-closed 503",
+    "FR-24 errors": "bilingual error shape with request_id on 404/422/401",
+    "finance formulas": "finance_check.py independent oracle 26/26",
+    "peers median/range": "journey peer comparison, no ranking"
+  },
+  "resume": "Fix QA-S3-02 flaky frontend test root cause, QA-S3-06 search degraded empty, QA-S3-07 Altman applicability with sector proof; fresh distinct eval bank + human ratings for P11-040/042.",
+  "same_agent_limitation": "Verifier did not write slices 1-2, but one agent ran QA and labelled fixes; independent sign-off stays open (P11-001 TODO).",
+  "schema": "slice3-blackbox-qa-manifest/v1",
+  "sent_externally": false,
+  "thesis": {
+    "header_toc_appendix_i": "pending final format pass",
+    "new_private_copy": "AIDSS_Thesis_slice3_2027-01-01.docx (private, outside Git, Appendix I)",
+    "new_sha256": "d7d12b75c76c181faa4634f043ec93a4c2ab3dcf00de81dd41df1ace235e51bd",
+    "rendered_pages": 110,
+    "sent": false,
+    "source": "AIDSS_Thesis_revised_2026-12-31.docx (private, outside Git)",
+    "source_sha256": "78b1d8fb300d1a5fed2c35f9091896688128c2baa136b4f230e09cef043fdcf0"
+  }
+}

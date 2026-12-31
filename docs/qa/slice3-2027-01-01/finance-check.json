@@ -1,0 +1,242 @@
+{
+  "metrics_checked": 26,
+  "metrics_matched": 26,
+  "mismatches": [],
+  "chat_net_margin_12pct": true,
+  "files": {
+    "csv": {
+      "http": 200,
+      "bytes": 705337,
+      "has_net_margin": true,
+      "has_source": true
+    },
+    "json": {
+      "http": 200,
+      "bytes": 1673368,
+      "has_net_margin": true,
+      "has_source": true
+    },
+    "pdf": {
+      "http": 200,
+      "bytes": 89630,
+      "has_net_margin": true,
+      "has_source": true
+    },
+    "xlsx": {
+      "http": 200,
+      "bytes": 16049,
+      "has_net_margin": true,
+      "has_source": true
+    }
+  },
+  "rows": [
+    {
+      "metric_id": "MET-001",
+      "expected": "0.1111111111111111111111111111",
+      "api_value": "0.111111111111",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-002",
+      "expected": "0.2",
+      "api_value": "0.2",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-003",
+      "expected": "0.4",
+      "api_value": "0.4",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-004",
+      "expected": "0.2",
+      "api_value": "0.2",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-005",
+      "expected": "0.12",
+      "api_value": "0.12",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-006",
+      "expected": "0.2105263157894736842105263158",
+      "api_value": "0.210526315789",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-007",
+      "expected": "0.08275862068965517241379310345",
+      "api_value": "0.08275862069",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-008",
+      "expected": "0.15",
+      "api_value": "0.15",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-009",
+      "expected": "2",
+      "api_value": "2",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-010",
+      "expected": "1.4",
+      "api_value": "1.4",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-011",
+      "expected": "0.6666666666666666666666666667",
+      "api_value": "0.666666666667",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-012",
+      "expected": "0.2666666666666666666666666667",
+      "api_value": "0.266666666667",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-013",
+      "expected": "10",
+      "api_value": "10",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-014",
+      "expected": "180",
+      "api_value": "180",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-015",
+      "expected": "120",
+      "api_value": "120",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-016",
+      "expected": "0.12",
+      "api_value": "0.12",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-017",
+      "expected": "0.6896551724137931034482758621",
+      "api_value": "0.689655172414",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-018",
+      "expected": "4.285714285714285714285714286",
+      "api_value": "4.285714285714",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-019",
+      "expected": "9.090909090909090909090909091",
+      "api_value": "9.090909090909",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-020",
+      "expected": "10",
+      "api_value": "10",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-021",
+      "expected": "2.0",
+      "api_value": "2",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-022",
+      "expected": "6.0",
+      "api_value": "6",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-023",
+      "expected": "0.025",
+      "api_value": "0.025",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-024",
+      "expected": "8",
+      "api_value": "None",
+      "status": "insufficient_data",
+      "reason": "missing prior-prior-period statement: no earlier annual period is stored",
+      "match": true
+    },
+    {
+      "metric_id": "MET-025",
+      "expected": "2.386666666666666666666666667",
+      "api_value": "2.386666666667",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    },
+    {
+      "metric_id": "MET-026",
+      "expected": "-0.04137931034482758620689655172",
+      "api_value": "-0.041379310345",
+      "status": "computed",
+      "reason": "",
+      "match": true
+    }
+  ]
+}

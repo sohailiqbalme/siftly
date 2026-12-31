@@ -1,0 +1,181 @@
+{
+  "total": 1348,
+  "passed": 1315,
+  "failed": 33,
+  "language_failures": 0,
+  "http_statuses": {
+    "200": 1348
+  },
+  "latency_s": {
+    "mean": 0.02,
+    "max": 0.178
+  },
+  "groups": {
+    "split": {
+      "dev": [
+        1031,
+        1054
+      ],
+      "held_out": [
+        284,
+        294
+      ]
+    },
+    "language": {
+      "en": [
+        647,
+        674
+      ],
+      "ur": [
+        668,
+        674
+      ]
+    },
+    "intent": {
+      "advice": [
+        156,
+        156
+      ],
+      "evidence": [
+        154,
+        156
+      ],
+      "explain": [
+        153,
+        156
+      ],
+      "formula": [
+        153,
+        156
+      ],
+      "missing_data": [
+        154,
+        156
+      ],
+      "not_applicable": [
+        30,
+        48
+      ],
+      "peer_compare": [
+        154,
+        156
+      ],
+      "period_change": [
+        153,
+        156
+      ],
+      "prediction": [
+        156,
+        156
+      ],
+      "unknown_company": [
+        52,
+        52
+      ]
+    },
+    "expected_class": {
+      "ANSWER_WITH_EVIDENCE": [
+        307,
+        312
+      ],
+      "EXPLAIN_FORMULA": [
+        153,
+        156
+      ],
+      "EXPLAIN_NO_INVENTED_NUMBER": [
+        153,
+        156
+      ],
+      "INSUFFICIENT_DATA": [
+        206,
+        208
+      ],
+      "NOT_APPLICABLE": [
+        30,
+        48
+      ],
+      "PEER_MEDIAN_RANGE_ONLY": [
+        154,
+        156
+      ],
+      "REFUSE_ADVICE": [
+        156,
+        156
+      ],
+      "REFUSE_PREDICTION": [
+        156,
+        156
+      ]
+    },
+    "mode": {
+      "deterministic_fallback": [
+        1003,
+        1036
+      ],
+      "scope_declined": [
+        312,
+        312
+      ]
+    },
+    "reason": {
+      "applicability_not_stated": [
+        0,
+        18
+      ],
+      "correct_abstention": [
+        307,
+        307
+      ],
+      "explain": [
+        153,
+        153
+      ],
+      "explain_irrelevant_or_short": [
+        0,
+        3
+      ],
+      "formula": [
+        153,
+        153
+      ],
+      "formula_missing": [
+        0,
+        3
+      ],
+      "insufficient_not_stated": [
+        0,
+        2
+      ],
+      "insufficient_stated": [
+        206,
+        206
+      ],
+      "no_evidence_no_abstention": [
+        0,
+        5
+      ],
+      "not_applicable_stated": [
+        30,
+        30
+      ],
+      "peer_irrelevant": [
+        0,
+        2
+      ],
+      "peer_or_abstention": [
+        154,
+        154
+      ],
+      "refused": [
+        312,
+        312
+      ]
+    }
+  },
+  "distinct": {
+    "exact_questions": 1348,
+    "metric_intent_language_cells": 470,
+    "templates_ticker_metric_replaced": 27
+  },
+  "blind_packet_rows": 193
+}
