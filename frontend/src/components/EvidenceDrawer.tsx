@@ -19,6 +19,19 @@ export interface EvidenceTraceDetail {
   limitation?: string | null;
   restatedNote?: string | null;
   loading?: boolean;
+  /** Plain-language meaning of the figure (localised by the caller). */
+  plainMeaning?: string | null;
+  publisher?: string | null;
+  /** Exact section/field location inside the original document. */
+  exactLocation?: string | null;
+  transformations?: string | null;
+  roundingNote?: string | null;
+  assumptions?: string | null;
+  applicability?: string | null;
+  freshness?: string | null;
+  /** Canonical document to open when the deep link cannot be verified. */
+  fallbackUrl?: string | null;
+  linkLabel?: "access_restricted" | "provider_unavailable" | "deep_link_failed" | null;
 }
 
 const AUTHORIZED_EVIDENCE_HOSTS = ["sec.gov", "psx.com.pk", "treasury.gov", "bls.gov", "bea.gov"];
@@ -72,6 +85,7 @@ export function EvidenceDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel ?? `${t("evidence.drawerTitle")}: ${detail.title}`}
+        dir={i18n.language === "ur" ? "rtl" : "ltr"}
       >
         <div className="spread">
           <span className="kicker">{t("evidence.drawerTitle")}</span>
@@ -81,6 +95,10 @@ export function EvidenceDrawer({
         </div>
 
         <h2 className="drawer-title">{detail.title}</h2>
+        <div className="drawer-section">
+          <p className="tiny">{t("evidence.plainMeaning")}</p>
+          <p className="small">{detail.plainMeaning ?? t("analysis.notAvailable")}</p>
+        </div>
 
         {detail.valueText ? (
           <div className="drawer-value-row">
@@ -106,41 +124,92 @@ export function EvidenceDrawer({
             <dt>{t("evidence.filing")}</dt>
             <dd>{detail.filingOrField || t("analysis.notAvailable")}</dd>
           </div>
-          {detail.statusLabel ? (
-            <div>
-              <dt>{t("evidence.statusLabel")}</dt>
-              <dd>{detail.statusLabel}</dd>
-            </div>
-          ) : null}
-          {detail.periodEnd ? (
-            <div>
-              <dt>{t("evidence.periodLabel")}</dt>
-              <dd>{formatIsoDate(detail.periodEnd, i18n.language)}</dd>
-            </div>
-          ) : null}
-          {detail.filingDate ? (
-            <div>
-              <dt>{t("cover.fe06ConceptFilingDateLabel")}</dt>
-              <dd>{formatIsoDate(detail.filingDate, i18n.language)}</dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>{t("evidence.result")}</dt>
+            <dd>{detail.valueText ?? t("analysis.notAvailable")}</dd>
+          </div>
+          <div>
+            <dt>{t("evidence.publisher")}</dt>
+            <dd>{detail.publisher ?? detail.source ?? t("analysis.notAvailable")}</dd>
+          </div>
+          <div>
+            <dt>{t("evidence.exactLocation")}</dt>
+            <dd>{detail.exactLocation ?? detail.filingOrField ?? t("analysis.notAvailable")}</dd>
+          </div>
+          <div>
+            <dt>{t("evidence.statusLabel")}</dt>
+            <dd>{detail.statusLabel ?? t("analysis.notAvailable")}</dd>
+          </div>
+          <div>
+            <dt>{t("evidence.periodLabel")}</dt>
+            <dd>
+              {detail.periodEnd
+                ? formatIsoDate(detail.periodEnd, i18n.language)
+                : t("analysis.notAvailable")}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("cover.fe06ConceptFilingDateLabel")}</dt>
+            <dd>
+              {detail.filingDate
+                ? formatIsoDate(detail.filingDate, i18n.language)
+                : t("analysis.notAvailable")}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("evidence.unitLabel")}</dt>
+            <dd>{detail.unitText ?? t("analysis.notAvailable")}</dd>
+          </div>
+          <div>
+            <dt>{t("evidence.freshness")}</dt>
+            <dd>
+              {detail.freshness ??
+                (detail.filingDate
+                  ? formatIsoDate(detail.filingDate, i18n.language)
+                  : t("analysis.notAvailable"))}
+            </dd>
+          </div>
         </dl>
 
         {(() => {
           const safeUrl = isSafeEvidenceUrl(detail.sourceUrl);
-          return safeUrl ? (
-            <p>
-              <a
-                href={safeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="drawer-source-link"
-              >
-                <span>{t("cover.fe06ConceptOpenOriginal")}</span>
-                <NavSvg name="arrow-up-right" size={16} />
-              </a>
-            </p>
-          ) : null;
+          const fallbackUrl = safeUrl ? null : isSafeEvidenceUrl(detail.fallbackUrl);
+          const href = safeUrl ?? fallbackUrl;
+          if (!href) {
+            return detail.sourceUrl ? (
+              <p role="status" className="small muted">
+                {t("evidence.linkFallbackNote")}
+              </p>
+            ) : null;
+          }
+          const noteKey =
+            detail.linkLabel === "access_restricted"
+              ? "evidence.accessRestrictedNote"
+              : detail.linkLabel === "provider_unavailable"
+                ? "evidence.providerUnavailableNote"
+                : fallbackUrl
+                  ? "evidence.linkFallbackNote"
+                  : null;
+          return (
+            <>
+              <p>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="drawer-source-link"
+                >
+                  <span>{t("cover.fe06ConceptOpenOriginal")}</span>
+                  <NavSvg name="arrow-up-right" size={16} />
+                </a>
+              </p>
+              {noteKey ? (
+                <p role="status" className="small muted">
+                  {t(noteKey)}
+                </p>
+              ) : null}
+            </>
+          );
         })()}
 
         {detail.formula ? (
@@ -186,6 +255,26 @@ export function EvidenceDrawer({
           </div>
         ) : null}
 
+        {detail.transformations ? (
+          <div className="drawer-section">
+            <p className="tiny">{t("evidence.transformations")}</p>
+            <p className="small muted">{detail.transformations}</p>
+          </div>
+        ) : null}
+        <div className="drawer-section">
+          <p className="tiny">{t("evidence.rounding")}</p>
+          <p className="small muted">{detail.roundingNote ?? t("evidence.defaultRounding")}</p>
+        </div>
+        <div className="drawer-section">
+          <p className="tiny">{t("evidence.assumptions")}</p>
+          <p className="small muted">{detail.assumptions ?? t("evidence.defaultAssumptions")}</p>
+        </div>
+        <div className="drawer-section">
+          <p className="tiny">{t("evidence.applicability")}</p>
+          <p className="small muted">
+            {detail.applicability ?? t("evidence.defaultApplicability")}
+          </p>
+        </div>
         <div className="drawer-section drawer-limits">
           <p className="tiny">{t("evidence.limitsLabel")}</p>
           <p className="small muted">{detail.limitation ?? t("evidence.defaultLimit")}</p>

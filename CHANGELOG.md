@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Phase 03/04 evidence + methodology (2026-12-31, cont-b, local only): evidence surface inventory, complete source panel (web/mobile, EN/UR, RTL, chart data tables), deterministic evidence links with validation/fallback and a repeatable link-audit script/report, internal-label guard for assistant/product text, bilingual plain errors for all backend codes, and a versioned methodology catalogue for all 26 formulas + 8 risk rules with worked examples, adaptations, derived inputs and a CI missing/orphan/version-drift gate. Book edition/pages, SEC guide section/link, standards paragraphs and real-price valuation examples stay blocked, never invented.
+
+
 - Standalone assistant (2026-12-31; pushed in `1d472ff`, mobile parity integrated to main 2026-12-31): `POST /api/v1/assistant/ask` with an optional `company_id` in the body, login required. Without a company it answers educational/methodology/product-help questions deterministically from the published formula catalogue and risk-rule config (English/Urdu/Roman Urdu, no LLM, no company figure, advice declined, company-specific questions honestly not available); with a company it is the existing company ask. Migration `0015` makes `assistant_history.company_id` nullable for standalone history rows. The web assistant screen composer is enabled without a selected company.
 
 ### Changed

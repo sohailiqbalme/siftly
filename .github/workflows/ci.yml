@@ -16,6 +16,11 @@ jobs:
           python-version: "3.12"
       - name: Install backend dependencies
         run: cd backend && uv sync --all-extras
+      - name: Methodology catalogue check
+        # Fails on missing/orphan formula-reference mappings, version
+        # drift (code/config/docs), wrong worked examples, or invented
+        # book edition/pages (Phase 04).
+        run: cd backend && uv run python ../scripts/check_methodology_catalogue.py
       - name: Lint and format check
         run: cd backend && uv run ruff check app tests && uv run ruff format --check app tests
       - name: Typecheck

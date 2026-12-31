@@ -1,4 +1,4 @@
-.PHONY: setup dev fmt fmt-check lint typecheck import-linter test test-golden openapi types drift db-migrate check clean
+.PHONY: setup dev fmt fmt-check lint typecheck import-linter test test-golden openapi types drift methodology-check db-migrate check clean
 
 # uv lives in ~/.local/bin (installed by its official installer); make it visible.
 export PATH := $(HOME)/.local/bin:$(PATH)
@@ -67,13 +67,18 @@ types: openapi
 drift: openapi types
 	git diff --exit-code -- backend/openapi.json packages/api-types/src/generated.ts
 
+# Methodology catalogue gate: missing/orphan mappings, version drift,
+# worked-example arithmetic, invented book pages (Phase 04). Also in CI.
+methodology-check:
+	cd backend && uv run python ../scripts/check_methodology_catalogue.py
+
 # Apply database migrations.
 db-migrate:
 	cd backend && uv run alembic upgrade head
 
 # Everything, in one command. Must pass on a fresh clone.
 # Local subset only — CI is the full gate (see the note at the top).
-check: fmt-check lint typecheck import-linter test drift
+check: fmt-check lint typecheck import-linter methodology-check test drift
 
 clean:
 	rm -rf backend/.venv backend/.pytest_cache backend/.mypy_cache backend/.ruff_cache backend/htmlcov

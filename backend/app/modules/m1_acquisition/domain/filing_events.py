@@ -16,12 +16,12 @@ from datetime import UTC, date, datetime, timedelta
 
 from app.contracts.filing_events import FilingEvent, FilingEventCheck, FilingEventKind
 from app.core.config import load_domain_config
+from app.core.evidence_links import build_sec_filing_link
 
 OBSERVATION_ID = "OBS-001"
 SOURCE = "SEC_EDGAR"
 
 _ACCESSION_PATTERN = re.compile(r"^\d{10}-\d{2}-\d{6}$")
-_PRIMARY_DOCUMENT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 _ITEM_KINDS: dict[str, FilingEventKind] = {
     "4.01": "auditor_change",
@@ -106,15 +106,21 @@ def _parse_feed_date(raw: object) -> date | None:
 
 
 def _filing_url(*, cik: str, accession: str, primary_document: object) -> str:
-    """SEC Archives link: the primary document when safe, else the index page."""
-    cik_int = str(int(cik)) if cik.strip().isdigit() else cik.strip().lstrip("0") or "0"
+    """SEC Archives link via the shared deterministic link builder.
+
+    Callers only reach here with a pattern-valid accession; a builder
+    refusal (malformed CIK) still yields the index URL shape the
+    contract validator accepts, never a guessed document link.
+    """
+    link = build_sec_filing_link(cik=cik, accession=accession, primary_document=primary_document)
+    if link is not None:
+        return link.url
+    cik_int = cik.strip().lstrip("0") or "0"
     accession_nodash = accession.replace("-", "")
-    base = f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_nodash}"
-    if isinstance(primary_document, str) and _PRIMARY_DOCUMENT_PATTERN.fullmatch(
-        primary_document.strip()
-    ):
-        return f"{base}/{primary_document.strip()}"
-    return f"{base}/{accession}-index.html"
+    return (
+        f"https://www.sec.gov/Archives/edgar/data/{cik_int}/"
+        f"{accession_nodash}/{accession}-index.html"
+    )
 
 
 @dataclass(frozen=True)

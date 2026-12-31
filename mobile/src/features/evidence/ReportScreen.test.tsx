@@ -145,7 +145,7 @@ describe("ReportScreen", () => {
     );
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(screen.getAllByText(/40\.0%/)).toHaveLength(2); // metric list + trend label
+    expect(screen.getAllByText(/40\.0%/)).toHaveLength(3); // metric list + trend label + chart data table
     expect(screen.queryByText(/0\.400000/)).toBeNull();
     expect(screen.getByText(/Liquidity risk/)).toBeDefined();
     fireEvent.click(

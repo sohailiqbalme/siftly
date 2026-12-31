@@ -108,7 +108,7 @@ def test_revenue_answer_is_cited_with_period_and_source() -> None:
     assert answer.mode == "deterministic_fallback"
     assert "Revenue for the period ended 28 September 2024" in answer.answer_text
     assert "$391.0 billion" in answer.answer_text
-    assert "SEC_EDGAR" in answer.answer_text
+    assert "SEC EDGAR" in answer.answer_text
     assert all(claim.supported for claim in answer.claims)
 
 

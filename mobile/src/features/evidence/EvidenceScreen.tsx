@@ -160,9 +160,19 @@ export function EvidenceScreen({
 
       {evidence !== null ? (
         <View style={styles.card}>
+          <Text style={styles.fieldLabel}>{t("evidence.publisher")}</Text>
+          <Text style={styles.fieldValue}>
+            {plainBackendText(evidence.source, plainTextLabels(t))}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.source")}</Text>
-          <Text style={styles.fieldValue}>{evidence.source}</Text>
+          <Text style={styles.fieldValue}>
+            {plainBackendText(evidence.source, plainTextLabels(t))}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.filing")}</Text>
+          <Text style={styles.fieldValue}>
+            {plainBackendText(evidence.filing_or_field, plainTextLabels(t))}
+          </Text>
+          <Text style={styles.fieldLabel}>{t("evidence.exactLocation")}</Text>
           <Text style={styles.fieldValue}>
             {plainBackendText(evidence.filing_or_field, plainTextLabels(t))}
           </Text>
@@ -195,8 +205,16 @@ export function EvidenceScreen({
               date: formatIsoDate(evidence.timestamp, i18n.language),
             })}
           </Text>
-          <Text style={styles.fieldLabel}>{t("evidence.version")}</Text>
-          <Text style={styles.fieldValue}>{evidence.version}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.freshness")}</Text>
+          <Text style={styles.fieldValue}>{formatIsoDate(evidence.timestamp, i18n.language)}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.rounding")}</Text>
+          <Text style={styles.fieldValue}>{t("evidence.defaultRounding")}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.assumptions")}</Text>
+          <Text style={styles.fieldValue}>{t("evidence.defaultAssumptions")}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.applicability")}</Text>
+          <Text style={styles.fieldValue}>{t("evidence.defaultApplicability")}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.limitsLabel")}</Text>
+          <Text style={styles.fieldValue}>{t("evidence.defaultLimit")}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.outputLabel")}</Text>
           <Text>
             {OUTPUT_LABEL_KEYS[evidence.output_label]

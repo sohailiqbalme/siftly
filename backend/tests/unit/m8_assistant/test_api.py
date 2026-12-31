@@ -103,7 +103,7 @@ def test_ask_metric_question_returns_cited_answer_and_saves_history() -> None:
     assert "Net margin" in answer.answer.answer_text
     assert "30 September 2024" in answer.answer.answer_text
     assert "test formula" in answer.answer.answer_text
-    assert "SEC_EDGAR" in answer.answer.answer_text
+    assert "SEC EDGAR" in answer.answer.answer_text
     assert answer.answer.notice_key == "app.educationalNotice"
     assert answer.history_id
     assert answer.input_method == "typed"
@@ -136,7 +136,7 @@ def test_ask_urdu_question_returns_urdu_answer_with_unchanged_numbers() -> None:
     assert answer.answer.language == "ur"
     assert "برائے" in answer.answer.answer_text
     assert "12.0%" in answer.answer.answer_text
-    assert "SEC_EDGAR" in answer.answer.answer_text
+    assert "SEC EDGAR" in answer.answer.answer_text
 
 
 def test_ask_urdu_decline_uses_the_drafted_urdu_text() -> None:

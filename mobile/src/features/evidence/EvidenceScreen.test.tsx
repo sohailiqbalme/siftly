@@ -57,8 +57,8 @@ describe("EvidenceScreen", () => {
       expect.stringContaining("/reports/r-1/figures/metric%3Agross_margin%3A2025-12-31"),
       expect.any(Object),
     );
-    expect(screen.getByText("TEST filing")).toBeDefined();
-    expect(screen.getByText("TEST-10K")).toBeDefined();
+    expect(screen.getAllByText("TEST filing").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("TEST-10K").length).toBeGreaterThan(0);
     expect(screen.getByText("Gross profit / Revenue")).toBeDefined();
     expect(screen.getByText("Revenue: 1,000")).toBeDefined();
     expect(screen.getByText("Gross profit: 400")).toBeDefined();
@@ -129,6 +129,6 @@ describe("EvidenceScreen", () => {
     );
     expect(await screen.findByText("Figure not in report.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("TEST filing")).toBeDefined();
+    expect((await screen.findAllByText("TEST filing")).length).toBeGreaterThan(0);
   });
 });

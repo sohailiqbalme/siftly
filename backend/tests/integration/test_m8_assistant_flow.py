@@ -199,7 +199,7 @@ def test_ask_metric_question_end_to_end(
     assert "Net margin" in body["answer"]["answer_text"]
     assert "MET-005" not in body["answer"]["answer_text"]
     assert "30 September 2024" in body["answer"]["answer_text"]
-    assert "SEC_EDGAR" in body["answer"]["answer_text"]
+    assert "SEC EDGAR" in body["answer"]["answer_text"]
     assert body["answer"]["notice_key"] == "app.educationalNotice"
     assert all(check["supported"] for check in body["answer"]["claims"])
     assert body["answer"]["cited_evidence"]
@@ -326,7 +326,7 @@ def test_ask_urdu_answer_end_to_end(
     assert "12.0%" in body["answer"]["answer_text"]
     assert "خالص منافع کا تناسب" in body["answer"]["answer_text"]
     assert "MET-005" not in body["answer"]["answer_text"]
-    assert "SEC_EDGAR" in body["answer"]["answer_text"]
+    assert "SEC EDGAR" in body["answer"]["answer_text"]
 
 
 def test_ask_comparison_end_to_end(

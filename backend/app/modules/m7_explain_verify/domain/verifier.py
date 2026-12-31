@@ -38,6 +38,7 @@ whole answer with the deterministic fallback — blocked text is never
 displayed.
 """
 
+import re
 from datetime import date, datetime
 
 from app.contracts.assistant import ClaimCheckResult, ExplanationStatement
@@ -57,7 +58,13 @@ from app.modules.m7_explain_verify.domain.text_guard import (
     advice_or_prediction_in,
     causal_claim_in,
     displayed_number_spans,
+    internal_label_in,
     numeric_tokens,
+)
+
+_INTERNAL_LABEL_STRIP = re.compile(
+    r"\s*\(\s*(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\s*\)"
+    r"|\b(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\b"
 )
 
 
@@ -172,9 +179,13 @@ def _supporting_index_for_text(
         shared += len(spans & canonical_forms_for_results([record.result], [context]))
         # A citation line quoting the record's formula or source cites
         # that record even when it carries no figure of its own.
-        if record.formula and record.formula in text:
+        # Citation lines show the plain formula/source (internal codes
+        # removed, SEC_EDGAR as SEC EDGAR), so match that plain form too.
+        plain_formula = _INTERNAL_LABEL_STRIP.sub("", record.formula).strip(" .")
+        if record.formula and (record.formula in text or plain_formula in text):
             shared += 1
-        if record.source and record.source in text:
+        plain_source = record.source.replace("_", " ")
+        if record.source and (record.source in text or plain_source in text):
             shared += 1
         if shared > best_shared:
             best_shared = shared
@@ -188,6 +199,8 @@ def _text_guard_failure(
     """Advice/prediction and unlinked-number failure reason for the text."""
     if advice_or_prediction_in(statement.text):
         return "statement text contains advice, a price prediction, or personal advice"
+    if internal_label_in(statement.text):
+        return "statement text contains an internal label"
     span = _unlinked_span(statement.text, linked, forms)
     if span is not None:
         return f"statement text contains an unverified number ({span})"
@@ -327,6 +340,8 @@ def _check_number(
             "statement text contains advice, a price prediction, or personal advice",
             index,
         )
+    if internal_label_in(statement.text):
+        return _blocked(statement, "statement text contains an internal label", index)
     if causal_claim_in(statement.text):
         return _blocked(statement, "number statement text makes an unchecked causal claim", index)
     period_failure = period_claim_failure(statement.text, allowed_periods)

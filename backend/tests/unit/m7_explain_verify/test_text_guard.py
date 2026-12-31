@@ -77,15 +77,18 @@ def test_number_text_percent_conversion_blocked() -> None:
     assert _supported(statement) is False
 
 
-def test_number_text_exact_value_with_identifiers_and_date_passes() -> None:
-    """Metric ids and ISO dates are references, not quantity claims."""
+def test_number_text_exact_value_with_date_passes_but_internal_code_blocks() -> None:
+    """ISO dates are references, not quantity claims; an internal metric
+    code in displayed text is blocked (plain name only for users)."""
     statement = ExplanationStatement(
         kind="number",
-        text="Net margin (MET-005) for 2024-09-30: 0.120000.",
+        text="Net margin for 2024-09-30: 0.120000.",
         value="0.120000",
         evidence_index=0,
     )
     assert _supported(statement) is True
+    coded = statement.model_copy(update={"text": "Net margin (MET-005) for 2024-09-30: 0.120000."})
+    assert _supported(coded) is False
 
 
 def test_number_text_urdu_digits_of_exact_value_passes() -> None:
@@ -172,13 +175,16 @@ def test_plain_statement_peer_identifier_from_evidence_input_key_passes() -> Non
     statement = ExplanationStatement(
         kind="plain",
         text=(
-            "Gross margin (MET-003): not comparable — MET-003 does not apply to, "
+            "Gross margin: not comparable — it does not apply to, "
             "or lacks data for, peer(s): sec:0001652044 (insufficient_data)."
         ),
     )
     (check,) = verify_statements([statement], _peer_comparison_evidence())
     assert check.supported is True
     assert check.supporting_evidence_index == 0
+    coded = statement.model_copy(update={"text": "Gross margin (MET-003): not comparable."})
+    (coded_check,) = verify_statements([coded], _peer_comparison_evidence())
+    assert coded_check.supported is False
 
 
 @pytest.mark.parametrize(

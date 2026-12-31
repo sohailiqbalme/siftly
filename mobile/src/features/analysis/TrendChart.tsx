@@ -5,7 +5,11 @@ import type { ThemeFonts } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/tokens";
 import { useTranslation } from "react-i18next";
 import type { ChartSeries } from "../../api/apiClient";
-import { formatMetricValue } from "../../components/formatFigure";
+import {
+  formatMetricValue,
+  plainBackendText,
+  plainTextLabels,
+} from "../../components/formatFigure";
 
 // Plain-view trend chart from M6's chart_series (FR-10). No charting library
 // (ADR-0012 OPEN). One bar per period; a period with a null value is an empty
@@ -65,7 +69,10 @@ export function TrendChart({ series }: { series: ChartSeries }) {
     span === 0 ? 60 : MIN_BAR_HEIGHT + ((value - min) / span) * (MAX_BAR_HEIGHT - MIN_BAR_HEIGHT);
 
   return (
-    <View accessibilityLabel={series.name} style={styles.container}>
+    <View
+      accessibilityLabel={plainBackendText(series.name, plainTextLabels(t))}
+      style={styles.container}
+    >
       <ScrollView horizontal>
         <View style={styles.barsRow}>
           {points.map((point) => (
@@ -86,6 +93,20 @@ export function TrendChart({ series }: { series: ChartSeries }) {
           ))}
         </View>
       </ScrollView>
+      <Text accessibilityRole="header" style={styles.valueLabel}>
+        {t("evidence.chartDataTable")}
+      </Text>
+      {points.map((point) => (
+        <Text
+          key={`row-${point.period}`}
+          accessibilityLabel={`${t("evidence.chartPoint")} ${point.period}: ${
+            point.value === null ? t("analysis.notAvailable") : (point.label ?? "")
+          }`}
+          style={styles.periodLabel}
+        >
+          {point.period}: {point.value === null ? t("analysis.notAvailable") : point.label}
+        </Text>
+      ))}
     </View>
   );
 }

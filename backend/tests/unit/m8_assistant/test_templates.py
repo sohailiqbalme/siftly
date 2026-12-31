@@ -29,7 +29,7 @@ def test_metric_line_names_metric_period_formula_and_source() -> None:
     assert "12.0%" in line
     citation = templates.metric_citation_line("en", result)
     assert "test formula" in citation
-    assert "SEC_EDGAR" in citation
+    assert "SEC EDGAR" in citation
     assert "accn-2024" not in citation
 
 
@@ -43,7 +43,7 @@ def test_urdu_metric_line_keeps_numbers_and_sources_unchanged() -> None:
     assert "برائے" in line
     citation = templates.metric_citation_line("ur", result)
     assert "test formula" in citation
-    assert "SEC_EDGAR" in citation
+    assert "SEC EDGAR" in citation
     assert "accn-2024" not in citation
 
 
@@ -93,7 +93,7 @@ def test_comparison_line_shows_target_median_and_range() -> None:
     assert "20.0%" in templates.comparison_max_line("en", comparison, "ratio")
     urdu = templates.comparison_target_line("ur", comparison, target)
     assert "12.0%" in urdu
-    assert "SEC_EDGAR" in templates.comparison_citation_line("ur", comparison)
+    assert "SEC EDGAR" in templates.comparison_citation_line("ur", comparison)
 
 
 def test_comparison_unavailable_line() -> None:

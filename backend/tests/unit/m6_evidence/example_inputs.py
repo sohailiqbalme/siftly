@@ -67,7 +67,7 @@ def make_metric(
     previous = Decimal("0.100000") if with_trend and value is not None else None
     return MetricResult(
         metric_id=metric_id,
-        name=f"Test {metric_id}",
+        name="Test figure",
         company_id=company_id,
         period_end=period_end,
         status=status,  # type: ignore[arg-type]
@@ -100,14 +100,14 @@ def make_finding(
     return RiskFinding(
         finding_id=f"finding-{rule_id}",
         rule_id=rule_id,
-        name=f"Test {rule_id}",
+        name="Test check",
         company_id=COMPANY_ID,
         period_end=PERIOD_2024,
         label="risk_finding" if triggered else "neutral_observation",
         triggered=triggered,
         threshold_version="1.0.0",
         affected_periods=[PERIOD_2024] if triggered else [],
-        reason=f"Test reason for {rule_id}",
+        reason="Test reason for this check",
         evidence=make_evidence(result=result, output_label="rule_produced"),
     )
 
@@ -121,14 +121,14 @@ def make_peer_metric(
     """Build one synthetic TEST PeerMetricComparison."""
     return PeerMetricComparison(
         metric_id=metric_id,
-        name=f"Test {metric_id}",
+        name="Test figure",
         target_company_id=COMPANY_ID,
         target_position="above_median" if peer_median is not None else "not_comparable",
         peer_median=peer_median,
         peer_min=Decimal("0.060000") if peer_median is not None else None,
         peer_max=Decimal("0.200000") if peer_median is not None else None,
         status=status,  # type: ignore[arg-type]
-        reason="" if status == "comparable" else f"Test reason for {metric_id}",
+        reason="" if status == "comparable" else "Test reason for this figure",
         fiscal_year_mismatch_flagged=False,
         peer_values=[
             PeerValue(
@@ -207,7 +207,7 @@ def make_chart_series(
     )
     return ChartSeries(
         metric_id=metric_id,
-        name=f"Test {metric_id}",
+        name="Test figure",
         unit="ratio",
         periods=chosen_periods,
         values=chosen_values,

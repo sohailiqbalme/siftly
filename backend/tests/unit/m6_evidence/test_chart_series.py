@@ -28,7 +28,7 @@ def test_series_groups_periods_ascending_with_values_and_labels() -> None:
     assert metric_series.periods == [PERIOD_2023, PERIOD_2024]
     assert metric_series.values == [Decimal("0.100000"), Decimal("0.120000")]
     assert metric_series.labels == ["2023-09-30", "2024-09-30"]
-    assert metric_series.name == "Test MET-005"
+    assert metric_series.name == "Test figure"
     assert metric_series.unit == "ratio"
 
 
@@ -73,5 +73,5 @@ def test_series_name_and_unit_come_from_the_latest_period() -> None:
         make_metric("MET-005", Decimal("0.120000"), period_end=date(2024, 9, 30)),
     ]
     series = build_chart_series(results)
-    assert series[0].name == "Test MET-005"
+    assert series[0].name == "Test figure"
     assert series[0].unit == "ratio"

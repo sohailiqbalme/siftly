@@ -109,5 +109,5 @@ def test_line_item_unavailable_and_correction_exist_in_both_languages() -> None:
     item = line_item("gross_profit")
     assert "not available" in templates.line_item_unavailable_line("en", item)
     assert "دستیاب نہیں" in templates.line_item_unavailable_line("ur", item)
-    assert "SEC_EDGAR" in templates.line_item_citation_line("en", "SEC_EDGAR")
-    assert "SEC_EDGAR" in templates.line_item_citation_line("ur", "SEC_EDGAR")
+    assert "SEC EDGAR" in templates.line_item_citation_line("en", "SEC_EDGAR")
+    assert "SEC EDGAR" in templates.line_item_citation_line("ur", "SEC_EDGAR")

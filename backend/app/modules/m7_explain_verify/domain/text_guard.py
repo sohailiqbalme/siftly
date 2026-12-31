@@ -40,6 +40,7 @@ from app.modules.m7_explain_verify.domain.period_guard import mask_period_claims
 __all__ = [
     "advice_or_prediction_in",
     "causal_claim_in",
+    "internal_label_in",
     "displayed_number_spans",
     "normalize_digits",
     "numeric_tokens",
@@ -214,6 +215,25 @@ def advice_or_prediction_in(text: str) -> bool:
     """True when displayed text carries advice, prediction or personal advice."""
     lowered = normalize_digits(text).lower()
     return any(pattern.search(lowered) for pattern in _ADVICE_RE)
+
+
+_INTERNAL_LABEL_RE = re.compile(
+    r"\b(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\b"
+    r"|\b(?:FYP|IIUI)\b|\bfinal[- ]year project\b|\bdecision D\d+\b"
+    r"|\bTODO\b|\bprice_bars?\b",
+    re.IGNORECASE,
+)
+
+
+def internal_label_in(text: str) -> bool:
+    """True when displayed text carries an internal/project label.
+
+    Metric/rule/requirement/audit codes and project/university labels
+    belong in secured diagnostics, the API and academic records only —
+    never in an assistant answer shown to a user. Tickers and filing
+    accession numbers are not internal labels and stay allowed.
+    """
+    return bool(_INTERNAL_LABEL_RE.search(text))
 
 
 def causal_claim_in(text: str) -> bool:

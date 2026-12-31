@@ -207,7 +207,7 @@ describe("AnalysisScreen", () => {
     expect(await screen.findByText("TEST Company — TEST sector")).toBeDefined();
     // Figures read as plain percents with meaning and a human date,
     // never as stored decimals or ISO dates.
-    expect(screen.getAllByText(/40\.0%/)).toHaveLength(2); // metric list + trend label
+    expect(screen.getAllByText(/40\.0%/)).toHaveLength(3); // metric list + trend label + chart data table
     expect(screen.queryByText(/0\.400000/)).toBeNull();
     expect(screen.getAllByText(/How much of each unit of sales is left/)).toHaveLength(2);
     expect(screen.getAllByText(/How to read:/)).toHaveLength(3);
@@ -220,7 +220,7 @@ describe("AnalysisScreen", () => {
     expect(
       screen.getByText(/Current ratio: the limit for this check is not set yet/),
     ).toBeDefined();
-    expect(screen.getAllByText(/35\.0%/)).toHaveLength(2);
+    expect(screen.getAllByText(/35\.0%/)).toHaveLength(3); // peer figure + trend label + chart data table
     expect(screen.queryByText(/0\.350000/)).toBeNull();
     expect(screen.getByText("Provenance complete")).toBeDefined();
     expect(screen.getByLabelText("Gross margin")).toBeDefined();
@@ -263,7 +263,7 @@ describe("AnalysisScreen", () => {
     await waitFor(() => {
       expect(screen.getByText("No metrics stored yet.")).toBeDefined();
     });
-    expect(screen.getAllByText(/35\.0%/)).toHaveLength(2);
+    expect(screen.getAllByText(/35\.0%/)).toHaveLength(3); // peer figure + trend label + chart data table
     expect(screen.queryByText(/0\.350000/)).toBeNull();
   });
 });

@@ -137,6 +137,36 @@ export function CompanyChartSection({
           <p id="company-chart-text" className="small muted">
             {chartText}
           </p>
+          <div
+            className="table-scroll"
+            role="region"
+            aria-label={t("evidence.chartDataTable")}
+            tabIndex={0}
+          >
+            <table className="data-table">
+              <caption>{`${chartLabel} — ${t("evidence.chartDataTable")}`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("evidence.chartPoint")}</th>
+                  <th scope="col">{t("evidence.chartValue")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chartData.map((point) => (
+                  <tr key={String(point.point)}>
+                    <th scope="row">{point.point}</th>
+                    <td className="number" data-numeric="">
+                      <bdi>
+                        {point.value === null
+                          ? t("analysis.notAvailable")
+                          : chartFormat(point.value)}
+                      </bdi>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

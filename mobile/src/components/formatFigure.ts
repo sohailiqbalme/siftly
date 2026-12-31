@@ -437,7 +437,9 @@ export function plainBackendText(
     /\bRULE-\d{3}\b/g,
     (code) => RULE_NAMES[code] ?? labels?.thisCheck ?? "this check",
   );
-  out = out.replace(/\bFR-\d+(?:\.\d+)?\b/g, "");
+  out = out.replace(/\b(?:FR|RM|AUD|VAL|OBS|DERIVED)-\d+(?:\.\d+)?\b/g, "");
+  out = out.replace(/\b(?:FYP|IIUI)\b/g, "");
+  out = out.replace(/\bfinal[- ]year project\b/gi, "");
   // Internal decision references ("(decision D69)") are not reader text.
   out = out.replace(/\(\s*decision\s+D\d+\s*\)/gi, "");
   out = out.replace(/\bdecision\s+D\d+\b/gi, "");

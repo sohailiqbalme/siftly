@@ -15,7 +15,10 @@
 export function plainDisplayText(text: string): string {
   if (!text) return text;
   return text
-    .replace(/\b(?:MET|RULE|VAL)-\d{3}\b/g, "")
+    .replace(/\b(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\b/g, "")
+    .replace(/\b(?:FYP|IIUI)\b/g, "")
+    .replace(/\bfinal[- ]year project\b/gi, "")
+    .replace(/\bdecision D\d+\b/gi, "")
     .replace(/\bprice_bars\b/g, "price data")
     .replace(/\bmissing input\b/gi, "missing figure")
     .replace(/\bTODO(?:\([^)]*\))?/g, "")

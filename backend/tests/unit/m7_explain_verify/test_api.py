@@ -46,7 +46,8 @@ def test_explain_finding_happy_path_is_verified() -> None:
         # the default path is now the honest deterministic fallback.
         explanation = m7_api.explain_finding(db, COMPANY_ID, "RULE-001", adapter=FakeLlmAdapter())
     assert explanation.mode == "llm_verified"
-    assert "RULE-001" in explanation.answer_text
+    assert "Test check" in explanation.answer_text
+    assert "RULE-001" not in explanation.answer_text
     assert explanation.cited_evidence == [finding.evidence]
     assert explanation.notice_key == "app.educationalNotice"
     assert all(check.supported for check in explanation.claims)

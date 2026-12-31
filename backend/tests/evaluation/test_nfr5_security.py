@@ -96,6 +96,10 @@ def test_nfr5_keys_server_side_only() -> None:
             # absent from the OpenAPI source below.
             continue
         text_content = path.read_text(encoding="utf-8")
+        # The bilingual error label for the backend invalid_api_key code
+        # is user-facing wording, not key material; exempt only that
+        # exact i18n key name, nothing else.
+        text_content = text_content.replace('"invalid_api_key":', '"" :')
         if re.search(r"api[_-]?key|llm[_-]?api[_-]?key", text_content, re.IGNORECASE):
             hits.append(str(path))
     assert hits == [], f"key material referenced outside the backend: {hits}"

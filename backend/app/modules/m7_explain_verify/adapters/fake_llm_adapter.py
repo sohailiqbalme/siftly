@@ -63,7 +63,7 @@ class FakeLlmAdapter:
             statements.append(
                 ExplanationStatement(
                     kind="evaluative",
-                    text=f"Finding {finding.rule_id}: {finding.reason}",
+                    text=f"{finding.name}: {finding.reason}",
                     finding_id=finding.finding_id,
                     label=finding.label,
                 )

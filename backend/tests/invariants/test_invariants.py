@@ -256,7 +256,7 @@ def test_assistant_answer_never_shows_a_number_without_its_citation() -> None:
     assert "MET-005" not in text
     assert "30 September 2024" in text
     assert "test formula" in text
-    assert "SEC_EDGAR" in text
+    assert "SEC EDGAR" in text
 
 
 def test_peer_comparison_never_returns_a_ranking() -> None:

@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { EvidenceDrawer } from "../../components/EvidenceDrawer";
+import { metricSlug } from "../../components/metricGuide";
 import type { EvidenceModalState } from "./useCompanyReport";
 
-/** Evidence trace drawer: source, filing/field, formula and inputs
- * for one figure. The raw close is never displayed (D99). */
+/** Evidence trace drawer: plain meaning, source, filing/field, formula
+ * and inputs for one figure. The raw close is never displayed, and no
+ * internal metric/rule code is shown to the user. */
 export function CompanyEvidenceModal({
   evidenceModal,
   onClose,
@@ -12,19 +14,21 @@ export function CompanyEvidenceModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const slug = evidenceModal.reference ? metricSlug(evidenceModal.reference) : null;
   return (
     <EvidenceDrawer
       onClose={onClose}
       ariaLabel={t("company.evidenceModalTitle")}
       detail={{
         title: evidenceModal.title,
+        plainMeaning: slug ? t(`figures.metrics.${slug}.meaning`) : null,
         source: evidenceModal.evidence.source,
+        publisher: evidenceModal.evidence.source,
         filingOrField: evidenceModal.evidence.filingOrField,
+        exactLocation: evidenceModal.evidence.filingOrField,
         formula: evidenceModal.evidence.formula,
         inputs: evidenceModal.evidence.inputs,
-        limitation: evidenceModal.reference
-          ? `${t("figures.reference")}: ${evidenceModal.reference} — ${t("evidence.defaultLimit")}`
-          : t("evidence.defaultLimit"),
+        limitation: t("evidence.defaultLimit"),
         loading: evidenceModal.loading,
       }}
     />

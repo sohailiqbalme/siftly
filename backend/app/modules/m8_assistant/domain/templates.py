@@ -11,6 +11,7 @@ unavailable figure explains itself in plain words.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -1103,9 +1104,29 @@ def line_item_value_line(
     )
 
 
+_INTERNAL_LABEL = re.compile(
+    r"\s*\(\s*(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\s*\)"
+    r"|\b(?:MET|RULE|VAL|FR|RM|AUD|OBS|DERIVED)-\d+(?:\.\d+)?\b"
+    r"|\b(?:FYP|IIUI)\b|\bfinal[- ]year project\b",
+    re.IGNORECASE,
+)
+_SOURCE_NAMES = {"SEC_EDGAR": "SEC EDGAR", "sec_edgar": "SEC EDGAR"}
+
+
+def plain_formula(formula: str) -> str:
+    """Formula text for a user: internal codes removed, maths kept."""
+    cleaned = _INTERNAL_LABEL.sub("", formula)
+    return re.sub(r"\s{2,}", " ", cleaned).strip(" .") or formula
+
+
+def plain_source(source: str) -> str:
+    """Publisher name for a user (public name, never a raw provider id)."""
+    return _SOURCE_NAMES.get(source.strip(), source.strip().replace("_", " "))
+
+
 def line_item_citation_line(language: str, source: str) -> str:
     """The plain-statement citation line for a reported line item."""
-    return _text(language, "line_item_citation").format(source=source)
+    return _text(language, "line_item_citation").format(source=plain_source(source))
 
 
 def line_item_unavailable_line(language: str, item: LineItem) -> str:
@@ -1133,8 +1154,8 @@ def metric_citation_line(language: str, result: MetricResult) -> str:
     """The plain-statement citation line: formula and source of a metric."""
     evidence = result.evidence
     return _text(language, "metric_citation").format(
-        formula=evidence.formula,
-        source=evidence.source,
+        formula=plain_formula(evidence.formula),
+        source=plain_source(evidence.source),
     )
 
 
@@ -1150,7 +1171,7 @@ def metric_unavailable_line(language: str, result: MetricResult) -> str:
 def definition_line(language: str, name: str, metric_id: str, formula: str) -> str:
     """One definition line: the plain name and formula from its Evidence."""
     return _text(language, "definition").format(
-        name=metric_label(language, metric_id, name), formula=formula
+        name=metric_label(language, metric_id, name), formula=plain_formula(formula)
     )
 
 
@@ -1232,6 +1253,6 @@ def comparison_citation_line(language: str, comparison: PeerMetricComparison) ->
     """The plain-statement citation line: formula and source of a comparison."""
     evidence = comparison.evidence
     return _text(language, "comparison_citation").format(
-        formula=evidence.formula,
-        source=evidence.source,
+        formula=plain_formula(evidence.formula),
+        source=plain_source(evidence.source),
     )

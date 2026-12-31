@@ -199,7 +199,8 @@ describe("CompanyReportScreen", () => {
     expect(
       await screen.findByText(/Price figures: not available/, undefined, { timeout: 5000 }),
     ).toBeDefined();
-    expect(screen.getAllByText("Not available")).toHaveLength(4);
+    // 4 key figures + 2 not-available points in the chart data table.
+    expect(screen.getAllByText("Not available")).toHaveLength(6);
     expect(screen.getAllByText("Free EOD price provider")).toHaveLength(4); // 3 key figures + header price chip
     // One chip on the EPS-growth figure (number line is on Peers tab).
     expect(screen.getAllByText("SEC EDGAR")).toHaveLength(1);
