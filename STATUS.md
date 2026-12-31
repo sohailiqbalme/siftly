@@ -1,5 +1,17 @@
 # STATUS
 
+Last updated: 2027-01-01 by slice-1 agent (branch overnight/2027-01-01, local commits only, not pushed)
+
+## Slice 1 overnight 2027-01-01 (local only)
+
+- Price-bar prior values retained as append-only versioned revisions (migration 0018, as-of reads, late/concurrent/duplicate correction tests, snapshot unchanged); primary price provider remains TBD and unpicked.
+- BEA fixture parsing hardened (table/unit/scale, missing markers never zero) with cache/fallback tests; live BEA verification BLOCKED on authorised free key.
+- Methodology limitations/adaptations (EN/UR) for all 26 formulas in web/mobile Docs; versioned references (catalogue v1.1.0) synced into report sections/exports; Graham & Dodd edition/chapter/pages remain BLOCKED (candidate edition identity noted, copy not inspected, none invented).
+- Peer segment-mix criterion from stored segment shares (config overlap minimum, peers 1.3.0), accounting basis from latest statement (mixed = unknown), criteria + professional metric groups rendered web/mobile; median/range only.
+- Report sections: segments from stored segment revenue, recent developments from stored filing-event check, ownership/management/exposure/scenarios honest not-available in all exports, Urdu PDF shaped/embedded when free Nastaliq font + HarfBuzz present (honest fallback otherwise).
+- Mobile siftly:// deep-link parser + Linking wiring + scheme, authorised-source link opener, accessibility audit tests (roles/labels/44pt); native/device/screen-reader proof remains BLOCKED.
+- Ledger regenerated: PASS 343, TODO 75, BLOCKED 30, FAIL 4 historical, N/A 31 (483 rows). Closure candidate untouched; PSX not scraped/collected.
+
 Last updated: 2027-01-01 by engineering-agent (Phase 07-09 round-2 live wiring on cont-g, local commit only, not pushed)
 Last updated: 2027-01-01 by engineering-agent (Round 2 PARTIALs Phase 03/06/10/11 on cont-h, local commit only, not pushed)
 

@@ -13,6 +13,7 @@ import pytest
 
 from app.contracts.canonical import Company, FinancialStatement
 from app.contracts.metrics import MetricResult
+from app.contracts.peers import PeerCriterion
 from app.modules.m5_peers.domain.cohort import (
     CandidateFacts,
     manual_cohort,
@@ -461,7 +462,7 @@ def test_trends_cagr_and_no_period_mixing() -> None:
     assert all(period >= date(2024, 1, 1) for trend in custom for period in trend.periods)
 
 
-def _criterion(member_criteria: list, name: str):  # type: ignore[no-untyped-def]
+def _criterion(member_criteria: list[PeerCriterion], name: str) -> PeerCriterion:
     return next(c for c in member_criteria if c.criterion == name)
 
 

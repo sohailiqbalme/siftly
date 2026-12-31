@@ -160,3 +160,34 @@ and RM-02's three issues not re-proven here.
   4 passed.
 - Full backend suite was started but stopped at ~23% (slow); not
   claimed. CI on push remains the full gate.
+
+## Update 2027-01-01 (branch overnight/2027-01-01, slice 1)
+
+Re-checked RM-04/05/06 against current branch code/tests:
+
+- AUD-024 (RM-04) is now **resolved in code**: append-only
+  `price_bar_revisions` (migration 0018) retain prior OHLCV values as
+  versioned rows; corrections, late-arriving older retrievals and
+  concurrent duplicate corrections keep history; `get_price_bar_as_of`
+  reproduces the bar known at a time; report/snapshot JSON is unchanged
+  by later corrections. Provider-neutral, authorised-fixture tested;
+  the primary price provider remains TBD and unpicked (separate
+  licence residual). Evidence:
+  `backend/tests/integration/test_price_bar_revisions.py` (5 tests).
+- AUD-040 (RM-04/05/06) fixture portion strengthened: BEA table/unit/
+  scale validation and explicit missing markers in
+  `bea_macro_source.py`; cache TTL/negative-cache/fallback tests in
+  `test_macro_adapters.py` (27 tests). Live T10101/T20804 shape remains
+  **BLOCKED**: no authorised free BEA UserID/key is configured and key
+  activation is unconfirmed, so live verification cannot be claimed.
+- Focused run 2027-01-01: `uv run pytest -q
+  tests/integration/test_rm04_rm05_regressions.py
+  tests/integration/test_price_bar_revisions.py
+  tests/unit/m1_acquisition/test_macro_adapters.py` -> 119 passed,
+  exit 0.
+- Verdicts: P01-041 RM-04 reconciliation complete (AUD-008/012/024/025
+  verified in tree; AUD-040 live subpart blocked with exact missing
+  dependency above); P01-042 RM-05 and P01-043 RM-06 likewise
+  (all non-AUD-040 issues verified in tree; AUD-040 live blocked).
+  P01-045/P02-034 PASS on retention; P01-046 stays BLOCKED on the
+  live BEA key.

@@ -17,7 +17,7 @@ import pytest
 
 from app.contracts.canonical import Company, FinancialStatement
 from app.contracts.export_bundle import EvidenceBundle
-from app.contracts.report import CompanyReport
+from app.contracts.report import ReportSection, CompanyReport
 from app.modules.m6_evidence.domain.export_bundle import build_evidence_bundle
 from app.modules.m6_evidence.domain.export_csv import bundle_to_csv
 from app.modules.m6_evidence.domain.export_pdf import bundle_to_pdf
@@ -395,7 +395,7 @@ def test_recent_developments_from_filing_event_check() -> None:
         events=[event],
     )
 
-    def section_for(filing_check: FilingEventCheck | None):  # type: ignore[no-untyped-def]
+    def section_for(filing_check: FilingEventCheck | None) -> ReportSection:
         report = build_report(
             report_id="report-events",
             company_id=COMPANY_ID,

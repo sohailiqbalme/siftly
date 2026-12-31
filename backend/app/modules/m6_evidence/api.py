@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.contracts.canonical import Company, DataQualityReport
 from app.contracts.evidence import Evidence
 from app.contracts.export_bundle import EvidenceBundle
+from app.contracts.filing_events import FilingEventCheck
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import (
@@ -16,7 +17,6 @@ from app.contracts.report import (
     SavedReportSummary,
 )
 from app.contracts.risk import RiskFinding
-from app.contracts.filing_events import FilingEventCheck
 from app.modules.m1_acquisition.api import get_filing_event_check
 from app.modules.m2_validation.api import (
     ValidationDomainError,

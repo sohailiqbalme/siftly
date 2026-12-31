@@ -2,8 +2,8 @@
 
 import json
 from dataclasses import dataclass
-from decimal import Decimal
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
