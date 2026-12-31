@@ -123,3 +123,27 @@ def test_threshold_drift_fails(tmp_path: Path) -> None:
 
     _mutate_catalogue(root, drift)
     assert any("thresholds drift" in p for p in _checker().check(root))
+
+
+def test_unpaginated_reference_without_stable_link_fails(tmp_path: Path) -> None:
+    root = _copy_tree(tmp_path)
+
+    def drop_link(catalogue: dict[str, Any]) -> None:
+        for ref in catalogue["references"]:
+            if ref["id"] == "REF-SEC":
+                ref["stable_link"] = None
+
+    _mutate_catalogue(root, drop_link)
+    assert any("stable https link" in p for p in _checker().check(root))
+
+
+def test_unpaginated_reference_with_invented_page_fails(tmp_path: Path) -> None:
+    root = _copy_tree(tmp_path)
+
+    def invent_page(catalogue: dict[str, Any]) -> None:
+        for ref in catalogue["references"]:
+            if ref["id"] == "REF-FASB-CON8":
+                ref["page"] = "12"
+
+    _mutate_catalogue(root, invent_page)
+    assert any("never invent" in p for p in _checker().check(root))

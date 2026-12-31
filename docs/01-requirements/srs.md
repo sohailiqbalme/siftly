@@ -227,20 +227,43 @@ M10 testing and evaluation (O9), M11 accounts and login (O8).
 Cash flow 3, Efficiency 3, Valuation 4, Named models 3) and 8 risk rules
 (RULE-001 to RULE-008). Full detail is in `docs/04-specs/formulas.md` and
 `docs/04-specs/risk-rules.md`; the SRS Word file section 3.9 says the same thing.
-Sources: [3] SEC beginners' guide; [4] Sloan (1996); [5] Piotroski (2000);
-[24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934). Worked
+Sources: [3] SEC beginners' guide (verified unpaginated 2026-12-31,
+sec.gov stable link + named sections, no edition/page claimed); [4] Sloan
+(1996); [5] Piotroski (2000); [24] Altman (1968); [25] Graham and Dodd,
+Security Analysis (1934, edition/pages blocked, none invented). Accounting
+element definitions: FASB Concepts Statement No. 8, Chapter 4 (Dec 2021),
+E16/E37/E61/E80/E81, verified 2026-12-31 — definitions only, not an
+authoritative standard paragraph, no SRS number assigned. Detail:
+`docs/methodology/formula-catalogue.md` (catalogue 1.1.0). Worked
 examples use one made-up company and are labelled illustrative, not a real company.
 
 ## 6A. Risk register (SRS section 3.10)
 
-Added to this living copy 2026-12-31 (Phase 12 sync check): the SRS Word file
-v5 section 3.10 holds the top-5 risk table (Table 3.19); the full 12-risk
-register is `docs/06-management/risk-register.md`. This section was missing
-from the living copy before that check. The Word file wins on any conflict.
-External `.src/build_srs.py` was not found in this workspace on 2026-12-31, so
-AUD-042 (stale generator would drop FR-21–FR-24/§3.9–§3.11) cannot be closed
-from here: do not rebuild the SRS .docx from any old generator without first
-verifying it emits FR-1–FR-24 and §3.9–§3.11.
+Added to this living copy 2026-12-31 (Phase 12 sync check), expanded
+2026-12-31 (Round 2): the SRS Word file v5 section 3.10 holds the top-5
+risk table (Table 3.19); the full 12-risk register is
+`docs/06-management/risk-register.md`. This section was missing from the
+living copy before that check. The Word file wins on any conflict; the
+top five below are copied from the living risk register (RISK-001 to
+RISK-005), not re-derived, and no likelihood/impact number is invented.
+
+| ID | Risk | Likelihood | Impact | Mitigation (short) | Status |
+|---|---|---|---|---|---|
+| RISK-001 | Price provider unconfirmed (no licensed vendor yet) | High | High | Decide the primary provider with the supervisor; Tiingo backup only; adapter lets the provider change | Open |
+| RISK-002 | LLM provider/model/cost unconfirmed | High | High | Decide provider, model and cost budget; cost logged per call; deterministic fallback if the LLM is off | Open |
+| RISK-003 | Data coverage and licensing (free-tier internal-use only) | Medium | Medium | Show calculated metrics/reports only, never republish raw prices; confirm licence with supervisor | Open |
+| RISK-004 | Claim verifier cannot remove all errors | Medium | High | Verifier plus deterministic fallback; evaluation on the fixed question set | Open |
+| RISK-005 | Educational use only; no advice | Medium | High | Not-advice notice, scope guard, assistant declines advice questions | Open |
+
+Generator sync (AUD-042): `.src/build_srs.py` was searched for again on
+2026-12-31 (repo, SRS folder `~/workspace/your_files/fyp-srs-ai-investment-analysis/`
+which holds only .docx versions, and workspace depth-4 filename search) and
+was not found, so AUD-042 cannot be closed from here and no generator was
+edited. Do not rebuild the SRS .docx from any old generator without first
+verifying it emits FR-1–FR-24 and §3.9–§3.11; if the generator is supplied,
+sync it to this living copy (FR-21–FR-24, §3.9 formula catalogue, §3.10
+risk register above, §3.11 method/architecture) and re-verify its output
+before any rebuild. The SRS Word file itself was not edited in this pass.
 
 ## 7. Development method, architecture and code organisation (SRS section 3.11)
 

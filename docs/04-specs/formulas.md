@@ -46,9 +46,19 @@ file wins — report the conflict.
   on a 10-K, quarter flow on a 10-Q income line, year-to-date cash flow on a
   10-Q, instant fact for a balance-sheet line). Anything else returns
   "insufficient data", never a guess.
-- Sources: [3] SEC beginners' guide to financial statements; [4] Sloan (1996);
-  [5] Piotroski (2000); [24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934).
-  Reference numbers match the SRS Word file.
+- Sources: [3] SEC beginners' guide to financial statements (verified
+  unpaginated 2026-12-31: https://www.sec.gov/investor/pubs/begfinstmtguide.htm ,
+  sections "Balance Sheets", "Income Statements", "Earnings Per Share or EPS",
+  "Cash Flow Statements", "Financial Statement Ratios and Calculations"; header
+  Feb. 4, 2007, last reviewed Feb. 5, 2007; no edition/page claimed — its
+  debt-to-equity wording uses total liabilities, unlike MET-011 interest-bearing
+  debt only); [4] Sloan (1996); [5] Piotroski (2000); [24] Altman (1968);
+  [25] Graham and Dodd, Security Analysis (1934, edition/pages BLOCKED, none
+  invented). Accounting element definitions: FASB Concepts Statement No. 8,
+  Chapter 4 (December 2021), paragraphs E16/E37/E61/E80/E81, verified
+  2026-12-31 from the official FASB PDF — definitions only, not an authoritative
+  ASC/IFRS standard paragraph, and no SRS number is assigned to it here.
+  Reference numbers [3]/[4]/[5]/[24]/[25] match the SRS Word file.
 
 ## Growth
 ### Revenue growth

@@ -5,7 +5,7 @@
 # BLOCKED where no lawfully accessible copy was inspected - never invented.
 # Valuation worked examples are illustrative arithmetic only: a real-price
 # example is blocked while the primary price provider is TBD.
-catalogue_version: 1.0.0
+catalogue_version: 1.1.0
 formula_version: 1.1.0
 threshold_version: 1.0.0-project-defined
 peers_version: 1.2.0
@@ -20,8 +20,11 @@ inaccessible_source_policy: A source whose exact edition/pages were not inspecte
   copy is recorded BLOCKED with edition/chapter/page/ISBN null. No page is invented, no lawful alternative
   is presented as that book, and no book/paper text is redistributed. Product/docs/thesis must use this
   same versioned record; thesis sync remains blocked on book access (Phase 12).
-standards_policy: 'Accounting-standard paragraph citations are BLOCKED: no lawfully accessible standards
-  edition actually consulted is recorded in the repo, so no standard/version/paragraph is claimed.'
+standards_policy: 'Accounting element definitions are verified from FASB Concepts Statement No. 8,
+  Chapter 4 (December 2021), paragraphs E16/E37/E61/E80/E81, lawfully accessible at fasb.org/asc.fasb.org
+  and checked 2026-12-31. Concepts Statements are not authoritative accounting standards, so no
+  authoritative ASC/IFRS standard paragraph is claimed; those remain BLOCKED until a lawfully accessible
+  edition actually consulted is recorded.'
 references:
 - id: REF-SEC
   srs_number: '[3]'
@@ -29,17 +32,53 @@ references:
   title: Beginners' Guide to Financial Statements
   publisher: sec.gov investor publication
   edition: null
-  year: null
+  year: 2007
   chapter: null
   page: null
   isbn: null
   doi: null
-  stable_link: null
-  status: partial_unpaginated
-  blocked_reason: Exact edition/review date, section and stable link not verified in repo (conflicting
-    dates seen); no page, section or URL invented. Cite as web guide only after verifying the exact page
-    consulted.
+  stable_link: https://www.sec.gov/investor/pubs/begfinstmtguide.htm
+  status: verified_unpaginated
+  sections:
+  - Balance Sheets
+  - Income Statements
+  - Earnings Per Share or EPS
+  - Cash Flow Statements
+  - Financial Statement Ratios and Calculations
+  verified_on: '2026-12-31'
+  verification_note: Official sec.gov page checked 2026-12-31; page header dated Feb. 4, 2007 and footer
+    'Last Reviewed or Updated Feb. 5, 2007'. Unpaginated web guide, so section + stable link are cited and
+    no edition or page is claimed. Its debt-to-equity wording uses total liabilities, which differs from
+    MET-011 interest-bearing debt only (adaptation already disclosed on MET-011).
+  blocked_reason: null
   redistribution: Link only; do not copy guide text into the product.
+- id: REF-FASB-CON8
+  srs_number: null
+  author: Financial Accounting Standards Board
+  title: 'Statement of Financial Accounting Concepts No. 8: Conceptual Framework for Financial Reporting,
+    Chapter 4, Elements of Financial Statements'
+  publisher: Financial Accounting Standards Board (fasb.org / asc.fasb.org)
+  edition: null
+  year: 2021
+  chapter: Chapter 4, Elements of Financial Statements
+  page: null
+  isbn: null
+  doi: null
+  stable_link: https://asc.fasb.org/layoutComponents/getPdf?fileName=Concepts_Statement_8-Chapter_4-Elements.pdf&isSitesBucket=true
+  status: verified_unpaginated
+  sections:
+  - 'E16 asset'
+  - 'E37 liability'
+  - 'E61 equity or net assets'
+  - 'E80 revenues'
+  - 'E81 expenses'
+  verified_on: '2026-12-31'
+  verification_note: Official FASB PDF checked 2026-12-31; December 2021, Chapter 4, definition paragraphs
+    E16/E37/E61/E80/E81 inspected. Accounting element definitions only. Concepts Statements are not
+    authoritative accounting standards and do not override them, so this record must never be presented as
+    an ASC or IFRS standard paragraph. No SRS reference number is assigned here; SRS Word wins on numbering.
+  blocked_reason: null
+  redistribution: Citation/link only; do not copy FASB text into the product.
 - id: REF-SLOAN
   srs_number: '[4]'
   author: Sloan, R. G.
@@ -124,6 +163,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -158,6 +198,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -191,6 +232,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -224,6 +266,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -257,6 +300,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -291,6 +335,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -325,6 +370,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -361,6 +407,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -395,6 +442,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -429,6 +477,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -462,6 +511,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -495,6 +545,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -528,6 +579,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -560,6 +612,7 @@ formulas:
   adaptation: Reported figure only.
   reference_ids:
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -593,6 +646,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -626,6 +680,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -660,6 +715,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -695,6 +751,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -729,6 +786,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: false
   worked_example:
@@ -763,6 +821,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: true
   worked_example:
@@ -798,6 +857,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: true
   worked_example:
@@ -836,6 +896,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: true
   worked_example:
@@ -870,6 +931,7 @@ formulas:
   reference_ids:
   - REF-GRAHAM-DODD
   - REF-SEC
+  - REF-FASB-CON8
   reference_status: blocked_book_edition_pages
   price_dependent: true
   worked_example:

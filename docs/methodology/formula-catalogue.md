@@ -1,16 +1,17 @@
 # Formula and risk-rule catalogue (methodology page)
 
-Versioned record: `config/methodology_catalogue.yaml` (catalogue 1.0.0, formula version 1.1.0, threshold version 1.0.0-project-defined). This page is the human-readable methodology page for every formula and risk rule; the YAML is the machine-checked record and CI fails on drift between them, `config/metrics.yaml`, `config/risk_rules.yaml` and the specs. Worked examples use illustrative numbers for one made-up company ($ million unless per-share) and must never be shown as a real analysis. Valuation examples (MET-020–MET-023, and Altman X4) are arithmetic only: a real-price example is **blocked** while the primary price provider is TBD.
+Versioned record: `config/methodology_catalogue.yaml` (catalogue 1.1.0, formula version 1.1.0, threshold version 1.0.0-project-defined). This page is the human-readable methodology page for every formula and risk rule; the YAML is the machine-checked record and CI fails on drift between them, `config/metrics.yaml`, `config/risk_rules.yaml` and the specs. Worked examples use illustrative numbers for one made-up company ($ million unless per-share) and must never be shown as a real analysis. Valuation examples (MET-020–MET-023, and Altman X4) are arithmetic only: a real-price example is **blocked** while the primary price provider is TBD.
 
 ## References
 
-- **REF-SEC [3]** — U.S. Securities and Exchange Commission, *Beginners' Guide to Financial Statements*, sec.gov investor publication — status: `partial_unpaginated`. Exact edition/review date, section and stable link not verified in repo (conflicting dates seen); no page, section or URL invented. Cite as web guide only after verifying the exact page consulted.
+- **REF-SEC [3]** — U.S. Securities and Exchange Commission, *Beginners' Guide to Financial Statements*, sec.gov investor publication (page header Feb. 4, 2007; footer "Last Reviewed or Updated: Feb. 5, 2007") — status: `verified_unpaginated`, checked 2026-12-31 at https://www.sec.gov/investor/pubs/begfinstmtguide.htm . Sections cited: "Balance Sheets", "Income Statements", "Earnings Per Share or EPS", "Cash Flow Statements", "Financial Statement Ratios and Calculations". Unpaginated: no edition or page is claimed. Note: the guide's debt-to-equity wording uses total liabilities; MET-011 uses interest-bearing debt only, an adaptation disclosed on that record.
+- **REF-FASB-CON8** (no SRS number assigned) — Financial Accounting Standards Board, *Statement of Financial Accounting Concepts No. 8: Conceptual Framework for Financial Reporting, Chapter 4, Elements of Financial Statements* (December 2021) — status: `verified_unpaginated`, checked 2026-12-31 at https://asc.fasb.org/layoutComponents/getPdf?fileName=Concepts_Statement_8-Chapter_4-Elements.pdf&isSitesBucket=true . Definition paragraphs inspected: E16 (asset), E37 (liability), E61 (equity or net assets), E80 (revenues), E81 (expenses). Accounting element definitions only: Concepts Statements are not authoritative accounting standards, so this is never an ASC/IFRS standard-paragraph citation.
 - **REF-SLOAN [4]** — Sloan, R. G., *Do Stock Prices Fully Reflect Information in Accruals and Cash Flows About Future Earnings?*, The Accounting Review, 71(3), 289-315 (1996), pp. 289-315, DOI 10.2308/tar-9608042309 — status: `verified`.
 - **REF-PIOTROSKI [5]** — Piotroski, J. D., *Value Investing: The Use of Historical Financial Statement Information to Separate Winners from Losers*, Journal of Accounting Research, 38 (Supplement), 1-41 (2000), pp. 1-41, DOI 10.2307/2672906 — status: `verified`.
 - **REF-ALTMAN [24]** — Altman, E. I., *Financial Ratios, Discriminant Analysis and the Prediction of Corporate Bankruptcy*, The Journal of Finance, 23(4), 589-609 (1968), pp. 589-609, DOI 10.1111/j.1540-6261.1968.tb00843.x — status: `verified`.
 - **REF-GRAHAM-DODD [25]** — Graham, B. and Dodd, D., *Security Analysis* (1934) — status: `blocked_inaccessible_edition`. No edition, publisher, chapter, page or ISBN was verified from a lawfully accessible copy actually consulted; none invented. Standard-ratio attribution only until the exact edition consulted is inspected.
 
-Accounting-standard paragraph citations are **blocked**: no lawfully accessible standards edition actually consulted is recorded, so none is claimed.
+Authoritative accounting-standard paragraph citations (ASC/IFRS) remain **blocked**: no lawfully accessible standards edition actually consulted is recorded, so none is claimed. REF-FASB-CON8 above verifies element definitions only and does not close that block.
 
 ## Formulas
 
@@ -21,7 +22,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: prior revenue must be > 0, else insufficient_data. Missing data: missing either period or a gap -> insufficient_data, never bridged.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Growth from a small base looks large; one period is not a trend. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `(1000 - 900) / 900 = 0.1111111111` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_growth.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -32,7 +33,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: prior net income must be > 0, else insufficient_data (a swing from a loss is not a meaningful %). Missing data: missing/gap -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: One-off items can dominate; read with cash flow. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `(120 - 100) / 100 = 0.2` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_growth.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -43,7 +44,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: revenue must be > 0. Missing data: gross profit only when reported (never revenue minus cost); otherwise insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Not comparable where gross profit presentation differs. Adaptation: Reported-lines-only: no derived gross profit.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `400 / 1000 = 0.4` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -54,7 +55,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: revenue must be > 0; negative EBIT still computes. Missing data: missing EBIT/revenue -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Operating-income presentation varies by filer. Adaptation: EBIT is the reported operating income line.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `200 / 1000 = 0.2` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -65,7 +66,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: revenue must be > 0; negative net income still computes. Missing data: missing -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Includes interest, tax and one-offs. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / 1000 = 0.12` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -76,7 +77,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: average equity must be > 0, else insufficient_data. Missing data: missing prior equity/gap -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Buybacks and high leverage inflate ROE. Adaptation: Two-point average (current+prior)/2.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / 570 = 0.2105263158` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -87,7 +88,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: average assets must be > 0. Missing data: missing prior assets/gap -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Asset age and write-downs affect comparability. Adaptation: Two-point average.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / 1450 = 0.0827586207` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -98,7 +99,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: invested capital must be > 0; tax rate outside [0,1] or from non-positive pre-tax income -> insufficient_data; tax rate never clamped. Missing data: missing tax rate/EBIT/debt/equity -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Tax-rate derivation is sensitive; ending capital ignores intra-period changes. Adaptation: Ending (not average) invested capital, disclosed in formulas.md.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `200 * (1 - 0.25) / (600 + 400) = 0.15` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_profitability.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -109,7 +110,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: current liabilities must be > 0. Missing data: missing -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Deferred revenue and fast inventory turnover depress it without cash risk (see D103 sensitivity note). Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `500 / 250 = 2` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_liquidity.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -120,7 +121,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: current liabilities must be > 0; negative inventory rejected, never abs()-corrected. Missing data: missing inventory -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Receivables quality is not tested by this ratio. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `(500 - 150) / 250 = 1.4` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_liquidity.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -131,7 +132,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: equity must be > 0, else insufficient_data (never a negative ratio shown as meaningful). Missing data: missing -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Book equity is shrunk by buybacks; leases/pensions may sit outside interest-bearing debt. Adaptation: Interest-bearing debt only, not total liabilities.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `400 / 600 = 0.6666666667` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_leverage.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -142,7 +143,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: total assets must be > 0. Missing data: missing -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Book assets, not market value. Adaptation: Interest-bearing debt only.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `400 / 1500 = 0.2666666667` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_leverage.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -153,7 +154,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: interest expense must be > 0; negative EBIT still computes. Missing data: missing/zero interest -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Capitalised interest may be excluded by the filer presentation. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `200 / 20 = 10` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_leverage.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -164,7 +165,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: no denominator. Missing data: missing reported line -> insufficient_data; continuing-operations cash flow is never relabelled as total.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Working-capital swings make one period noisy. Adaptation: Reported figure only.
-- References: REF-SEC (`blocked_book_edition_pages`).
+- References: REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `180 = 180` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_cash_flow.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -175,7 +176,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: no denominator; negative capex rejected, never abs()-corrected. Missing data: missing OCF/capex -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Capex timing is lumpy; growth vs maintenance capex not separated. Adaptation: None.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `180 - 60 = 120` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_cash_flow.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -186,7 +187,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: revenue must be > 0; negative FCF still computes. Missing data: missing FCF inputs/revenue -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Inherits FCF lumpiness. Adaptation: Derived from MET-015, itself derived; both steps in Evidence.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / 1000 = 0.12` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_cash_flow.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -197,7 +198,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: average assets must be > 0. Missing data: missing prior assets/gap -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Asset-light models score high by construction. Adaptation: Two-point average.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `1000 / 1450 = 0.6896551724` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_efficiency.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -208,7 +209,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: average inventory must be > 0; negative inventory rejected. Missing data: missing COGS/inventory -> insufficient_data; same-line alternate COGS tag disclosed in Evidence.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Seasonality distorts a single period. Adaptation: Two-point average; same-line tag flexibility disclosed.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `600 / 140 = 4.2857142857` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_efficiency.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -219,7 +220,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: average receivables must be > 0. Missing data: missing -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Factoring/securitisation can flatter it. Adaptation: Two-point average.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `1000 / 110 = 9.0909090909` — status `worked_example_illustrative`.
 - Tests: `backend/tests/unit/m3_analysis/test_efficiency.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -230,7 +231,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: EPS must be > 0, else insufficient_data. Missing data: no licensed price -> insufficient_data; raw close never displayed/exported.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Earnings quality and one-offs drive the denominator; no advice or target is derived. Adaptation: EPS derived as net income / shares outstanding.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / (120 / 10) = 10` — status `blocked_price_provider_tbd`. Real-price worked example blocked: primary price provider is TBD and no licensed price may be invented; arithmetic above uses the illustrative catalogue numbers only.
 - Tests: `backend/tests/unit/m3_analysis/test_valuation.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -241,7 +242,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: book value per share must be > 0. Missing data: no licensed price -> insufficient_data; raw close withheld.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Book value understates intangible-heavy firms. Adaptation: Book value per share derived as equity / shares.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `120 / (600 / 10) = 2` — status `blocked_price_provider_tbd`. Real-price worked example blocked: primary price provider is TBD and no licensed price may be invented; arithmetic above uses the illustrative catalogue numbers only.
 - Tests: `backend/tests/unit/m3_analysis/test_valuation.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -252,7 +253,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: EBITDA and enterprise value must be > 0. Missing data: reported D&A only (Depreciation alone never relabelled); no price -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Debt/cash are book values at period end, price is as-of a later date. Adaptation: Market cap derived as price x shares; EBITDA as EBIT + reported D&A.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `(1200 + 400 - 100) / (200 + 50) = 6` — status `blocked_price_provider_tbd`. Real-price worked example blocked: primary price provider is TBD and no licensed price may be invented; arithmetic above uses the illustrative catalogue numbers only.
 - Tests: `backend/tests/unit/m3_analysis/test_valuation.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 
@@ -263,7 +264,7 @@ Accounting-standard paragraph citations are **blocked**: no lawfully accessible 
 - Denominator: share price must be > 0. Missing data: fallback: cash dividends paid / shares outstanding, tag disclosed; no price -> insufficient_data.
 - Precision: Decimal arithmetic; exact stored value in Evidence/export, plain rounded display on screens (percent/multiple/score/currency per metric kind). Worked-example result below is rounded to 10 decimal places for checking.
 - Limitations: Past dividend is not a promise of a future one. Adaptation: Disclosed fallback when no DPS line is reported.
-- References: REF-GRAHAM-DODD, REF-SEC (`blocked_book_edition_pages`).
+- References: REF-GRAHAM-DODD, REF-SEC, REF-FASB-CON8 (`blocked_book_edition_pages`).
 - Worked example (illustrative, not a real company): `3 / 120 = 0.025` — status `blocked_price_provider_tbd`. Real-price worked example blocked: primary price provider is TBD and no licensed price may be invented; arithmetic above uses the illustrative catalogue numbers only.
 - Tests: `backend/tests/unit/m3_analysis/test_valuation.py`, `backend/tests/golden/test_m3_golden.py`, `backend/tests/architecture/test_methodology_catalogue.py`.
 

@@ -19,9 +19,8 @@ It is the closure_v3 file plus one appended **Appendix H — Measured update
 (31 December 2026)** and updated core-property comments. No chapter text,
 numbering, captions, or references were rewritten in this pass, so the
 existing TOC/LOF/LOT page numbers for Chapters 1–8 and Appendices A–G stay
-valid; Appendix H is not yet in the TOC and must be added (with a full
-TOC/LOF/LOT refresh) in the final formatting pass before any supervisor
-send. Nothing was sent, uploaded, or committed.
+valid; Appendix H TOC/header formatting was completed in Round 2 (below).
+Nothing was sent, uploaded, or committed.
 
 ## Appendix H text (as inserted; measured only, P12-015/P12-021)
 
@@ -63,3 +62,24 @@ Historical registers (`THESIS_CHANGE_REGISTER.md` etc.) are preserved; this
 file supersedes only the "patch text only, .docx not edited" state recorded
 in `docs/methodology/thesis-chapter-patch-and-sync-note.md` (P12-038/P12-039).
 Private thesis material stays outside Git.
+
+
+## Round 2 format pass (2026-12-31, same revised copy)
+
+Appendix H now has a TOC entry (p. 92, after Bibliography p. 90), its own
+section/header ("Appendix H — Measured Update (31 December 2026)"),
+continuous footer pagination, and List of Figures captions for Figure
+5.3/5.4 synced to the body captions ("(left)"/"(right)"). Appendix H also
+records the Round 2 measured items: SEC guide verified by section + stable
+link, FASB Concepts No. 8 Ch. 4 definition paragraphs E16/E37/E61/E80/E81
+(definitions only, no authoritative standard paragraph claimed), Graham &
+Dodd edition/pages still blocked, deterministic benchmark re-run 62/62 with
+zero provider calls, 173 targeted RM-04/05/06 regression tests passed,
+migrations 0001–0016. Revised copy sha256 prefix `78b1d8fb300d1a5f`;
+original closure_v3 unchanged (`39dee6f637824856`). Render inspect outside
+Git: LibreOffice PDF 108 pages, TOC (p. x) and Appendix H (p. 92) visually
+inspected, no overflow; LOF/LOT page numbers unchanged (no figure/table
+added). Full evidence: `docs/qa/phase11-13/ROUND2_PHASE04_12_P01.md`.
+Still owed before any supervisor send: signatures, viva, AI-disclosure,
+and bibliography numbering for the new references if required. Nothing
+sent or committed (thesis .docx stays outside Git).

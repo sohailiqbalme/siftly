@@ -9,7 +9,9 @@ Fails (exit 1, every problem listed) when:
 - versions drift between the catalogue, config files and spec docs;
 - a worked-example substitution does not recompute to its result;
 - a blocked/inaccessible reference claims an edition, page or ISBN
-  (pages are never invented), or a verified reference lacks DOI/pages;
+  (pages are never invented), a verified reference lacks DOI/pages, or a
+  verified-unpaginated official source lacks a stable https link and exact
+  sections/paragraphs (or claims an edition/page/ISBN);
 - a price-dependent valuation example is not marked blocked while the
   primary price provider is TBD;
 - a mapped test file or the methodology page entry is missing.
@@ -216,9 +218,25 @@ def check(root: Path) -> list[str]:
         problems.append(f"orphan reference (used by no formula/rule): {ref_id}")
     for ref_id, ref in sorted(references.items()):
         status = ref.get("status")
+        if ref_id not in page or ref_id not in mapping:
+            problems.append(f"{ref_id}: reference missing from methodology page/mapping")
         if status == "verified":
             if not ref.get("doi") or not ref.get("page"):
                 problems.append(f"{ref_id}: verified reference needs DOI and pages")
+        elif status == "verified_unpaginated":
+            link = str(ref.get("stable_link") or "")
+            if not link.startswith("https://"):
+                problems.append(f"{ref_id}: verified-unpaginated needs stable https link")
+            if not ref.get("sections"):
+                problems.append(f"{ref_id}: verified-unpaginated needs exact sections")
+            if not ref.get("verified_on"):
+                problems.append(f"{ref_id}: verified-unpaginated needs verified_on date")
+            for field in ("edition", "page", "isbn"):
+                if ref.get(field) is not None:
+                    problems.append(
+                        f"{ref_id}: unpaginated reference claims {field}={ref.get(field)!r} "
+                        "(never invent edition/pages)"
+                    )
         elif status in ("blocked_inaccessible_edition", "partial_unpaginated"):
             for field in ("edition", "chapter", "page", "isbn"):
                 if ref.get(field) is not None:
