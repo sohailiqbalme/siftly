@@ -7,8 +7,8 @@
 
 ## Pre-Audit Git Sync
 An interactive rebase was in progress onto `4a096db` with two conflicts in:
-- [prompt_builder.py](file:///Users/canopus/FYP/siftly/backend/app/modules/m7_explain_verify/adapters/prompt_builder.py) — preserved both the refined style/strict verification rules from `b71fe12` and the exact-period-copy guard from `e9d661e`.
-- [api.py](file:///Users/canopus/FYP/siftly/backend/app/modules/m8_assistant/api.py) — preserved both `query_guard` / LLM-backed handlers from `b71fe12` and `line_item` / `premise` handlers from `ef18f1f`, removing the duplicate `question` parameter.
+- [prompt_builder.py](../../backend/app/modules/m7_explain_verify/adapters/prompt_builder.py) — preserved both the refined style/strict verification rules from `b71fe12` and the exact-period-copy guard from `e9d661e`.
+- [api.py](../../backend/app/modules/m8_assistant/api.py) — preserved both `query_guard` / LLM-backed handlers from `b71fe12` and `line_item` / `premise` handlers from `ef18f1f`, removing the duplicate `question` parameter.
 
 Rebase completed cleanly: `4a096db` → `c6a1a03` → `e32e7b5`.
 
@@ -18,7 +18,7 @@ Rebase completed cleanly: `4a096db` → `c6a1a03` → `e32e7b5`.
 - **Docker Compose:** `docker compose config --quiet` **FAILED** (exit 1) even without `--profile staging` due to missing `STAGING_POSTGRES_PASSWORD`. `staging-db` also mounts `/var/lib/postgresql/data` with `postgres:18` (**P0** guaranteed startup crash).
 - **Benchmark:** Committed deterministic results report **62/62 (100.0%)** automatic pass, **10/10** false-premise caught, **0/51** refusals, **15/15** Urdu consistency (manual C03/C06/C08 pending human sign-off). However, executing `run_deterministic.py` live revealed it ignores `--out` and **hits real `.env` LLM keys** (`A04–A11, A13–A14, A16–A19`) under the label `deterministic-assistant`, exposing semantic drift on `A10` (operating margin described as "costs of production"). The overwritten CSV was restored cleanly via `git checkout`.
 
-## Issue Summary (from [issues.json](file:///Users/canopus/FYP/siftly/docs/audit/issues.json))
+## Issue Summary (from [issues.json](issues.json))
 | Severity | Count | Key Themes |
 |---|---:|---|
 | **P0 Critical** | **1** | `staging-db` Postgres 18 mount path crash (`AUD-001`) |

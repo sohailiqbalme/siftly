@@ -4,7 +4,7 @@
 **Project:** AI-Based Investment Analysis and Decision Support System (AIDSS), IIUI BSCS Final Year Project F-23-020. Temporary product name: **Siftly**.  
 **Mission:** Evidence-grounded fundamental investment research and educational decision support for students, non-expert investors, and researchers.
 
-## Core Pipeline & Non-Negotiable Rules ([AGENTS.md](file:///Users/canopus/FYP/siftly/AGENTS.md))
+## Core Pipeline & Non-Negotiable Rules ([AGENTS.md](../../AGENTS.md))
 `data (M1) → validation (M2) → metrics (M3) → risk (M4) & peers (M5) → evidence/reports (M6) → explanation/verification (M7) → assistant/voice (M8)`  
 Cross-cutting auth/accounts: `M11`. Interfaces: `M9` (React web + React Native mobile). Evaluation: `M10`.
 

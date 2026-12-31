@@ -1,0 +1,81 @@
+{
+  "schema": "phase11-13-evidence-manifest/v1",
+  "date": "2026-12-31",
+  "branch": "cont-f",
+  "base_commit": "8e520eb",
+  "pushed": false,
+  "deployed": false,
+  "sent": false,
+  "ledger_edited": false,
+  "gates": {
+    "ruff_format": "470 files already formatted",
+    "ruff_check": "all checks passed",
+    "mypy": "no issues in 432 source files",
+    "import_linter": "3 contracts kept, 0 broken",
+    "methodology_check": "26 formulas, 8 risk rules in sync",
+    "backend_pytest": {
+      "passed": 1856,
+      "skipped": 6,
+      "collected": 1862,
+      "mode": "directory shards in parallel"
+    },
+    "frontend_vitest": {
+      "passed": 834,
+      "total": 835,
+      "note": "1 timeout under parallel load (QA-08); failed file rerun 18/18 alone"
+    },
+    "mobile_vitest": {
+      "passed": 116,
+      "total": 116,
+      "files": 29
+    },
+    "frontend_build": "exit 0, chunk-size warning only",
+    "openapi_drift": "exit 0, no diff",
+    "pip_audit": "no known vulnerabilities",
+    "npm_audit": "blocked: registry policy 403 on audit endpoint",
+    "playwright_chromium": {
+      "passed": 13,
+      "total": 13
+    },
+    "make_check_single_invocation": "not completed; all constituent gates passed (P11-021 PARTIAL)"
+  },
+  "inventory": {
+    "paths": 50,
+    "operations": 57,
+    "tables": 22,
+    "migrations": "0001-0015",
+    "i18n_en": 1922,
+    "i18n_ur": 1922,
+    "test_files": {
+      "backend": 164,
+      "frontend": 67,
+      "mobile": 29
+    }
+  },
+  "evaluation_v1": {
+    "total": 1348,
+    "correct": 1348,
+    "dev": 1054,
+    "held_out": 294,
+    "en": 674,
+    "ur": 674,
+    "manifest_sha256": "0c1104eb5e40b23ff749970b36f1bfc685dfe8a9e02c6844c4ea0864e11d45c7",
+    "meaning": "template/classifier sanity only, not accuracy, no LLM, no human ratings"
+  },
+  "thesis": {
+    "original_sha256_prefix": "39dee6f637824856",
+    "revised_copy_outside_git": true,
+    "revised_sha256_prefix": "196c158cf10905d0",
+    "appendix_h_toc_entry": "pending final format pass"
+  },
+  "blocked": [
+    "PSX licence/undertaking",
+    "primary price provider TBD",
+    "book-page citations",
+    "native/screen-reader/Firefox/WebKit evidence",
+    "95% relevance gate",
+    "user study/baseline",
+    "AUD-042 SRS generator",
+    "thesis signatures/viva/AI-disclosure"
+  ]
+}

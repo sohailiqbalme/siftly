@@ -26,7 +26,7 @@
 5. **Non-destructive PG18 migration note:** Added to `docs/07-delivery/deployment.md` (inspect volume, back up, restore into fresh `/var/lib/postgresql` mount; never `down -v` on data to keep).
 
 ## Regression Tests Added
-[backend/tests/architecture/test_infra_config.py](file:///Users/canopus/FYP/siftly/backend/tests/architecture/test_infra_config.py):
+[backend/tests/architecture/test_infra_config.py](../../backend/tests/architecture/test_infra_config.py):
 - Dev Compose valid without and with `STAGING_POSTGRES_PASSWORD` (uses `--env-file /dev/null`, never reads real `.env`).
 - Staging Compose rejects unset and empty `STAGING_POSTGRES_PASSWORD`.
 - Dev Compose rejects missing `POSTGRES_PASSWORD`.

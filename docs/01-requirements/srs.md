@@ -231,6 +231,17 @@ Sources: [3] SEC beginners' guide; [4] Sloan (1996); [5] Piotroski (2000);
 [24] Altman (1968); [25] Graham and Dodd, Security Analysis (1934). Worked
 examples use one made-up company and are labelled illustrative, not a real company.
 
+## 6A. Risk register (SRS section 3.10)
+
+Added to this living copy 2026-12-31 (Phase 12 sync check): the SRS Word file
+v5 section 3.10 holds the top-5 risk table (Table 3.19); the full 12-risk
+register is `docs/06-management/risk-register.md`. This section was missing
+from the living copy before that check. The Word file wins on any conflict.
+External `.src/build_srs.py` was not found in this workspace on 2026-12-31, so
+AUD-042 (stale generator would drop FR-21–FR-24/§3.9–§3.11) cannot be closed
+from here: do not rebuild the SRS .docx from any old generator without first
+verifying it emits FR-1–FR-24 and §3.9–§3.11.
+
 ## 7. Development method, architecture and code organisation (SRS section 3.11)
 
 Added 2026-12-06, after discussion with the user. Status: proposed by the team, to

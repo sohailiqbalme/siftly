@@ -1,9 +1,9 @@
 # 03 — Architecture Audit
 
 ## Diagrams
-- Module dependency diagram: [module_dependency_diagram.mmd](file:///Users/canopus/FYP/siftly/docs/audit/module_dependency_diagram.mmd)
-- End-to-end data-flow diagram: [data_flow_diagram.mmd](file:///Users/canopus/FYP/siftly/docs/audit/data_flow_diagram.mmd)
-- Database ER diagram: [database_er_diagram.mmd](file:///Users/canopus/FYP/siftly/docs/audit/database_er_diagram.mmd)
+- Module dependency diagram: [module_dependency_diagram.mmd](module_dependency_diagram.mmd)
+- End-to-end data-flow diagram: [data_flow_diagram.mmd](data_flow_diagram.mmd)
+- Database ER diagram: [database_er_diagram.mmd](database_er_diagram.mmd)
 
 ## Strengths (Verified)
 - **Strict modular monolith enforced automatically:** `lint-imports` analyzed **239 files / 657 dependencies** — **3 kept, 0 broken** (`feature-flow`, `m4-m5-independence`, `m11-never-imports-feature-modules`). AST check across `core`, `contracts`, and `m1–m4` found **0 cross-module internal imports** and **0 backward imports**.

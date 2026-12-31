@@ -1,6 +1,6 @@
 # 17 — Complete Issue Register
 
-Single canonical register. RM-02..RM-07 status annotations added 2026-12-23 (local, uncommitted; see docs/remediation/RM_02_TO_07_FINAL_REPORT.md); original finding text preserved. (machine-readable copy: [issues.json](file:///Users/canopus/FYP/siftly/docs/audit/issues.json)).
+Single canonical register. RM-02..RM-07 status annotations added 2026-12-23 (local, uncommitted; see docs/remediation/RM_02_TO_07_FINAL_REPORT.md); original finding text preserved. (machine-readable copy: [issues.json](issues.json)).
 **Counts:** **P0 = 1 · P1 = 19 · P2 = 23 · P3 = 10 · Total = 53** (52 defects/gaps/env + 1 new-scope tracker `AUD-053`).
 
 ## P0 Critical (1)
@@ -61,4 +61,4 @@ Single canonical register. RM-02..RM-07 status annotations added 2026-12-23 (loc
 ## P3 Low (10)
 `AUD-044` OpenAPI securitySchemes/M11 errors · `AUD-045` M8 bounds/empty-transcript/`id()` · `AUD-046` prompt role delimiter · `AUD-047` profile audit/IP-keyed user actions/`Permissions-Policy`/CORS · `AUD-048` minor backend hygiene (8 items) · `AUD-049` 4 pytest `DeprecationWarning`s — **VERIFIED (RM-02; already fixed at HEAD)** · `AUD-050` frontend/mobile/run.sh hygiene & duplication · `AUD-051` explicit `ANSWER/CONFLICT/ABSTAIN` enum · `AUD-052` minor doc/policy conflicts · `AUD-053` master-scope gaps (`PSX`, `FR-25..30`, `RS-1`).
 
-Full root causes and acceptance criteria for every row are in [issues.json](file:///Users/canopus/FYP/siftly/docs/audit/issues.json).
+Full root causes and acceptance criteria for every row are in [issues.json](issues.json).

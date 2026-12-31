@@ -1,6 +1,6 @@
 # 05 — Database & Persistence Audit
 
-See ER diagram: [database_er_diagram.mmd](file:///Users/canopus/FYP/siftly/docs/audit/database_er_diagram.mmd).
+See ER diagram: [database_er_diagram.mmd](database_er_diagram.mmd).
 
 ## Migrations Chain (`backend/alembic/versions/`)
 10 linear, reversible migrations (`0001` → `0010`), all using `sa.DateTime(timezone=True)`:

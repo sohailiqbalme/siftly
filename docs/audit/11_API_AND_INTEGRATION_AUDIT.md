@@ -1,6 +1,6 @@
 # 11 — API & Integration Audit
 
-Machine-readable full OpenAPI dump: [api_inventory.json](file:///Users/canopus/FYP/siftly/docs/audit/api_inventory.json).  
+Machine-readable full OpenAPI dump: [api_inventory.json](api_inventory.json).  
 OpenAPI version: `3.1.0` | **43 paths, 50 operations** | `make drift`: **PASS (clean)** | `securitySchemes`: **False** (`security: []` on all 50 operations).
 
 ## Operations by Module Tag
