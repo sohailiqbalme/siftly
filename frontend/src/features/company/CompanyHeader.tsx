@@ -27,9 +27,9 @@ export function CompanyHeader({
 }) {
   const { t, i18n } = useTranslation();
   const [exportError, setExportError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState<"json" | "csv" | null>(null);
+  const [exporting, setExporting] = useState<"json" | "csv" | "pdf" | "xlsx" | null>(null);
   const [exportDone, setExportDone] = useState(false);
-  const handleExportBundle = (format: "json" | "csv") => {
+  const handleExportBundle = (format: "json" | "csv" | "pdf" | "xlsx") => {
     if (!detail.companyId || !detail.reportId || exporting !== null) return;
     setExportError(null);
     setExportDone(false);
@@ -131,6 +131,22 @@ export function CompanyHeader({
                 onClick={() => handleExportBundle("csv")}
               >
                 {exporting === "csv" ? t("company.exporting") : t("company.exportBundleCsv")}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                disabled={exporting !== null}
+                onClick={() => handleExportBundle("pdf")}
+              >
+                {exporting === "pdf" ? t("company.exporting") : t("company.exportBundlePdf")}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                disabled={exporting !== null}
+                onClick={() => handleExportBundle("xlsx")}
+              >
+                {exporting === "xlsx" ? t("company.exporting") : t("company.exportBundleXlsx")}
               </button>
             </>
           ) : null}

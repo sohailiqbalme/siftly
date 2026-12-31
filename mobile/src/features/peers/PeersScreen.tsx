@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { fetchPeerComparison, type Company, type PeerComparison } from "../../api/apiClient";
+import {
+  fetchPeerComparison,
+  fetchPeerSuggestionsDetailed,
+  runPeerComparison,
+  type Company,
+  type PeerComparison,
+  type PeerSuggestion,
+} from "../../api/apiClient";
 import { ErrorWithRetry } from "../../components/ErrorWithRetry";
 import { pressedStyle } from "../../components/pressedStyle";
 import { loadErrorMessage } from "../../api/loadErrorMessage";
@@ -30,6 +37,10 @@ export function PeersScreen({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(company !== null);
   const [attempt, setAttempt] = useState(0);
+  const [suggestion, setSuggestion] = useState<PeerSuggestion | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
 
   const retryLoad = () => {
     setLoading(true);
@@ -40,6 +51,13 @@ export function PeersScreen({
   useEffect(() => {
     if (!company) return;
     let active = true;
+    void fetchPeerSuggestionsDetailed(company.company_id)
+      .then((data) => {
+        if (active) setSuggestion(data);
+      })
+      .catch(() => {
+        if (active) setSuggestion(null);
+      });
     void fetchPeerComparison(company.company_id).then(
       (data) => {
         if (active) {
@@ -61,6 +79,26 @@ export function PeersScreen({
     // language switch would repeat the same backend read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [company, attempt]);
+
+  const toggleSelected = (companyId: string) =>
+    setSelected((current) =>
+      current.includes(companyId)
+        ? current.filter((item) => item !== companyId)
+        : [...current, companyId],
+    );
+  const runSelection = (peerIds: string[], mode: "manual" | "automatic") => {
+    if (!company) return;
+    if (peerIds.length === 0) {
+      setRunError(t("peers.selectAtLeastOne"));
+      return;
+    }
+    setRunning(true);
+    setRunError("");
+    void runPeerComparison(company.company_id, peerIds, mode)
+      .then((data) => setComparison(data))
+      .catch(() => setRunError(t("peers.comparisonFailed")))
+      .finally(() => setRunning(false));
+  };
 
   const styles = StyleSheet.create({
     button: {
@@ -86,6 +124,43 @@ export function PeersScreen({
           <Text accessibilityRole="header" style={styles.companyName}>
             {company.name}
           </Text>
+          <Text style={styles.note}>{t("peers.manualHelp")}</Text>
+          {(suggestion?.members ?? []).map((member) => (
+            <Pressable
+              key={member.company_id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected.includes(member.company_id) }}
+              accessibilityLabel={member.ticker || member.name || member.company_id}
+              onPress={() => toggleSelected(member.company_id)}
+              style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
+            >
+              <Text style={styles.buttonText}>
+                {selected.includes(member.company_id) ? "[x] " : "[ ] "}
+                {member.ticker || member.name} —{" "}
+                {member.included ? t("peers.included") : t("peers.excluded")}:{" "}
+                {(member.reasons ?? []).join("; ")}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("peers.runManual")}
+            disabled={running}
+            onPress={() => runSelection(selected, "manual")}
+            style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
+          >
+            <Text style={styles.buttonText}>{t("peers.runManual")}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("peers.runAutomatic")}
+            disabled={running}
+            onPress={() => runSelection(suggestion?.included_company_ids ?? [], "automatic")}
+            style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
+          >
+            <Text style={styles.buttonText}>{t("peers.runAutomatic")}</Text>
+          </Pressable>
+          {runError ? <Text style={styles.error}>{runError}</Text> : null}
           {loading ? <Text accessibilityLiveRegion="polite">{t("peers.loading")}</Text> : null}
           {error ? (
             <ErrorWithRetry message={error} onRetry={retryLoad} retryDisabled={loading} />

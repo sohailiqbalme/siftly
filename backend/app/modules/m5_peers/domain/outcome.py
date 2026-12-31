@@ -61,7 +61,12 @@ def build_metric_comparison(
         "difference": (
             str(outcome.difference) if outcome.difference is not None else "not available"
         ),
+        "normalization": outcome.normalization,
+        "driver_note": outcome.driver_note,
+        "selection_mode": inputs.selection_mode,
     }
+    if inputs.cohort_json:
+        evidence_inputs["cohort_json"] = inputs.cohort_json
     if target_result is not None and target_result.status != "computed":
         evidence_inputs["target_status"] = target_result.status
         if target_result.reason:
@@ -81,6 +86,8 @@ def build_metric_comparison(
         )
         if peer_value.reason:
             evidence_inputs[f"peer.{peer_value.company_id}.reason"] = peer_value.reason
+        if peer_value.flags:
+            evidence_inputs[f"peer.{peer_value.company_id}.flags"] = ",".join(peer_value.flags)
     # Documented storage precision (AUD-025): median/range and the
     # Evidence result share the Numeric(38,12) figure exactly.
     peer_median = quantize_decimal(outcome.peer_median) if outcome.peer_median is not None else None
@@ -113,5 +120,7 @@ def build_metric_comparison(
         min_peers=outcome.min_peers,
         target_value=outcome.target_value,
         difference_from_median=outcome.difference,
+        normalization=outcome.normalization,
+        driver_note=outcome.driver_note,
         evidence=evidence,
     )

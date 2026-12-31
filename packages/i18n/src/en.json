@@ -869,7 +869,14 @@
     "peersSection": "Peer comparison",
     "provenanceComplete": "Provenance complete",
     "provenanceGaps": "Provenance gaps",
-    "viewEvidence": "View evidence"
+    "viewEvidence": "View evidence",
+    "sectionsHeading": "Report sections",
+    "freshness": "Freshness",
+    "quality": "Data quality",
+    "fact": "Observed fact",
+    "scenario": "Scenario",
+    "available": "Available",
+    "notAvailableSection": "Not available"
   },
   "search": {
     "emptyQueryHint": "Type a company name or ticker first, then press Search.",
@@ -1050,7 +1057,26 @@
     "priceNote": "Prices are not shown here — calculated price figures, labelled with provider and as-of date, are on the company page when end-of-day price data is stored.",
     "starAdd": "Add {{ticker}} to watchlist",
     "starRemove": "Remove {{ticker}} from watchlist",
-    "openCompany": "Open {{ticker}}"
+    "openCompany": "Open {{ticker}}",
+    "manualHeading": "Choose peers yourself",
+    "manualHelp": "Tick companies to compare. The target company is never in its own peer group. Median and range only, no ranking.",
+    "runManual": "Compare selected peers",
+    "runAutomatic": "Use automatic peers",
+    "automaticHelp": "Automatic peers share the target sector. Included and excluded companies are listed with reasons.",
+    "cohortHeading": "Peer group and reasons",
+    "included": "Included",
+    "excluded": "Excluded",
+    "eligibleCount": "{{eligible}} eligible, {{excluded}} excluded (minimum {{minimum}})",
+    "individualView": "Plain view",
+    "professionalView": "Professional view",
+    "professionalHelp": "Side-by-side values, common-size shares, trends and CAGR. Period types are never mixed.",
+    "commonSizeHeading": "Common-size statement",
+    "trendHeading": "Trends and CAGR",
+    "cagr": "CAGR",
+    "selectAtLeastOne": "Select at least one peer company.",
+    "comparisonFailed": "The peer comparison could not be run. Check the selected companies and try again.",
+    "normalization": "How compared",
+    "peerDetail": "Peer values and reasons"
   },
   "company": {
     "scoresHeading": "Scores by area",
@@ -1227,7 +1253,9 @@
       "rule008": "A data-quality finding was raised: some input data was missing or out of date."
     },
     "exportBundleDone": "Evidence bundle download started.",
-    "exporting": "Preparing…"
+    "exporting": "Preparing…",
+    "exportBundlePdf": "Report (PDF)",
+    "exportBundleXlsx": "Report (Excel)"
   },
   "market": {
     "heading": "Is risk building up?",

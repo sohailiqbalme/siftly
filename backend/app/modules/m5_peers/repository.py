@@ -8,6 +8,7 @@ only, never updates: comparisons are immutable once written (D5). A new run
 writes new rows under a new snapshot id (the comparison id).
 """
 
+import json
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -20,7 +21,12 @@ from sqlalchemy.orm import Session
 
 from app.contracts.canonical import Company
 from app.contracts.evidence import Evidence, OutputLabel
-from app.contracts.peers import PeerComparison, PeerMetricComparison, PeerValue
+from app.contracts.peers import (
+    PeerCohortMember,
+    PeerComparison,
+    PeerMetricComparison,
+    PeerValue,
+)
 from app.core.decimal_precision import normalize_decimal, validate_decimal_fits
 
 _M5_TABLE_NAMES = (
@@ -75,6 +81,24 @@ def list_sector_companies(db: Session, sector: str, *, exclude_company_id: str) 
     ]
 
 
+def list_all_companies(db: Session) -> list[Company]:
+    """Return every stored company by id order (automatic cohort input)."""
+    tables = _get_tables(db)
+    companies = tables["companies"]
+    rows = db.execute(sa.select(companies).order_by(companies.c.id.asc())).mappings()
+    return [
+        Company(
+            company_id=str(row["id"]),
+            name=str(row["name"]),
+            sector=str(row["sector"]),
+            market_code=str(row["market_code"]),
+            fiscal_year_end_month=int(row["fiscal_year_end_month"]),
+            external_ids=cast(dict[str, str], row["external_ids"]),
+        )
+        for row in rows
+    ]
+
+
 def get_ticker(db: Session, company_id: str) -> str | None:
     """Return the first stored instrument ticker for `company_id`, if any."""
     tables = _get_tables(db)
@@ -88,7 +112,7 @@ def get_ticker(db: Session, company_id: str) -> str | None:
     return str(row[0]) if row is not None else None
 
 
-def _peer_value_to_json(value: PeerValue) -> dict[str, str | int | None]:
+def _peer_value_to_json(value: PeerValue) -> dict[str, object]:
     """Serialise one PeerValue for the JSON `peer_values` column (RM-07 identity)."""
     return {
         "company_id": value.company_id,
@@ -104,15 +128,21 @@ def _peer_value_to_json(value: PeerValue) -> dict[str, str | int | None]:
         "unit": value.unit,
         "formula_version": value.formula_version,
         "fiscal_year_end_month": value.fiscal_year_end_month,
+        "market_code": value.market_code,
+        "currency": value.currency,
+        "statement_version": value.statement_version,
+        "flags": list(value.flags),
     }
 
 
-def _peer_value_from_json(data: dict[str, str | int | None]) -> PeerValue:
+def _peer_value_from_json(data: dict[str, object]) -> PeerValue:
     """Rebuild one PeerValue from its stored JSON form (legacy keys optional)."""
     raw_value = data.get("value")
     raw_price_date = data.get("price_date")
     raw_period_end = data.get("period_end")
     raw_month = data.get("fiscal_year_end_month")
+    raw_flags = data.get("flags")
+    raw_version = data.get("statement_version")
     return PeerValue(
         company_id=str(data["company_id"]),
         ticker=str(data["ticker"]),
@@ -127,6 +157,10 @@ def _peer_value_from_json(data: dict[str, str | int | None]) -> PeerValue:
         unit=str(data.get("unit") or ""),
         formula_version=str(data.get("formula_version") or ""),
         fiscal_year_end_month=int(raw_month) if isinstance(raw_month, int) else None,
+        market_code=str(data.get("market_code") or ""),
+        currency=str(data.get("currency") or ""),
+        statement_version=int(raw_version) if isinstance(raw_version, int) else None,
+        flags=[str(flag) for flag in raw_flags] if isinstance(raw_flags, list) else [],
     )
 
 
@@ -258,8 +292,10 @@ def _row_to_metric_comparison(
         ),
         peer_values=[
             _peer_value_from_json(item)
-            for item in cast(Sequence[dict[str, str | int | None]], comparison_row["peer_values"])
+            for item in cast(Sequence[dict[str, object]], comparison_row["peer_values"])
         ],
+        normalization=evidence.inputs.get("normalization", ""),
+        driver_note=evidence.inputs.get("driver_note", ""),
         evidence=evidence,
     )
 
@@ -304,13 +340,27 @@ def list_latest_comparison(db: Session, company_id: str) -> PeerComparison | Non
     evidence_by_id = {row["id"]: row for row in evidence_rows}
     peer_ids = cast(list[str], rows[0]["peer_company_ids"])
     created_at = _ensure_utc(cast(datetime, rows[0]["created_at"]))
+    comparisons = [
+        _row_to_metric_comparison(row, evidence_by_id[row["evidence_id"]], company_id)
+        for row in rows
+    ]
+    # Selection provenance was frozen in Evidence inputs at run time;
+    # snapshots stored before Phase 05 honestly read back as unknown.
+    first_inputs = comparisons[0].evidence.inputs if comparisons else {}
+    selection = first_inputs.get("selection_mode", "unknown")
+    cohort: list[PeerCohortMember] = []
+    cohort_json = first_inputs.get("cohort_json", "")
+    if cohort_json:
+        try:
+            cohort = [PeerCohortMember.model_validate(item) for item in json.loads(cohort_json)]
+        except (ValueError, TypeError):
+            cohort = []
     return PeerComparison(
         comparison_id=str(latest_snapshot_id),
         target_company_id=company_id,
         peer_company_ids=[str(peer_id) for peer_id in peer_ids],
-        comparisons=[
-            _row_to_metric_comparison(row, evidence_by_id[row["evidence_id"]], company_id)
-            for row in rows
-        ],
+        comparisons=comparisons,
         created_at=created_at,
+        selection_mode=selection if selection in ("manual", "automatic") else "unknown",  # type: ignore[arg-type]
+        cohort=cohort,
     )

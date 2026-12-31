@@ -1,10 +1,11 @@
 """Unit tests for the M6 API facade error mapping (FR-9, FR-22, M6-08, M6-09)."""
 
+from datetime import UTC, date, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.contracts.canonical import Company
+from app.contracts.canonical import Company, FinancialStatement
 from app.modules.m2_validation.api import ValidationDomainError
 from app.modules.m3_analysis.api import AnalysisDomainError
 from app.modules.m4_risk.api import RiskDomainError
@@ -13,6 +14,19 @@ from app.modules.m6_evidence import api as m6_api
 from app.modules.m6_evidence.domain.errors import ReportDomainError
 
 pytestmark = pytest.mark.unit
+
+STATEMENT = FinancialStatement(
+    statement_id="stmt-test",
+    company_id="comp-test",
+    filing_type="10-K",
+    period_end=date(2024, 9, 30),
+    period_type="annual",
+    currency="USD",
+    provider="SEC_EDGAR",
+    filing_reference="accn-test",
+    filed_at=datetime(2024, 10, 15, tzinfo=UTC),
+    items={},
+)
 
 COMPANY = Company(
     company_id="comp-test",
@@ -42,7 +56,7 @@ def test_non_not_found_errors_keep_their_code_and_status() -> None:
     for target, error in cases:
         patches = [
             patch.object(m6_api, "get_company", return_value=COMPANY),
-            patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
+            patch.object(m6_api, "list_valid_statements", return_value=[STATEMENT]),
         ]
         for name, fallback in not_found.items():
             patches.append(
@@ -67,7 +81,7 @@ def test_not_found_sections_become_not_available() -> None:
     db = MagicMock()
     with (
         patch.object(m6_api, "get_company", return_value=COMPANY),
-        patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(m6_api, "list_valid_statements", return_value=[STATEMENT]),
         patch.object(
             m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)
         ),
@@ -91,7 +105,7 @@ def test_load_latest_sections_shares_the_one_company_check() -> None:
     db = MagicMock()
     with (
         patch.object(m6_api, "get_company", return_value=COMPANY) as lookup,
-        patch.object(m6_api, "list_valid_statements", return_value=["stmt"]),
+        patch.object(m6_api, "list_valid_statements", return_value=[STATEMENT]),
         patch.object(
             m6_api, "list_latest_metrics", side_effect=AnalysisDomainError("not_found", 404)
         ) as metrics,

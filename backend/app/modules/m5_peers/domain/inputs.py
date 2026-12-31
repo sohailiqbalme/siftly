@@ -28,6 +28,12 @@ class PeerMetricInput:
     result: MetricResult | None
     price_date: date | None
     unavailable_reason: str = ""
+    # Statement identity for the matched period (Phase 05): currency
+    # for the dimensionless-vs-monetary reading, and the restatement
+    # version (version > 1 or an amendment form = restated reading).
+    currency: str = ""
+    statement_version: int | None = None
+    restated: bool = False
 
 
 @dataclass(frozen=True)
@@ -45,3 +51,9 @@ class PeerMetricInputs:
     # when the caller could not read config — never a guessed number.
     max_price_age_days: int | None = None
     require_known_sector: bool = True
+    separate_financial_sector: bool = True
+    target_currency: str = ""
+    # Selection provenance recorded in Evidence so a persisted snapshot
+    # can be read back with its cohort reasons intact.
+    selection_mode: str = "unknown"
+    cohort_json: str = ""

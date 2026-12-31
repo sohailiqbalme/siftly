@@ -1,6 +1,7 @@
 # m6_evidence — FastAPI router (/api/v1/evidence).
 
 import re
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -10,7 +11,11 @@ from sqlalchemy.orm import Session
 from app.contracts.auth import User
 from app.contracts.evidence import Evidence
 from app.contracts.export_bundle import EvidenceBundle
-from app.contracts.report import CompanyReport
+from app.contracts.report import (
+    CompanyReport,
+    HistoricalReportComparison,
+    SavedReportSummary,
+)
 from app.core.db import get_db
 from app.core.errors import ErrorResponse
 from app.core.security import check_compute_rate_limit, request_client_ip
@@ -45,15 +50,28 @@ def _export_filename(company_id: str, report_id: str, extension: str) -> str:
 def run_company_report(
     company_id: str,
     request: Request,
+    period_start: date | None = None,
+    period_end: date | None = None,
+    allow_empty: bool = False,
     db: Session = Depends(get_db),
 ) -> ReportBuildResponse:
-    """Build a structured company analysis report and persist it (FR-10)."""
+    """Build a structured company analysis report and persist it (FR-10).
+
+    Custom periods filter by period end; `allow_empty` persists the
+    honest empty-data report for a known company with no statements.
+    """
     check_compute_rate_limit(
         "report_build",
         request_client_ip(request.client.host if request.client else None),
         default_max_requests=20,
     )
-    snapshot_id, report = api.build_and_persist_report(db, company_id)
+    snapshot_id, report = api.build_and_persist_report(
+        db,
+        company_id,
+        period_start=period_start,
+        period_end=period_end,
+        allow_empty=allow_empty,
+    )
     return ReportBuildResponse(snapshot_id=snapshot_id, report=report)
 
 
@@ -68,6 +86,36 @@ def fetch_latest_report(
 ) -> CompanyReport:
     """Return the latest persisted report for `company_id`."""
     return api.list_latest_report(db, company_id)
+
+
+@router.get(
+    "/companies/{company_id}/reports",
+    response_model=list[SavedReportSummary],
+    responses=_EXPORT_ERROR_RESPONSES,
+)
+def fetch_saved_reports(
+    company_id: str,
+    _user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> list[SavedReportSummary]:
+    """Saved immutable report snapshots (login: saved-analysis rule)."""
+    return api.list_saved_reports(db, company_id)
+
+
+@router.get(
+    "/companies/{company_id}/reports/{earlier_report_id}/compare/{later_report_id}",
+    response_model=HistoricalReportComparison,
+    responses=_EXPORT_ERROR_RESPONSES,
+)
+def compare_saved_reports(
+    company_id: str,
+    earlier_report_id: str,
+    later_report_id: str,
+    _user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> HistoricalReportComparison:
+    """Exact historical comparison of two saved snapshots."""
+    return api.compare_saved_reports(db, company_id, earlier_report_id, later_report_id)
 
 
 @router.get(
@@ -130,11 +178,72 @@ def export_report_csv(
     """Download one saved report snapshot as a flat CSV evidence bundle."""
     csv_text = api.export_report_csv(db, company_id, report_id)
     return Response(
-        content=csv_text,
+        # UTF-8 BOM so spreadsheet apps open Urdu titles correctly.
+        content="\ufeff" + csv_text,
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": (
                 f'attachment; filename="{_export_filename(company_id, report_id, "csv")}"'
+            )
+        },
+    )
+
+
+@router.get(
+    "/companies/{company_id}/reports/{report_id}/export.pdf",
+    responses={
+        **_EXPORT_ERROR_RESPONSES,
+        200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+    },
+)
+def export_report_pdf(
+    company_id: str,
+    report_id: str,
+    language: str = "en",
+    _user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download one saved report snapshot as PDF (login required)."""
+    pdf = api.export_report_pdf(db, company_id, report_id, language=language)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{_export_filename(company_id, report_id, "pdf")}"'
+            )
+        },
+    )
+
+
+@router.get(
+    "/companies/{company_id}/reports/{report_id}/export.xlsx",
+    responses={
+        **_EXPORT_ERROR_RESPONSES,
+        200: {
+            "content": {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                    "schema": {"type": "string", "format": "binary"}
+                }
+            }
+        },
+    },
+)
+def export_report_xlsx(
+    company_id: str,
+    report_id: str,
+    language: str = "en",
+    _user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Download one saved report snapshot as Excel (login required)."""
+    workbook = api.export_report_xlsx(db, company_id, report_id, language=language)
+    return Response(
+        content=workbook,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{_export_filename(company_id, report_id, "xlsx")}"'
             )
         },
     )

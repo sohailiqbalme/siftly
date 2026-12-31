@@ -242,6 +242,7 @@ describe("PeersScreen", () => {
     // v6: company-rows heading first, median/range summary last; the
     // five number lines keep their fixed order between them.
     expect(headings).toEqual([
+      "Choose peers yourself",
       "Companies",
       "Altman Z-Score",
       "Return on invested capital (ROIC)",
@@ -269,6 +270,7 @@ describe("PeersScreen", () => {
     // v6: company-rows heading first, median/range summary last; the
     // five number lines keep their fixed order between them.
     expect(headings).toEqual([
+      "Choose peers yourself",
       "Companies",
       "Altman Z-Score",
       "Return on invested capital (ROIC)",
@@ -482,5 +484,17 @@ describe("PeersScreen", () => {
     // Median/range summary from the real comparison.
     expect(screen.getByRole("heading", { name: "Median and range summary" })).toBeDefined();
     expect(screen.getByText("Peer median")).toBeDefined();
+  });
+  test("manual peer selection offers checkboxes and requires a choice", async () => {
+    renderPeers();
+    await screen.findByRole("heading", { name: "Altman Z-Score" });
+    expect(screen.getByRole("heading", { name: "Choose peers yourself" })).toBeDefined();
+    // Target SYN1 is never offered as its own peer; SYN2/SYN3 are.
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: "Compare selected peers" }));
+    expect(await screen.findByText("Select at least one peer company.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Use automatic peers" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Professional view" })).toBeDefined();
   });
 });

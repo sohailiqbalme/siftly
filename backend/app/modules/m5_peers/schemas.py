@@ -1,10 +1,11 @@
 # m5_peers — HTTP request and response Pydantic schemas.
 
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.contracts.peers import PeerComparison
+from app.contracts.peers import PeerComparison, ProfessionalComparison
 
 
 class PeerComparisonRequest(BaseModel):
@@ -20,6 +21,7 @@ class PeerComparisonRequest(BaseModel):
     peer_company_ids: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(
         default_factory=list, max_length=50
     )
+    selection_mode: Literal["manual", "automatic"] = "manual"
 
 
 class PeerComparisonResponse(BaseModel):
@@ -27,3 +29,26 @@ class PeerComparisonResponse(BaseModel):
 
     snapshot_id: str
     comparison: PeerComparison
+
+
+class ProfessionalComparisonRequest(BaseModel):
+    """Professional view request: peers plus custom metrics/periods."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    peer_company_ids: list[Annotated[str, Field(min_length=1, max_length=128)]] = Field(
+        default_factory=list, max_length=50
+    )
+    metric_ids: list[Annotated[str, Field(min_length=1, max_length=32)]] = Field(
+        default_factory=list, max_length=64
+    )
+    period_start: date | None = None
+    period_end: date | None = None
+
+
+__all__ = [
+    "PeerComparisonRequest",
+    "PeerComparisonResponse",
+    "ProfessionalComparison",
+    "ProfessionalComparisonRequest",
+]

@@ -183,7 +183,9 @@ def test_bundle_never_contains_the_raw_close() -> None:
 def test_bundle_contains_no_user_data() -> None:
     """No user id/email/owner field anywhere in the export."""
     payload = _bundle().model_dump_json().lower()
-    for forbidden in ("user_id", "owner", "email", "password", "session"):
+    # Field-name tokens: the report "ownership" section (a data
+    # section, not a user) must not false-positive this check.
+    for forbidden in ("user_id", '"owner"', "owner_id", "email", "password", "session"):
         assert forbidden not in payload
 
 

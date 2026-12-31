@@ -80,6 +80,25 @@ export function PeerList({ comparison }: { comparison: PeerComparison }) {
                 max: peerFigure(peer.peer_max),
               })}
             </Text>
+            <Text>
+              {t("peers.eligibleCount", {
+                eligible: peer.eligible_peer_count ?? 0,
+                excluded: peer.excluded_peer_count ?? 0,
+                minimum: peer.min_peers ?? 0,
+              })}
+            </Text>
+            {peer.driver_note ? <Text>{peer.driver_note}</Text> : null}
+            {peer.normalization ? (
+              <Text>
+                {t("peers.normalization")}: {peer.normalization}
+              </Text>
+            ) : null}
+            {(peer.peer_values ?? []).map((peerValue) => (
+              <Text key={peerValue.company_id}>
+                {peerValue.ticker}: {peerFigure(peerValue.value)} — {peerValue.status}
+                {peerValue.reason ? ` — ${peerValue.reason}` : ""}
+              </Text>
+            ))}
           </View>
         );
       })}

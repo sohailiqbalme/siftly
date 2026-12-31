@@ -678,7 +678,16 @@ describe("client", () => {
     expect(peers[0].median).toBe(0.6);
     expect(peers[0].min).toBe(0.2);
     expect(peers[0].max).toBe(0.9);
-    expect(peers[0].peers).toEqual([{ ticker: "MSFT", value: 0.7 }]);
+    expect(peers[0].peers).toEqual([
+      {
+        ticker: "MSFT",
+        value: 0.7,
+        status: "comparable",
+        reason: "",
+        flags: [],
+        periodEnd: "2025-09-30",
+      },
+    ]);
     expect(peers[0].trail).toEqual([null, null, 0.4, 0.45, 0.5]);
   });
 
@@ -765,7 +774,16 @@ describe("client", () => {
     const peers = await getPeers("AAPL");
     expect(peers).toHaveLength(1);
     expect(peers[0].companyValue).toBeNull();
-    expect(peers[0].peers).toEqual([{ ticker: "MSFT", value: null }]);
+    expect(peers[0].peers).toEqual([
+      {
+        ticker: "MSFT",
+        value: null,
+        status: "comparable",
+        reason: "",
+        flags: [],
+        periodEnd: "2025-09-30",
+      },
+    ]);
     expect(peers[0].median).toBeNull();
     expect(peers[0].min).toBeNull();
     expect(peers[0].max).toBeNull();

@@ -24,6 +24,7 @@ import type {
   HistoryEntry,
   InsiderFiling,
   Ownership,
+  PeerCohortMemberItem,
   PeerMetric,
   RiskFindingItem,
   SavedAnalysis,
@@ -47,6 +48,8 @@ type BackendCompany = components["schemas"]["Company"];
 type BackendCompanySearch = components["schemas"]["CompanySearchResponse"];
 type BackendCompanyReport = components["schemas"]["CompanyReport"];
 type BackendPeerComparison = components["schemas"]["PeerComparison"];
+type BackendPeerSuggestion = components["schemas"]["PeerSuggestion"];
+type BackendProfessional = components["schemas"]["ProfessionalComparison"];
 type BackendFinancialStatement = components["schemas"]["FinancialStatement"];
 
 /**
@@ -619,15 +622,16 @@ async function ensureBackendReport(
     await requestJson(`/api/v1/risk/companies/${encodeURIComponent(companyId)}`, {
       method: "POST",
     });
-    const suggestions = await requestJson<BackendCompany[]>(
-      `/api/v1/peers/companies/${encodeURIComponent(companyId)}/suggestions`,
+    const suggestion = await requestJson<BackendPeerSuggestion>(
+      `/api/v1/peers/companies/${encodeURIComponent(companyId)}/suggestions/detailed`,
       { method: "GET" },
-    ).catch(() => [] as BackendCompany[]);
-    if (suggestions.length > 0) {
+    ).catch(() => null);
+    if (suggestion && (suggestion.included_company_ids ?? []).length > 0) {
       await requestJson(`/api/v1/peers/companies/${encodeURIComponent(companyId)}`, {
         method: "POST",
         body: JSON.stringify({
-          peer_company_ids: suggestions.slice(0, 5).map((peer) => peer.company_id),
+          peer_company_ids: suggestion.included_company_ids,
+          selection_mode: "automatic",
         }),
       }).catch(() => null);
     }
@@ -804,6 +808,18 @@ function mapReportToDetail(
     riskFindings,
     dataQuality,
     chartSeries,
+    reportSections: (report.sections ?? []).map((section) => ({
+      sectionId: section.section_id,
+      titleEn: section.title_en,
+      titleUr: section.title_ur,
+      kind: section.kind,
+      status: section.status,
+      reason: section.reason ?? "",
+      summary: section.summary ?? "",
+      freshnessAsOf: section.freshness_as_of ?? null,
+    })),
+    freshnessNote: report.freshness_note ?? "",
+    qualityNote: report.quality_note ?? "",
   };
 }
 
@@ -1070,6 +1086,10 @@ export async function getPublicCompanyTrace(
       peers: (item.peer_values ?? []).map((peer) => ({
         ticker: peer.ticker,
         value: toFiniteNumber(peer.value),
+        status: peer.status,
+        reason: peer.reason ?? "",
+        flags: peer.flags ?? [],
+        periodEnd: peer.period_end ?? null,
       })),
       median: toFiniteNumber(item.peer_median),
       min: toFiniteNumber(item.peer_min),
@@ -1078,6 +1098,14 @@ export async function getPublicCompanyTrace(
       unit: metric?.unit ?? "",
       periodEnd: metric?.period_end ?? "",
       source: metric?.evidence?.source ?? "",
+      status: item.status,
+      reason: item.reason ?? "",
+      eligibleCount: item.eligible_peer_count ?? 0,
+      excludedCount: item.excluded_peer_count ?? 0,
+      minPeers: item.min_peers ?? 0,
+      normalization: item.normalization ?? "",
+      driverNote: item.driver_note ?? "",
+      difference: toFiniteNumber(item.difference_from_median),
     };
   });
 
@@ -1125,6 +1153,10 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
       peers: (item.peer_values ?? []).map((peer) => ({
         ticker: peer.ticker,
         value: peer.value === null || peer.value === undefined ? null : toFiniteNumber(peer.value),
+        status: peer.status,
+        reason: peer.reason ?? "",
+        flags: peer.flags ?? [],
+        periodEnd: peer.period_end ?? null,
       })),
       median: toFiniteNumber(item.peer_median),
       min: toFiniteNumber(item.peer_min),
@@ -1133,8 +1165,139 @@ export async function getPeers(ticker: string): Promise<PeerMetric[]> {
       unit: metric?.unit ?? "",
       periodEnd: metric?.period_end ?? "",
       source: metric?.evidence?.source ?? "",
+      status: item.status,
+      reason: item.reason ?? "",
+      eligibleCount: item.eligible_peer_count ?? 0,
+      excludedCount: item.excluded_peer_count ?? 0,
+      minPeers: item.min_peers ?? 0,
+      normalization: item.normalization ?? "",
+      driverNote: item.driver_note ?? "",
+      difference: toFiniteNumber(item.difference_from_median),
     };
   });
+}
+
+export interface PeerRunResult {
+  peers: PeerMetric[];
+  cohort: PeerCohortMemberItem[];
+  selectionMode: string;
+  professional: BackendProfessional | null;
+}
+
+function mapCohort(comparison: BackendPeerComparison): PeerCohortMemberItem[] {
+  return (comparison.cohort ?? []).map((member) => ({
+    companyId: member.company_id,
+    ticker: member.ticker ?? "",
+    name: member.name ?? "",
+    sector: member.sector ?? "",
+    included: member.included,
+    reasons: member.reasons ?? [],
+    criteria: (member.criteria ?? []).map((criterion) => ({
+      criterion: criterion.criterion,
+      status: criterion.status,
+      detail: criterion.detail ?? "",
+    })),
+  }));
+}
+
+function mapComparisonPeers(comparison: BackendPeerComparison): PeerMetric[] {
+  return (comparison.comparisons ?? []).map((item) => ({
+    metric: item.metric_id,
+    label: item.name,
+    companyValue: toFiniteNumber(item.target_value),
+    peers: (item.peer_values ?? []).map((peer) => ({
+      ticker: peer.ticker,
+      value: toFiniteNumber(peer.value),
+      status: peer.status,
+      reason: peer.reason ?? "",
+      flags: peer.flags ?? [],
+      periodEnd: peer.period_end ?? null,
+    })),
+    median: toFiniteNumber(item.peer_median),
+    min: toFiniteNumber(item.peer_min),
+    max: toFiniteNumber(item.peer_max),
+    trail: [null, null, null, null, null],
+    unit: item.peer_values?.[0]?.unit ?? "",
+    periodEnd: item.peer_values?.[0]?.period_end ?? "",
+    source: item.evidence?.source ?? "",
+    status: item.status,
+    reason: item.reason ?? "",
+    eligibleCount: item.eligible_peer_count ?? 0,
+    excludedCount: item.excluded_peer_count ?? 0,
+    minPeers: item.min_peers ?? 0,
+    normalization: item.normalization ?? "",
+    driverNote: item.driver_note ?? "",
+    difference: toFiniteNumber(item.difference_from_median),
+  }));
+}
+
+async function runPeerComparisonByIds(
+  targetId: string,
+  peerIds: string[],
+  selectionMode: "manual" | "automatic",
+): Promise<PeerRunResult> {
+  const res = await requestJson<{ comparison: BackendPeerComparison }>(
+    `/api/v1/peers/companies/${encodeURIComponent(targetId)}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ peer_company_ids: peerIds, selection_mode: selectionMode }),
+    },
+  );
+  const professional = await requestJson<BackendProfessional>(
+    `/api/v1/peers/companies/${encodeURIComponent(targetId)}/professional`,
+    { method: "POST", body: JSON.stringify({ peer_company_ids: peerIds }) },
+  ).catch(() => null);
+  return {
+    peers: mapComparisonPeers(res.comparison),
+    cohort: mapCohort(res.comparison),
+    selectionMode: res.comparison.selection_mode ?? selectionMode,
+    professional,
+  };
+}
+
+/** Manual multi-company peer selection (web): user-chosen tickers. */
+export async function runManualPeerComparison(
+  targetTicker: string,
+  peerTickers: string[],
+): Promise<PeerRunResult> {
+  const target = await resolveBackendCompany(targetTicker);
+  const peers = await Promise.all(peerTickers.map((ticker) => resolveBackendCompany(ticker)));
+  return runPeerComparisonByIds(
+    target.company_id,
+    peers.map((peer) => peer.company_id),
+    "manual",
+  );
+}
+
+/** Automatic peers with inclusion/exclusion reasons (web). */
+export async function runAutomaticPeerComparison(targetTicker: string): Promise<PeerRunResult> {
+  const target = await resolveBackendCompany(targetTicker);
+  const suggestion = await requestJson<BackendPeerSuggestion>(
+    `/api/v1/peers/companies/${encodeURIComponent(target.company_id)}/suggestions/detailed`,
+    { method: "GET" },
+  );
+  const included = suggestion.included_company_ids ?? [];
+  if (included.length === 0) {
+    return {
+      peers: [],
+      cohort: (suggestion.members ?? []).map((member) => ({
+        companyId: member.company_id,
+        ticker: member.ticker ?? "",
+        name: member.name ?? "",
+        sector: member.sector ?? "",
+        included: member.included,
+        reasons: member.reasons ?? [],
+        criteria: (member.criteria ?? []).map((criterion) => ({
+          criterion: criterion.criterion,
+          status: criterion.status,
+          detail: criterion.detail ?? "",
+        })),
+      })),
+      selectionMode: "automatic",
+      professional: null,
+    };
+  }
+  return runPeerComparisonByIds(target.company_id, included, "automatic");
 }
 
 /**
@@ -1468,11 +1631,13 @@ export async function getAssistantHistory(): Promise<HistoryEntry[]> {
 export async function downloadEvidenceBundle(
   companyId: string,
   reportId: string,
-  format: "json" | "csv",
+  format: "json" | "csv" | "pdf" | "xlsx",
 ): Promise<void> {
+  const language = i18n.language?.startsWith("ur") ? "ur" : "en";
   const path =
     `/api/v1/evidence/companies/${encodeURIComponent(companyId)}` +
-    `/reports/${encodeURIComponent(reportId)}/export.${format}`;
+    `/reports/${encodeURIComponent(reportId)}/export.${format}` +
+    (format === "pdf" || format === "xlsx" ? `?language=${language}` : "");
   let response: Response;
   try {
     response = await fetch(path, { method: "GET", credentials: "include" });

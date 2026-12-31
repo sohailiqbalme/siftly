@@ -14,6 +14,7 @@ import { CompanyFundamentalsSection } from "./CompanyFundamentalsSection";
 import { CompanyHeader } from "./CompanyHeader";
 import { CompanyKeyFigures } from "./CompanyKeyFigures";
 import { CompanyPeersTab } from "./CompanyPeersTab";
+import { CompanyReportSections } from "./CompanyReportSections";
 import { CompanyRightRail } from "./CompanyRightRail";
 import { CompanyRiskSection } from "./CompanyRiskSection";
 import { CompanyScoresSection } from "./CompanyScoresSection";
@@ -144,6 +145,7 @@ export function CompanyReportScreen({
                 />
                 <CompanyFilingEventsSection state={filingEventsState} />
                 <CompanyDataQualitySection detail={detail} />
+                <CompanyReportSections detail={detail} />
               </>
             ) : null}
 

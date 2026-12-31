@@ -949,6 +949,132 @@
         }
       }
     },
+    "/api/v1/peers/companies/{company_id}/suggestions/detailed": {
+      "get": {
+        "tags": [
+          "peers"
+        ],
+        "summary": "Fetch Peer Suggestions Detailed",
+        "description": "Automatic cohort with inclusion/exclusion reasons (FR-7).",
+        "operationId": "fetch_peer_suggestions_detailed_api_v1_peers_companies__company_id__suggestions_detailed_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerSuggestion"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/peers/companies/{company_id}/professional": {
+      "post": {
+        "tags": [
+          "peers"
+        ],
+        "summary": "Run Professional Comparison",
+        "description": "Professional view: common-size, trends/CAGR, groups (Phase 05).",
+        "operationId": "run_professional_comparison_api_v1_peers_companies__company_id__professional_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfessionalComparisonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfessionalComparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
     "/api/v1/peers/companies/{company_id}": {
       "post": {
         "tags": [
@@ -1079,7 +1205,7 @@
           "evidence"
         ],
         "summary": "Run Company Report",
-        "description": "Build a structured company analysis report and persist it (FR-10).",
+        "description": "Build a structured company analysis report and persist it (FR-10).\n\nCustom periods filter by period end; `allow_empty` persists the\nhonest empty-data report for a known company with no statements.",
         "operationId": "run_company_report_api_v1_evidence_companies__company_id__post",
         "parameters": [
           {
@@ -1089,6 +1215,50 @@
             "schema": {
               "type": "string",
               "title": "Company Id"
+            }
+          },
+          {
+            "name": "period_start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Start"
+            }
+          },
+          {
+            "name": "period_end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period End"
+            }
+          },
+          {
+            "name": "allow_empty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Allow Empty"
             }
           }
         ],
@@ -1163,6 +1333,154 @@
                 }
               }
             }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Fetch Saved Reports",
+        "description": "Saved immutable report snapshots (login: saved-analysis rule).",
+        "operationId": "fetch_saved_reports_api_v1_evidence_companies__company_id__reports_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReportSummary"
+                  },
+                  "title": "Response Fetch Saved Reports Api V1 Evidence Companies  Company Id  Reports Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports/{earlier_report_id}/compare/{later_report_id}": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Compare Saved Reports",
+        "description": "Exact historical comparison of two saved snapshots.",
+        "operationId": "compare_saved_reports_api_v1_evidence_companies__company_id__reports__earlier_report_id__compare__later_report_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "earlier_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Earlier Report Id"
+            }
+          },
+          {
+            "name": "later_report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Later Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalReportComparison"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -1368,6 +1686,178 @@
               "text/csv": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.pdf": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Export Report Pdf",
+        "description": "Download one saved report snapshot as PDF (login required).",
+        "operationId": "export_report_pdf_api_v1_evidence_companies__company_id__reports__report_id__export_pdf_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.xlsx": {
+      "get": {
+        "tags": [
+          "evidence"
+        ],
+        "summary": "Export Report Xlsx",
+        "description": "Download one saved report snapshot as Excel (login required).",
+        "operationId": "export_report_xlsx_api_v1_evidence_companies__company_id__reports__report_id__export_xlsx_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -3551,6 +4041,33 @@
             "title": "Unit",
             "default": ""
           },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version",
+            "default": ""
+          },
           "periods": {
             "items": {
               "type": "string",
@@ -3627,6 +4144,74 @@
         "title": "ClaimCheckResult",
         "description": "Verification outcome for one numerical or evaluative claim (FR-11, M7)."
       },
+      "CommonSizeRow": {
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Item"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "base_item": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Base Item"
+          },
+          "base_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Value"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "base_item",
+          "status"
+        ],
+        "title": "CommonSizeRow",
+        "description": "One statement line as a share of its base line (professional view)."
+      },
       "Company": {
         "properties": {
           "company_id": {
@@ -3681,6 +4266,88 @@
         "title": "Company",
         "description": "Canonical listed company entity supporting any market, sector, and fiscal year-end."
       },
+      "CompanyCommonSize": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": ""
+          },
+          "statement_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CommonSizeRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "excluded_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "status"
+        ],
+        "title": "CompanyCommonSize",
+        "description": "Common-size statement for one company/period, or honest absence."
+      },
       "CompanyReport": {
         "properties": {
           "report_id": {
@@ -3715,6 +4382,74 @@
             "minLength": 1,
             "title": "Contract Version",
             "default": "1.0.0"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name",
+            "default": ""
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "default": ""
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": ""
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "freshness_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness As Of"
+          },
+          "freshness_note": {
+            "type": "string",
+            "title": "Freshness Note",
+            "default": ""
+          },
+          "quality_note": {
+            "type": "string",
+            "title": "Quality Note",
+            "default": ""
           }
         },
         "type": "object",
@@ -4125,6 +4860,59 @@
           },
           "validation": {
             "$ref": "#/components/schemas/BundleValidation"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "freshness_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness As Of"
+          },
+          "freshness_note": {
+            "type": "string",
+            "title": "Freshness Note",
+            "default": ""
+          },
+          "quality_note": {
+            "type": "string",
+            "title": "Quality Note",
+            "default": ""
           },
           "notices": {
             "items": {
@@ -4693,6 +5481,51 @@
         ],
         "title": "HealthResponse",
         "description": "Health payload: app status plus configured sources."
+      },
+      "HistoricalReportComparison": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "earlier_report_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Earlier Report Id"
+          },
+          "later_report_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Later Report Id"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFigureChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "unchanged_figure_count": {
+            "type": "integer",
+            "title": "Unchanged Figure Count",
+            "default": 0
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "earlier_report_id",
+          "later_report_id"
+        ],
+        "title": "HistoricalReportComparison",
+        "description": "Exact agreement/difference between two saved report snapshots.\n\nValues are the frozen snapshot strings; a figure present in only\none snapshot is listed with that note. This compares snapshots,\nit never recalculates or restates a figure."
       },
       "IngestionRequest": {
         "properties": {
@@ -5566,6 +6399,110 @@
         "title": "MetricResult",
         "description": "Calculated metric or explicit fail-closed unavailability for a company/period (FR-4)."
       },
+      "MetricTrend": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "metric_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Metric Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
+          },
+          "duration_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Kind"
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version",
+            "default": ""
+          },
+          "periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "cagr_reason": {
+            "type": "string",
+            "title": "Cagr Reason",
+            "default": ""
+          },
+          "missing_periods": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Missing Periods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "metric_id"
+        ],
+        "title": "MetricTrend",
+        "description": "Multi-year trend + CAGR for one company/metric identity.\n\nOne period type + duration kind + unit + formula version only:\nannual, quarterly, cumulative/TTM-like spans are never mixed in one\ntrend. CAGR is present only for positive start/end values over a\npositive year span; otherwise `cagr_reason` says why."
+      },
       "MetricsSection": {
         "properties": {
           "status": {
@@ -5668,6 +6605,60 @@
         "title": "PasswordResetRequest",
         "description": "Password reset request payload (FR-19.5)."
       },
+      "PeerCohortMember": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "default": ""
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": ""
+          },
+          "included": {
+            "type": "boolean",
+            "title": "Included"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/PeerCriterion"
+            },
+            "type": "array",
+            "title": "Criteria"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "included"
+        ],
+        "title": "PeerCohortMember",
+        "description": "One candidate's inclusion/exclusion decision with reasons (FR-7).\n\nCohort inclusion is selection only. Per-metric eligibility (missing\nperiod, currency, formula version, ...) is decided again per metric\nin `PeerValue.status`; a cohort member can still be excluded from\none metric's median with its reason recorded there."
+      },
       "PeerComparison": {
         "properties": {
           "comparison_id": {
@@ -5699,6 +6690,23 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "selection_mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "automatic",
+              "unknown"
+            ],
+            "title": "Selection Mode",
+            "default": "unknown"
+          },
+          "cohort": {
+            "items": {
+              "$ref": "#/components/schemas/PeerCohortMember"
+            },
+            "type": "array",
+            "title": "Cohort"
+          },
           "contract_version": {
             "type": "string",
             "minLength": 1,
@@ -5726,6 +6734,15 @@
             "type": "array",
             "maxItems": 50,
             "title": "Peer Company Ids"
+          },
+          "selection_mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "title": "Selection Mode",
+            "default": "manual"
           }
         },
         "additionalProperties": false,
@@ -5750,6 +6767,45 @@
         ],
         "title": "PeerComparisonResponse",
         "description": "One persisted comparison run: its snapshot id and the comparison."
+      },
+      "PeerCriterion": {
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "enum": [
+              "industry",
+              "segment_mix",
+              "size_revenue",
+              "geography",
+              "fiscal_dates",
+              "accounting_basis",
+              "operating_characteristics"
+            ],
+            "title": "Criterion"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "different",
+              "unknown",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "criterion",
+          "status"
+        ],
+        "title": "PeerCriterion",
+        "description": "One peer-selection criterion assessment (Phase 05).\n\n`unknown`/`not_available` is honest: segment mix, for example, is not\nstored, so it is never claimed matched. Detail names the compared\nvalues where they exist; it never invents a value."
       },
       "PeerMetricComparison": {
         "properties": {
@@ -5874,6 +6930,16 @@
             ],
             "title": "Difference From Median"
           },
+          "normalization": {
+            "type": "string",
+            "title": "Normalization",
+            "default": ""
+          },
+          "driver_note": {
+            "type": "string",
+            "title": "Driver Note",
+            "default": ""
+          },
           "evidence": {
             "$ref": "#/components/schemas/Evidence"
           },
@@ -5928,6 +6994,52 @@
         ],
         "title": "PeerSection",
         "description": "Report peer-comparison table: median and range only (FR-10)."
+      },
+      "PeerSuggestion": {
+        "properties": {
+          "target_company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Company Id"
+          },
+          "selection_mode": {
+            "type": "string",
+            "const": "automatic",
+            "title": "Selection Mode",
+            "default": "automatic"
+          },
+          "included_company_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Included Company Ids"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/PeerCohortMember"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_company_id"
+        ],
+        "title": "PeerSuggestion",
+        "description": "Automatic peer cohort: included and excluded candidates (FR-7).\n\nExcluded candidates are listed with reasons, never silently dropped.\nOrdering is by selection-criteria closeness then company id; it is\nnot a performance ranking and carries no metric value."
       },
       "PeerValue": {
         "properties": {
@@ -6037,6 +7149,34 @@
               }
             ],
             "title": "Fiscal Year End Month"
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": ""
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": ""
+          },
+          "statement_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Version"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
           }
         },
         "type": "object",
@@ -6140,6 +7280,148 @@
         ],
         "title": "PriceSourceStatus",
         "description": "Price source: configured flag, selected provider, state, reason.\n\n``state`` is one of none/configured/error (see PriceProviderState)\nand ``reason`` is a stable machine-readable code naming why, never\na key value and never user-facing prose (the UI words it in\nEnglish and Urdu from its own i18n catalogue). ``configured``\nstays as the boolean older clients already read; it is True only\nin the configured state."
+      },
+      "ProfessionalComparison": {
+        "properties": {
+          "target_company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Company Id"
+          },
+          "peer_company_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Peer Company Ids"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "common_size": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyCommonSize"
+            },
+            "type": "array",
+            "title": "Common Size"
+          },
+          "trends": {
+            "items": {
+              "$ref": "#/components/schemas/MetricTrend"
+            },
+            "type": "array",
+            "title": "Trends"
+          },
+          "metric_groups": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Metric Groups"
+          },
+          "accounting_adjustments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounting Adjustments"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_company_id"
+        ],
+        "title": "ProfessionalComparison",
+        "description": "Professional peer view data (Phase 05): statements/trends/groups.\n\n`metric_groups` maps a plain group name (margins, cash flow,\nefficiency, liquidity, leverage, dividends, valuation, exposure)\nto the metric ids in it; exposure has no stored company-level data\nsource and is listed with an empty list plus a note, never filled.\nAccounting adjustments are listed, not silently applied: the only\nadjustment this system records is a restated statement version."
+      },
+      "ProfessionalComparisonRequest": {
+        "properties": {
+          "peer_company_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Peer Company Ids"
+          },
+          "metric_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Metric Ids"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfessionalComparisonRequest",
+        "description": "Professional view request: peers plus custom metrics/periods."
       },
       "ProvenanceGap": {
         "properties": {
@@ -6246,6 +7528,144 @@
         ],
         "title": "ReportBuildResponse",
         "description": "One persisted report run: its snapshot id and the report."
+      },
+      "ReportFigureChange": {
+        "properties": {
+          "figure_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Figure Id"
+          },
+          "earlier_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier Value"
+          },
+          "later_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Later Value"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "figure_id"
+        ],
+        "title": "ReportFigureChange",
+        "description": "One figure's change between two saved snapshots (exact values)."
+      },
+      "ReportSection": {
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Section Id"
+          },
+          "title_en": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title En"
+          },
+          "title_ur": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Title Ur"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "scenario",
+              "explanation",
+              "limitation",
+              "methodology",
+              "reference"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_available"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "figure_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Figure Ids"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Refs"
+          },
+          "freshness_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "section_id",
+          "title_en",
+          "title_ur",
+          "kind",
+          "status"
+        ],
+        "title": "ReportSection",
+        "description": "One of the 23 report sections (Phase 06), evidence or honest absence.\n\nEvery section is present in fixed order. An available section lists\nthe figure ids and evidence references behind it; an unavailable\nsection explains what source is missing and carries no figures.\n`kind` separates observed facts from scenarios/explanations so a\nscenario can never be read as a reported fact. Titles carry EN+UR\nfor exports; the web/mobile UI localises by `section_id`."
       },
       "RiskEvaluationResponse": {
         "properties": {
@@ -6545,6 +7965,69 @@
         ],
         "title": "RiskFinding",
         "description": "Structured deterministic risk or divergence finding (FR-5, FR-6)."
+      },
+      "SavedReportSummary": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Report Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "freshness_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "company_id",
+          "created_at"
+        ],
+        "title": "SavedReportSummary",
+        "description": "One saved immutable report snapshot, for historical selection."
       },
       "SourceConfigured": {
         "properties": {

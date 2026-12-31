@@ -148,4 +148,64 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     item.source_concept,
                 ],
             )
+    # Peer comparisons (downloadable comparison with evidence, P05-031):
+    # one row per peer value plus the median/range on the base columns.
+    if bundle.peers is not None:
+        for comparison in bundle.peers.comparisons:
+            base = [
+                "peer",
+                f"peer:{comparison.metric_id}",
+                comparison.metric_id,
+                comparison.name,
+                "",
+                comparison.status,
+                str(comparison.peer_median) if comparison.peer_median is not None else "",
+                "",
+                comparison.evidence.formula,
+                comparison.evidence.version,
+                "",
+            ]
+            if not comparison.peer_values:
+                _write_row(writer, base + ["", "", "", "", "", "", "", ""])
+            for peer_value in comparison.peer_values:
+                _write_row(
+                    writer,
+                    base
+                    + [
+                        peer_value.ticker,
+                        str(peer_value.value) if peer_value.value is not None else "",
+                        peer_value.status,
+                        peer_value.reason,
+                        peer_value.period_end.isoformat() if peer_value.period_end else "",
+                        "",
+                        peer_value.sector,
+                        ",".join(peer_value.flags),
+                    ],
+                )
+    # Report sections (P06): status/reason per section, fact vs scenario.
+    for section in bundle.sections:
+        _write_row(
+            writer,
+            [
+                "report_section",
+                section.section_id,
+                section.kind,
+                section.title_en,
+                section.freshness_as_of.isoformat() if section.freshness_as_of else "",
+                section.status,
+                "",
+                "",
+                section.summary or section.reason,
+                "",
+                "",
+                "",
+                "",
+                "",
+                "; ".join(section.evidence_refs),
+                "",
+                "",
+                "",
+                section.title_ur,
+            ],
+        )
     return buffer.getvalue()

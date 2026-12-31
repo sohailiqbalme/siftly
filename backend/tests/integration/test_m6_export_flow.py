@@ -161,6 +161,8 @@ def test_export_requires_login_and_never_leaks_close_or_user(
 
     assert client.get(f"{base}/export.json").status_code == 401
     assert client.get(f"{base}/export.csv").status_code == 401
+    assert client.get(f"{base}/export.pdf").status_code == 401
+    assert client.get(f"{base}/export.xlsx").status_code == 401
 
     _register_and_login(client, "user-a@example.com")
     response = client.get(f"{base}/export.json")
@@ -186,9 +188,22 @@ def test_export_requires_login_and_never_leaks_close_or_user(
     csv_response = client.get(f"{base}/export.csv")
     assert csv_response.status_code == 200, csv_response.text
     assert csv_response.headers["content-type"].startswith("text/csv")
-    assert csv_response.text.splitlines()[0].startswith("section,figure_id,id,")
+    # UTF-8 BOM first so spreadsheet apps open Urdu titles correctly.
+    assert csv_response.text.startswith("\ufeffsection,figure_id,id,")
     assert "MET-005" in csv_response.text
     assert str(SYNTHETIC_CLOSE) not in csv_response.text
+
+    pdf_response = client.get(f"{base}/export.pdf")
+    assert pdf_response.status_code == 200, pdf_response.text
+    assert pdf_response.headers["content-type"].startswith("application/pdf")
+    assert pdf_response.content.startswith(b"%PDF-")
+    assert str(SYNTHETIC_CLOSE).encode() not in pdf_response.content
+
+    xlsx_response = client.get(f"{base}/export.xlsx?language=ur")
+    assert xlsx_response.status_code == 200, xlsx_response.text
+    assert "spreadsheetml.sheet" in xlsx_response.headers["content-type"]
+    assert xlsx_response.content.startswith(b"PK")
+    assert str(SYNTHETIC_CLOSE).encode() not in xlsx_response.content
 
     # A report id under another company is a plain 404, never a leak.
     wrong = client.get(f"/api/v1/evidence/companies/{OTHER_ID}/reports/{report_id}/export.json")

@@ -112,6 +112,35 @@ export function ReportScreen({
 
       {report !== null ? (
         <>
+          {(report.sections ?? []).length > 0 ? (
+            <>
+              <Text accessibilityRole="header" style={styles.sectionHeading}>
+                {t("report.sectionsHeading")}
+              </Text>
+              {report.freshness_note ? (
+                <Text>
+                  {t("report.freshness")}: {report.freshness_note}
+                </Text>
+              ) : null}
+              {report.quality_note ? (
+                <Text>
+                  {t("report.quality")}: {report.quality_note}
+                </Text>
+              ) : null}
+              {(report.sections ?? []).map((section) => (
+                <Text key={section.section_id} style={styles.small}>
+                  {i18n.language?.startsWith("ur") ? section.title_ur : section.title_en} —{" "}
+                  {section.kind === "scenario" ? t("report.scenario") : t("report.fact")} —{" "}
+                  {section.status === "available"
+                    ? t("report.available")
+                    : t("report.notAvailableSection")}
+                  {section.summary ? `: ${section.summary}` : ""}
+                  {section.reason ? `: ${section.reason}` : ""}
+                </Text>
+              ))}
+            </>
+          ) : null}
+
           <Text accessibilityRole="header" style={styles.sectionHeading}>
             {t("report.metricsSection")}
           </Text>

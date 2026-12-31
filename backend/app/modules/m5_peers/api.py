@@ -1,14 +1,15 @@
 # m5_peers — public Python facade. Other modules import only this file.
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import Company, PriceBar
+from app.contracts.canonical import Company, FinancialStatement, PriceBar
 from app.contracts.metrics import MetricResult
-from app.contracts.peers import PeerComparison
+from app.contracts.peers import PeerComparison, PeerSuggestion, ProfessionalComparison
 from app.core.config import load_domain_config
 from app.modules.m2_validation.api import (
     ValidationDomainError,
@@ -19,10 +20,16 @@ from app.modules.m2_validation.api import (
 )
 from app.modules.m3_analysis.api import AnalysisDomainError, calculate_metrics
 from app.modules.m5_peers import repository
+from app.modules.m5_peers.domain.cohort import (
+    CandidateFacts,
+    manual_cohort,
+    select_automatic_cohort,
+)
 from app.modules.m5_peers.domain.comparison import compare_all_metrics
 from app.modules.m5_peers.domain.errors import PeerDomainError
 from app.modules.m5_peers.domain.inputs import PeerMetricInput, PeerMetricInputs
 from app.modules.m5_peers.domain.peers_config import load_peer_policy
+from app.modules.m5_peers.domain.professional import METRIC_GROUPS, common_size, metric_trends
 
 
 def _max_price_age_days() -> int | None:
@@ -56,7 +63,7 @@ def _load_company(db: Session, company_id: str) -> Company:
 
 def _load_validated_inputs(
     db: Session, company_id: str
-) -> tuple[Company, list[MetricResult], list[PriceBar], date]:
+) -> tuple[Company, list[MetricResult], list[PriceBar], date, list[FinancialStatement]]:
     """Load a company's validated statements, metrics and price bars.
 
     Returns the company, its metric results, its valid price bars, and its
@@ -77,7 +84,7 @@ def _load_validated_inputs(
         raise PeerDomainError("insufficient_data", 422)
     if not results:
         raise PeerDomainError("insufficient_data", 422)
-    return company, results, price_bars, statements[-1].period_end
+    return company, results, price_bars, statements[-1].period_end, list(statements)
 
 
 def _ticker_for(db: Session, company: Company) -> str:
@@ -155,24 +162,100 @@ def suggest_peers(db: Session, company_id: str) -> list[Company]:
     return repository.list_sector_companies(db, company.sector, exclude_company_id=company_id)
 
 
+def _accounting_basis(statements: list[FinancialStatement]) -> str:
+    """Basis from recorded source concepts; "" when none was recorded."""
+    for statement in statements:
+        for concept in statement.item_sources.values():
+            if concept.startswith("us-gaap:"):
+                return "US GAAP"
+            if concept.startswith("ifrs-full:"):
+                return "IFRS"
+    return ""
+
+
+def _candidate_facts(
+    db: Session, company: Company, statements: list[FinancialStatement] | None = None
+) -> CandidateFacts:
+    """Stored facts for criteria assessment; missing data stays unknown."""
+    if statements is None:
+        try:
+            statements = list(list_valid_statements(db, company.company_id))
+        except ValidationDomainError:
+            statements = []
+    annual = [s for s in statements if s.period_type == "annual" and "revenue" in s.items]
+    latest = max(annual, key=lambda s: (s.period_end, s.filed_at), default=None)
+    return CandidateFacts(
+        company=company,
+        ticker=_ticker_for(db, company),
+        revenue=latest.items["revenue"] if latest is not None else None,
+        revenue_currency=latest.currency if latest is not None else "",
+        accounting_basis=_accounting_basis(statements),
+    )
+
+
+def suggest_peers_detailed(db: Session, company_id: str) -> PeerSuggestion:
+    """Automatic cohort with inclusion/exclusion reasons for every candidate.
+
+    Every stored company is assessed; excluded candidates are listed
+    with reasons, never silently dropped (Phase 05).
+    """
+    company = _load_company(db, company_id)
+    target_facts = _candidate_facts(db, company)
+    candidates = [
+        _candidate_facts(db, candidate)
+        for candidate in repository.list_all_companies(db)
+        if candidate.company_id != company_id
+    ]
+    return select_automatic_cohort(target_facts, candidates)
+
+
 def compare_peers(
-    db: Session, target_company_id: str, peer_company_ids: list[str]
+    db: Session,
+    target_company_id: str,
+    peer_company_ids: list[str],
+    *,
+    selection_mode: str = "manual",
 ) -> PeerComparison:
-    """Compare the target with the supplied peers on the M3 metric set (FR-8)."""
+    """Compare the target with the supplied peers on the M3 metric set (FR-8).
+
+    `selection_mode="automatic"` is only accepted when the supplied ids
+    are exactly the automatic cohort for this target — a manual list
+    can never be labelled automatic.
+    """
+    if selection_mode not in ("manual", "automatic"):
+        raise PeerDomainError("validation_error", 422)
     _validate_peer_list(target_company_id, peer_company_ids)
-    target, target_results, target_bars, target_period_end = _load_validated_inputs(
-        db, target_company_id
+    target, target_results, target_bars, target_period_end, target_statements = (
+        _load_validated_inputs(db, target_company_id)
     )
     # One peer with no usable data is excluded per metric with a reason;
     # it never aborts the whole comparison (AUD-022). An unknown peer id
     # is still a request error (404 from _load_company).
-    peers: list[tuple[Company, str, _PeerResultsIndex | None, list[PriceBar], str]] = []
+    peers: list[
+        tuple[
+            Company,
+            str,
+            _PeerResultsIndex | None,
+            list[PriceBar],
+            str,
+            list[FinancialStatement],
+        ]
+    ] = []
     for peer_id in peer_company_ids:
         peer_company = _load_company(db, peer_id)
         try:
-            peer, peer_results, peer_bars, _peer_period_end = _load_validated_inputs(db, peer_id)
+            peer, peer_results, peer_bars, _peer_period_end, peer_statements = (
+                _load_validated_inputs(db, peer_id)
+            )
             peers.append(
-                (peer, _ticker_for(db, peer), _index_peer_results(peer_results), peer_bars, "")
+                (
+                    peer,
+                    _ticker_for(db, peer),
+                    _index_peer_results(peer_results),
+                    peer_bars,
+                    "",
+                    peer_statements,
+                )
             )
         except PeerDomainError as exc:
             if exc.code != "insufficient_data":
@@ -184,8 +267,29 @@ def compare_peers(
                     None,
                     [],
                     "peer has no validated statements or metric results",
+                    [],
                 )
             )
+    # Cohort record (selection reasons + criteria), frozen into Evidence.
+    policy = load_peer_policy()
+    if selection_mode == "automatic":
+        suggestion = suggest_peers_detailed(db, target_company_id)
+        if list(peer_company_ids) != suggestion.included_company_ids:
+            raise PeerDomainError("validation_error", 422)
+        cohort = suggestion.members
+    else:
+        cohort = manual_cohort(
+            _candidate_facts(db, target, target_statements),
+            [
+                _candidate_facts(db, peer, peer_statements)
+                for peer, _ticker, _index, _bars, _reason, peer_statements in peers
+            ],
+            policy=policy,
+        )
+    cohort_json = json.dumps([member.model_dump(mode="json") for member in cohort])
+    target_statement = next(
+        (s for s in target_statements if s.period_end == target_period_end), None
+    )
     target_period_results = [
         result for result in target_results if result.period_end == target_period_end
     ]
@@ -201,10 +305,22 @@ def compare_peers(
             None,
         )
         peer_inputs: list[PeerMetricInput] = []
-        for peer, ticker, peer_index, peer_bars, unavailable_reason in peers:
+        for peer, ticker, peer_index, peer_bars, unavailable_reason, peer_statements in peers:
             matched = (
                 _matched_result(peer_index, metric_id, target_period_end)
                 if peer_index is not None
+                else None
+            )
+            matched_statement = (
+                next(
+                    (
+                        s
+                        for s in peer_statements
+                        if matched is not None and s.period_end == matched.period_end
+                    ),
+                    None,
+                )
+                if matched is not None
                 else None
             )
             peer_inputs.append(
@@ -219,6 +335,12 @@ def compare_peers(
                     ),
                     unavailable_reason=unavailable_reason
                     or (f"peer has no {metric_id} result" if matched is None else ""),
+                    currency=matched_statement.currency if matched_statement else "",
+                    statement_version=(matched_statement.version if matched_statement else None),
+                    restated=bool(
+                        matched_statement
+                        and (matched_statement.version > 1 or matched_statement.is_amendment)
+                    ),
                 )
             )
         metric_inputs.append(
@@ -230,7 +352,11 @@ def compare_peers(
                 target_price_date=target_price_date,
                 peers=tuple(peer_inputs),
                 max_price_age_days=_max_price_age_days(),
-                require_known_sector=load_peer_policy().require_known_sector,
+                require_known_sector=policy.require_known_sector,
+                separate_financial_sector=policy.separate_financial_sector,
+                target_currency=target_statement.currency if target_statement else "",
+                selection_mode=selection_mode,
+                cohort_json=cohort_json,
             )
         )
     comparisons = compare_all_metrics(tuple(metric_inputs))
@@ -240,16 +366,111 @@ def compare_peers(
         peer_company_ids=list(peer_company_ids),
         comparisons=comparisons,
         created_at=datetime.now(UTC),
+        selection_mode=selection_mode,  # type: ignore[arg-type]
+        cohort=cohort,
     )
 
 
 def compare_and_persist_peers(
-    db: Session, target_company_id: str, peer_company_ids: list[str]
+    db: Session,
+    target_company_id: str,
+    peer_company_ids: list[str],
+    *,
+    selection_mode: str = "manual",
 ) -> tuple[str, PeerComparison]:
     """Compare the target with its peers and persist the run (new snapshot)."""
-    comparison = compare_peers(db, target_company_id, peer_company_ids)
+    comparison = compare_peers(
+        db, target_company_id, peer_company_ids, selection_mode=selection_mode
+    )
     snapshot_id = repository.save_comparison(db, comparison)
     return snapshot_id, comparison
+
+
+def professional_comparison(
+    db: Session,
+    target_company_id: str,
+    peer_company_ids: list[str],
+    *,
+    metric_ids: list[str] | None = None,
+    period_start: date | None = None,
+    period_end: date | None = None,
+) -> ProfessionalComparison:
+    """Professional view: common-size, trends/CAGR, metric groups.
+
+    Side-by-side statements are the common-size rows per company;
+    trends keep one period identity each; custom periods/metrics only
+    filter, never mix identities. A peer with no validated data is
+    listed not_available instead of aborting the whole view.
+    """
+    _validate_peer_list(target_company_id, peer_company_ids)
+    if period_start is not None and period_end is not None and period_start > period_end:
+        raise PeerDomainError("validation_error", 422)
+    company_ids = [target_company_id, *peer_company_ids]
+    common_sizes = []
+    trends = []
+    adjustments: list[str] = []
+    for company_id in company_ids:
+        company = _load_company(db, company_id)
+        try:
+            _company, results, _bars, _latest, statements = _load_validated_inputs(db, company_id)
+        except PeerDomainError as exc:
+            if exc.code != "insufficient_data":
+                raise
+            common_sizes.append(common_size(None, company_id))
+            continue
+        in_range = [
+            s
+            for s in statements
+            if (period_start is None or s.period_end >= period_start)
+            and (period_end is None or s.period_end <= period_end)
+        ]
+        annual = [s for s in in_range if s.period_type == "annual"]
+        chosen = max(
+            annual or in_range,
+            key=lambda s: (s.period_end, s.filed_at),
+            default=None,
+        )
+        common_sizes.append(common_size(chosen, company_id))
+        trends.extend(
+            metric_trends(
+                company_id,
+                results,
+                metric_ids=metric_ids,
+                period_start=period_start,
+                period_end=period_end,
+            )
+        )
+        for statement in statements:
+            if statement.version > 1 or statement.is_amendment:
+                adjustments.append(
+                    f"{company.name} {statement.period_end.isoformat()} "
+                    f"{statement.filing_type} statement version "
+                    f"{statement.version} (restated/amended; latest validated "
+                    "version used, superseded version retained)"
+                )
+    if not adjustments:
+        adjustments.append(
+            "no accounting adjustments applied; reported lines are used as "
+            "filed, and no restated statement version was found"
+        )
+    return ProfessionalComparison(
+        target_company_id=target_company_id,
+        peer_company_ids=list(peer_company_ids),
+        period_start=period_start,
+        period_end=period_end,
+        common_size=common_sizes,
+        trends=trends,
+        metric_groups={group: list(ids) for group, ids in METRIC_GROUPS.items()},
+        accounting_adjustments=adjustments,
+        notes=[
+            "median and range only in the comparison; no ranking or best company",
+            "exposure: no stored company-level exposure data source, so the "
+            "exposure group is empty rather than estimated",
+            "valuation metrics need a licensed price provider; where no "
+            "quote is stored they stay not available",
+            "segment mix is not stored and is not estimated",
+        ],
+    )
 
 
 def list_latest_comparison(
@@ -278,5 +499,7 @@ __all__ = [
     "compare_and_persist_peers",
     "compare_peers",
     "list_latest_comparison",
+    "professional_comparison",
     "suggest_peers",
+    "suggest_peers_detailed",
 ]

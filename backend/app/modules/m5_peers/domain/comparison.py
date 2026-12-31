@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import Literal
 
 from app.contracts.peers import PeerMetricComparison, PeerValue
+from app.modules.m5_peers.domain.cohort import is_financial
 from app.modules.m5_peers.domain.inputs import PeerMetricInput, PeerMetricInputs
 from app.modules.m5_peers.domain.median import peer_median, peer_range
 from app.modules.m5_peers.domain.outcome import build_metric_comparison
@@ -46,6 +47,8 @@ class MetricComparisonOutcome:
     min_peers: int
     eligible_peer_count: int = 0
     excluded_peer_count: int = 0
+    normalization: str = ""
+    driver_note: str = ""
 
 
 def _identity_mismatch(label: str, target: str | None, peer: str | None) -> str | None:
@@ -97,6 +100,17 @@ def _peer_exclusion(inputs: PeerMetricInputs, peer: PeerMetricInput, seen: set[s
             )
     if inputs.require_known_sector and peer.company.sector.strip().lower() in ("", "unknown"):
         return "peer sector is Unknown, so sector applicability cannot be proven"
+    if (
+        inputs.separate_financial_sector
+        and peer.company.sector.strip().lower() not in ("", "unknown")
+        and inputs.target_company.sector.strip().lower() not in ("", "unknown")
+        and is_financial(peer.company.sector) != is_financial(inputs.target_company.sector)
+    ):
+        return (
+            "financial vs non-financial companies are not pooled in one median "
+            f"(peer {peer.company.sector}, target {inputs.target_company.sector}); "
+            "leverage and liquidity constructs differ"
+        )
     if inputs.metric_id in _PRICE_METRICS:
         if peer.price_date is None:
             return "no market quote date for this price-based metric"
@@ -121,18 +135,55 @@ def _peer_value(
 ) -> PeerValue:
     result = peer.result
     notes: list[str] = []
+    flags: list[str] = []
     if exclusion is not None:
         notes.append(exclusion)
-    elif peer.company.sector != inputs.target_company.sector:
-        notes.append(
-            f"different sector ({peer.company.sector} vs target "
-            f"{inputs.target_company.sector}); compared as supplied"
-        )
+        flags.append("excluded")
+    else:
+        if peer.company.sector != inputs.target_company.sector:
+            flags.append("different_sector")
+            notes.append(
+                f"different sector ({peer.company.sector} vs target "
+                f"{inputs.target_company.sector}); compared as supplied"
+            )
+        if peer.company.market_code != inputs.target_company.market_code:
+            flags.append("different_market")
+            notes.append(
+                f"different market/geography ({peer.company.market_code} vs target "
+                f"{inputs.target_company.market_code})"
+            )
+        if peer.currency and inputs.target_currency and peer.currency != inputs.target_currency:
+            flags.append("different_statement_currency")
+            notes.append(
+                f"statement currency {peer.currency} differs from target "
+                f"{inputs.target_currency}; this metric is dimensionless or "
+                "same-unit, so no conversion rate is invented or applied"
+            )
+        if peer.restated:
+            flags.append("restated")
+            notes.append(
+                "matched period was restated/amended"
+                + (
+                    f" (statement version {peer.statement_version})"
+                    if peer.statement_version is not None
+                    else ""
+                )
+                + "; the latest validated version is used"
+            )
+        if result is not None and result.value is not None and result.value < 0:
+            flags.append("negative_value")
+            notes.append(
+                "negative peer value kept in the median/range; read the "
+                "sign with the metric definition, not as an ordering"
+            )
+        if peer.company.fiscal_year_end_month != inputs.target_company.fiscal_year_end_month:
+            flags.append("fiscal_year_end_mismatch")
     if (
         result is not None
         and exclusion is None
         and result.period_end != (inputs.target_result.period_end if inputs.target_result else None)
     ):
+        flags.append("period_end_mismatch")
         notes.append(
             f"peer period end {result.period_end.isoformat()} differs from "
             "the target period (flagged, previous-available reading)"
@@ -157,6 +208,88 @@ def _peer_value(
         unit=result.unit if result is not None else "",
         formula_version=result.version if result is not None else "",
         fiscal_year_end_month=peer.company.fiscal_year_end_month,
+        market_code=peer.company.market_code,
+        currency=peer.currency,
+        statement_version=peer.statement_version,
+        flags=flags,
+    )
+
+
+def _flag_outliers(peer_values: tuple[PeerValue, ...]) -> tuple[PeerValue, ...]:
+    """Flag IQR outliers among eligible peers; never remove them.
+
+    With at least four eligible values, a value outside
+    [Q1 - 1.5*IQR, Q3 + 1.5*IQR] is flagged `outlier` and noted. The
+    median and range still include it — the range showing the extreme
+    is the honest reading, and silently trimming would hide it.
+    """
+    eligible = [pv for pv in peer_values if pv.status == "comparable" and pv.value is not None]
+    if len(eligible) < 4:
+        return peer_values
+    ordered = sorted(pv.value for pv in eligible if pv.value is not None)
+    n = len(ordered)
+
+    def quantile(fraction: Decimal) -> Decimal:
+        position = fraction * Decimal(n - 1)
+        lower = int(position)
+        upper = min(lower + 1, n - 1)
+        weight = position - Decimal(lower)
+        return ordered[lower] * (Decimal(1) - weight) + ordered[upper] * weight
+
+    q1, q3 = quantile(Decimal("0.25")), quantile(Decimal("0.75"))
+    iqr = q3 - q1
+    if iqr <= 0:
+        return peer_values
+    low_fence, high_fence = q1 - Decimal("1.5") * iqr, q3 + Decimal("1.5") * iqr
+    flagged: list[PeerValue] = []
+    for pv in peer_values:
+        if (
+            pv.status == "comparable"
+            and pv.value is not None
+            and (pv.value < low_fence or pv.value > high_fence)
+        ):
+            note = "outlier by the 1.5xIQR fence; kept in the median and range, not trimmed"
+            flagged.append(
+                pv.model_copy(
+                    update={
+                        "flags": [*pv.flags, "outlier"],
+                        "reason": f"{pv.reason}; {note}" if pv.reason else note,
+                    }
+                )
+            )
+        else:
+            flagged.append(pv)
+    return tuple(flagged)
+
+
+def _normalization(inputs: PeerMetricInputs) -> str:
+    """Plain-words normalisation actually applied for this metric."""
+    target = inputs.target_result
+    if target is None:
+        return "not normalised: the target metric was not calculated"
+    unit = target.unit or "dimensionless"
+    period = target.period_type or "unknown period type"
+    duration = target.duration_kind or "unknown duration"
+    return (
+        f"same metric {inputs.metric_id}, formula version {target.version}, "
+        f"unit {unit}, {period}/{duration} identity on both sides; "
+        "annual, quarterly and cumulative spans are never mixed; "
+        "monetary values in different currencies are excluded, never "
+        "converted with an invented rate; median and range only"
+    )
+
+
+def _driver_note(inputs: PeerMetricInputs, difference: Decimal | None) -> str:
+    """Non-causal reading of the gap: arithmetic only, never a cause."""
+    if difference is None:
+        return "no difference is shown because the comparison is not comparable"
+    if difference == 0:
+        return "the target value equals the peer median for this metric and period"
+    direction = "above" if difference > 0 else "below"
+    return (
+        f"the target value is {direction} the peer median by "
+        f"{abs(difference)} for this metric and period; this describes "
+        "the arithmetic gap only and does not show why it exists"
     )
 
 
@@ -192,9 +325,11 @@ def compare_one_metric(
         min_peers = load_peer_policy().min_peers
     seen: set[str] = set()
     exclusions = [_peer_exclusion(inputs, peer, seen) for peer in inputs.peers]
-    peer_values = tuple(
-        _peer_value(inputs, peer, exclusion)
-        for peer, exclusion in zip(inputs.peers, exclusions, strict=True)
+    peer_values = _flag_outliers(
+        tuple(
+            _peer_value(inputs, peer, exclusion)
+            for peer, exclusion in zip(inputs.peers, exclusions, strict=True)
+        )
     )
     eligible = [
         peer for peer, exclusion in zip(inputs.peers, exclusions, strict=True) if exclusion is None
@@ -231,6 +366,8 @@ def compare_one_metric(
             min_peers=min_peers,
             eligible_peer_count=len(eligible),
             excluded_peer_count=excluded_count,
+            normalization=_normalization(inputs),
+            driver_note=_driver_note(inputs, difference),
         )
 
     if target_result is None or target_result.status != "computed" or target_value is None:
@@ -260,11 +397,17 @@ def compare_one_metric(
         "above_median" if difference > 0 else "below_median" if difference < 0 else "at_median"
     )
     reason = ""
-    if excluded_count:
+    if len(eligible) == min_peers:
         reason = (
+            f"small peer group: exactly the minimum {min_peers} eligible "
+            "peers, so one peer changing moves the median"
+        )
+    if excluded_count:
+        excluded_note = (
             f"{excluded_count} peer(s) excluded with reasons recorded per peer; "
             f"median over {len(eligible)} eligible peers"
         )
+        reason = f"{reason}; {excluded_note}" if reason else excluded_note
     return outcome("comparable", reason, position, median, low, high, difference)
 
 

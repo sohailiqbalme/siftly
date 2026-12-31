@@ -1,9 +1,9 @@
 # m6_evidence — pure assembly of the structured company analysis report (FR-10).
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 
-from app.contracts.canonical import DataQualityReport
+from app.contracts.canonical import Company, DataQualityReport, FinancialStatement
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import (
@@ -16,6 +16,7 @@ from app.contracts.report import (
 from app.contracts.risk import RiskFinding
 from app.modules.m6_evidence.domain.chart_series import build_chart_series
 from app.modules.m6_evidence.domain.provenance import collect_provenance_gaps
+from app.modules.m6_evidence.domain.report_sections import build_sections
 
 _NO_METRIC_RUN = "no persisted metric run for this company yet"
 _NO_METRIC_RESULTS = "metric run produced no results for this company"
@@ -34,6 +35,10 @@ def build_report(
     findings: Sequence[RiskFinding] | None,
     comparison: PeerComparison | None,
     data_quality: DataQualityReport | None,
+    company: Company | None = None,
+    statements: Sequence[FinancialStatement] = (),
+    period_start: date | None = None,
+    period_end: date | None = None,
 ) -> CompanyReport:
     """Assemble a report from the other modules' latest persisted outputs.
 
@@ -43,14 +48,45 @@ def build_report(
     missing — no section is silently dropped. Provenance gaps are listed
     in the data-quality section, never silently filled in.
     """
-    metric_rows = sorted(metrics or [], key=lambda row: (row.metric_id, row.period_end))
-    finding_rows = sorted(findings or [], key=lambda row: row.rule_id)
-    gaps = collect_provenance_gaps(metric_rows, finding_rows, comparison)
+
+    def _in_range(period: date) -> bool:
+        return (period_start is None or period >= period_start) and (
+            period_end is None or period <= period_end
+        )
+
+    metric_rows = sorted(
+        (row for row in (metrics or []) if _in_range(row.period_end)),
+        key=lambda row: (row.metric_id, row.period_end),
+    )
+    finding_rows = sorted(
+        (row for row in (findings or []) if _in_range(row.period_end)),
+        key=lambda row: row.rule_id,
+    )
+    statement_rows = [s for s in statements if _in_range(s.period_end)]
+    # A peer comparison outside the custom range is not silently mixed
+    # in: it reads not_available for this report.
+    peer_periods = [
+        pv.period_end
+        for c in (comparison.comparisons if comparison else [])
+        for pv in c.peer_values
+        if pv.period_end is not None
+    ]
+    comparison_in_range = comparison is not None and (
+        (period_start is None and period_end is None)
+        or any(_in_range(period) for period in peer_periods)
+    )
+    effective_comparison = comparison if comparison_in_range else None
+    gaps = collect_provenance_gaps(metric_rows, finding_rows, effective_comparison)
     # A section is available only when its run exists AND produced rows: an
     # empty run is not_available with a reason, never "available" with
     # nothing in it (the section contracts reject available-but-empty).
-    metrics_available = metrics is not None and len(metrics) > 0
-    findings_available = findings is not None and len(findings) > 0
+    metrics_available = metrics is not None and len(metric_rows) > 0
+    findings_available = findings is not None and len(finding_rows) > 0
+    freshness = max(
+        [row.period_end for row in metric_rows] + [s.period_end for s in statement_rows],
+        default=None,
+    )
+    latest_filed = max((s.filed_at for s in statement_rows), default=None)
     return CompanyReport(
         report_id=report_id,
         company_id=company_id,
@@ -75,9 +111,15 @@ def build_report(
             findings=list(finding_rows) if findings_available else [],
         ),
         peers=PeerSection(
-            status="available" if comparison is not None else "not_available",
-            reason="" if comparison is not None else _NO_PEER_RUN,
-            comparison=comparison,
+            status="available" if effective_comparison is not None else "not_available",
+            reason=(
+                ""
+                if effective_comparison is not None
+                else "persisted peer comparison is outside the selected period range"
+                if comparison is not None
+                else _NO_PEER_RUN
+            ),
+            comparison=effective_comparison,
         ),
         data_quality=DataQualitySection(
             status="available" if data_quality is not None else "not_available",
@@ -85,5 +127,38 @@ def build_report(
             report=data_quality,
             provenance_gaps=gaps,
             provenance_complete=not gaps,
+        ),
+        sections=build_sections(
+            company=company,
+            metrics=metric_rows,
+            findings=finding_rows,
+            comparison=effective_comparison,
+            data_quality=data_quality,
+            statements=statement_rows,
+        ),
+        company_name=company.name if company else "",
+        sector=company.sector if company else "",
+        market_code=company.market_code if company else "",
+        period_start=period_start,
+        period_end=period_end,
+        freshness_as_of=freshness,
+        freshness_note=(
+            f"latest period {freshness.isoformat()}"
+            + (
+                f", latest statement filed {latest_filed.date().isoformat()}"
+                if latest_filed is not None
+                else ", filing date not stored"
+            )
+            if freshness is not None
+            else "no dated figure is stored yet"
+        ),
+        quality_note=(
+            f"validation passed={data_quality.passed}, "
+            f"{len(data_quality.flags)} flag(s), "
+            f"missing {len(data_quality.missing_inputs)}, "
+            f"stale {len(data_quality.stale_inputs)}, "
+            f"provenance gaps {len(gaps)}"
+            if data_quality is not None
+            else "no persisted validation report for this company yet"
         ),
     )

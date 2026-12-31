@@ -58,6 +58,15 @@ def test_report_sections_appear_in_fixed_order() -> None:
         "peers",
         "data_quality",
         "contract_version",
+        "sections",
+        "company_name",
+        "sector",
+        "market_code",
+        "period_start",
+        "period_end",
+        "freshness_as_of",
+        "freshness_note",
+        "quality_note",
     ]
     assert report.report_id == REPORT_ID
     assert report.company_id == COMPANY_ID

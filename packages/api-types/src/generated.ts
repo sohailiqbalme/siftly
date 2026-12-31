@@ -370,6 +370,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/peers/companies/{company_id}/suggestions/detailed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Peer Suggestions Detailed
+         * @description Automatic cohort with inclusion/exclusion reasons (FR-7).
+         */
+        get: operations["fetch_peer_suggestions_detailed_api_v1_peers_companies__company_id__suggestions_detailed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/peers/companies/{company_id}/professional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Professional Comparison
+         * @description Professional view: common-size, trends/CAGR, groups (Phase 05).
+         */
+        post: operations["run_professional_comparison_api_v1_peers_companies__company_id__professional_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/peers/companies/{company_id}": {
         parameters: {
             query?: never;
@@ -410,8 +450,51 @@ export interface paths {
         /**
          * Run Company Report
          * @description Build a structured company analysis report and persist it (FR-10).
+         *
+         *     Custom periods filter by period end; `allow_empty` persists the
+         *     honest empty-data report for a known company with no statements.
          */
         post: operations["run_company_report_api_v1_evidence_companies__company_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch Saved Reports
+         * @description Saved immutable report snapshots (login: saved-analysis rule).
+         */
+        get: operations["fetch_saved_reports_api_v1_evidence_companies__company_id__reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports/{earlier_report_id}/compare/{later_report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Saved Reports
+         * @description Exact historical comparison of two saved snapshots.
+         */
+        get: operations["compare_saved_reports_api_v1_evidence_companies__company_id__reports__earlier_report_id__compare__later_report_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -470,6 +553,46 @@ export interface paths {
          * @description Download one saved report snapshot as a flat CSV evidence bundle.
          */
         get: operations["export_report_csv_api_v1_evidence_companies__company_id__reports__report_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report Pdf
+         * @description Download one saved report snapshot as PDF (login required).
+         */
+        get: operations["export_report_pdf_api_v1_evidence_companies__company_id__reports__report_id__export_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evidence/companies/{company_id}/reports/{report_id}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Report Xlsx
+         * @description Download one saved report snapshot as Excel (login required).
+         */
+        get: operations["export_report_xlsx_api_v1_evidence_companies__company_id__reports__report_id__export_xlsx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1348,6 +1471,15 @@ export interface components {
              * @default
              */
             unit: string;
+            /** Period Type */
+            period_type?: string | null;
+            /** Duration Kind */
+            duration_kind?: string | null;
+            /**
+             * Formula Version
+             * @default
+             */
+            formula_version: string;
             /** Periods */
             periods?: string[];
             /** Values */
@@ -1366,6 +1498,32 @@ export interface components {
             supported: boolean;
             /** Supporting Evidence Index */
             supporting_evidence_index?: number | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * CommonSizeRow
+         * @description One statement line as a share of its base line (professional view).
+         */
+        CommonSizeRow: {
+            /** Item */
+            item: string;
+            /** Value */
+            value?: string | null;
+            /** Base Item */
+            base_item: string;
+            /** Base Value */
+            base_value?: string | null;
+            /** Share */
+            share?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "computed" | "not_available";
             /**
              * Reason
              * @default
@@ -1401,6 +1559,39 @@ export interface components {
             contract_version: string;
         };
         /**
+         * CompanyCommonSize
+         * @description Common-size statement for one company/period, or honest absence.
+         */
+        CompanyCommonSize: {
+            /** Company Id */
+            company_id: string;
+            /** Period End */
+            period_end?: string | null;
+            /** Period Type */
+            period_type?: string | null;
+            /**
+             * Currency
+             * @default
+             */
+            currency: string;
+            /** Statement Version */
+            statement_version?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Rows */
+            rows?: components["schemas"]["CommonSizeRow"][];
+            /** Excluded Items */
+            excluded_items?: string[];
+        };
+        /**
          * CompanyReport
          * @description Structured company analysis report, sections in fixed order (FR-10).
          */
@@ -1423,6 +1614,39 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+            /** Sections */
+            sections?: components["schemas"]["ReportSection"][];
+            /**
+             * Company Name
+             * @default
+             */
+            company_name: string;
+            /**
+             * Sector
+             * @default
+             */
+            sector: string;
+            /**
+             * Market Code
+             * @default
+             */
+            market_code: string;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Freshness As Of */
+            freshness_as_of?: string | null;
+            /**
+             * Freshness Note
+             * @default
+             */
+            freshness_note: string;
+            /**
+             * Quality Note
+             * @default
+             */
+            quality_note: string;
         };
         /**
          * CompanySearchResponse
@@ -1660,6 +1884,24 @@ export interface components {
             peers_reason: string;
             peers?: components["schemas"]["PeerComparison"] | null;
             validation: components["schemas"]["BundleValidation"];
+            /** Sections */
+            sections?: components["schemas"]["ReportSection"][];
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Freshness As Of */
+            freshness_as_of?: string | null;
+            /**
+             * Freshness Note
+             * @default
+             */
+            freshness_note: string;
+            /**
+             * Quality Note
+             * @default
+             */
+            quality_note: string;
             /** Notices */
             notices?: string[];
             /**
@@ -1922,6 +2164,34 @@ export interface components {
             /** Status */
             status: string;
             sources: components["schemas"]["SourcesStatus"];
+        };
+        /**
+         * HistoricalReportComparison
+         * @description Exact agreement/difference between two saved report snapshots.
+         *
+         *     Values are the frozen snapshot strings; a figure present in only
+         *     one snapshot is listed with that note. This compares snapshots,
+         *     it never recalculates or restates a figure.
+         */
+        HistoricalReportComparison: {
+            /** Company Id */
+            company_id: string;
+            /** Earlier Report Id */
+            earlier_report_id: string;
+            /** Later Report Id */
+            later_report_id: string;
+            /** Changes */
+            changes?: components["schemas"]["ReportFigureChange"][];
+            /**
+             * Unchanged Figure Count
+             * @default 0
+             */
+            unchanged_figure_count: number;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * IngestionRequest
@@ -2360,6 +2630,53 @@ export interface components {
             direction?: ("up" | "down" | "flat") | null;
         };
         /**
+         * MetricTrend
+         * @description Multi-year trend + CAGR for one company/metric identity.
+         *
+         *     One period type + duration kind + unit + formula version only:
+         *     annual, quarterly, cumulative/TTM-like spans are never mixed in one
+         *     trend. CAGR is present only for positive start/end values over a
+         *     positive year span; otherwise `cagr_reason` says why.
+         */
+        MetricTrend: {
+            /** Company Id */
+            company_id: string;
+            /** Metric Id */
+            metric_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Period Type */
+            period_type?: string | null;
+            /** Duration Kind */
+            duration_kind?: string | null;
+            /**
+             * Formula Version
+             * @default
+             */
+            formula_version: string;
+            /** Periods */
+            periods?: string[];
+            /** Values */
+            values?: (string | null)[];
+            /** Cagr */
+            cagr?: string | null;
+            /**
+             * Cagr Reason
+             * @default
+             */
+            cagr_reason: string;
+            /** Missing Periods */
+            missing_periods?: string[];
+        };
+        /**
          * MetricsSection
          * @description Report metrics table with trends, in catalogue order (FR-10).
          */
@@ -2411,6 +2728,45 @@ export interface components {
             email: string;
         };
         /**
+         * PeerCohortMember
+         * @description One candidate's inclusion/exclusion decision with reasons (FR-7).
+         *
+         *     Cohort inclusion is selection only. Per-metric eligibility (missing
+         *     period, currency, formula version, ...) is decided again per metric
+         *     in `PeerValue.status`; a cohort member can still be excluded from
+         *     one metric's median with its reason recorded there.
+         */
+        PeerCohortMember: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Sector
+             * @default
+             */
+            sector: string;
+            /**
+             * Market Code
+             * @default
+             */
+            market_code: string;
+            /** Included */
+            included: boolean;
+            /** Reasons */
+            reasons?: string[];
+            /** Criteria */
+            criteria?: components["schemas"]["PeerCriterion"][];
+        };
+        /**
          * PeerComparison
          * @description Full peer-comparison result for a target company and selected peer set.
          */
@@ -2429,6 +2785,14 @@ export interface components {
              */
             created_at: string;
             /**
+             * Selection Mode
+             * @default unknown
+             * @enum {string}
+             */
+            selection_mode: "manual" | "automatic" | "unknown";
+            /** Cohort */
+            cohort?: components["schemas"]["PeerCohortMember"][];
+            /**
              * Contract Version
              * @default 1.0.0
              */
@@ -2445,6 +2809,12 @@ export interface components {
         PeerComparisonRequest: {
             /** Peer Company Ids */
             peer_company_ids?: string[];
+            /**
+             * Selection Mode
+             * @default manual
+             * @enum {string}
+             */
+            selection_mode: "manual" | "automatic";
         };
         /**
          * PeerComparisonResponse
@@ -2454,6 +2824,31 @@ export interface components {
             /** Snapshot Id */
             snapshot_id: string;
             comparison: components["schemas"]["PeerComparison"];
+        };
+        /**
+         * PeerCriterion
+         * @description One peer-selection criterion assessment (Phase 05).
+         *
+         *     `unknown`/`not_available` is honest: segment mix, for example, is not
+         *     stored, so it is never claimed matched. Detail names the compared
+         *     values where they exist; it never invents a value.
+         */
+        PeerCriterion: {
+            /**
+             * Criterion
+             * @enum {string}
+             */
+            criterion: "industry" | "segment_mix" | "size_revenue" | "geography" | "fiscal_dates" | "accounting_basis" | "operating_characteristics";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "matched" | "different" | "unknown" | "not_available";
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
         };
         /**
          * PeerMetricComparison
@@ -2513,6 +2908,16 @@ export interface components {
             target_value?: string | null;
             /** Difference From Median */
             difference_from_median?: string | null;
+            /**
+             * Normalization
+             * @default
+             */
+            normalization: string;
+            /**
+             * Driver Note
+             * @default
+             */
+            driver_note: string;
             evidence: components["schemas"]["Evidence"];
             /**
              * Contract Version
@@ -2536,6 +2941,38 @@ export interface components {
              */
             reason: string;
             comparison?: components["schemas"]["PeerComparison"] | null;
+        };
+        /**
+         * PeerSuggestion
+         * @description Automatic peer cohort: included and excluded candidates (FR-7).
+         *
+         *     Excluded candidates are listed with reasons, never silently dropped.
+         *     Ordering is by selection-criteria closeness then company id; it is
+         *     not a performance ranking and carries no metric value.
+         */
+        PeerSuggestion: {
+            /** Target Company Id */
+            target_company_id: string;
+            /**
+             * Selection Mode
+             * @default automatic
+             * @constant
+             */
+            selection_mode: "automatic";
+            /** Included Company Ids */
+            included_company_ids?: string[];
+            /** Members */
+            members?: components["schemas"]["PeerCohortMember"][];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * PeerValue
@@ -2583,6 +3020,20 @@ export interface components {
             formula_version: string;
             /** Fiscal Year End Month */
             fiscal_year_end_month?: number | null;
+            /**
+             * Market Code
+             * @default
+             */
+            market_code: string;
+            /**
+             * Currency
+             * @default
+             */
+            currency: string;
+            /** Statement Version */
+            statement_version?: number | null;
+            /** Flags */
+            flags?: string[];
         };
         /**
          * PriceProvenance
@@ -2648,6 +3099,58 @@ export interface components {
             reason: string;
         };
         /**
+         * ProfessionalComparison
+         * @description Professional peer view data (Phase 05): statements/trends/groups.
+         *
+         *     `metric_groups` maps a plain group name (margins, cash flow,
+         *     efficiency, liquidity, leverage, dividends, valuation, exposure)
+         *     to the metric ids in it; exposure has no stored company-level data
+         *     source and is listed with an empty list plus a note, never filled.
+         *     Accounting adjustments are listed, not silently applied: the only
+         *     adjustment this system records is a restated statement version.
+         */
+        ProfessionalComparison: {
+            /** Target Company Id */
+            target_company_id: string;
+            /** Peer Company Ids */
+            peer_company_ids?: string[];
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Common Size */
+            common_size?: components["schemas"]["CompanyCommonSize"][];
+            /** Trends */
+            trends?: components["schemas"]["MetricTrend"][];
+            /** Metric Groups */
+            metric_groups?: {
+                [key: string]: string[];
+            };
+            /** Accounting Adjustments */
+            accounting_adjustments?: string[];
+            /** Notes */
+            notes?: string[];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * ProfessionalComparisonRequest
+         * @description Professional view request: peers plus custom metrics/periods.
+         */
+        ProfessionalComparisonRequest: {
+            /** Peer Company Ids */
+            peer_company_ids?: string[];
+            /** Metric Ids */
+            metric_ids?: string[];
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+        };
+        /**
          * ProvenanceGap
          * @description One significant figure whose provenance is missing or incomplete (FR-9).
          */
@@ -2697,6 +3200,70 @@ export interface components {
             /** Snapshot Id */
             snapshot_id: string;
             report: components["schemas"]["CompanyReport"];
+        };
+        /**
+         * ReportFigureChange
+         * @description One figure's change between two saved snapshots (exact values).
+         */
+        ReportFigureChange: {
+            /** Figure Id */
+            figure_id: string;
+            /** Earlier Value */
+            earlier_value?: string | null;
+            /** Later Value */
+            later_value?: string | null;
+            /** Change */
+            change?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /**
+         * ReportSection
+         * @description One of the 23 report sections (Phase 06), evidence or honest absence.
+         *
+         *     Every section is present in fixed order. An available section lists
+         *     the figure ids and evidence references behind it; an unavailable
+         *     section explains what source is missing and carries no figures.
+         *     `kind` separates observed facts from scenarios/explanations so a
+         *     scenario can never be read as a reported fact. Titles carry EN+UR
+         *     for exports; the web/mobile UI localises by `section_id`.
+         */
+        ReportSection: {
+            /** Section Id */
+            section_id: string;
+            /** Title En */
+            title_en: string;
+            /** Title Ur */
+            title_ur: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "scenario" | "explanation" | "limitation" | "methodology" | "reference";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "not_available";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Figure Ids */
+            figure_ids?: string[];
+            /** Evidence Refs */
+            evidence_refs?: string[];
+            /** Freshness As Of */
+            freshness_as_of?: string | null;
         };
         /**
          * RiskEvaluationResponse
@@ -2809,6 +3376,27 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+        };
+        /**
+         * SavedReportSummary
+         * @description One saved immutable report snapshot, for historical selection.
+         */
+        SavedReportSummary: {
+            /** Report Id */
+            report_id: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Freshness As Of */
+            freshness_as_of?: string | null;
         };
         /**
          * SourceConfigured
@@ -3822,6 +4410,99 @@ export interface operations {
             };
         };
     };
+    fetch_peer_suggestions_detailed_api_v1_peers_companies__company_id__suggestions_detailed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeerSuggestion"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_professional_comparison_api_v1_peers_companies__company_id__professional_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfessionalComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalComparison"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fetch_latest_comparison_api_v1_peers_companies__company_id__get: {
         parameters: {
             query?: never;
@@ -3957,7 +4638,11 @@ export interface operations {
     };
     run_company_report_api_v1_evidence_companies__company_id__post: {
         parameters: {
-            query?: never;
+            query?: {
+                period_start?: string | null;
+                period_end?: string | null;
+                allow_empty?: boolean;
+            };
             header?: never;
             path: {
                 company_id: string;
@@ -4000,6 +4685,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fetch_saved_reports_api_v1_evidence_companies__company_id__reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportSummary"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_saved_reports_api_v1_evidence_companies__company_id__reports__earlier_report_id__compare__later_report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                earlier_report_id: string;
+                later_report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalReportComparison"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4116,6 +4901,112 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                     "text/csv": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_pdf_api_v1_evidence_companies__company_id__reports__report_id__export_pdf_get: {
+        parameters: {
+            query?: {
+                language?: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_xlsx_api_v1_evidence_companies__company_id__reports__report_id__export_xlsx_get: {
+        parameters: {
+            query?: {
+                language?: string;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             /** @description Unauthorized */

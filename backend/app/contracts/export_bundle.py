@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.contracts.canonical import DataQualityReport
 from app.contracts.evidence import WITHHELD_INPUT_VALUE, OutputLabel
 from app.contracts.peers import PeerComparison
-from app.contracts.report import ProvenanceGap, SectionStatus
+from app.contracts.report import ProvenanceGap, ReportSection, SectionStatus
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, UtcDatetime
 
 BUNDLE_VERSION = "1.0.0"
@@ -199,12 +199,22 @@ class EvidenceBundle(BaseModel):
     peers_reason: str = ""
     peers: PeerComparison | None = None
     validation: BundleValidation
+    # Phase 06: the 23 sections + freshness/quality + custom period,
+    # frozen from the originating snapshot (defaults for old bundles).
+    sections: list[ReportSection] = Field(default_factory=list)
+    period_start: date | None = None
+    period_end: date | None = None
+    freshness_as_of: date | None = None
+    freshness_note: str = ""
+    quality_note: str = ""
     # Machine-readable notices, never advice: educational use only, and
     # the raw close is withheld under the provider non-display terms.
     notices: list[str] = Field(
         default_factory=lambda: [
             "educational_only_no_advice",
             "raw_close_withheld_non_display",
+            "psx_data_not_licensed_not_available",
+            "no_ranking_or_best_company",
         ]
     )
     contract_version: str = Field(default="1.0.0", min_length=1)

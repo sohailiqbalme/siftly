@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, getPeers, listCompanies } from "../../api/client";
-import type { CompanyListItem, PeerMetric } from "../../api/types";
+import {
+  ApiError,
+  getPeers,
+  listCompanies,
+  runAutomaticPeerComparison,
+  runManualPeerComparison,
+  type PeerRunResult,
+} from "../../api/client";
+import type { CompanyListItem, PeerCohortMemberItem, PeerMetric } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { NumberLine } from "../../components/NumberLine";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/ScreenStates";
@@ -43,6 +50,12 @@ export function PeersScreen({
   const [sortKey, setSortKey] = useState<"ticker" | "name" | "sector">("ticker");
   const [sortAsc, setSortAsc] = useState(true);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [selectedPeers, setSelectedPeers] = useState<string[]>([]);
+  const [cohort, setCohort] = useState<PeerCohortMemberItem[]>([]);
+  const [professional, setProfessional] = useState<PeerRunResult["professional"]>(null);
+  const [view, setView] = useState<"individual" | "professional">("individual");
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
   const notifiedTicker = useRef<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -144,6 +157,39 @@ export function PeersScreen({
     if (trimmed === "") return;
     onAskQuestion(trimmed);
   };
+
+  const applyRun = (result: PeerRunResult) => {
+    setPeers(result.peers);
+    setCohort(result.cohort);
+    setProfessional(result.professional);
+    setPeersError(null);
+  };
+  const handleRunManual = () => {
+    if (effectiveTicker === null) return;
+    if (selectedPeers.length === 0) {
+      setRunError(t("peers.selectAtLeastOne"));
+      return;
+    }
+    setRunning(true);
+    setRunError(null);
+    void runManualPeerComparison(effectiveTicker, selectedPeers)
+      .then(applyRun)
+      .catch(() => setRunError(t("peers.comparisonFailed")))
+      .finally(() => setRunning(false));
+  };
+  const handleRunAutomatic = () => {
+    if (effectiveTicker === null) return;
+    setRunning(true);
+    setRunError(null);
+    void runAutomaticPeerComparison(effectiveTicker)
+      .then(applyRun)
+      .catch(() => setRunError(t("peers.comparisonFailed")))
+      .finally(() => setRunning(false));
+  };
+  const togglePeer = (ticker: string) =>
+    setSelectedPeers((current) =>
+      current.includes(ticker) ? current.filter((item) => item !== ticker) : [...current, ticker],
+    );
 
   const inWatchlist = effectiveTicker !== null && watchlist.includes(effectiveTicker);
   const sortedCompanies = [...visibleCompanies].sort((a, b) => {
@@ -279,6 +325,80 @@ export function PeersScreen({
               </form>
             </div>
           </details>
+          <section className="panel stack" aria-label={t("peers.manualHeading")}>
+            <h2>{t("peers.manualHeading")}</h2>
+            <p className="muted">{t("peers.manualHelp")}</p>
+            <div className="pill-row">
+              {sortedCompanies
+                .filter((company) => company.ticker !== effectiveTicker)
+                .map((company) => (
+                  <label key={company.ticker} className="row">
+                    <input
+                      type="checkbox"
+                      checked={selectedPeers.includes(company.ticker)}
+                      onChange={() => togglePeer(company.ticker)}
+                    />
+                    {company.ticker}
+                  </label>
+                ))}
+            </div>
+            <div className="row">
+              <button
+                type="button"
+                className="btn-accent"
+                disabled={running || effectiveTicker === null}
+                onClick={handleRunManual}
+              >
+                {t("peers.runManual")}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                disabled={running || effectiveTicker === null}
+                onClick={handleRunAutomatic}
+              >
+                {t("peers.runAutomatic")}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                aria-pressed={view === "individual"}
+                onClick={() => setView("individual")}
+              >
+                {t("peers.individualView")}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                aria-pressed={view === "professional"}
+                onClick={() => setView("professional")}
+              >
+                {t("peers.professionalView")}
+              </button>
+            </div>
+            <p className="muted small">{t("peers.automaticHelp")}</p>
+            {runError !== null ? (
+              <p role="alert" className="muted">
+                {runError}
+              </p>
+            ) : null}
+            {cohort.length > 0 ? (
+              <div className="stack">
+                <h3>{t("peers.cohortHeading")}</h3>
+                <ul>
+                  {cohort.map((member) => (
+                    <li key={member.companyId}>
+                      <bdi>
+                        {member.ticker || member.name} —{" "}
+                        {member.included ? t("peers.included") : t("peers.excluded")}:{" "}
+                        {member.reasons.join("; ")}
+                      </bdi>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
           <section className="panel stack">
             <h2>{t("peers.companiesHeading")}</h2>
             <div
@@ -485,6 +605,90 @@ export function PeersScreen({
                     </tbody>
                   </table>
                 </div>
+                <ul>
+                  {METRIC_ROWS.map((row) => {
+                    const found = peers?.find((metric) => metric.metric === row.metric);
+                    if (!found) return null;
+                    return (
+                      <li key={row.metric}>
+                        <bdi>
+                          {t(`figures.metrics.${row.slug}.name`)}:{" "}
+                          {t("peers.eligibleCount", {
+                            eligible: found.eligibleCount ?? 0,
+                            excluded: found.excludedCount ?? 0,
+                            minimum: found.minPeers ?? 0,
+                          })}
+                          {found.driverNote ? ` — ${found.driverNote}` : ""}
+                          {found.reason ? ` — ${found.reason}` : ""}
+                        </bdi>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {view === "professional" ? (
+                  <div className="stack">
+                    <h3>{t("peers.professionalView")}</h3>
+                    <p className="muted">{t("peers.professionalHelp")}</p>
+                    {(peers ?? []).map((metric) => (
+                      <p key={metric.metric} className="small">
+                        <bdi>
+                          {metric.label}: {metric.companyValue ?? t("analysis.notAvailable")} |{" "}
+                          {metric.peers
+                            .map(
+                              (peer) =>
+                                `${peer.ticker} ${peer.value ?? t("analysis.notAvailable")}` +
+                                (peer.reason ? ` (${peer.reason})` : ""),
+                            )
+                            .join(" | ")}
+                          {metric.normalization
+                            ? ` — ${t("peers.normalization")}: ${metric.normalization}`
+                            : ""}
+                        </bdi>
+                      </p>
+                    ))}
+                    {professional ? (
+                      <>
+                        <h4>{t("peers.commonSizeHeading")}</h4>
+                        {(professional.common_size ?? []).map((company) => (
+                          <p key={company.company_id} className="small">
+                            <bdi>
+                              {company.company_id} {company.period_end ?? ""}:{" "}
+                              {company.status === "available"
+                                ? (company.rows ?? [])
+                                    .filter((row) => row.status === "computed")
+                                    .map((row) => `${row.item}=${row.share}`)
+                                    .join(" | ")
+                                : company.reason}
+                            </bdi>
+                          </p>
+                        ))}
+                        <h4>{t("peers.trendHeading")}</h4>
+                        {(professional.trends ?? []).slice(0, 12).map((trend) => (
+                          <p
+                            key={`${trend.company_id}-${trend.metric_id}-${trend.period_type}`}
+                            className="small"
+                          >
+                            <bdi>
+                              {trend.company_id} {trend.metric_id} {trend.period_type ?? ""}:{" "}
+                              {(trend.periods ?? [])
+                                .map(
+                                  (period, index) =>
+                                    `${period}=${trend.values?.[index] ?? t("analysis.notAvailable")}`,
+                                )
+                                .join(" | ")}{" "}
+                              {t("peers.cagr")}: {trend.cagr ?? trend.cagr_reason}
+                            </bdi>
+                          </p>
+                        ))}
+                        {(professional.notes ?? []).map((note) => (
+                          <p key={note} className="muted small">
+                            {note}
+                          </p>
+                        ))}
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
               </section>
             </div>
           )}

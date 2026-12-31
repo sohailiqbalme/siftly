@@ -1,6 +1,6 @@
 """M6 evidence public Python facade. Other modules import only this file."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
@@ -10,7 +10,11 @@ from app.contracts.evidence import Evidence
 from app.contracts.export_bundle import EvidenceBundle
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
-from app.contracts.report import CompanyReport
+from app.contracts.report import (
+    CompanyReport,
+    HistoricalReportComparison,
+    SavedReportSummary,
+)
 from app.contracts.risk import RiskFinding
 from app.modules.m2_validation.api import (
     ValidationDomainError,
@@ -26,6 +30,9 @@ from app.modules.m6_evidence.domain.errors import ReportDomainError
 from app.modules.m6_evidence.domain.evidence_view import find_figure_evidence
 from app.modules.m6_evidence.domain.export_bundle import build_evidence_bundle
 from app.modules.m6_evidence.domain.export_csv import bundle_to_csv
+from app.modules.m6_evidence.domain.export_pdf import bundle_to_pdf
+from app.modules.m6_evidence.domain.export_xlsx import bundle_to_xlsx
+from app.modules.m6_evidence.domain.historical import compare_reports
 from app.modules.m6_evidence.domain.report_builder import build_report as assemble_report
 from app.modules.m6_evidence.models import ReportImmutabilityError
 
@@ -101,12 +108,53 @@ def _load_latest_sections(
     return metrics, findings, comparison, data_quality
 
 
-def build_report(db: Session, company_id: str) -> CompanyReport:
-    """Assemble a report from the latest persisted runs (no persistence)."""
-    company = _validate_company_has_data(db, company_id)
+def build_report(
+    db: Session,
+    company_id: str,
+    *,
+    period_start: date | None = None,
+    period_end: date | None = None,
+    allow_empty: bool = False,
+) -> CompanyReport:
+    """Assemble a report from the latest persisted runs (no persistence).
+
+    Custom periods filter figures by period end; a peer comparison
+    outside the range reads not_available instead of being mixed in.
+    `allow_empty` builds the honest empty-data report for a known
+    company with no validated statements (every section explains why);
+    without it that case stays `insufficient_data` as before.
+    """
+    if period_start is not None and period_end is not None and period_start > period_end:
+        raise ReportDomainError("validation_error", 422)
+    try:
+        company = _validate_company_has_data(db, company_id)
+    except ReportDomainError as exc:
+        if not (allow_empty and exc.code == "insufficient_data"):
+            raise
+        try:
+            company = get_company(db, company_id)
+        except ValidationDomainError as inner:
+            raise ReportDomainError(inner.code, inner.status_code) from inner
+        return assemble_report(
+            report_id=str(uuid4()),
+            company_id=company_id,
+            created_at=datetime.now(UTC),
+            metrics=None,
+            findings=None,
+            comparison=None,
+            data_quality=None,
+            company=company,
+            statements=[],
+            period_start=period_start,
+            period_end=period_end,
+        )
     metrics, findings, comparison, data_quality = _load_latest_sections(
         db, company_id, company=company
     )
+    try:
+        statements = list_valid_statements(db, company_id)
+    except ValidationDomainError as exc:
+        raise ReportDomainError(exc.code, exc.status_code) from exc
     return assemble_report(
         report_id=str(uuid4()),
         company_id=company_id,
@@ -115,12 +163,29 @@ def build_report(db: Session, company_id: str) -> CompanyReport:
         findings=findings,
         comparison=comparison,
         data_quality=data_quality,
+        company=company,
+        statements=statements,
+        period_start=period_start,
+        period_end=period_end,
     )
 
 
-def build_and_persist_report(db: Session, company_id: str) -> tuple[str, CompanyReport]:
+def build_and_persist_report(
+    db: Session,
+    company_id: str,
+    *,
+    period_start: date | None = None,
+    period_end: date | None = None,
+    allow_empty: bool = False,
+) -> tuple[str, CompanyReport]:
     """Assemble a report and persist it under a new snapshot id (never an edit)."""
-    report = build_report(db, company_id)
+    report = build_report(
+        db,
+        company_id,
+        period_start=period_start,
+        period_end=period_end,
+        allow_empty=allow_empty,
+    )
     snapshot_id = repository.save_report(db, report)
     return snapshot_id, report
 
@@ -186,13 +251,59 @@ def export_report_csv(db: Session, company_id: str, report_id: str) -> str:
     return bundle_to_csv(export_report_bundle(db, company_id, report_id))
 
 
+def list_saved_reports(db: Session, company_id: str) -> list[SavedReportSummary]:
+    """Saved immutable report snapshots for a company, newest first."""
+    try:
+        get_company(db, company_id)
+    except ValidationDomainError as exc:
+        raise ReportDomainError(exc.code, exc.status_code) from exc
+    return repository.list_reports(db, company_id)
+
+
+def compare_saved_reports(
+    db: Session, company_id: str, earlier_report_id: str, later_report_id: str
+) -> HistoricalReportComparison:
+    """Exact historical comparison of two saved snapshots (no recalculation)."""
+    try:
+        get_company(db, company_id)
+    except ValidationDomainError as exc:
+        raise ReportDomainError(exc.code, exc.status_code) from exc
+    earlier = repository.get_report(db, company_id, earlier_report_id)
+    later = repository.get_report(db, company_id, later_report_id)
+    if earlier is None or later is None:
+        raise ReportDomainError("not_found", 404)
+    return compare_reports(earlier, later)
+
+
+def export_report_pdf(
+    db: Session, company_id: str, report_id: str, *, language: str = "en"
+) -> bytes:
+    """Export one persisted snapshot as PDF (see bundle; login at HTTP)."""
+    if language not in ("en", "ur"):
+        raise ReportDomainError("validation_error", 422)
+    return bundle_to_pdf(export_report_bundle(db, company_id, report_id), language=language)
+
+
+def export_report_xlsx(
+    db: Session, company_id: str, report_id: str, *, language: str = "en"
+) -> bytes:
+    """Export one persisted snapshot as XLSX (see bundle; login at HTTP)."""
+    if language not in ("en", "ur"):
+        raise ReportDomainError("validation_error", 422)
+    return bundle_to_xlsx(export_report_bundle(db, company_id, report_id), language=language)
+
+
 __all__ = [
     "ReportDomainError",
     "ReportImmutabilityError",
     "build_and_persist_report",
     "build_report",
+    "compare_saved_reports",
     "export_report_bundle",
     "export_report_csv",
+    "export_report_pdf",
+    "export_report_xlsx",
+    "list_saved_reports",
     "get_figure_evidence",
     "list_latest_report",
 ]

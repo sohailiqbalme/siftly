@@ -474,4 +474,10 @@ def build_evidence_bundle(
                 for stmt in ordered_statements
             ],
         ),
+        sections=list(report.sections),
+        period_start=report.period_start,
+        period_end=report.period_end,
+        freshness_as_of=report.freshness_as_of,
+        freshness_note=report.freshness_note,
+        quality_note=report.quality_note,
     )

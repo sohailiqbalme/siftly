@@ -30,6 +30,8 @@ export type ThresholdDistance = components["schemas"]["ThresholdDistance-Output"
 export type PeerComparison = components["schemas"]["PeerComparison"];
 export type PeerMetricComparison = components["schemas"]["PeerMetricComparison"];
 export type CompanyReport = components["schemas"]["CompanyReport"];
+export type PeerSuggestion = components["schemas"]["PeerSuggestion"];
+export type ProfessionalComparison = components["schemas"]["ProfessionalComparison"];
 export type Evidence = components["schemas"]["Evidence"];
 export type VerifiedExplanation = components["schemas"]["VerifiedExplanation"];
 export type AssistantAnswer = components["schemas"]["AssistantAnswer"];
@@ -163,6 +165,41 @@ export async function fetchPeerSuggestions(companyId: string): Promise<Company[]
   return requestJson<Company[]>(
     `/api/v1/peers/companies/${encodeURIComponent(companyId)}/suggestions`,
     { method: "GET" },
+  );
+}
+
+export async function fetchPeerSuggestionsDetailed(companyId: string): Promise<PeerSuggestion> {
+  return requestJson<PeerSuggestion>(
+    `/api/v1/peers/companies/${encodeURIComponent(companyId)}/suggestions/detailed`,
+    { method: "GET" },
+  );
+}
+
+export async function runPeerComparison(
+  companyId: string,
+  peerCompanyIds: string[],
+  selectionMode: "manual" | "automatic",
+): Promise<PeerComparison> {
+  const res = await requestJson<{ comparison: PeerComparison }>(
+    `/api/v1/peers/companies/${encodeURIComponent(companyId)}`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        peer_company_ids: peerCompanyIds,
+        selection_mode: selectionMode,
+      }),
+    },
+  );
+  return res.comparison;
+}
+
+export async function fetchProfessionalComparison(
+  companyId: string,
+  peerCompanyIds: string[],
+): Promise<ProfessionalComparison> {
+  return requestJson<ProfessionalComparison>(
+    `/api/v1/peers/companies/${encodeURIComponent(companyId)}/professional`,
+    { method: "POST", body: JSON.stringify({ peer_company_ids: peerCompanyIds }) },
   );
 }
 

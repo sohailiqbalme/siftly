@@ -58,6 +58,15 @@ def test_builder_assembles_all_four_sections_in_order() -> None:
         "peers",
         "data_quality",
         "contract_version",
+        "sections",
+        "company_name",
+        "sector",
+        "market_code",
+        "period_start",
+        "period_end",
+        "freshness_as_of",
+        "freshness_note",
+        "quality_note",
     ]
 
 

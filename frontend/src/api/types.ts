@@ -132,12 +132,40 @@ export interface CompanyDetail extends CompanyListItem {
   riskFindings?: RiskFindingItem[];
   dataQuality?: DataQualitySummary;
   chartSeries?: ChartSeriesItem[];
+  reportSections?: ReportSectionItem[];
+  freshnessNote?: string;
+  qualityNote?: string;
 }
 
 /** One peer's value for one metric on a number line. */
 export interface PeerPoint {
   ticker: string;
   value: number | null;
+  status?: string;
+  reason?: string;
+  flags?: string[];
+  periodEnd?: string | null;
+}
+
+export interface PeerCohortMemberItem {
+  companyId: string;
+  ticker: string;
+  name: string;
+  sector: string;
+  included: boolean;
+  reasons: string[];
+  criteria: { criterion: string; status: string; detail: string }[];
+}
+
+export interface ReportSectionItem {
+  sectionId: string;
+  titleEn: string;
+  titleUr: string;
+  kind: string;
+  status: string;
+  reason: string;
+  summary: string;
+  freshnessAsOf: string | null;
 }
 
 export interface PeerMetric {
@@ -160,6 +188,14 @@ export interface PeerMetric {
   /** Evidence source for the company's value, as the backend recorded it.
    * Empty when the payload carries none — never guessed in the UI. */
   source?: string;
+  status?: string;
+  reason?: string;
+  eligibleCount?: number;
+  excludedCount?: number;
+  minPeers?: number;
+  normalization?: string;
+  driverNote?: string;
+  difference?: number | null;
 }
 
 export interface TopHolder {

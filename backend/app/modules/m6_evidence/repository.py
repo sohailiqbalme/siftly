@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, RowMapping
 from sqlalchemy.orm import Session
 
-from app.contracts.report import CompanyReport
+from app.contracts.report import CompanyReport, SavedReportSummary
 from app.modules.m6_evidence import models as m6_models
 
 _M6_TABLE_NAMES = ("analysis_snapshots", "reports")
@@ -126,3 +126,29 @@ def get_report(db: Session, company_id: str, report_id: str) -> CompanyReport | 
     if row is None:
         return None
     return _row_to_report(row)
+
+
+def list_reports(db: Session, company_id: str, *, limit: int = 50) -> list[SavedReportSummary]:
+    """Saved immutable report snapshots for a company, newest first."""
+    tables = _get_tables(db)
+    reports = tables["reports"]
+    rows = db.execute(
+        sa.select(reports)
+        .where(reports.c.company_id == company_id)
+        .order_by(reports.c.created_at.desc(), reports.c.id.desc())
+        .limit(max(1, min(limit, 200)))
+    ).mappings()
+    summaries: list[SavedReportSummary] = []
+    for row in rows:
+        report = _row_to_report(row)
+        summaries.append(
+            SavedReportSummary(
+                report_id=report.report_id,
+                company_id=report.company_id,
+                created_at=report.created_at,
+                period_start=report.period_start,
+                period_end=report.period_end,
+                freshness_as_of=report.freshness_as_of,
+            )
+        )
+    return summaries

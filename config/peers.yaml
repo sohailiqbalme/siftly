@@ -1,6 +1,6 @@
 # Peer comparison policy (FR-7/FR-8, AUD-021/022/029, RM-07).
 # Median and range only — never ranking, never a best company.
-version: "1.1.0"
+version: "1.2.0"
 # Minimum eligible peers for a median (spec M5-03, D22: three is the
 # smallest set whose median is a middle value). Provisional until the
 # supervisor confirms; the count is of ELIGIBLE peers after exclusions,
@@ -10,3 +10,16 @@ min_peers_status: provisional_tbd # TODO(supervisor): confirm D22
 # A peer whose sector is Unknown cannot be shown comparable: sector
 # applicability (e.g. Altman excluding Financials) cannot be proven.
 require_known_sector: true
+# Financial vs non-financial companies are never pooled in one median:
+# leverage/liquidity constructs differ (see config/risk_rules.yaml).
+# A manual selection crossing that line is excluded per metric with a
+# named reason, not silently compared.
+separate_financial_sector: true
+# Automatic cohort cap (selection only, ordered by criteria closeness
+# then company id; never by any metric value or performance).
+max_auto_peers: 8
+# Size criterion: peer latest annual revenue within this factor of the
+# target's (same currency only) reads as matched; outside reads as
+# different; missing/currency-mismatched revenue reads as unknown.
+# Size never hard-excludes an automatic peer on its own.
+size_revenue_factor: 10
