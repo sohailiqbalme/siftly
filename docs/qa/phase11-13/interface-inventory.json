@@ -426,8 +426,8 @@
     "more"
   ],
   "i18n": {
-    "en_keys": 1922,
-    "ur_keys": 1922,
+    "en_keys": 1928,
+    "ur_keys": 1928,
     "missing_in_ur": [],
     "extra_in_ur": [],
     "empty_en": 0,
@@ -473,7 +473,8 @@
     "0012_metric_period_type.py",
     "0013_rm04_integrity_versioning.py",
     "0014_rm06_item_durations.py",
-    "0015_assistant_history_optional_company.py"
+    "0015_assistant_history_optional_company.py",
+    "0016_rm08_provenance_integrity.py"
   ],
   "test_files": {
     "backend": [
@@ -524,6 +525,7 @@
       "backend/tests/integration/test_review2_bundle_sharing.py",
       "backend/tests/integration/test_review2_cacheable_headers.py",
       "backend/tests/integration/test_rm04_rm05_regressions.py",
+      "backend/tests/integration/test_rm08_migration_backup.py",
       "backend/tests/invariants/test_invariants.py",
       "backend/tests/security/test_m11_security_nfr10.py",
       "backend/tests/security/test_phase10_guards.py",
@@ -591,6 +593,7 @@
       "backend/tests/unit/m6_evidence/test_report_builder.py",
       "backend/tests/unit/m6_evidence/test_report_contract.py",
       "backend/tests/unit/m6_evidence/test_repository.py",
+      "backend/tests/unit/m6_evidence/test_rm08_provenance.py",
       "backend/tests/unit/m7_explain_verify/test_api.py",
       "backend/tests/unit/m7_explain_verify/test_company_summary.py",
       "backend/tests/unit/m7_explain_verify/test_contracts.py",
@@ -904,6 +907,7 @@
     "docs/qa/phase11-13/P11_QA_REPORT.md",
     "docs/qa/phase11-13/P12_DOCS_AND_THESIS_REPORT.md",
     "docs/qa/phase11-13/P13_PUBLISH_PREP.md",
+    "docs/remediation/PHASE01_RM08_RECONCILIATION.md",
     "docs/remediation/RM-01_INFRASTRUCTURE_STABILIZATION.md",
     "docs/remediation/RM-02_BENCHMARK_INTEGRITY.md",
     "docs/remediation/RM-03_AI_CRITICAL_FIXES.md",
