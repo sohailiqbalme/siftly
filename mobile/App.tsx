@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { I18nManager, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import {
+  I18nManager,
+  Linking,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useTranslation } from "react-i18next";
 import { getTextDirection, isRtlLanguage, normalizeLanguage } from "@siftly/i18n";
 import { Icon, type IconName } from "./src/components/Icon";
@@ -33,6 +41,7 @@ import { SourcesScreen } from "./src/features/sources/SourcesScreen";
 import { ThemedText as Text } from "./src/theme/ThemedText";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
 import { initI18n } from "@siftly/shared";
+import { parseDeepLink, type DeepLinkRoute } from "./src/navigation/deepLinks";
 
 initI18n();
 
@@ -205,6 +214,43 @@ function AppShell() {
     setCompany(nextCompany);
     setView("analysis");
   };
+
+  // Deep links (P03-035): siftly:// routes validated by parseDeepLink.
+  // Company-scoped routes apply when that company is loaded; otherwise
+  // the user lands on company search rather than a guessed company.
+  // Gated views still respect the login gate via goTo.
+  useEffect(() => {
+    const applyRoute = (route: DeepLinkRoute | null) => {
+      if (!route) return;
+      if (route.view === "market" || route.view === "docs") {
+        goTo(route.view);
+        return;
+      }
+      const scoped: Extract<DeepLinkRoute, { companyId: string }> = route;
+      if (!company || company.company_id !== scoped.companyId) {
+        goTo("company");
+        return;
+      }
+      if (scoped.view === "evidence") {
+        setReportId(scoped.reportId);
+        setFigureId(scoped.figureId);
+        setEvidenceReturn("analysis");
+        goTo("evidence");
+      } else if (scoped.view === "report") {
+        goTo("report");
+      } else {
+        goTo("analysis");
+      }
+    };
+    void Linking.getInitialURL().then((url) => applyRoute(url ? parseDeepLink(url) : null));
+    const subscription = Linking.addEventListener("url", ({ url }) =>
+      applyRoute(parseDeepLink(url)),
+    );
+    return () => subscription.remove();
+    // company/goTo are read at link time; re-subscribing per render
+    // would drop the initial-URL handling.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company, user]);
 
   const styles = StyleSheet.create({
     bellButton: {
