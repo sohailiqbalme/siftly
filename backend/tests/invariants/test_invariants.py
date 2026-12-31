@@ -310,6 +310,8 @@ def test_peer_comparison_never_returns_a_ranking() -> None:
             "min_peers",
             "target_value",
             "difference_from_median",
+            "normalization",
+            "driver_note",
             "evidence",
             "contract_version",
         }
