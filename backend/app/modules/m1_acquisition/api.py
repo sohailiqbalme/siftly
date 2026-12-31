@@ -3,11 +3,11 @@
 import atexit
 import hashlib
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
 
-from app.contracts.canonical import MarketDataSource
+from app.contracts.canonical import MarketDataSource, PriceBar
 from app.contracts.filing_events import FilingEventCheck
 from app.contracts.macro import MacroSnapshot
 from app.core.config import load_domain_config, settings
@@ -49,6 +49,12 @@ from app.modules.m1_acquisition.repository import (
     LatestPriceBar,
     get_latest_price_bar,
     list_statements_for_company,
+)
+from app.modules.m1_acquisition.repository import (
+    get_price_bar_as_of as _get_price_bar_as_of,
+)
+from app.modules.m1_acquisition.repository import (
+    list_price_bar_revisions as _list_price_bar_revisions,
 )
 
 # Shared SEC EDGAR client (M14/M15): one instance per process, so the 10 req/s
@@ -290,6 +296,44 @@ def get_latest_company_price(
     return latest
 
 
+def list_price_bar_revisions(
+    db: Session,
+    *,
+    instrument_id: str,
+    trade_date: date,
+    provider: str,
+    adjustment: str | None = None,
+) -> list[PriceBar]:
+    """Retained versions of one bar identity (AUD-024), oldest first."""
+    return _list_price_bar_revisions(
+        db,
+        instrument_id=instrument_id,
+        trade_date=trade_date,
+        provider=provider,
+        adjustment=adjustment,
+    )
+
+
+def get_price_bar_as_of(
+    db: Session,
+    *,
+    instrument_id: str,
+    trade_date: date,
+    provider: str,
+    as_of: datetime,
+    adjustment: str | None = None,
+) -> PriceBar | None:
+    """Bar version known at ``as_of`` by retrieval time, or None."""
+    return _get_price_bar_as_of(
+        db,
+        instrument_id=instrument_id,
+        trade_date=trade_date,
+        provider=provider,
+        as_of=as_of,
+        adjustment=adjustment,
+    )
+
+
 # Per-IP rate limits for the ingest + macro endpoints (config/providers.yaml).
 # Ingest is intentionally unauthenticated today because the web UI triggers
 # it without a login; rate limiting is the guard until an auth decision is
@@ -353,6 +397,8 @@ __all__ = [
     "get_edgar_client",
     "get_filing_event_check",
     "get_latest_company_price",
+    "get_price_bar_as_of",
+    "list_price_bar_revisions",
     "get_macro_service",
     "get_macro_snapshot",
     "get_market_data_source",

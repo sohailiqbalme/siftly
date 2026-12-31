@@ -14,6 +14,7 @@ from app.modules.m2_validation.models.market import ExchangeRow, MarketRow
 from app.modules.m2_validation.models.metric_result import MetricResultRow
 from app.modules.m2_validation.models.peer_comparison import PeerComparisonRow
 from app.modules.m2_validation.models.price_bar import PriceBarRow
+from app.modules.m2_validation.models.price_bar_revision import PriceBarRevisionRow
 from app.modules.m2_validation.models.risk_finding import RiskFindingRow
 from app.modules.m2_validation.models.validation_outcome import (
     RecordValidationStatusRow,
@@ -26,6 +27,7 @@ for _immutable_model in (
     FinancialStatementRow,
     MetricResultRow,
     PeerComparisonRow,
+    PriceBarRevisionRow,
     RiskFindingRow,
 ):
     event.listen(_immutable_model, "before_update", block_immutable_update)
@@ -41,6 +43,7 @@ __all__ = [
     "MarketRow",
     "MetricResultRow",
     "PeerComparisonRow",
+    "PriceBarRevisionRow",
     "PriceBarRow",
     "RecordValidationStatusRow",
     "RiskFindingRow",

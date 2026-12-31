@@ -12,10 +12,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, cast
 
 import sqlalchemy as sa
-from sqlalchemy.engine import Connection, RowMapping
+from sqlalchemy.engine import Connection, CursorResult, RowMapping
 from sqlalchemy.orm import Session
 
 from app.contracts.canonical import (
@@ -39,7 +39,7 @@ _CANONICAL_TABLE_NAMES = (
     "financial_statements",
     "price_bars",
 )
-_OPTIONAL_TABLE_NAMES = ("record_validation_statuses",)
+_OPTIONAL_TABLE_NAMES = ("record_validation_statuses", "price_bar_revisions")
 # Test-only bars must never be served as a company's latest price.
 EXCLUDED_LATEST_PROVIDERS = ("FAKE_TEST_PROVIDER",)
 # Stored-company search cap, matching the 20-result EDGAR directory cap.
@@ -537,14 +537,113 @@ def _bar_row_changed(row: object, values: dict[str, object]) -> bool:
     return False
 
 
-def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> tuple[int, int]:
-    """Insert new bars and apply provider corrections to stored ones.
+def _revision_values(
+    values: Mapping[str, object], *, version: int, recorded_at: datetime
+) -> dict[str, object]:
+    """Serialize one bar version into a price_bar_revisions row (AUD-024)."""
+    price_bar_id = str(values["id"])
+    return {
+        "id": f"{price_bar_id}:v{version}",
+        "price_bar_id": price_bar_id,
+        "instrument_id": values["instrument_id"],
+        "company_id": values["company_id"],
+        "trade_date": values["trade_date"],
+        "currency": values["currency"],
+        "open": values["open"],
+        "high": values["high"],
+        "low": values["low"],
+        "close": values["close"],
+        "volume": values["volume"],
+        "provider": values["provider"],
+        "adjustment": values.get("adjustment"),
+        "version": version,
+        "retrieved_at": values.get("retrieved_at"),
+        "recorded_at": recorded_at,
+    }
 
-    Returns (inserted_or_corrected, unchanged). A correction updates OHLCV /
-    currency / adjustment in place, bumps ``version``, stamps
-    ``retrieved_at`` with the fetch time, and drops any prior M2 validation
-    status for that bar so it is not served as validated until revalidated.
-    Identical re-fetches are skipped (no version churn).
+
+def _stored_bar_values(row: object) -> dict[str, object]:
+    """Current stored bar row as values, for prior-version backfill."""
+    return {
+        "id": str(getattr(row, "id")),
+        "instrument_id": getattr(row, "instrument_id"),
+        "company_id": getattr(row, "company_id"),
+        "trade_date": getattr(row, "trade_date"),
+        "currency": getattr(row, "currency"),
+        "open": Decimal(str(getattr(row, "open"))),
+        "high": Decimal(str(getattr(row, "high"))),
+        "low": Decimal(str(getattr(row, "low"))),
+        "close": Decimal(str(getattr(row, "close"))),
+        "volume": int(getattr(row, "volume")),
+        "provider": getattr(row, "provider"),
+        "adjustment": getattr(row, "adjustment", None),
+        "retrieved_at": getattr(row, "retrieved_at", None),
+    }
+
+
+def _insert_revisions(
+    db: Session, tables: dict[str, sa.Table], revision_rows: list[dict[str, object]]
+) -> int:
+    """Append revision rows; a concurrent identical version is absorbed.
+
+    The (price_bar_id, version) unique constraint plus ON CONFLICT DO
+    NOTHING means two writers racing the same correction keep exactly
+    one retained row for that version. No-op pre-migration 0018.
+    """
+    revisions = tables.get("price_bar_revisions")
+    if revisions is None or not revision_rows:
+        return 0
+    return len(
+        db.execute(
+            dialect_insert(revisions, session_dialect_name(db))
+            .values(revision_rows)
+            .on_conflict_do_nothing()
+            .returning(revisions.c.id)
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _existing_revisions(
+    db: Session, tables: dict[str, sa.Table], price_bar_ids: list[str]
+) -> dict[str, list[object]]:
+    """Retained revisions per bar id (empty pre-migration 0018)."""
+    revisions = tables.get("price_bar_revisions")
+    if revisions is None or not price_bar_ids:
+        return {}
+    grouped: dict[str, list[object]] = {}
+    for row in db.execute(
+        sa.select(revisions).where(revisions.c.price_bar_id.in_(price_bar_ids))
+    ).all():
+        grouped.setdefault(str(row.price_bar_id), []).append(row)
+    return grouped
+
+
+def _as_utc_or_none(value: object) -> datetime | None:
+    if isinstance(value, datetime):
+        return _ensure_utc(value)
+    return None
+
+
+def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> tuple[int, int]:
+    """Insert new bars and apply provider corrections, retaining priors.
+
+    Returns (inserted_or_corrected, unchanged). Every version is kept
+    row-wise in ``price_bar_revisions`` (AUD-024, migration 0018): a
+    correction first backfills the stored version if it has no revision
+    row yet, then updates the current bar, bumps ``version``, stamps
+    ``retrieved_at``, appends the new revision, and drops any prior M2
+    validation status so the bar is not served as validated until
+    revalidated. Identical re-fetches are skipped (no version churn).
+    A late-arriving older retrieval (``retrieved_at`` earlier than the
+    stored bar's) never overwrites the newer current bar; it is
+    retained as a revision at its own effective time so as-of reads
+    stay truthful, and re-ingesting it is a no-op. Concurrent writers
+    racing one correction keep exactly one revision per version: the
+    current-bar update is conditional on the version read, and revision
+    inserts absorb unique conflicts. Pre-0018 databases ingest as
+    before, without retained history.
     """
     if not bars:
         return 0, 0
@@ -563,7 +662,6 @@ def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> 
 
     def _identity(values: Mapping[str, object]) -> tuple[object, object, object, object | None]:
         # Full bar identity (AUD-014): instrument, date, provider, basis.
-        # Version is the correction counter on the row, not a separate row.
         return (
             values["instrument_id"],
             values["trade_date"],
@@ -594,27 +692,89 @@ def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> 
         ): row
         for row in existing_rows
     }
+    revisions_by_bar = _existing_revisions(db, tables, [str(row.id) for row in existing_rows])
+    recorded_at = _utc_now()
 
     new_values: list[dict[str, object]] = []
     corrections: list[dict[str, object]] = []
+    prior_backfills: list[dict[str, object]] = []
+    late_revisions: list[dict[str, object]] = []
     unchanged = 0
     for values in values_list:
         row = existing_by_identity.get(_identity(values))
         if row is None:
             new_values.append(values)
-        elif _bar_row_changed(row, values):
-            correction = dict(values)
-            correction["id"] = str(row.id)  # stored row keeps its identity
-            correction.pop("created_at", None)  # first-stored time is kept
-            if "version" in columns:
-                correction["version"] = int(getattr(row, "version", 1) or 1) + 1
-            corrections.append(correction)
-        else:
-            unchanged += 1
+            continue
+        stored_version = int(getattr(row, "version", 1) or 1)
+        retained = revisions_by_bar.get(str(row.id), [])
+        retained_versions = {int(getattr(r, "version")) for r in retained}
+        next_version = max([stored_version, *retained_versions]) + 1
+        if stored_version not in retained_versions:
+            # Pre-0018 bar (or a version written before retention): keep
+            # the stored values row-wise before anything can replace them.
+            prior_backfills.append(
+                _revision_values(
+                    _stored_bar_values(row), version=stored_version, recorded_at=recorded_at
+                )
+            )
+        fresh_retrieved = _as_utc_or_none(values.get("retrieved_at"))
+        stored_retrieved = _as_utc_or_none(getattr(row, "retrieved_at", None))
+        if not _bar_row_changed(row, values):
+            # Same values retrieved earlier than the stored bar: retain
+            # that effective time once, so an as-of read between the two
+            # retrievals can prove the values were already known.
+            if (
+                fresh_retrieved is not None
+                and stored_retrieved is not None
+                and fresh_retrieved < stored_retrieved
+                and not any(
+                    _as_utc_or_none(getattr(r, "retrieved_at", None)) == fresh_retrieved
+                    for r in retained
+                )
+            ):
+                late = dict(values)
+                late["id"] = str(row.id)
+                late_revisions.append(
+                    _revision_values(late, version=next_version, recorded_at=recorded_at)
+                )
+            else:
+                unchanged += 1
+            continue
+        if (
+            fresh_retrieved is not None
+            and stored_retrieved is not None
+            and fresh_retrieved < stored_retrieved
+        ):
+            # Late-arriving older retrieval: retain, never overwrite the
+            # newer current bar. Same content at the same effective time
+            # already retained -> duplicate ingestion, no-op.
+            already = any(
+                _as_utc_or_none(getattr(r, "retrieved_at", None)) == fresh_retrieved
+                and not _bar_row_changed(r, values)
+                for r in retained
+            )
+            if already:
+                unchanged += 1
+            else:
+                late = dict(values)
+                late["id"] = str(row.id)
+                late_revisions.append(
+                    _revision_values(late, version=next_version, recorded_at=recorded_at)
+                )
+            continue
+        correction = dict(values)
+        correction["id"] = str(row.id)  # stored row keeps its identity
+        correction.pop("created_at", None)  # first-stored time is kept
+        correction["_expected_version"] = stored_version
+        if "version" in columns:
+            correction["version"] = next_version
+        corrections.append(correction)
 
-    inserted = 0
+    _insert_revisions(db, tables, prior_backfills)
+
+    inserted_ids: set[str] = set()
     if new_values:
-        inserted = len(
+        inserted_ids = set(
             db.execute(
                 dialect_insert(price_bars, session_dialect_name(db))
                 .values(new_values)
@@ -624,39 +784,54 @@ def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> 
             .scalars()
             .all()
         )
-    if corrections:
+        _insert_revisions(
+            db,
+            tables,
+            [
+                _revision_values(
+                    v, version=int(str(v.get("version") or 1)), recorded_at=recorded_at
+                )
+                for v in new_values
+                if str(v["id"]) in inserted_ids
+            ],
+        )
+
+    applied_corrections: list[dict[str, object]] = []
+    for correction in corrections:
         update_values: dict[str, object] = {
-            "currency": sa.bindparam("upd_currency"),
-            "open": sa.bindparam("upd_open"),
-            "high": sa.bindparam("upd_high"),
-            "low": sa.bindparam("upd_low"),
-            "close": sa.bindparam("upd_close"),
-            "volume": sa.bindparam("upd_volume"),
+            "currency": correction["currency"],
+            "open": correction["open"],
+            "high": correction["high"],
+            "low": correction["low"],
+            "close": correction["close"],
+            "volume": correction["volume"],
         }
         if "adjustment" in columns:
-            update_values["adjustment"] = sa.bindparam("upd_adjustment")
+            update_values["adjustment"] = correction.get("adjustment")
         if "retrieved_at" in columns:
-            update_values["retrieved_at"] = sa.bindparam("upd_retrieved_at")
+            update_values["retrieved_at"] = correction.get("retrieved_at")
         if "version" in columns:
-            update_values["version"] = sa.bindparam("upd_version")
-        db.execute(
-            price_bars.update()
-            .where(price_bars.c.id == sa.bindparam("row_id"))
-            .values(**update_values),
+            update_values["version"] = correction.get("version", 1)
+        stmt = price_bars.update().where(price_bars.c.id == correction["id"])
+        if "version" in columns:
+            # Conditional on the version read: a concurrent correction
+            # that already landed wins; this writer counts as unchanged
+            # instead of overwriting it or duplicating its revision.
+            stmt = stmt.where(price_bars.c.version == int(str(correction["_expected_version"])))
+        result = cast(CursorResult[object], db.execute(stmt.values(**update_values)))
+        if result.rowcount == 0:
+            unchanged += 1
+            continue
+        applied_corrections.append(correction)
+    if applied_corrections:
+        _insert_revisions(
+            db,
+            tables,
             [
-                {
-                    "row_id": v["id"],
-                    "upd_currency": v["currency"],
-                    "upd_open": v["open"],
-                    "upd_high": v["high"],
-                    "upd_low": v["low"],
-                    "upd_close": v["close"],
-                    "upd_volume": v["volume"],
-                    "upd_adjustment": v.get("adjustment"),
-                    "upd_retrieved_at": v.get("retrieved_at"),
-                    "upd_version": v.get("version", 1),
-                }
-                for v in corrections
+                _revision_values(
+                    v, version=int(str(v.get("version") or 1)), recorded_at=recorded_at
+                )
+                for v in applied_corrections
             ],
         )
         statuses = tables.get("record_validation_statuses")
@@ -664,10 +839,12 @@ def upsert_price_bars(db: Session, bars: list[PriceBar], instrument_id: str) -> 
             db.execute(
                 statuses.delete().where(
                     statuses.c.record_type == "price_bar",
-                    statuses.c.record_id.in_([str(v["id"]) for v in corrections]),
+                    statuses.c.record_id.in_([str(v["id"]) for v in applied_corrections]),
                 )
             )
-    return inserted + len(corrections), unchanged
+    recorded_late = _insert_revisions(db, tables, late_revisions)
+    unchanged += len(late_revisions) - recorded_late
+    return len(inserted_ids) + len(applied_corrections) + recorded_late, unchanged
 
 
 def insert_price_bars_if_absent(
@@ -675,6 +852,115 @@ def insert_price_bars_if_absent(
 ) -> tuple[int, int]:
     """Backwards-compatible name; semantics are now upsert-with-corrections."""
     return upsert_price_bars(db, bars, instrument_id)
+
+
+def _price_bar_from_row(row: object) -> PriceBar:
+    """Contract bar from a stored current/revision row."""
+    return PriceBar(
+        instrument_id=str(getattr(row, "instrument_id")),
+        company_id=str(getattr(row, "company_id")),
+        trade_date=getattr(row, "trade_date"),
+        currency=str(getattr(row, "currency")),
+        open=Decimal(str(getattr(row, "open"))),
+        high=Decimal(str(getattr(row, "high"))),
+        low=Decimal(str(getattr(row, "low"))),
+        close=Decimal(str(getattr(row, "close"))),
+        volume=int(getattr(row, "volume")),
+        provider=str(getattr(row, "provider")),
+        adjustment=getattr(row, "adjustment", None),
+        retrieved_at=_as_utc_or_none(getattr(row, "retrieved_at", None)),
+        version=int(getattr(row, "version", 1) or 1),
+    )
+
+
+def list_price_bar_revisions(
+    db: Session,
+    *,
+    instrument_id: str,
+    trade_date: date,
+    provider: str,
+    adjustment: str | None = None,
+) -> list[PriceBar]:
+    """Every retained version of one bar identity, oldest version first.
+
+    Empty pre-migration 0018 or when the bar was never stored; retained
+    history is never reconstructed from the current row here.
+    """
+    tables = _get_tables(db)
+    revisions = tables.get("price_bar_revisions")
+    if revisions is None:
+        return []
+    stmt = sa.select(revisions).where(
+        revisions.c.instrument_id == instrument_id,
+        revisions.c.trade_date == trade_date,
+        revisions.c.provider == provider,
+    )
+    stmt = (
+        stmt.where(revisions.c.adjustment.is_(None))
+        if adjustment is None
+        else stmt.where(revisions.c.adjustment == adjustment)
+    )
+    rows = db.execute(stmt.order_by(revisions.c.version.asc())).all()
+    return [_price_bar_from_row(row) for row in rows]
+
+
+def get_price_bar_as_of(
+    db: Session,
+    *,
+    instrument_id: str,
+    trade_date: date,
+    provider: str,
+    as_of: datetime,
+    adjustment: str | None = None,
+) -> PriceBar | None:
+    """Bar version known at ``as_of`` (by provider retrieval time).
+
+    Picks the retained revision with the latest ``retrieved_at`` not
+    after ``as_of`` (ties: highest version), so a later correction —
+    including a late-arriving older retrieval recorded after ``as_of``
+    but effective before it — never rewrites what an earlier as-of read
+    returns for times before the correction's retrieval. A revision
+    whose retrieval time was never recorded (pre-0018 backfill with
+    NULL) cannot prove it was known at ``as_of`` and is not served.
+    Pre-0018 databases fall back to the current bar only when its own
+    retrieval time is not after ``as_of``.
+    """
+    moment = _ensure_utc(as_of)
+    tables = _get_tables(db)
+    revisions = tables.get("price_bar_revisions")
+    if revisions is None:
+        price_bars = tables["price_bars"]
+        stmt = sa.select(price_bars).where(
+            price_bars.c.instrument_id == instrument_id,
+            price_bars.c.trade_date == trade_date,
+            price_bars.c.provider == provider,
+        )
+        stmt = (
+            stmt.where(price_bars.c.adjustment.is_(None))
+            if adjustment is None
+            else stmt.where(price_bars.c.adjustment == adjustment)
+        )
+        row = db.execute(stmt).first()
+        if row is None:
+            return None
+        retrieved = _as_utc_or_none(getattr(row, "retrieved_at", None))
+        if retrieved is None or retrieved > moment:
+            return None
+        return _price_bar_from_row(row)
+    candidates = [
+        bar
+        for bar in list_price_bar_revisions(
+            db,
+            instrument_id=instrument_id,
+            trade_date=trade_date,
+            provider=provider,
+            adjustment=adjustment,
+        )
+        if bar.retrieved_at is not None and bar.retrieved_at <= moment
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda bar: (bar.retrieved_at, bar.version or 1))
 
 
 def get_latest_stored_trade_date(
