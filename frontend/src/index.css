@@ -43,8 +43,8 @@
   --shell: #0c0c0c;
   --panel: #151616;
   --raised: #202122;
-  --ink: #ebebeb;
-  --secondary: #adafac;
+  --ink: #ffffff;
+  --secondary: #c6c8c3;
   --line: rgb(255 255 255 / 0.1);
   --control-border: #757976;
   --glass: rgb(255 255 255 / 0.03);
@@ -114,8 +114,8 @@
   --shell: #fcfbf9;
   --panel: #ffffff;
   --raised: #eeefea;
-  --ink: #18181b;
-  --secondary: #525958;
+  --ink: #000000;
+  --secondary: #3f4442;
   --line: rgb(24 24 27 / 0.15);
   --control-border: #737776;
   --glass: rgb(255 255 255 / 0.7);
@@ -2550,9 +2550,12 @@ button.evidence-chip:hover {
   animation: drawer-slide 260ms var(--ease);
 }
 
+/* Slide only, no opacity fade: fading the drawer blends its text toward
+   the backdrop, dropping dt/dd/formula contrast below WCAG AA mid-animation
+   (axe color-contrast, CI run 53052110450). Full opacity at every frame
+   keeps the token contrast ratios true throughout the entrance. */
 @keyframes drawer-slide {
   from {
-    opacity: 0;
     transform: translateX(24px);
   }
 }
@@ -2563,7 +2566,6 @@ html[dir="rtl"] .evidence-drawer {
 
 @keyframes drawer-slide-rtl {
   from {
-    opacity: 0;
     transform: translateX(-24px);
   }
 }

@@ -31,7 +31,7 @@ describe("design tokens", () => {
   it("uses the FE-06 obsidian and lime palette, dark by default, with warm stone light mode", () => {
     expect(tokens.color.background).toBe("#0a0a0a");
     expect(tokens.color.panel).toBe("#151616");
-    expect(tokens.color.text).toBe("#ebebeb");
+    expect(tokens.color.text).toBe("#ffffff");
     expect(tokens.color.forest).toBe("#0c0c0c");
     expect(tokens.color.forestDeep).toBe("#000000");
     expect(tokens.color.gold).toBe("#ccff00");
@@ -43,12 +43,12 @@ describe("design tokens", () => {
     expect(tokens.color.onAccent).toBe("#101400");
     expect(themes.dark.background).toBe("#0a0a0a");
     expect(themes.dark.panel).toBe("#151616");
-    expect(themes.dark.text).toBe("#ebebeb");
+    expect(themes.dark.text).toBe("#ffffff");
     expect(themes.light.background).toBe("#ebebe8");
     expect(themes.light.shell).toBe("#fcfbf9");
     expect(themes.light.backgroundSecondary).toBe("#eeefea");
     expect(themes.light.panel).toBe("#ffffff");
-    expect(themes.light.text).toBe("#18181b");
+    expect(themes.light.text).toBe("#000000");
     expect(tokens.font.display).toContain("Space Grotesk");
     expect(tokens.font.italic).toContain("Playfair Display");
     expect(tokens.font.mono).toContain("JetBrains Mono");
@@ -70,6 +70,10 @@ describe("design tokens", () => {
       expect(contrastRatio(palette.text, palette.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.text, palette.panel)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.textMuted, palette.panel)).toBeGreaterThanOrEqual(4.5);
+      // Evidence-drawer meta grid / formula sit on the raised surface:
+      // dt uses secondary, dd/pre use ink (CI run 53052110450).
+      expect(contrastRatio(palette.ink, palette.raised)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.secondary, palette.raised)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.companyDot, palette.panel)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.peerMedian, palette.panel)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.aboveMedian, palette.panel)).toBeGreaterThanOrEqual(4.5);

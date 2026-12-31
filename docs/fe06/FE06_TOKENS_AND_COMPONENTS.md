@@ -10,8 +10,8 @@ Defined across [tokens.ts](../../frontend/src/theme/tokens.ts), [applyTheme.ts](
 | Rounded shell surface | `--shell` | `#0c0c0c` | `#fcfbf9` |
 | Card panel | `--panel` | `#151616` | `#ffffff` |
 | Raised control / table alt | `--raised` | `#202122` | `#eeefea` |
-| Primary ink | `--ink` | `#ebebeb` | `#18181b` |
-| Muted / secondary ink | `--secondary` | `#adafac` | `#525958` |
+| Primary ink | `--ink` | `#ffffff` | `#000000` |
+| Muted / secondary ink | `--secondary` | `#c6c8c3` | `#3f4442` |
 | Hairline divider | `--line` | `rgb(255 255 255 / 0.1)` | `rgb(24 24 27 / 0.15)` |
 | Control outline | `--control-border` | `#757976` | `#737776` |
 | Glass overlay | `--glass` | `rgb(255 255 255 / 0.03)` | `rgb(255 255 255 / 0.7)` |
