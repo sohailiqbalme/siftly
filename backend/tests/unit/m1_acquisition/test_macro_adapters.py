@@ -175,16 +175,26 @@ def test_bls_missing_prior_year_fails_closed_per_indicator() -> None:
     assert [u.id for u in snapshot.unavailable] == ["cpi_yoy"]
 
 
-def _bea_rows(rows: list[tuple[str, str, str]]) -> dict[str, object]:
+def _bea_rows(rows: list[tuple[str, str, str]], table: str = "T10101") -> dict[str, object]:
+    """BEA GetData fixture shape (SeriesCode/CL_UNIT/UNIT_MULT carried)."""
+    unit = "Percent change, annual rate" if table == "T10101" else "Index numbers"
     return {
         "BEAAPI": {
             "Results": {
                 "Data": [
                     {
-                        "TableName": "T",
+                        "TableName": table,
+                        # A191RL is BEA's published GDP line code; the PCE code
+                        # is a fixture label, not a claimed live SeriesCode.
+                        "SeriesCode": "A191RL" if table == "T10101" else "PCE-FIXTURE",
                         "LineNumber": "1",
                         "LineDescription": description,
                         "TimePeriod": period,
+                        "METRIC_NAME": "Fisher Quantity Index"
+                        if table == "T10101"
+                        else "Price Index",
+                        "CL_UNIT": unit,
+                        "UNIT_MULT": "0",
                         "DataValue": value,
                     }
                     for description, period, value in rows
@@ -236,7 +246,8 @@ def test_bea_parses_gdp_growth_and_derived_pce_yoy() -> None:
                         "2026M10",
                         "128.750",
                     ),
-                ]
+                ],
+                table="T20804",
             ),
         )
 
@@ -383,7 +394,8 @@ def test_bea_parses_live_t20804_pce_descriptions() -> None:
                     ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
                     ("PCE excluding food and energy", "2025M10", "125.000"),
                     ("PCE excluding food and energy", "2026M10", "128.750"),
-                ]
+                ],
+                table="T20804",
             ),
         )
 
@@ -446,7 +458,8 @@ def test_bea_daily_quota_exhaustion_is_quota_exhausted_for_all_indicators() -> N
                     ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
                     ("PCE excluding food and energy", "2025M10", "125.000"),
                     ("PCE excluding food and energy", "2026M10", "128.750"),
-                ]
+                ],
+                table="T20804",
             ),
         )
 
@@ -466,3 +479,205 @@ def test_bea_daily_quota_exhaustion_is_quota_exhausted_for_all_indicators() -> N
     assert second.indicators == []
     assert {u.reason_code for u in second.unavailable} == {"quota_exhausted"}
     assert len(second.unavailable) == 3
+
+
+def _bea_source(handler: Callable[[httpx.Request], httpx.Response]) -> BeaMacroSource:
+    return BeaMacroSource(api_key=SECRET, http_client=_client(handler), sleep_fn=lambda _s: None)
+
+
+def _bea_ok_handler(calls: list[str]) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        table = str(request.url.params.get("TableName"))
+        calls.append(table)
+        if table == "T10101":
+            return httpx.Response(
+                200, json=_bea_rows([("Gross domestic product", "2026Q3", "-1,234.5")])
+            )
+        return httpx.Response(
+            200,
+            json=_bea_rows(
+                [
+                    ("Personal consumption expenditures (PCE)", "2025M10", "120.000"),
+                    ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
+                    ("PCE excluding food and energy", "2025M10", "125.000"),
+                    ("PCE excluding food and energy", "2026M10", "128.750"),
+                ],
+                table="T20804",
+            ),
+        )
+
+    return handler
+
+
+def test_bea_comma_and_negative_values_parse() -> None:
+    calls: list[str] = []
+    snapshot = _bea_source(_bea_ok_handler(calls)).fetch_snapshot(RETRIEVED)
+    by_id = {indicator.id: indicator for indicator in snapshot.indicators}
+    # Thousands separators are stripped; the sign is preserved exactly.
+    assert by_id["real_gdp_growth"].value == "-1234.5"
+    assert sorted(calls) == ["T10101", "T20804"]
+
+
+@pytest.mark.parametrize("marker", ["(NA)", "(D)", "(NM)", "(L)", "(S)", "---", "...", ""])
+def test_bea_missing_markers_are_unavailable_never_zero(marker: str) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("TableName") == "T10101":
+            return httpx.Response(
+                200, json=_bea_rows([("Gross domestic product", "2026Q3", marker)])
+            )
+        return httpx.Response(200, json=_bea_rows([], table="T20804"))
+
+    snapshot = _bea_source(handler).fetch_snapshot(RETRIEVED)
+    assert snapshot.indicators == []
+    assert {u.id: u.reason_code for u in snapshot.unavailable} == {
+        "real_gdp_growth": "insufficient_data",
+        "pce_yoy": "insufficient_data",
+        "core_pce_yoy": "insufficient_data",
+    }
+
+
+def test_bea_wrong_table_unit_or_scale_rows_rejected() -> None:
+    """Same description, wrong table/unit/scale: never read as the figure."""
+
+    def payload(table: str, unit: str, mult: str) -> dict[str, object]:
+        return {
+            "BEAAPI": {
+                "Results": {
+                    "Data": [
+                        {
+                            "TableName": table,
+                            "SeriesCode": "A191RL",
+                            "LineDescription": "Gross domestic product",
+                            "TimePeriod": "2026Q3",
+                            "CL_UNIT": unit,
+                            "UNIT_MULT": mult,
+                            "DataValue": "9.9",
+                        }
+                    ]
+                }
+            }
+        }
+
+    for table, unit, mult in (
+        ("T10105", "Percent change, annual rate", "0"),  # level table, not T10101
+        ("T10101", "Billions of chained dollars", "0"),  # level unit, not percent
+        ("T10101", "Percent change, annual rate", "6"),  # scaled, not unscaled
+    ):
+
+        def handler(
+            request: httpx.Request,
+            table: str = table,
+            unit: str = unit,
+            mult: str = mult,
+        ) -> httpx.Response:
+            if request.url.params.get("TableName") == "T10101":
+                return httpx.Response(200, json=payload(table, unit, mult))
+            return httpx.Response(200, json=_bea_rows([], table="T20804"))
+
+        snapshot = _bea_source(handler).fetch_snapshot(RETRIEVED)
+        assert snapshot.indicators == [], (table, unit, mult)
+        assert {u.id for u in snapshot.unavailable} == {
+            "real_gdp_growth",
+            "pce_yoy",
+            "core_pce_yoy",
+        }
+
+
+def test_bea_conflicting_duplicate_and_future_period_fail_closed() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("TableName") == "T10101":
+            return httpx.Response(
+                200,
+                json=_bea_rows(
+                    [
+                        ("Gross domestic product", "2026Q3", "2.8"),
+                        ("Gross domestic product", "2026Q3", "3.1"),  # conflict
+                        ("Gross domestic product", "2027Q1", "9.9"),  # future
+                    ]
+                ),
+            )
+        return httpx.Response(
+            200,
+            json=_bea_rows(
+                [
+                    ("Personal consumption expenditures (PCE)", "2025M13", "120.000"),
+                    ("Personal consumption expenditures (PCE)", "2026M10", "123.600"),
+                ],
+                table="T20804",
+            ),
+        )
+
+    snapshot = _bea_source(handler).fetch_snapshot(RETRIEVED)
+    assert snapshot.indicators == []
+    reasons = {u.id: u.reason_code for u in snapshot.unavailable}
+    assert reasons["real_gdp_growth"] == "duplicate_series"
+    # Invalid month 13 rejected, so no prior-year PCE level: insufficient.
+    assert reasons["pce_yoy"] == "insufficient_data"
+
+
+def test_bea_cache_expiry_and_failure_fallback_via_macro_service() -> None:
+    """Per-source cache: BEA success cached; BEA failure never kills others."""
+    calls: list[str] = []
+    clock = {"now": 0.0}
+    service = MacroService(
+        [_bea_source(_bea_ok_handler(calls))],
+        cache_ttl_seconds=3600,
+        negative_cache_ttl_seconds=60,
+        clock_fn=lambda: clock["now"],
+        now_fn=lambda: RETRIEVED,
+    )
+    first = service.get_snapshot()
+    assert {i.id for i in first.indicators} == {
+        "real_gdp_growth",
+        "pce_yoy",
+        "core_pce_yoy",
+    }
+    assert len(calls) == 2
+    # Within TTL: served from cache, BEA not refetched (quota protected).
+    assert service.get_snapshot() is first
+    assert len(calls) == 2
+    # After expiry: exactly one refetch round.
+    clock["now"] = 3601.0
+    service.get_snapshot()
+    assert len(calls) == 4
+
+    # Failure fallback: BEA 500s, a healthy stub source still serves and
+    # BEA indicators are honestly unavailable; retry only after the
+    # short negative TTL, not on every request.
+    bea_calls: list[str] = []
+
+    def down(request: httpx.Request) -> httpx.Response:
+        bea_calls.append(str(request.url.params.get("TableName")))
+        return httpx.Response(500, content=b"down")
+
+    clock2 = {"now": 0.0}
+    service2 = MacroService(
+        [
+            _StubSource("Treasury", ("treasury_2y",)),
+            BeaMacroSource(
+                api_key=SECRET,
+                http_client=_client(down),
+                max_retries=0,
+                sleep_fn=lambda _s: None,
+            ),
+        ],
+        cache_ttl_seconds=3600,
+        negative_cache_ttl_seconds=60,
+        clock_fn=lambda: clock2["now"],
+        now_fn=lambda: RETRIEVED,
+    )
+    snapshot = service2.get_snapshot()
+    bea_unavailable = [u for u in snapshot.unavailable if u.source == "BEA"]
+    assert {u.id for u in bea_unavailable} == {
+        "real_gdp_growth",
+        "pce_yoy",
+        "core_pce_yoy",
+    }
+    assert all(u.reason_code == "source_unavailable" for u in bea_unavailable)
+    calls_after_first = len(bea_calls)
+    assert calls_after_first == 2
+    service2.get_snapshot()
+    assert len(bea_calls) == calls_after_first  # negative-cached
+    clock2["now"] = 61.0
+    service2.get_snapshot()
+    assert len(bea_calls) == calls_after_first + 2  # retried after TTL

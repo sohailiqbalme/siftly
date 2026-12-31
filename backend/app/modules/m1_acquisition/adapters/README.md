@@ -131,7 +131,11 @@ unavailable. Derived values (spread, YoY) are labelled.
   rate), `T20804` PCE price indexes (monthly; YoY derived). Rows are
   matched by exact normalized `LineDescription` (never substring) with
   SeriesCode consistency, month/year validation, and duplicate-conflict
-  detection; a description that is not found fails closed per-indicator. **Unverified against a live key** — table
+  detection; a row naming a different `TableName`, a wrong `CL_UNIT`
+  kind, or a non-zero `UNIT_MULT` is rejected, and BEA missing-value
+  markers (`(NA)`/`(D)`/`(NM)`/…) read as unavailable, never zero.
+  Fixture parsing, per-source cache expiry and failure fallback are
+  tested offline (`test_macro_adapters.py`). **Unverified against a live key** — table
   ids came from secondary sources in the research brief. Verify once a
   key exists via `GetParameterValues` for `TableName` and one live
   `GetData` call per table before citing BEA figures in the thesis.

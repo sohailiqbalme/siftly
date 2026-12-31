@@ -12,13 +12,18 @@ Personal Consumption Expenditures by Major Type of Product" (monthly index
 levels; YoY derived here). Rows are matched by exact normalized
 LineDescription (never substring) plus exact SeriesCode consistency when
 the payload carries one; duplicate rows for one period with conflicting
-values fail that indicator closed (``duplicate_series``). Periods are
-validated (month 1-12, quarter 1-4, sane year, never in the future) and
-one bad series never kills the other indicators. UNVERIFIED against a live
-key (none exists yet): table ids come from the research brief's secondary
-sources — verify with GetParameterValues once Sohail registers (see
-adapters/README.md). Attribution: display the BEA API notice; no implied
-endorsement.
+values fail that indicator closed (``duplicate_series``). A row whose
+``TableName`` names a different table, whose ``CL_UNIT`` is not the
+expected unit kind (percent change for GDP, an index for PCE), or whose
+``UNIT_MULT`` is non-zero is rejected rather than rescaled by guesswork —
+BEA publishes ``DataValue`` with thousands separators and missing-value
+markers such as ``(NA)``/``(D)``/``(NM)``, which read as unavailable,
+never as zero. Periods are validated (month 1-12, quarter 1-4, sane
+year, never in the future) and one bad series never kills the other
+indicators. Fixture-verified only: UNVERIFIED against a live key (none
+exists yet) — verify table ids, line descriptions and units with
+GetParameterValues once Sohail registers (see adapters/README.md).
+Attribution: display the BEA API notice; no implied endorsement.
 """
 
 import calendar
@@ -245,19 +250,58 @@ class BeaMacroSource:
         rows: list[dict[str, object]] = []
         for raw in as_list(results.get("Data")) or []:
             row = as_dict(raw)
-            if row is not None:
-                rows.append(row)
+            if row is None:
+                continue
+            # A row naming a different table is not evidence for this
+            # table's indicators, whatever its description says.
+            row_table = row.get("TableName")
+            if (
+                isinstance(row_table, str)
+                and row_table.strip()
+                and row_table.strip().upper() != table_name.strip().upper()
+            ):
+                continue
+            rows.append(row)
         return rows
+
+    # BEA missing-value markers: not available / suppressed / not
+    # meaningful / less than half the unit shown / not applicable.
+    _MISSING_MARKERS = frozenset(
+        {"", "--", "---", "...", "(NA)", "NA", "(D)", "(NM)", "(L)", "(S)"}
+    )
 
     @staticmethod
     def _row_value(row: dict[str, object]) -> Decimal | None:
         raw = row.get("DataValue")
-        if isinstance(raw, str) and raw.strip() in ("", "--", "(NA)", "NA"):
+        if isinstance(raw, str) and raw.strip().upper() in BeaMacroSource._MISSING_MARKERS:
             return None
         try:
             return parse_decimal(_PROVIDER, raw, "DataValue")
         except ProviderFetchError:
             return None
+
+    @staticmethod
+    def _row_unit_ok(row: dict[str, object], indicator_id: str) -> bool:
+        """CL_UNIT/UNIT_MULT must match the indicator, when carried.
+
+        GDP growth is a percent change at an annual rate; PCE is an
+        index level. A level in dollars or a percent change under the
+        same description must never be read as the other. UNIT_MULT is
+        BEA's base-10 scale exponent: these indicators are unscaled, so
+        a non-zero multiplier is rejected instead of applied by guess.
+        Absent fields stay acceptable (older fixture shape); present
+        fields must agree.
+        """
+        unit_mult = row.get("UNIT_MULT")
+        if unit_mult is not None and str(unit_mult).strip() not in ("", "0"):
+            return False
+        cl_unit = row.get("CL_UNIT")
+        if not isinstance(cl_unit, str) or not cl_unit.strip():
+            return True
+        unit = " ".join(cl_unit.strip().lower().split())
+        if indicator_id == "real_gdp_growth":
+            return "percent change" in unit
+        return "index" in unit
 
     @staticmethod
     def _series_values(
@@ -280,6 +324,8 @@ class BeaMacroSource:
         series_codes: set[str] = set()
         for row in rows:
             if _normalize_description(row.get("LineDescription")) not in exact:
+                continue
+            if not BeaMacroSource._row_unit_ok(row, indicator_id):
                 continue
             match = period_pattern.match(str(row.get("TimePeriod", "")).strip())
             value = BeaMacroSource._row_value(row)
