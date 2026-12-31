@@ -188,8 +188,8 @@ def test_nfr5_no_personal_data_reaches_the_llm(eval_env: EvaluationEnv) -> None:
     adapter = RecordingAdapter()
     with eval_env.session_factory() as db:
         explain_report(db, eval_env.company_id("aapl"), adapter=adapter)
-    assert len(adapter.prompts) == 1
-    prompt_json = str(adapter.prompts[0])
+    assert 1 <= len(adapter.prompts) <= 3  # bounded regeneration
+    prompt_json = str(adapter.prompts)
     assert eval_env.user.email not in prompt_json
     assert eval_env.user.name not in prompt_json
     assert eval_env.user.id not in prompt_json

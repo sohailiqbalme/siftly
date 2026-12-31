@@ -86,9 +86,33 @@
       "module": "assistant"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/assistant/history/delete",
+      "operation_id": "delete_own_history_entries_api_v1_assistant_history_delete_post",
+      "module": "assistant"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assistant/history/export",
+      "operation_id": "export_own_history_api_v1_assistant_history_export_get",
+      "module": "assistant"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assistant/history/retention/run",
+      "operation_id": "run_own_history_retention_api_v1_assistant_history_retention_run_post",
+      "module": "assistant"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/assistant/history/{entry_id}",
       "operation_id": "fetch_history_entry_api_v1_assistant_history__entry_id__get",
+      "module": "assistant"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/assistant/history/{entry_id}",
+      "operation_id": "delete_own_history_entry_api_v1_assistant_history__entry_id__delete",
       "module": "assistant"
     },
     {
@@ -345,18 +369,18 @@
     }
   ],
   "endpoint_counts": {
-    "paths": 50,
-    "operations": 57,
+    "paths": 53,
+    "operations": 61,
     "by_method": {
-      "DELETE": 2,
-      "GET": 30,
+      "DELETE": 3,
+      "GET": 31,
       "PATCH": 1,
-      "POST": 24
+      "POST": 26
     },
     "by_module": {
       "acquisition": 7,
       "analysis": 3,
-      "assistant": 6,
+      "assistant": 10,
       "auth": 16,
       "evidence": 9,
       "explain": 3,
@@ -426,8 +450,8 @@
     "more"
   ],
   "i18n": {
-    "en_keys": 1928,
-    "ur_keys": 1928,
+    "en_keys": 1940,
+    "ur_keys": 1940,
     "missing_in_ur": [],
     "extra_in_ur": [],
     "empty_en": 0,
@@ -437,6 +461,7 @@
   "database_tables": [
     "analysis_snapshots",
     "api_keys",
+    "assistant_conversations",
     "assistant_history",
     "companies",
     "evidence_records",
@@ -474,7 +499,8 @@
     "0013_rm04_integrity_versioning.py",
     "0014_rm06_item_durations.py",
     "0015_assistant_history_optional_company.py",
-    "0016_rm08_provenance_integrity.py"
+    "0016_rm08_provenance_integrity.py",
+    "0017_assistant_conversations.py"
   ],
   "test_files": {
     "backend": [
@@ -521,6 +547,7 @@
       "backend/tests/integration/test_m6_export_flow.py",
       "backend/tests/integration/test_m7_explain_verify_flow.py",
       "backend/tests/integration/test_m8_assistant_flow.py",
+      "backend/tests/integration/test_m8_round2_live_wiring.py",
       "backend/tests/integration/test_m8_standalone_assistant_flow.py",
       "backend/tests/integration/test_review2_bundle_sharing.py",
       "backend/tests/integration/test_review2_cacheable_headers.py",
@@ -904,9 +931,11 @@
     "docs/methodology/formula-catalogue.md",
     "docs/methodology/methodology-reference-mapping.md",
     "docs/methodology/thesis-chapter-patch-and-sync-note.md",
+    "docs/qa/phase07-09-round2/ROW_VERDICTS.md",
     "docs/qa/phase11-13/P11_QA_REPORT.md",
     "docs/qa/phase11-13/P12_DOCS_AND_THESIS_REPORT.md",
     "docs/qa/phase11-13/P13_PUBLISH_PREP.md",
+    "docs/qa/phase11-13/ROUND2_PHASE04_12_P01.md",
     "docs/remediation/PHASE01_RM08_RECONCILIATION.md",
     "docs/remediation/RM-01_INFRASTRUCTURE_STABILIZATION.md",
     "docs/remediation/RM-02_BENCHMARK_INTEGRITY.md",

@@ -66,7 +66,7 @@ def test_nfr9_call_log_records_model_tokens_time_and_cost(
             # deterministic fallback and makes no LLM call to log.
             explain_report(db, eval_env.company_id("aapl"), adapter=FakeLlmAdapter())
         analysis_calls = _call_records(caplog.text)
-        assert len(analysis_calls) == 1, analysis_calls
+        assert 1 <= len(analysis_calls) <= 3, analysis_calls  # bounded regeneration, each logged
         caplog.clear()
         with caplog.at_level(logging.INFO, logger=_CALL_LOG):
             ask_question(
