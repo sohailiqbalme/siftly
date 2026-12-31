@@ -32,6 +32,9 @@ interface ChatEntry {
  * Assistant chat (FE-06 reference screen #5):
  * History rail on left, readable answer column in center, source/claim
  * inspector on right, plus a visible Stop waiting control for pending asks.
+ * Without a selected company the composer stays enabled: questions go
+ * to the standalone assistant (definitions, methodology, product help)
+ * and a company-specific question honestly asks for a company first.
  */
 export function AssistantChatScreen({
   ticker,
@@ -71,7 +74,7 @@ export function AssistantChatScreen({
     transcribing,
     handleVoiceButton,
     resetVoiceInput,
-  } = useVoiceInput({ ticker, language });
+  } = useVoiceInput({ language });
 
   const loadHistory = (showLoading: boolean) => {
     if (showLoading) setHistoryLoading(true);
@@ -91,7 +94,7 @@ export function AssistantChatScreen({
   };
 
   useEffect(() => {
-    if (ticker !== null) loadHistory(true);
+    loadHistory(true);
   }, [ticker]);
 
   useEffect(() => {
@@ -120,12 +123,11 @@ export function AssistantChatScreen({
   };
 
   const runAsk = async (entryId: number, text: string) => {
-    if (ticker === null) return;
     const askLanguage = normalizeLanguage(i18n.language);
     activeRequestId.current = entryId;
     setStoppedNote(false);
     try {
-      const answer = await askAssistant(text, askLanguage, ticker);
+      const answer = await askAssistant(text, askLanguage, ticker ?? undefined);
       if (activeRequestId.current !== entryId) return;
       setEntries((prev) =>
         prev.map((entry) =>
@@ -160,7 +162,7 @@ export function AssistantChatScreen({
 
   const send = (text: string) => {
     const trimmed = text.trim();
-    if (trimmed === "" || ticker === null || sending) return;
+    if (trimmed === "" || sending) return;
     const id = nextId.current;
     nextId.current += 1;
     setEntries((prev) => [
@@ -174,7 +176,7 @@ export function AssistantChatScreen({
   };
 
   useEffect(() => {
-    if (initialQuestion && initialQuestion !== initialSentRef.current && ticker !== null) {
+    if (initialQuestion && initialQuestion !== initialSentRef.current) {
       initialSentRef.current = initialQuestion;
       send(initialQuestion);
     }
@@ -217,27 +219,6 @@ export function AssistantChatScreen({
     send(question);
   };
 
-  if (ticker === null) {
-    return (
-      <section className="screen" aria-label={t("assistant.heading")}>
-        <div className="page-head">
-          <h1 className="screen-heading">
-            <Icon name="message" /> {t("assistant.heading")}
-          </h1>
-          <p className="muted">{t("assistant.subheading")}</p>
-        </div>
-        <div className="panel stack">
-          <p role="status">{t("assistant.noCompany")}</p>
-          <div>
-            <button type="button" className="btn-accent" onClick={onSelectCompany}>
-              <Icon name="search" /> {t("nav.search")}
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   const latestAnswerText =
     [...entries].reverse().find((entry) => entry.answer !== null)?.answer?.text ?? null;
   const inspectedEntry =
@@ -248,15 +229,28 @@ export function AssistantChatScreen({
   return (
     <section className="screen" aria-label={t("assistant.heading")}>
       <div className="page-head">
-        <div className="row">
-          <span className="badge badge-indigo">{ticker}</span>
-          {companyName && companyName !== ticker ? <span>{companyName}</span> : null}
-        </div>
+        {ticker !== null ? (
+          <div className="row">
+            <span className="badge badge-indigo">{ticker}</span>
+            {companyName && companyName !== ticker ? <span>{companyName}</span> : null}
+          </div>
+        ) : null}
         <h1 className="screen-heading">
           <Icon name="message" /> {t("assistant.heading")}
         </h1>
         <p className="muted">{t("assistant.subheading")}</p>
       </div>
+
+      {ticker === null ? (
+        <div className="panel stack">
+          <p role="status">{t("assistant.noCompany")}</p>
+          <div>
+            <button type="button" className="btn-accent" onClick={onSelectCompany}>
+              <Icon name="search" /> {t("nav.search")}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="assistant-three-col">
         <AssistantHistoryPanel
@@ -273,6 +267,7 @@ export function AssistantChatScreen({
         <div className="stack">
           <div className="panel stack">
             <AssistantComposer
+              standalone={ticker === null}
               question={question}
               setQuestion={setQuestion}
               inputRef={inputRef}
@@ -376,7 +371,7 @@ export function AssistantChatScreen({
                       className="pill"
                       onClick={() =>
                         setDrawerDetail({
-                          title: `${ticker} · ${t("assistant.citationsHeading")} #${idx + 1}`,
+                          title: `${ticker ?? t("assistant.heading")} · ${t("assistant.citationsHeading")} #${idx + 1}`,
                           source: fig.source,
                           filingOrField: fig.filedDate ?? t("analysis.notAvailable"),
                           periodEnd: fig.filedDate ?? null,

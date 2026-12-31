@@ -5,12 +5,22 @@
 The report snapshot is the source of truth for figures: values, formula
 text/version and the current/prior input values come from the frozen
 Evidence records inside the snapshot, never re-read from live tables.
-Validated statements (read through the M2 public API by the caller)
-only enrich provenance — filing reference, period, filed date, source
-concept — and supply the prior2 inputs the Evidence record does not
-carry (the Piotroski three-period inputs), so the bundle recomputes
-standalone. A statement that cannot be matched leaves filed dates
-empty (honestly unknown), never guessed.
+The prior2 inputs (the Piotroski three-period inputs) are likewise
+frozen-first (AUD-023): a metric's own ``prior2.*`` Evidence inputs
+when present, otherwise the snapshot's own earlier-period Evidence —
+the prior period's frozen ``prior.*`` inputs are exactly the prior2
+statement the engine used, chained by the frozen ``prior_period_end``
+lines, so a later restatement in live M2 cannot change an exported
+snapshot. Validated statements (read through the M2 public API by the
+caller) only enrich provenance — filing reference, period, filed date,
+source concept — and remain a fallback for snapshots whose frozen
+chain is absent (legacy or partial snapshots with no
+``prior_period_end`` lines or no earlier-period figures); live values
+never add to or override a frozen input set. A statement that cannot
+be matched leaves filed dates empty (honestly unknown), never guessed.
+Removing that last live fallback entirely requires freezing filed
+dates and the statement list inside the snapshot itself, which older
+snapshots do not carry and cannot be backfilled from live rows.
 
 D99: the raw close never enters the bundle. Price inputs keep the
 ``"withheld"`` marker and only the price labelling (provider, as-of
@@ -108,8 +118,19 @@ def _statement_inputs(
     evidence_values: dict[str, str],
     evidence_sources: dict[str, str],
 ) -> list[BundleInput]:
-    """Inputs for one period role: frozen Evidence values win over live rows."""
-    names = sorted(set(evidence_values) | (set(statement.items) if statement else set()))
+    """Inputs for one period role: frozen Evidence values win over live rows.
+
+    When the snapshot froze any values for the role, the live statement
+    may only enrich provenance (filing, period, filed date, provider,
+    source concept): it never adds an input name the frozen record did
+    not carry, so a restated live row cannot change an exported
+    snapshot (AUD-023). Live item values are used only when the frozen
+    record carries none for the role (legacy snapshots).
+    """
+    if evidence_values:
+        names = sorted(evidence_values)
+    else:
+        names = sorted(statement.items) if statement else []
     inputs: list[BundleInput] = []
     for name in names:
         if name == "share_price":
@@ -140,16 +161,26 @@ def _statement_inputs(
 
 def _split_evidence_inputs(
     evidence: Evidence,
-) -> tuple[dict[str, str], dict[str, str], dict[str, str], dict[str, str]]:
-    """Split frozen Evidence inputs into current/prior values and sources."""
+) -> tuple[
+    dict[str, str],
+    dict[str, str],
+    dict[str, str],
+    dict[str, str],
+    dict[str, str],
+    dict[str, str],
+]:
+    """Split frozen Evidence inputs into current/prior/prior2 values+sources."""
     current: dict[str, str] = {}
     prior: dict[str, str] = {}
+    prior2: dict[str, str] = {}
     current_sources: dict[str, str] = {}
     prior_sources: dict[str, str] = {}
+    prior2_sources: dict[str, str] = {}
     for key, value in evidence.inputs.items():
         for prefix, values, sources in (
             ("current.", current, current_sources),
             ("prior.", prior, prior_sources),
+            ("prior2.", prior2, prior2_sources),
         ):
             if key.startswith(prefix):
                 name = key[len(prefix) :]
@@ -157,7 +188,100 @@ def _split_evidence_inputs(
                     sources[name[: -len("_source")]] = value
                 else:
                     values[name] = value
-    return current, prior, current_sources, prior_sources
+    return current, prior, current_sources, prior_sources, prior2, prior2_sources
+
+
+def _parse_period_end(raw: str | None) -> date | None:
+    """Parse a frozen ISO period-end line, or None when absent/invalid."""
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        return None
+
+
+def _snapshot_metric(
+    results: Sequence[MetricResult],
+    metric_id: str,
+    period_end: date,
+    period_type: str | None,
+) -> MetricResult | None:
+    """The snapshot figure for one metric/period, deterministically chosen.
+
+    Annual and quarterly figures for the same metric can share a period
+    end, so a known period type must match exactly; an unknown period
+    type (legacy rows) matches only when exactly one candidate exists,
+    never by guessing between two.
+    """
+    candidates = [
+        row
+        for row in results
+        if row.metric_id == metric_id
+        and row.period_end == period_end
+        and (period_type is None or row.period_type == period_type)
+    ]
+    if period_type is None and len(candidates) != 1:
+        return None
+    if not candidates:
+        return None
+    return sorted(candidates, key=lambda row: (row.period_type or "", row.metric_id))[0]
+
+
+def _frozen_prior2_inputs(
+    result: MetricResult,
+    results: Sequence[MetricResult],
+) -> list[BundleInput] | None:
+    """Prior2 inputs frozen inside the snapshot, or None when not frozen.
+
+    The engine records ``prior_period_end`` only when a consecutive
+    prior period actually fed the figure, so chaining that frozen line
+    through the snapshot's own prior-period figure reaches exactly the
+    prior2 period the engine used — and that figure's frozen
+    ``prior.*`` inputs are the prior2 statement values, byte for byte.
+    The prior2 period's own figure, when present, supplies the filing
+    reference, provider and source concepts. Filed date is not frozen
+    anywhere in a snapshot, so it stays honestly empty.
+    """
+    prior_period_end = _parse_period_end(result.evidence.inputs.get("prior_period_end"))
+    if prior_period_end is None:
+        return None
+    prior_result = _snapshot_metric(results, result.metric_id, prior_period_end, result.period_type)
+    if prior_result is None:
+        return None
+    prior2_period_end = _parse_period_end(prior_result.evidence.inputs.get("prior_period_end"))
+    if prior2_period_end is None:
+        return None
+    _, values, _, sources, _, _ = _split_evidence_inputs(prior_result.evidence)
+    # Duration/derivation lines describe the inputs; they are not
+    # formula inputs and never fed the prior2 side of a formula.
+    values = {
+        name: value
+        for name, value in values.items()
+        if not name.endswith(("_duration", "_derivation"))
+    }
+    if not values:
+        return None
+    donor = _snapshot_metric(results, result.metric_id, prior2_period_end, result.period_type)
+    source_filing = donor.evidence.filing_or_field if donor is not None else ""
+    provider = donor.evidence.source if donor is not None else ""
+    if donor is not None:
+        _, _, donor_sources, _, _, _ = _split_evidence_inputs(donor.evidence)
+        sources = {**donor_sources, **sources}
+    return [
+        BundleInput(
+            name=name,
+            value=values[name],
+            role="prior2",
+            source_filing=source_filing,
+            period_end=prior2_period_end,
+            filed_at=None,
+            provider=provider,
+            source_concept=sources.get(name, ""),
+        )
+        for name in sorted(values)
+        if name != "share_price"
+    ]
 
 
 def _price_provenance(evidence: Evidence) -> PriceProvenance | None:
@@ -183,20 +307,57 @@ def _price_provenance(evidence: Evidence) -> PriceProvenance | None:
 def _bundle_metric(
     result: MetricResult,
     statements: Sequence[FinancialStatement],
+    results: Sequence[MetricResult],
 ) -> BundleMetric:
     current_stmt = _match_statement(statements, result.evidence.filing_or_field, result.period_end)
     prior_stmt: FinancialStatement | None = None
     prior2_stmt: FinancialStatement | None = None
     if current_stmt is not None:
         prior_stmt, prior2_stmt = _prior_statements(statements, current_stmt)
-    current_values, prior_values, current_sources, prior_sources = _split_evidence_inputs(
-        result.evidence
-    )
+    (
+        current_values,
+        prior_values,
+        current_sources,
+        prior_sources,
+        prior2_values,
+        prior2_sources,
+    ) = _split_evidence_inputs(result.evidence)
+    # A live prior statement may enrich provenance only when it is the
+    # period the snapshot froze; a different live period (restatement,
+    # newly stored period) must not relabel frozen prior inputs.
+    frozen_prior_period = _parse_period_end(result.evidence.inputs.get("prior_period_end"))
+    if (
+        frozen_prior_period is not None
+        and prior_stmt is not None
+        and prior_stmt.period_end != frozen_prior_period
+    ):
+        prior_stmt = None
     inputs = _statement_inputs(current_stmt, "current", current_values, current_sources)
     inputs += _statement_inputs(prior_stmt, "prior", prior_values, prior_sources)
-    # Prior2 values are not frozen in Evidence; the validated statement
-    # supplies them (Piotroski needs three periods to recompute).
-    inputs += _statement_inputs(prior2_stmt, "prior2", {}, {})
+    # Prior2 (AUD-023): frozen first — the figure's own prior2.* inputs,
+    # else the snapshot's earlier-period Evidence chain — so a live M2
+    # restatement cannot change an exported snapshot. The live statement
+    # is only a fallback for legacy/partial snapshots with no frozen
+    # chain (Piotroski needs three periods to recompute).
+    if prior2_values:
+        prior2_period = _parse_period_end(result.evidence.inputs.get("prior2_period_end"))
+        inputs += [
+            BundleInput(
+                name=name,
+                value=prior2_values[name],
+                role="prior2",
+                period_end=prior2_period,
+                source_concept=prior2_sources.get(name, ""),
+            )
+            for name in sorted(prior2_values)
+            if name != "share_price"
+        ]
+    else:
+        frozen_prior2 = _frozen_prior2_inputs(result, results)
+        if frozen_prior2 is not None:
+            inputs += frozen_prior2
+        else:
+            inputs += _statement_inputs(prior2_stmt, "prior2", {}, {})
     provenance = _price_provenance(result.evidence)
     if "share_price" in result.evidence.inputs or provenance is not None:
         inputs.append(
@@ -283,7 +444,10 @@ def build_evidence_bundle(
         ),
         metrics_status=report.metrics.status,
         metrics_reason=report.metrics.reason,
-        metrics=[_bundle_metric(row, ordered_statements) for row in report.metrics.results],
+        metrics=[
+            _bundle_metric(row, ordered_statements, report.metrics.results)
+            for row in report.metrics.results
+        ],
         findings_status=report.findings.status,
         findings_reason=report.findings.reason,
         findings=[_bundle_finding(row) for row in report.findings.findings],

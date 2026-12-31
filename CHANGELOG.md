@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Archived historical reports, checklists and superseded frontend instructions outside the repository.
 
+### Added
+
+- Standalone assistant (2026-12-31; local only, not pushed): `POST /api/v1/assistant/ask` with an optional `company_id` in the body, login required. Without a company it answers educational/methodology/product-help questions deterministically from the published formula catalogue and risk-rule config (English/Urdu/Roman Urdu, no LLM, no company figure, advice declined, company-specific questions honestly not available); with a company it is the existing company ask. Migration `0015` makes `assistant_history.company_id` nullable for standalone history rows. The web assistant screen composer is enabled without a selected company.
+
 ### Changed
 
 - D103/D102 activation (2026-12-24; local only, not pushed): seven project-defined risk screening thresholds active in `config/risk_rules.yaml` (current 1.2x, quick 0.8x, net margin 0.02, debt/equity max 2.0x, interest coverage 2.0x, FCF margin 0.02, 2 consecutive declining periods; `threshold_version: 1.0.0-project-defined`, not regulatory/universal standards); Financials excluded rule-level from RULE-001/003/004 via `applicable_sectors` (Unknown still judged; per-leg deviation recorded in `docs/decisions/D103_RISK_THRESHOLDS.md`); OBS-001 `lookback_days: 365`, version `1.0.0-internal`, status `internal_decided`, neutral wording. Benchmark CSV writers now emit LF (`lineterminator="\n"`), recorded deterministic CSVs converted CRLF→LF (hash change is line endings only), `.gitattributes` pins `*.csv text eol=lf`; benchmark re-run offline 62/62, answers unchanged except run date.

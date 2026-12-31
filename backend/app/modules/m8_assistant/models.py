@@ -43,8 +43,10 @@ class AssistantHistoryRow(Base):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    company_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True
+    # Null for a standalone (no-company) educational ask (migration
+    # 0015); a company ask always carries its company id.
+    company_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=True, index=True
     )
     question: Mapped[str] = mapped_column(Text, nullable=False)
     input_method: Mapped[str] = mapped_column(String(16), nullable=False)

@@ -160,12 +160,12 @@ Step 11.
 
 ## 7. Public API (D7, FR-22)
 
-`api.py` exposes `ask_question`, `ask_question_by_voice`, `transcribe_audio`,
-`list_history` and `get_history_entry`, and the router exposes five versioned
-endpoints under `/api/v1/assistant`: `POST /companies/{company_id}/ask`, `POST
-/transcribe`, `POST /companies/{company_id}/voice`, `GET /history`, `GET
-/history/{entry_id}`. Standard error shape and request ID (FR-24). Auth posture:
-login gate (`require_current_user`) on all five endpoints per FR-19.9/FR-20.2
+`api.py` exposes `ask_question`, `ask_standalone_question`, `ask_question_by_voice`,
+`transcribe_audio`, `list_history` and `get_history_entry`, and the router exposes six
+versioned endpoints under `/api/v1/assistant`: `POST /ask`, `POST
+/companies/{company_id}/ask`, `POST /transcribe`, `POST /companies/{company_id}/voice`,
+`GET /history`, `GET /history/{entry_id}`. Standard error shape and request ID (FR-24).
+Auth posture: login gate (`require_current_user`) on all six endpoints per FR-19.9/FR-20.2
 (contrast M7 explain, unauthenticated + per-IP rate limited). Per-user rate limits
 from `config/rate_limits.yaml` (ask 30/min; voice-ask and transcribe share
 10/min so the two paths cannot be alternated to double the transcription quota;
@@ -173,6 +173,37 @@ provisional numbers). Voice also fails closed with 503 `provider_unavailable`
 when transcription is unconfigured or the provider fails. No other module imports M8's domain or adapters. Domain errors use
 `AssistantDomainError` (code + status), registered in `main.py` like the other modules'
 errors.
+
+## 7a. Standalone (no-company) assistant (FR-12, FR-17, FR-19)
+
+`POST /api/v1/assistant/ask` takes the company optionally in the body. With
+`company_id` it is exactly the company ask; without one,
+`domain/standalone.py` answers educational, methodology, and product-help
+questions deterministically — no LLM runs and no company figure is ever
+stated. Definitions come from the published formula catalogue
+(`config/metrics.yaml` names/groups plus the M3 registry formula text,
+through M3's `api.py` `list_metric_catalogue`) and the glossary wording in
+`domain/templates.py`, mirrored from `packages/i18n` (`docs.formulas`
+measures / `docs.riskRules` checks) because the backend image does not ship
+`packages/i18n`; a unit test asserts the mirror still matches the i18n
+catalogue exactly. Risk-rule meanings name the rule from
+`config/risk_rules.yaml`; limit values are never quoted, only described as
+project-defined screening parameters. Routing mirrors the company path:
+non-stock guard, then the M7 scope guard plus Roman Urdu advice phrasing,
+then methodology topics (peer median/range, evidence, missing data, risk
+checks, history, selecting a company), catalogue definitions, and finally
+company-specific intents, which get an honest not-available answer asking
+for a company first (a value question also gets the definition after that
+line). Answers carry no claims and no cited evidence, because they state
+no company figure. Language: an explicit `language` wins; otherwise the
+question's script decides — Urdu script answers in Urdu, Roman Urdu
+(Urdu in Latin script, e.g. "net margin kya hai") answers in Roman Urdu
+with stored language `ur` — then the user's preference, then English.
+Login is required (FR-19 history) and the answer is saved like any ask;
+standalone history rows carry a null `company_id` (migration `0015`,
+whose downgrade refuses while standalone rows exist). The web assistant
+screen keeps its composer enabled without a selected company, with
+educational starters and a standalone placeholder.
 
 ## 8. Fail closed and the M8 invariant (FR-24)
 

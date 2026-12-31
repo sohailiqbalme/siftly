@@ -89,6 +89,152 @@ _METRIC_LABELS: dict[str, dict[str, str]] = {
     },
 }
 
+# Glossary wording for the standalone assistant, mirrored from the
+# published catalogue in packages/i18n (docs.formulas measures /
+# docs.riskRules checks + names). The backend image does not ship
+# packages/i18n, so the text lives here and a unit test asserts it
+# still matches the i18n catalogue exactly (no silent drift).
+_METRIC_MEASURES: dict[str, dict[str, str]] = {
+    "en": {
+        "MET-001": "How fast sales are growing from one period to the next.",
+        "MET-002": "How fast profit after tax is growing from one period to the next.",
+        "MET-003": "How much of each rupee/dollar of sales is left after the direct cost of what "
+        "was sold.",
+        "MET-004": "How much of each rupee/dollar of sales is left after operating costs, before "
+        "interest and tax.",
+        "MET-005": "How much of each rupee/dollar of sales is left as profit after all costs, "
+        "interest and tax.",
+        "MET-006": "How much profit the company makes for each rupee/dollar the owners have put "
+        "in.",
+        "MET-007": "How much profit the company makes for each rupee/dollar of assets it owns.",
+        "MET-008": "How much profit the company makes on all the money invested in it, owners' "
+        "money and borrowed money together.",
+        "MET-009": "Whether the company can pay its short-term bills with its short-term assets.",
+        "MET-010": "Whether the company can pay its short-term bills without selling its stock "
+        "(inventory) first.",
+        "MET-011": "How much the company owes compared with what the owners have put in.",
+        "MET-012": "How much of the company's assets are paid for with borrowed money.",
+        "MET-013": "How many times the company's operating profit covers its interest bill.",
+        "MET-014": "The cash the business itself brings in from its normal work, before investing "
+        "and borrowing.",
+        "MET-015": "The cash left after the company has paid for the equipment and property it "
+        "needs to keep running.",
+        "MET-016": "How much of each rupee/dollar of sales is left as free cash.",
+        "MET-017": "How much sales the company makes for each rupee/dollar of assets it owns.",
+        "MET-018": "How many times the company sells and replaces its stock in a period.",
+        "MET-019": "How many times the company collects the money its customers owe it in a "
+        "period.",
+        "MET-020": "How much investors pay for each rupee/dollar of yearly profit.",
+        "MET-021": "How much investors pay for each rupee/dollar of the company's book value.",
+        "MET-022": "How much the whole company is valued at, compared with its yearly operating "
+        "cash earnings.",
+        "MET-023": "How much cash dividend the investor gets each year for each rupee/dollar of "
+        "share price.",
+        "MET-024": "Nine simple yes/no signals from past statements. A higher score means a "
+        "stronger company on these signals. Each signal is 1 point if true, 0 if false. "
+        "Score 0-9.",
+        "MET-025": "A combined score that estimates the chance of financial distress. Higher is "
+        "safer. Above 2.99 is the safe zone, 1.81 to 2.99 is the grey zone, below 1.81 "
+        "is the distress zone. Built for manufacturing companies; it does not apply to "
+        "banks and other financial companies.",
+        "MET-026": "How much of the profit is accruals (accounting profit) rather than cash. When "
+        "profit is much higher than cash flow, the earnings are less likely to last. A "
+        "negative value means cash flow is higher than profit.",
+    },
+    "ur": {
+        "MET-001": "فروخت ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہی ہے۔",
+        "MET-002": "ٹیکس کے بعد منافع ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہا ہے۔",
+        "MET-003": "فروخت کے ہر روپے/ڈالر میں سے بیچی گئی چیز کی براہ راست لاگت کے بعد کتنا بچتا "
+        "ہے۔",
+        "MET-004": "فروخت کے ہر روپے/ڈالر میں سے آپریٹنگ لاگت کے بعد، سود اور ٹیکس سے پہلے، کتنا "
+        "بچتا ہے۔",
+        "MET-005": "فروخت کے ہر روپے/ڈالر میں سے تمام لاگت، سود اور ٹیکس کے بعد منافع کے طور پر "
+        "کتنا بچتا ہے۔",
+        "MET-006": "کمپنی مالکان کے لگائے ہوئے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
+        "MET-007": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
+        "MET-008": "کمپنی اس میں لگائے گئے تمام پیسے پر کتنا منافع کماتی ہے، مالکان کا پیسہ اور "
+        "ادھار لیا ہوا پیسہ دونوں۔",
+        "MET-009": "کیا کمپنی اپنے قلیل مدتی اثاثوں سے اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "MET-010": "کیا کمپنی اپنا اسٹاک (انوینٹری) بیچے بغیر اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "MET-011": "کمپنی مالکان کے لگائے ہوئے پیسے کے مقابلے میں کتنا قرض لیتی ہے۔",
+        "MET-012": "کمپنی کے اثاثوں کا کتنا حصہ ادھار پیسے سے خریدا گیا ہے۔",
+        "MET-013": "کمپنی کا آپریٹنگ منافع اس کے سود کے بل کو کتنی بار پورا کرتا ہے۔",
+        "MET-014": "کاروبار اپنے عام کام سے کتنی نقدی لاتا ہے، سرمایہ کاری اور ادھار سے پہلے۔",
+        "MET-015": "کمپنی کے پاس وہ سازوسامان اور جائیداد خریدنے کے بعد کتنی نقدی بچتی ہے جو اسے "
+        "چلتے رہنے کے لیے چاہیے۔",
+        "MET-016": "فروخت کے ہر روپے/ڈالر میں سے مفت نقدی کے طور پر کتنا بچتا ہے۔",
+        "MET-017": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنی فروخت کرتی ہے۔",
+        "MET-018": "کمپنی ایک مدت میں اپنا اسٹاک کتنی بار بیچتی اور بدلتی ہے۔",
+        "MET-019": "کمپنی ایک مدت میں اپنے گاہکوں سے واجب پیسہ کتنی بار وصول کرتی ہے۔",
+        "MET-020": "سرمایہ کار سالانہ منافع کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
+        "MET-021": "سرمایہ کار کمپنی کی کتابی قدر کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
+        "MET-022": "پوری کمپنی کی قدر اس کی سالانہ آپریٹنگ نقد آمدنی کے مقابلے میں کتنی ہے۔",
+        "MET-023": "سرمایہ کار کو ہر سال حصص کی قیمت کے ہر روپے/ڈالر پر کتنا نقد منافع ملتا ہے۔",
+        "MET-024": "ماضی کے گوشواروں سے نو سادہ ہاں/نہیں اشارے۔ زیادہ اسکور کا مطلب ان اشاروں پر "
+        "مضبوط کمپنی ہے۔ ہر اشارہ درست ہونے پر 1 پوائنٹ، غلط پر 0۔ اسکور 0–9۔",
+        "MET-025": "ایک مشترکہ اسکور جو مالی پریشانی کے امکان کا اندازہ لگاتا ہے۔ زیادہ محفوظ ہے۔ "
+        "2.99 سے اوپر محفوظ زون، 1.81 سے 2.99 درمیانی زون، 1.81 سے نیچے پریشانی کا زون۔ "
+        "یہ مینوفیکچرنگ کمپنیوں کے لیے بنایا گیا ہے؛ یہ بینکوں اور دیگر مالی کمپنیوں پر "
+        "لاگو نہیں ہوتا۔",
+        "MET-026": "منافع کا کتنا حصہ accruals (حسابی منافع) ہے بجائے نقدی کے۔ جب منافع کیش فلو سے "
+        "بہت زیادہ ہو تو آمدنی کے قائم رہنے کا امکان کم ہوتا ہے۔ منفی قدر کا مطلب ہے "
+        "کیش فلو منافع سے زیادہ ہے۔",
+    },
+}
+_RULE_CHECKS: dict[str, dict[str, str]] = {
+    "en": {
+        "RULE-001": "Checks whether the company can pay its short-term bills.",
+        "RULE-002": "Checks whether the company is losing money or its profit is very thin.",
+        "RULE-003": "Checks whether the company owes too much compared with what the owners put "
+        "in.",
+        "RULE-004": "Checks whether the company is left with no free cash after paying for what it "
+        "needs.",
+        "RULE-005": "Checks whether margins are falling over recent periods.",
+        "RULE-006": "Checks the opposite signal: net income rises while operating cash flow falls "
+        "in the same period.",
+        "RULE-007": "Checks the opposite signal: revenue rises while operating cash flow falls, or "
+        "receivables grow faster than revenue.",
+        "RULE-008": "Checks whether the data behind a metric or a rule is missing, stale or "
+        "inconsistent.",
+    },
+    "ur": {
+        "RULE-001": "چیک کرتا ہے کہ کیا کمپنی اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
+        "RULE-002": "چیک کرتا ہے کہ کیا کمپنی نقصان میں ہے یا اس کا منافع بہت کم ہے۔",
+        "RULE-003": "چیک کرتا ہے کہ کیا کمپنی مالکان کے لگائے ہوئے پیسے کے مقابلے میں بہت زیادہ "
+        "قرض لیتی ہے۔",
+        "RULE-004": "چیک کرتا ہے کہ کیا کمپنی کے پاس اپنی ضروری چیزیں خریدنے کے بعد کوئی مفت نقدی "
+        "نہیں بچتی۔",
+        "RULE-005": "چیک کرتا ہے کہ کیا مارجن حالیہ مدتوں میں گر رہے ہیں۔",
+        "RULE-006": "الٹا اشارہ چیک کرتا ہے: خالص آمدنی بڑھتی ہے جبکہ آپریٹنگ کیش فلو اسی مدت میں "
+        "گرتا ہے۔",
+        "RULE-007": "الٹا اشارہ چیک کرتا ہے: آمدنی بڑھتی ہے جبکہ آپریٹنگ کیش فلو گرتا ہے، یا "
+        "وصولیاں آمدنی سے تیزی سے بڑھتی ہیں۔",
+        "RULE-008": "چیک کرتا ہے کہ کیا کسی پیمانے یا اصول کے پیچھے ڈیٹا غائب، پرانا یا متضاد ہے۔",
+    },
+}
+_RULE_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "RULE-001": "Liquidity risk",
+        "RULE-002": "Profitability risk",
+        "RULE-003": "Leverage risk",
+        "RULE-004": "Free cash flow risk",
+        "RULE-005": "Margin pressure",
+        "RULE-006": "Divergence — profit up, cash down",
+        "RULE-007": "Divergence — sales up, cash down",
+        "RULE-008": "Data quality",
+    },
+    "ur": {
+        "RULE-001": "قلیل مدتی ادائیگی کا خطرہ",
+        "RULE-002": "منافع کا خطرہ",
+        "RULE-003": "قرض کا خطرہ",
+        "RULE-004": "آزاد نقد بہاؤ کا خطرہ",
+        "RULE-005": "مارجن پر دباؤ",
+        "RULE-006": "فرق — منافع اوپر، نقد رقم نیچے",
+        "RULE-007": "فرق — فروخت اوپر، نقد رقم نیچے",
+        "RULE-008": "ڈیٹا کا معیار",
+    },
+}
+
 _TEMPLATES: dict[str, dict[str, str]] = {
     "en": {
         "not_available": "No verified evidence is available for this question.",
@@ -160,6 +306,134 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "reason_not_applicable": "this figure does not apply to this company",
         "reason_peers": "there are not enough comparable peer figures",
         "reason_generic": "the data needed was not available",
+        # Standalone (no-company) assistant wording. No company figure
+        # is ever stated here: definitions come from the published
+        # formula catalogue and risk-rule config, and a company-specific
+        # question honestly asks for a company first.
+        "standalone_greeting": (
+            "Hello! I'm your stock analysis assistant.\n"
+            "You have not selected a company, so I can explain what figures mean, "
+            "how the checks work, and how to use this platform — in simple words, "
+            "with no buy/sell advice.\n"
+            "Try asking:\n"
+            "• What is net margin?\n"
+            "• How does peer comparison work?\n"
+            "• What do the risk checks look at?\n"
+            "Select a company when you want its own verified figures."
+        ),
+        "standalone_system_help": (
+            "I am the evidence-based stock analysis assistant for this platform.\n"
+            "Without a selected company I can help with:\n"
+            "• What a figure means and its formula (for example net margin or "
+            "free cash flow).\n"
+            "• How the risk checks, peer comparison and evidence work.\n"
+            "• How to find and select a company.\n"
+            "With a company selected, I explain its verified figures from official "
+            "filings. I never guess numbers, give buy/sell/hold advice, predict "
+            "future share prices, or answer personal questions."
+        ),
+        "standalone_personal_decline": (
+            "I can't answer personal questions or access private user details.\n"
+            "I only explain this platform, what its figures mean, and — once you "
+            "select a company — that company's verified stock analysis."
+        ),
+        "standalone_off_topic": (
+            "I can't answer that question — I only help with this platform and "
+            "stock analysis in simple words.\n"
+            "Ask me what a figure means, how a check works, or select a company "
+            "to ask about its profits, cash flow, debt, risk checks, or peer "
+            "comparison."
+        ),
+        "standalone_decline": (
+            "I can't answer that. I explain what figures mean and, for a selected "
+            "company, its verified analysis using only the evidence. I don't give "
+            "buy, sell or hold advice, price predictions, or personal advice."
+        ),
+        "standalone_unmatched": (
+            "I can't answer that from the published formula catalogue or the "
+            "platform help, and I won't guess.\n"
+            'Try asking what a figure means (for example "What is net margin?"), '
+            "how peer comparison or the risk checks work, or select a company to "
+            "ask about its own verified figures."
+        ),
+        "standalone_needs_company": (
+            "Not available without a selected company — that question asks for a "
+            "specific company's figure, and I only state a figure from its "
+            "verified evidence. Select a company first, then ask again."
+        ),
+        "standalone_definition": "{name}: {measures} Formula: {formula}.",
+        "standalone_definition_note": (
+            "It is a {group} figure, shown as {unit}. No company is selected, so "
+            "there is no company value to show — select a company to see its "
+            "verified figure with its period, formula and source."
+        ),
+        "standalone_rule": "{name}: {checks}",
+        "standalone_rule_note": (
+            "The limit values live in the system configuration as project-defined "
+            "screening parameters for this educational tool — they are not "
+            "regulatory requirements or universal healthy-company standards. "
+            "Select a company to see whether this check raised a finding for it."
+        ),
+        "standalone_line_item": (
+            "{name} is a reported line from a company's financial statements, "
+            "copied as reported — it is not calculated from other lines. No "
+            "company is selected, so there is no reported value to show; select "
+            "a company to see its verified figure."
+        ),
+        "standalone_peer_method": (
+            "Peer comparison puts the selected company's figure beside similar "
+            "companies and shows only the peer median (the middle value) and the "
+            'peer range (lowest to highest). There is no ranking and no "best '
+            "company\" — the median and range only say where the company's figure "
+            "sits among its peers. A comparison needs a selected company, so "
+            "select one to see its figures against peers."
+        ),
+        "standalone_evidence_method": (
+            "Every figure carries its evidence: the formula, the reported inputs, "
+            "the period, and the source filing. Figures are calculated by "
+            "deterministic code from validated filings, and an explanation is "
+            "checked claim by claim before it is shown — a statement the evidence "
+            "does not support is blocked, never guessed. When data is missing, "
+            "the figure shows as not available instead of an estimate."
+        ),
+        "standalone_pipeline_method": (
+            "The system works in fixed steps: official filings are collected "
+            "through data adapters, the data is validated, the published formulas "
+            "are calculated, risk checks and peer comparison run on those "
+            "figures, and every result keeps its evidence. Explanations only "
+            "restate verified figures in plain words. It is educational only: no "
+            "buy, sell or hold advice, no price prediction, and no personalised "
+            "advice."
+        ),
+        "standalone_missing_data": (
+            '"Not available" means the verified evidence does not support a '
+            "figure — for example a needed line was not reported, a previous "
+            "period is missing, a price source is not connected for a "
+            "price-based figure, or there are not enough comparable peers. The "
+            "system fails closed: it shows not available with a plain reason "
+            "instead of guessing a number."
+        ),
+        "standalone_risk_method": (
+            "The risk checks look for warning signs in a selected company's "
+            "verified figures: {rules}. Each check either raises a finding with "
+            "its evidence or does not; a check that cannot be judged because "
+            "data is missing says so instead of passing silently. Limit values "
+            "are project-defined screening parameters in the system "
+            "configuration, not regulatory or universal standards. Select a "
+            "company to see its findings."
+        ),
+        "standalone_history_help": (
+            "Your assistant questions and answers are saved to your own history "
+            "because you are logged in — including questions asked without a "
+            "selected company. Only you can read your history. Select a company "
+            "from search when you want answers about its own figures."
+        ),
+        "standalone_select_help": (
+            "Use Search to find a company by name or ticker, open it, and then "
+            "ask here — your questions will be answered from that company's "
+            "verified figures. Without a selected company, I can still explain "
+            "what figures mean and how the checks work."
+        ),
     },
     "ur": {
         "not_available": "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں۔",
@@ -230,6 +504,406 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "reason_not_applicable": "یہ عدد اس کمپنی پر لاگو نہیں ہوتا",
         "reason_peers": "موازنہ کے قابل ہم عصر کمپنیوں کے اعداد کافی نہیں ہیں",
         "reason_generic": "درکار ڈیٹا دستیاب نہیں تھا",
+        "standalone_greeting": (
+            "السلام علیکم! میں آپ کا اسٹاک تجزیہ معاون ہوں۔\n"
+            "آپ نے ابھی کوئی کمپنی منتخب نہیں کی، اس لیے میں سادہ الفاظ میں سمجھا "
+            "سکتا ہوں کہ اعداد کا مطلب کیا ہے، جانچ کیسے کام کرتی ہے، اور یہ "
+            "پلیٹ فارم کیسے استعمال ہوتا ہے — بغیر خرید یا فروخت کے مشورے کے۔\n"
+            "آپ یہ سوالات پوچھ سکتے ہیں:\n"
+            "• خالص منافع کا تناسب کیا ہے؟\n"
+            "• ہم عصر کمپنیوں سے موازنہ کیسے کام کرتا ہے؟\n"
+            "• خطرے کی جانچ کیا دیکھتی ہے؟\n"
+            "جب آپ کسی کمپنی کے اپنے تصدیق شدہ اعداد چاہیں تو وہ کمپنی منتخب کریں۔"
+        ),
+        "standalone_system_help": (
+            "میں اس پلیٹ فارم کا شواہد پر مبنی اسٹاک تجزیہ معاون ہوں۔\n"
+            "بغیر منتخب کمپنی کے میں ان چیزوں میں مدد کر سکتا ہوں:\n"
+            "• کسی عدد کا مطلب اور اس کا فارمولا (مثلاً خالص منافع کا تناسب یا "
+            "آزاد نقد بہاؤ)۔\n"
+            "• خطرے کی جانچ، ہم عصر موازنہ اور شواہد کیسے کام کرتے ہیں۔\n"
+            "• کمپنی کیسے تلاش اور منتخب کی جائے۔\n"
+            "کمپنی منتخب ہونے پر میں سرکاری رپورٹس سے اس کے تصدیق شدہ اعداد "
+            "سمجھاتا ہوں۔ میں اندازے نہیں لگاتا، خرید/فروخت کا مشورہ یا قیمت کی "
+            "پیش گوئی نہیں دیتا، اور ذاتی سوالات کے جواب نہیں دیتا۔"
+        ),
+        "standalone_personal_decline": (
+            "میں ذاتی سوالات کے جواب نہیں دے سکتا اور نہ ہی صارف کی نجی معلومات "
+            "استعمال کرتا ہوں۔\n"
+            "میں صرف اس پلیٹ فارم، اس کے اعداد کے مطلب، اور — کمپنی منتخب ہونے "
+            "پر — اس کمپنی کے تصدیق شدہ اسٹاک تجزیے کی وضاحت کرتا ہوں۔"
+        ),
+        "standalone_off_topic": (
+            "میں اس سوال کا جواب نہیں دے سکتا — میں صرف اس پلیٹ فارم اور سادہ "
+            "الفاظ میں اسٹاک تجزیے میں مدد کرتا ہوں۔\n"
+            "کسی عدد کا مطلب پوچھیں، کوئی جانچ کیسے کام کرتی ہے پوچھیں، یا کمپنی "
+            "منتخب کر کے اس کے منافع، نقد بہاؤ، قرض، خطرے کی جانچ یا ہم عصر "
+            "موازنے کے بارے میں پوچھیں۔"
+        ),
+        "standalone_decline": (
+            "میں اس سوال کا جواب نہیں دے سکتا۔ میں اعداد کا مطلب سمجھاتا ہوں اور "
+            "منتخب کمپنی کے لیے صرف شواہد کی بنیاد پر اس کا تصدیق شدہ تجزیہ۔ میں "
+            "خرید، فروخت یا ہولڈ کا مشورہ، قیمت کی پیش گوئی، یا ذاتی مشورہ نہیں دیتا۔"
+        ),
+        "standalone_unmatched": (
+            "میں اس کا جواب شائع شدہ فارمولا فہرست یا پلیٹ فارم مدد سے نہیں دے "
+            "سکتا، اور اندازہ نہیں لگاؤں گا۔\n"
+            'کسی عدد کا مطلب پوچھیں (مثلاً "خالص منافع کا تناسب کیا ہے؟")، ہم عصر '
+            "موازنہ یا خطرے کی جانچ کیسے کام کرتی ہے پوچھیں، یا کمپنی منتخب کر کے "
+            "اس کے اپنے تصدیق شدہ اعداد پوچھیں۔"
+        ),
+        "standalone_needs_company": (
+            "منتخب کمپنی کے بغیر دستیاب نہیں — یہ سوال کسی خاص کمپنی کے عدد کے "
+            "بارے میں ہے، اور میں عدد صرف اس کے تصدیق شدہ شواہد سے بتاتا ہوں۔ "
+            "پہلے کمپنی منتخب کریں، پھر دوبارہ پوچھیں۔"
+        ),
+        "standalone_definition": "{name}: {measures} فارمولا: {formula}۔",
+        "standalone_definition_note": (
+            "یہ {group} کا عدد ہے، {unit} کے طور پر دکھایا جاتا ہے۔ کوئی کمپنی "
+            "منتخب نہیں، اس لیے دکھانے کے لیے کمپنی کی قدر نہیں ہے — کمپنی منتخب "
+            "کریں تاکہ اس کا تصدیق شدہ عدد مدت، فارمولے اور ماخذ کے ساتھ دیکھ سکیں۔"
+        ),
+        "standalone_rule": "{name}: {checks}",
+        "standalone_rule_note": (
+            "حد کی قدریں سسٹم کی کنفیگریشن میں اس تعلیمی ٹول کے لیے منصوبے کی "
+            "مقرر کردہ جانچ قدریں ہیں — یہ ضابطے کی شرط یا ہر کمپنی کے لیے عالمی "
+            "معیار نہیں ہیں۔ کمپنی منتخب کریں تاکہ دیکھ سکیں کہ اس جانچ نے اس کے "
+            "لیے کوئی نتیجہ اٹھایا یا نہیں۔"
+        ),
+        "standalone_line_item": (
+            "{name} کمپنی کے مالی گوشواروں کی رپورٹ شدہ سطر ہے، جیسے رپورٹ ہوئی "
+            "ویسے ہی لی جاتی ہے — یہ دوسری سطروں سے حساب نہیں کی جاتی۔ کوئی کمپنی "
+            "منتخب نہیں، اس لیے دکھانے کے لیے رپورٹ شدہ قدر نہیں ہے؛ کمپنی منتخب "
+            "کریں تاکہ اس کا تصدیق شدہ عدد دیکھ سکیں۔"
+        ),
+        "standalone_peer_method": (
+            "ہم عصر موازنہ منتخب کمپنی کے عدد کو ملتی جلتی کمپنیوں کے ساتھ رکھتا "
+            "ہے اور صرف ہم عصروں کا وسط (درمیانی قدر) اور حد (کم سے کم سے زیادہ "
+            'تک) دکھاتا ہے۔ کوئی درجہ بندی نہیں اور کوئی "بہترین کمپنی" نہیں — وسط '
+            "اور حد صرف بتاتے ہیں کہ کمپنی کا عدد ہم عصروں میں کہاں کھڑا ہے۔ "
+            "موازنے کے لیے منتخب کمپنی چاہیے، اس لیے کمپنی منتخب کریں۔"
+        ),
+        "standalone_evidence_method": (
+            "ہر عدد کے ساتھ اس کے شواہد ہوتے ہیں: فارمولا، رپورٹ شدہ ان پٹس، مدت، "
+            "اور ماخذ رپورٹ۔ اعداد تصدیق شدہ رپورٹس سے مقررہ کوڈ کے ذریعے حساب "
+            "ہوتے ہیں، اور وضاحت دکھانے سے پہلے ہر دعوے کی جانچ ہوتی ہے — جس "
+            "بات کی شواہد تائید نہ کریں وہ رک جاتی ہے، اندازہ نہیں لگایا جاتا۔ "
+            "ڈیٹا نہ ہو تو عدد اندازے کے بجائے دستیاب نہیں دکھتا ہے۔"
+        ),
+        "standalone_pipeline_method": (
+            "سسٹم مقررہ مراحل میں کام کرتا ہے: سرکاری رپورٹس ڈیٹا اڈاپٹرز سے لی "
+            "جاتی ہیں، ڈیٹا کی تصدیق ہوتی ہے، شائع شدہ فارمولے حساب ہوتے ہیں، "
+            "خطرے کی جانچ اور ہم عصر موازنہ انہی اعداد پر چلتے ہیں، اور ہر نتیجہ "
+            "اپنے شواہد رکھتا ہے۔ وضاحتیں صرف تصدیق شدہ اعداد سادہ الفاظ میں "
+            "دہراتی ہیں۔ یہ صرف تعلیمی ہے: خرید، فروخت یا ہولڈ کا مشورہ نہیں، "
+            "قیمت کی پیش گوئی نہیں، اور ذاتی مشورہ نہیں۔"
+        ),
+        "standalone_missing_data": (
+            '"دستیاب نہیں" کا مطلب ہے تصدیق شدہ شواہد عدد کی تائید نہیں کرتے — '
+            "مثلاً درکار سطر رپورٹ نہیں ہوئی، پچھلی مدت نہیں ہے، قیمت والے عدد کے "
+            "لیے قیمت کا ذریعہ منسلک نہیں، یا موازنہ کے قابل ہم عصر کافی نہیں۔ "
+            "سسٹم بند ناکامی پر چلتا ہے: اندازے کے بجائے سادہ وجہ کے ساتھ دستیاب "
+            "نہیں دکھاتا ہے۔"
+        ),
+        "standalone_risk_method": (
+            "خطرے کی جانچ منتخب کمپنی کے تصدیق شدہ اعداد میں انتباہی نشانیاں "
+            "دیکھتی ہے: {rules}۔ ہر جانچ یا تو شواہد کے ساتھ نتیجہ اٹھاتی ہے یا "
+            "نہیں؛ جو جانچ ڈیٹا نہ ہونے سے نہ پرکھی جا سکے وہ خاموشی سے پاس ہونے "
+            "کے بجائے یہی بتاتی ہے۔ حد کی قدریں سسٹم کنفیگریشن میں منصوبے کی مقرر "
+            "کردہ جانچ قدریں ہیں، ضابطے یا عالمی معیار نہیں۔ کمپنی منتخب کریں تاکہ "
+            "اس کے نتائج دیکھ سکیں۔"
+        ),
+        "standalone_history_help": (
+            "آپ کے معاون سوالات اور جوابات آپ کی اپنی تاریخ میں محفوظ ہوتے ہیں "
+            "کیونکہ آپ لاگ ان ہیں — بغیر منتخب کمپنی کے پوچھے گئے سوالات بھی۔ "
+            "صرف آپ اپنی تاریخ پڑھ سکتے ہیں۔ کمپنی کے اپنے اعداد کے جوابات کے لیے "
+            "تلاش سے کمپنی منتخب کریں۔"
+        ),
+        "standalone_select_help": (
+            "تلاش سے نام یا ٹکر کے ذریعے کمپنی تلاش کریں، اسے کھولیں، اور پھر یہاں "
+            "پوچھیں — جوابات اس کمپنی کے تصدیق شدہ اعداد سے ملیں گے۔ بغیر منتخب "
+            "کمپنی کے بھی میں اعداد کا مطلب اور جانچ کا طریقہ سمجھا سکتا ہوں۔"
+        ),
+    },
+}
+
+
+# Roman Urdu (Urdu in Latin script) standalone wording, used only when
+# the question itself is written in Roman Urdu and no answer language
+# was explicitly chosen. Metric names and formulas stay unchanged, as
+# they do in Urdu script (FR-17).
+_ROMAN_TEMPLATES: dict[str, str] = {
+    "standalone_greeting": (
+        "Assalam o alaikum! Main aap ka stock analysis assistant hoon.\n"
+        "Aap ne abhi koi company select nahi ki, is liye main simple words mein "
+        "samjha sakta hoon ke figures ka matlab kya hai, checks kaise kaam karte "
+        "hain, aur yeh platform kaise use hota hai — baghair buy/sell mashware ke.\n"
+        "Yeh sawal try karein:\n"
+        "• Net margin kya hai?\n"
+        "• Peer comparison kaise kaam karta hai?\n"
+        "• Risk checks kya dekhte hain?\n"
+        "Jab kisi company ke apne verified figures chahiye hon to woh company "
+        "select karein."
+    ),
+    "standalone_system_help": (
+        "Main is platform ka evidence-based stock analysis assistant hoon.\n"
+        "Baghair selected company ke main in cheezon mein madad kar sakta hoon:\n"
+        "• Kisi figure ka matlab aur us ka formula (masalan net margin ya free "
+        "cash flow).\n"
+        "• Risk checks, peer comparison aur evidence kaise kaam karte hain.\n"
+        "• Company kaise search aur select ki jaye.\n"
+        "Company select honay par main official filings se us ke verified figures "
+        "samjhata hoon. Main andaza nahi lagata, buy/sell/hold ka mashwara ya "
+        "price ki prediction nahi deta, aur personal sawalon ke jawab nahi deta."
+    ),
+    "standalone_personal_decline": (
+        "Main personal sawalon ke jawab nahi de sakta aur na hi user ki private "
+        "maloomat use karta hoon.\n"
+        "Main sirf is platform, is ke figures ke matlab, aur — company select "
+        "honay par — us company ke verified stock analysis ki wazahat karta hoon."
+    ),
+    "standalone_off_topic": (
+        "Main is sawal ka jawab nahi de sakta — main sirf is platform aur simple "
+        "words mein stock analysis mein madad karta hoon.\n"
+        "Kisi figure ka matlab poochein, koi check kaise kaam karta hai poochein, "
+        "ya company select kar ke us ke profit, cash flow, debt, risk checks ya "
+        "peer comparison ke baray mein poochein."
+    ),
+    "standalone_decline": (
+        "Main is sawal ka jawab nahi de sakta. Main figures ka matlab samjhata "
+        "hoon aur selected company ke liye sirf evidence ki bunyad par us ka "
+        "verified analysis. Main buy, sell ya hold ka mashwara, price ki "
+        "prediction, ya personal mashwara nahi deta."
+    ),
+    "standalone_unmatched": (
+        "Main is ka jawab published formula catalogue ya platform help se nahi de "
+        "sakta, aur andaza nahi lagaon ga.\n"
+        'Kisi figure ka matlab poochein (masalan "Net margin kya hai?"), peer '
+        "comparison ya risk checks kaise kaam karte hain poochein, ya company "
+        "select kar ke us ke apne verified figures poochein."
+    ),
+    "standalone_needs_company": (
+        "Selected company ke baghair available nahi — yeh sawal kisi khaas company "
+        "ke figure ke baray mein hai, aur main figure sirf us ke verified evidence "
+        "se batata hoon. Pehle company select karein, phir dobara poochein."
+    ),
+    "standalone_definition": "{name}: {measures} Formula: {formula}.",
+    "standalone_definition_note": (
+        "Yeh {group} figure hai, {unit} ke tor par dikhaya jata hai. Koi company "
+        "select nahi, is liye dikhane ke liye company ki value nahi hai — company "
+        "select karein taake us ka verified figure period, formula aur source ke "
+        "saath dekh sakein."
+    ),
+    "standalone_rule": "{name}: {checks}",
+    "standalone_rule_note": (
+        "Limit values system configuration mein is educational tool ke liye "
+        "project-defined screening values hain — yeh regulatory shart ya har "
+        "company ke liye universal standard nahi hain. Company select karein "
+        "taake dekh sakein ke is check ne us ke liye koi finding uthayi ya nahi."
+    ),
+    "standalone_line_item": (
+        "{name} company ke financial statements ki reported line hai, jaise report "
+        "hui waise hi li jati hai — yeh doosri lines se calculate nahi ki jati. "
+        "Koi company select nahi, is liye dikhane ke liye reported value nahi hai; "
+        "company select karein taake us ka verified figure dekh sakein."
+    ),
+    "standalone_peer_method": (
+        "Peer comparison selected company ke figure ko milti julti companies ke "
+        "saath rakhta hai aur sirf peer median (darmiyani value) aur peer range "
+        "(sab se kam se sab se zyada tak) dikhata hai. Koi ranking nahi aur koi "
+        '"best company" nahi — median aur range sirf batate hain ke company ka '
+        "figure peers mein kahan khara hai. Comparison ke liye selected company "
+        "chahiye, is liye company select karein."
+    ),
+    "standalone_evidence_method": (
+        "Har figure ke saath us ka evidence hota hai: formula, reported inputs, "
+        "period, aur source filing. Figures validated filings se deterministic "
+        "code ke zariye calculate hote hain, aur explanation dikhane se pehle har "
+        "claim check hota hai — jis baat ki evidence taeed na kare woh ruk jati "
+        "hai, andaza nahi lagaya jata. Data na ho to figure andaze ke bajaye not "
+        "available dikhta hai."
+    ),
+    "standalone_pipeline_method": (
+        "System fixed steps mein kaam karta hai: official filings data adapters se "
+        "li jati hain, data validate hota hai, published formulas calculate hote "
+        "hain, risk checks aur peer comparison unhi figures par chalte hain, aur "
+        "har result apna evidence rakhta hai. Explanations sirf verified figures "
+        "simple words mein dohrati hain. Yeh sirf educational hai: buy, sell ya "
+        "hold ka mashwara nahi, price prediction nahi, aur personal mashwara nahi."
+    ),
+    "standalone_missing_data": (
+        '"Not available" ka matlab hai verified evidence figure ki taeed nahi '
+        "karta — masalan zaroori line report nahi hui, pichla period nahi hai, "
+        "price-based figure ke liye price source connected nahi, ya comparable "
+        "peers kafi nahi. System fail closed chalta hai: andaze ke bajaye simple "
+        "wajah ke saath not available dikhata hai."
+    ),
+    "standalone_risk_method": (
+        "Risk checks selected company ke verified figures mein warning signs "
+        "dekhte hain: {rules}. Har check ya to evidence ke saath finding uthata "
+        "hai ya nahi; jo check data na honay se na parkha ja sake woh khamoshi se "
+        "pass honay ke bajaye yehi batata hai. Limit values system configuration "
+        "mein project-defined screening values hain, regulatory ya universal "
+        "standard nahi. Company select karein taake us ki findings dekh sakein."
+    ),
+    "standalone_history_help": (
+        "Aap ke assistant sawal aur jawab aap ki apni history mein save hote hain "
+        "kyunke aap logged in hain — baghair selected company ke pooche gaye sawal "
+        "bhi. Sirf aap apni history parh sakte hain. Company ke apne figures ke "
+        "jawab ke liye search se company select karein."
+    ),
+    "standalone_select_help": (
+        "Search se naam ya ticker ke zariye company talash karein, use kholein, aur "
+        "phir yahan poochein — jawab us company ke verified figures se milenge. "
+        "Baghair selected company ke bhi main figures ka matlab aur checks ka "
+        "tareeqa samjha sakta hoon."
+    ),
+}
+
+# Roman Urdu glossary measures, same meaning as the EN/UR catalogue text.
+_ROMAN_METRIC_MEASURES: dict[str, str] = {
+    "MET-001": "Sales ek period se doosre period tak kitni tezi se barh rahi hain.",
+    "MET-002": ("Tax ke baad profit ek period se doosre period tak kitni tezi se barh raha hai."),
+    "MET-003": (
+        "Sales ke har rupee/dollar mein se bechi gayi cheez ki direct cost ke "
+        "baad kitna bachta hai."
+    ),
+    "MET-004": (
+        "Sales ke har rupee/dollar mein se operating cost ke baad, interest aur "
+        "tax se pehle, kitna bachta hai."
+    ),
+    "MET-005": (
+        "Sales ke har rupee/dollar mein se tamam cost, interest aur tax ke baad "
+        "profit ke tor par kitna bachta hai."
+    ),
+    "MET-006": ("Company owners ke lagaye hue har rupee/dollar par kitna profit kamati hai."),
+    "MET-007": "Company apne assets ke har rupee/dollar par kitna profit kamati hai.",
+    "MET-008": (
+        "Company is mein lagaye gaye tamam paisay par kitna profit kamati hai, "
+        "owners ka paisa aur udhaar liya hua paisa dono."
+    ),
+    "MET-009": ("Kya company apne short-term assets se apne short-term bills ada kar sakti hai."),
+    "MET-010": (
+        "Kya company apna stock (inventory) beche baghair apne short-term bills ada kar sakti hai."
+    ),
+    "MET-011": "Company owners ke lagaye hue paisay ke muqable mein kitna debt leti hai.",
+    "MET-012": "Company ke assets ka kitna hissa udhaar paisay se khareeda gaya hai.",
+    "MET-013": ("Company ka operating profit us ke interest bill ko kitni baar poora karta hai."),
+    "MET-014": ("Business apne aam kaam se kitni cash lata hai, investing aur udhaar se pehle."),
+    "MET-015": (
+        "Company ke paas woh equipment aur property khareedne ke baad kitni cash "
+        "bachti hai jo use chalte rehne ke liye chahiye."
+    ),
+    "MET-016": "Sales ke har rupee/dollar mein se free cash ke tor par kitna bachta hai.",
+    "MET-017": "Company apne assets ke har rupee/dollar par kitni sales karti hai.",
+    "MET-018": "Company ek period mein apna stock kitni baar bechti aur badalti hai.",
+    "MET-019": (
+        "Company ek period mein apne customers se wajib paisa kitni baar wasool karti hai."
+    ),
+    "MET-020": ("Investors saalana profit ke har rupee/dollar ke liye kitna ada karte hain."),
+    "MET-021": (
+        "Investors company ki book value ke har rupee/dollar ke liye kitna ada karte hain."
+    ),
+    "MET-022": (
+        "Poori company ki value us ki saalana operating cash earnings ke muqable mein kitni hai."
+    ),
+    "MET-023": (
+        "Investor ko har saal share price ke har rupee/dollar par kitna cash dividend milta hai."
+    ),
+    "MET-024": (
+        "Pichle statements se nau simple haan/nahi signals. Zyada score ka matlab "
+        "in signals par mazboot company hai."
+    ),
+    "MET-025": (
+        "Ek combined score jo financial distress ke imkan ka andaza lagata hai. "
+        "Zyada mehfooz hai. Yeh manufacturing companies ke liye banaya gaya hai; "
+        "banks aur doosri financial companies par apply nahi hota."
+    ),
+    "MET-026": (
+        "Profit ka kitna hissa accruals (hisabi profit) hai bajaye cash ke. Jab "
+        "profit cash flow se bohat zyada ho to earnings ke qaim rehne ka imkan "
+        "kam hota hai."
+    ),
+}
+
+_ROMAN_RULE_CHECKS: dict[str, str] = {
+    "RULE-001": "Check karta hai ke kya company apne short-term bills ada kar sakti hai.",
+    "RULE-002": ("Check karta hai ke kya company nuqsan mein hai ya us ka profit bohat kam hai."),
+    "RULE-003": (
+        "Check karta hai ke kya company owners ke lagaye hue paisay ke muqable "
+        "mein bohat zyada debt leti hai."
+    ),
+    "RULE-004": (
+        "Check karta hai ke kya company ke paas apni zaroori cheezein khareedne "
+        "ke baad koi free cash nahi bachti."
+    ),
+    "RULE-005": "Check karta hai ke kya margins haaliya periods mein gir rahe hain.",
+    "RULE-006": (
+        "Ulta signal check karta hai: net income barhti hai jabke operating cash "
+        "flow usi period mein girta hai."
+    ),
+    "RULE-007": (
+        "Ulta signal check karta hai: revenue barhta hai jabke operating cash "
+        "flow girta hai, ya receivables revenue se tezi se barhte hain."
+    ),
+    "RULE-008": (
+        "Check karta hai ke kya kisi figure ya rule ke peeche data missing, purana ya mutazaad hai."
+    ),
+}
+
+# Plain group and unit wording for a catalogue definition, per language
+# ("roman" = Roman Urdu). Group keys come from config/metrics.yaml;
+# unit keys from the M3 registry.
+_GROUP_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "growth": "growth",
+        "profitability": "profitability",
+        "liquidity": "liquidity",
+        "leverage": "leverage",
+        "cash_flow": "cash flow",
+        "efficiency": "efficiency",
+        "valuation": "valuation",
+        "named_models": "named-model score",
+    },
+    "ur": {
+        "growth": "ترقی",
+        "profitability": "منافع",
+        "liquidity": "قلیل مدتی ادائیگی",
+        "leverage": "قرض",
+        "cash_flow": "نقد بہاؤ",
+        "efficiency": "کارکردگی",
+        "valuation": "قدر",
+        "named_models": "نامزد ماڈل اسکور",
+    },
+    "roman": {
+        "growth": "growth",
+        "profitability": "profitability",
+        "liquidity": "liquidity",
+        "leverage": "leverage",
+        "cash_flow": "cash flow",
+        "efficiency": "efficiency",
+        "valuation": "valuation",
+        "named_models": "named-model score",
+    },
+}
+
+_UNIT_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "ratio": "a percentage",
+        "x": "a multiple (×)",
+        "points": "a score in points",
+        "currency": "a money amount in the statement currency",
+    },
+    "ur": {
+        "ratio": "فیصد",
+        "x": "ضرب (×)",
+        "points": "پوائنٹس میں اسکور",
+        "currency": "گوشوارے کی کرنسی میں رقم",
+    },
+    "roman": {
+        "ratio": "percentage",
+        "x": "multiple (×)",
+        "points": "points mein score",
+        "currency": "statement currency mein raqam",
     },
 }
 
@@ -251,6 +925,15 @@ def metric_label(language: str, metric_id: str, fallback_name: str = "") -> str:
     if metric_id in labels:
         return labels[metric_id]
     return plain_name(fallback_name) if fallback_name else "figure"
+
+
+def metric_labels(language: str) -> dict[str, str]:
+    """All plain metric labels in one language, by metric id.
+
+    The classifier matches Urdu questions against the Urdu labels, so
+    a figure asked by its Urdu name routes like its English name.
+    """
+    return dict(_METRIC_LABELS.get(language, _METRIC_LABELS["en"]))
 
 
 def plain_reason(language: str, reason: str) -> str:
@@ -313,6 +996,54 @@ def personal_decline_text(language: str) -> str:
 def off_topic_text(language: str) -> str:
     """Polite redirection for non-stock, non-platform questions."""
     return _text(language, "off_topic")
+
+
+def standalone_text(language: str, key: str, *, roman: bool = False) -> str:
+    """One standalone-assistant template in EN, Urdu, or Roman Urdu.
+
+    `roman` renders the Roman Urdu wording for a question written in
+    Roman Urdu; the stored answer language stays "ur" (Urdu in Latin
+    script), so `language` must still be "en" or "ur".
+    """
+    if roman:
+        text = _ROMAN_TEMPLATES.get(key)
+        if text is None:
+            raise ValueError(f"Unknown template: {key}")
+        return text
+    return _text(language, key)
+
+
+def metric_measures(language: str, metric_id: str, *, roman: bool = False) -> str:
+    """The glossary 'what it measures' line for one catalogue metric."""
+    if roman:
+        return _ROMAN_METRIC_MEASURES.get(metric_id, "")
+    return _METRIC_MEASURES.get(language, _METRIC_MEASURES["en"]).get(metric_id, "")
+
+
+def rule_label(language: str, rule_id: str, fallback_name: str = "", *, roman: bool = False) -> str:
+    """The plain label for a risk rule, never its code."""
+    if roman:
+        return _RULE_LABELS["en"].get(rule_id, fallback_name)
+    return _RULE_LABELS.get(language, _RULE_LABELS["en"]).get(rule_id, fallback_name)
+
+
+def rule_checks(language: str, rule_id: str, *, roman: bool = False) -> str:
+    """The glossary 'what it checks' line for one risk rule."""
+    if roman:
+        return _ROMAN_RULE_CHECKS.get(rule_id, "")
+    return _RULE_CHECKS.get(language, _RULE_CHECKS["en"]).get(rule_id, "")
+
+
+def group_label(language: str, group: str, *, roman: bool = False) -> str:
+    """The plain label for a metric group from config/metrics.yaml."""
+    labels = _GROUP_LABELS["roman" if roman else language] if language in ("en", "ur") else {}
+    return labels.get(group, group.replace("_", " "))
+
+
+def unit_label(language: str, unit: str, *, roman: bool = False) -> str:
+    """How a catalogue figure is shown, in plain words."""
+    labels = _UNIT_LABELS["roman" if roman else language] if language in ("en", "ur") else {}
+    return labels.get(unit, unit)
 
 
 def decline_text(language: str) -> str:

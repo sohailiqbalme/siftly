@@ -129,7 +129,10 @@ function createFetch(config: FetchConfig = {}) {
     if (url.includes("/acquisition/companies/search")) {
       return okResponse({ companies: [TEST_COMPANY] });
     }
-    if (url.includes("/assistant/companies/") && url.endsWith("/ask")) {
+    if (
+      url.endsWith("/assistant/ask") ||
+      (url.includes("/assistant/companies/") && url.endsWith("/ask"))
+    ) {
       askCalls += 1;
       if (askCalls <= (config.askFailTimes ?? 0)) {
         return errorResponse(500, {
@@ -233,19 +236,56 @@ afterEach(() => {
 });
 
 describe("AssistantChatScreen", () => {
-  test("without a company it asks the user to choose one", () => {
+  test("without a company the composer is enabled for standalone questions", async () => {
     const fetchMock = createFetch();
     vi.stubGlobal("fetch", fetchMock);
     const onSelectCompany = vi.fn();
     render(
       <AssistantChatScreen ticker={null} companyName={null} onSelectCompany={onSelectCompany} />,
     );
-    expect(screen.getByText("Choose a company first to ask the assistant.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "No company selected. Ask what a figure means or how the checks work — or choose a company for its own verified figures.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: /Assistant/ })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // History loads without a company too (standalone asks are saved).
+    await screen.findByText("Synthetic history question one");
+    // Educational starters, not company-specific ones.
+    fireEvent.click(screen.getByRole("button", { name: "What is net margin?" }));
+    await screen.findByText("Synthetic answer text.");
+    const askCalls = fetchMock.mock.calls.filter(([url]) =>
+      (url as string).endsWith("/assistant/ask"),
+    );
+    expect(askCalls).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes("/assistant/companies/")),
+    ).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(onSelectCompany).toHaveBeenCalledTimes(1);
-    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("without a company a typed question asks the standalone endpoint", async () => {
+    const fetchMock = createFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AssistantChatScreen ticker={null} companyName={null} onSelectCompany={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "How does peer comparison work?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await screen.findByText("Synthetic answer text.");
+    const askCall = fetchMock.mock.calls.find(([url]) =>
+      (url as string).endsWith("/assistant/ask"),
+    );
+    expect(askCall).toBeTruthy();
+    const init = (askCall as unknown as [string, { body?: string }] | undefined)?.[1];
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      company_id?: unknown;
+      question?: unknown;
+    };
+    expect(body.company_id).toBeNull();
+    expect(body.question).toBe("How does peer comparison work?");
   });
 
   test("history loads and clicking an item fills the question", async () => {

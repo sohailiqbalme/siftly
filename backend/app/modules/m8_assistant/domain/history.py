@@ -18,7 +18,7 @@ from app.contracts.assistant import (
 def new_history_entry(
     *,
     user_id: str,
-    company_id: str,
+    company_id: str | None,
     question: str,
     input_method: InputMethod,
     language: AssistantLanguage,

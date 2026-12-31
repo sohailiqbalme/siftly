@@ -19,6 +19,7 @@ from typing import Literal
 
 from app.core.config import load_domain_config
 from app.modules.m8_assistant.domain.line_items import match_line_items
+from app.modules.m8_assistant.domain.templates import metric_labels
 
 Intent = Literal[
     "metric", "line_item", "finding", "comparison", "definition", "summary", "unmatched"
@@ -54,6 +55,9 @@ _COMPARISON_WORDS: tuple[str, ...] = (
     "peers",
     "median",
     "موازنہ",
+    # Roman Urdu: "muqabla" (comparison), "peers se compare karo".
+    "muqabla",
+    "muqabla karo",
 )
 
 _DEFINITION_WORDS: tuple[str, ...] = (
@@ -62,8 +66,28 @@ _DEFINITION_WORDS: tuple[str, ...] = (
     "define",
     "meaning of",
     "explain what",
+    "how do you calculate",
+    "how to calculate",
+    "calculated",
+    "formula for",
+    "formula of",
+    "formula",
     "کیا ہے",
     "کیا مطلب ہے",
+    "فارمولا",
+    # Roman Urdu: "kya hai" (what is), "kya hota hai" (what is it),
+    # "ka matlab" (meaning of), "kaise calculate hota hai" (how is it
+    # calculated), "samjhao" (explain to me).
+    "kya hai",
+    "kya hota hai",
+    "kya hoti hai",
+    "ka matlab",
+    "matlab kya",
+    "kaise calculate",
+    "calculate kaise",
+    "formula kya",
+    "samjhao",
+    "samjha do",
 )
 
 _SUMMARY_WORDS: tuple[str, ...] = (
@@ -78,9 +102,11 @@ _SUMMARY_WORDS: tuple[str, ...] = (
     "خلاصہ",
     "جائزہ",
     "تازہ ترین فائلنگ",
+    # Roman Urdu: "khulasa" (summary).
+    "khulasa",
 )
 
-_FINDING_WORDS: tuple[str, ...] = ("risk", "finding", "findings", "خطرہ")
+_FINDING_WORDS: tuple[str, ...] = ("risk", "finding", "findings", "خطرہ", "khatra")
 
 _RULE_ID_PATTERN = re.compile(r"\bRULE-00[1-8]\b", re.IGNORECASE)
 _METRIC_ID_PATTERN = re.compile(r"\bMET-0\d\d\b", re.IGNORECASE)
@@ -134,12 +160,18 @@ def _metric_phrases() -> list[tuple[str, str]]:
     """
     cfg = load_domain_config("metrics.yaml")
     phrases: list[tuple[str, str]] = []
+    urdu_labels = metric_labels("ur")
     for entry in cfg.get("metrics", []):
         metric_id = str(entry["id"])
         name = re.sub(r"\s*\([^)]*\)\s*$", "", str(entry["name"])).lower()
         phrases.append((name, metric_id))
         for alias in _METRIC_ALIASES.get(metric_id, ()):
             phrases.append((alias.lower(), metric_id))
+        # A figure asked by its Urdu plain label routes like its
+        # English name ("خالص منافع کا تناسب کیا ہے؟" is net margin).
+        urdu_label = urdu_labels.get(metric_id)
+        if urdu_label:
+            phrases.append((urdu_label.lower(), metric_id))
     phrases.sort(key=lambda pair: len(pair[0]), reverse=True)
     return phrases
 

@@ -7,10 +7,19 @@ record (validation, peers, notices); the CSV carries figures, formula
 ids/versions, inputs with source filing/period/filed date, and rule
 findings with threshold versions. The raw close is never a cell: the
 share_price input value is the withheld marker (D99).
+
+Every cell passes through `_safe_cell` at the write boundary
+(AUD-034): no text cell — name, value, input value, filing, provider,
+concept, or any other column — can start a spreadsheet formula.
 """
 
 import csv
 import io
+import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from _csv import Writer as CsvWriter
 
 from app.contracts.export_bundle import EvidenceBundle
 
@@ -36,12 +45,40 @@ CSV_COLUMNS = (
     "source_concept",
 )
 
+# A plain signed decimal, and nothing else: "-1000", "-0.12", "-.5",
+# "-1.5e-3". Such a cell is a number a spreadsheet may read as a
+# number; anything else starting with "-" ("-1+1", "- 1", "--1",
+# "-2+3+cmd|...") is formula-shaped text and is neutralised.
+_PLAIN_NUMBER = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+
+# Leading characters a spreadsheet can treat as a formula start.
+# "|" and "%" are included for older spreadsheet importers.
+_FORMULA_STARTERS = ("=", "+", "-", "@", "|", "%")
+
 
 def _safe_cell(text: str) -> str:
-    """Neutralise spreadsheet formula injection in free-text cells."""
-    if text[:1] in ("=", "+", "@", "\t", "\r"):
+    """Neutralise spreadsheet formula injection in any text cell.
+
+    A leading apostrophe forces the cell to be read as text. The check
+    looks past leading whitespace/control characters, which some
+    spreadsheet importers strip before deciding a cell is a formula
+    ("  =1+1", "\\t=1+1"). A plain number — in particular a plain
+    negative figure or input value such as "-0.12" — is preserved
+    exactly, so exported figures stay numeric and recomputable.
+    """
+    if not text:
+        return text
+    if _PLAIN_NUMBER.match(text):
+        return text
+    stripped = text.lstrip(" \t\r\n\v\f")
+    if text[:1] in ("\t", "\r", "\n") or stripped[:1] in _FORMULA_STARTERS:
         return "'" + text
     return text
+
+
+def _write_row(writer: "CsvWriter", row: list[str]) -> None:
+    """Write one row with every cell neutralised (AUD-034)."""
+    writer.writerow([_safe_cell(cell) for cell in row])
 
 
 def bundle_to_csv(bundle: EvidenceBundle) -> str:
@@ -54,19 +91,20 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
             "metric",
             metric.figure_id,
             metric.metric_id,
-            _safe_cell(metric.name),
+            metric.name,
             metric.period_end.isoformat(),
             metric.status,
             metric.value or "",
             metric.unit,
-            _safe_cell(metric.formula),
+            metric.formula,
             metric.formula_version,
             "",
         ]
         if not metric.inputs:
-            writer.writerow(base + ["", "", "", "", "", "", "", ""])
+            _write_row(writer, base + ["", "", "", "", "", "", "", ""])
         for item in metric.inputs:
-            writer.writerow(
+            _write_row(
+                writer,
                 base
                 + [
                     item.name,
@@ -76,27 +114,28 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     item.period_end.isoformat() if item.period_end else "",
                     item.filed_at.isoformat() if item.filed_at else "",
                     item.provider,
-                    _safe_cell(item.source_concept),
-                ]
+                    item.source_concept,
+                ],
             )
     for finding in bundle.findings:
         base = [
             "finding",
             finding.figure_id,
             finding.rule_id,
-            _safe_cell(finding.name),
+            finding.name,
             finding.period_end.isoformat(),
             finding.label,
             "triggered" if finding.triggered else "not_triggered",
             "",
-            _safe_cell(finding.evidence.formula),
+            finding.evidence.formula,
             finding.evidence.version,
             finding.threshold_version,
         ]
         if not finding.inputs:
-            writer.writerow(base + ["", "", "", "", "", "", "", ""])
+            _write_row(writer, base + ["", "", "", "", "", "", "", ""])
         for item in finding.inputs:
-            writer.writerow(
+            _write_row(
+                writer,
                 base
                 + [
                     item.name,
@@ -106,7 +145,7 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     item.period_end.isoformat() if item.period_end else "",
                     item.filed_at.isoformat() if item.filed_at else "",
                     item.provider,
-                    _safe_cell(item.source_concept),
-                ]
+                    item.source_concept,
+                ],
             )
     return buffer.getvalue()

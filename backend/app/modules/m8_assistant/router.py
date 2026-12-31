@@ -27,6 +27,7 @@ from app.modules.m8_assistant.domain.rate_limit import (
 from app.modules.m8_assistant.schemas import (
     MAX_AUDIO_BASE64_LENGTH,
     AskRequest,
+    StandaloneAskRequest,
     TranscribeRequest,
     TranscribeResponse,
     VoiceAskRequest,
@@ -58,6 +59,36 @@ def _decode_audio(audio_base64: str) -> bytes:
         return base64.b64decode(audio_base64, validate=True)
     except (binascii.Error, ValueError):
         raise AssistantDomainError("validation_error", 422) from None
+
+
+@router.post(
+    "/ask",
+    response_model=AssistantAnswer,
+    responses=_ERROR_RESPONSES,
+)
+def ask_standalone_question(
+    body: StandaloneAskRequest,
+    user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
+) -> AssistantAnswer:
+    """Ask one question, company optional in the body (FR-12, FR-19).
+
+    Without `company_id` the standalone assistant answers educational,
+    methodology, and product-help questions deterministically from the
+    published catalogue; a company-specific question honestly asks for
+    a company first. With `company_id` it is the company ask below.
+    Login is required either way: every answer is saved to history.
+    """
+    check_ask_rate_limit(user.id)
+    return api.ask_standalone_question(
+        db,
+        user,
+        body.question,
+        language=body.language,
+        company_id=body.company_id,
+        peer_company_ids=body.peer_company_ids,
+        speak_answer=body.speak_answer,
+    )
 
 
 @router.post(

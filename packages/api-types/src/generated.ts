@@ -538,6 +538,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Standalone Question
+         * @description Ask one question, company optional in the body (FR-12, FR-19).
+         *
+         *     Without `company_id` the standalone assistant answers educational,
+         *     methodology, and product-help questions deterministically from the
+         *     published catalogue; a company-specific question honestly asks for
+         *     a company first. With `company_id` it is the company ask below.
+         *     Login is required either way: every answer is saved to history.
+         */
+        post: operations["ask_standalone_question_api_v1_assistant_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/companies/{company_id}/ask": {
         parameters: {
             query?: never;
@@ -1021,7 +1047,9 @@ export interface components {
          *
          *     The stored shape of one `assistant_history` row: the answer is the
          *     full `VerifiedExplanation`, so a history read returns exactly what
-         *     was answered, with its citations and notice key.
+         *     was answered, with its citations and notice key. `company_id` is
+         *     null for a standalone (no-company) educational ask; it is never a
+         *     guessed or placeholder company.
          */
         AssistantHistoryEntry: {
             /** Id */
@@ -1029,7 +1057,7 @@ export interface components {
             /** User Id */
             user_id: string;
             /** Company Id */
-            company_id: string;
+            company_id?: string | null;
             /** Question */
             question: string;
             /**
@@ -2791,6 +2819,29 @@ export interface components {
             voice: components["schemas"]["SourceConfigured"];
         };
         /**
+         * StandaloneAskRequest
+         * @description One assistant question with an optional company (FR-12).
+         *
+         *     `company_id` omitted or null asks the standalone educational
+         *     assistant; a company id routes to the same company ask as
+         *     `POST /assistant/companies/{company_id}/ask`.
+         */
+        StandaloneAskRequest: {
+            /** Question */
+            question: string;
+            /** Language */
+            language?: ("en" | "ur") | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Peer Company Ids */
+            peer_company_ids?: string[] | null;
+            /**
+             * Speak Answer
+             * @default false
+             */
+            speak_answer: boolean;
+        };
+        /**
          * ThresholdDistance
          * @description Deterministic distance of one figure to its configured limit (T10A).
          *
@@ -4221,6 +4272,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ask_standalone_question_api_v1_assistant_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandaloneAskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Too Many Requests */

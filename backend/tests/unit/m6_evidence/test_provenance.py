@@ -1,5 +1,6 @@
 """Unit tests for the M6 provenance completeness check (FR-9, M6-03)."""
 
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -152,4 +153,83 @@ def test_extreme_figure_that_cannot_quantize_is_a_gap() -> None:
     huge = "123456789012345678901234567890.123456"
     assert check_evidence(make_evidence(result=huge), expected_result=huge) == (
         f"evidence result '{huge}' does not match the figure value '{huge}'"
+    )
+
+
+def test_naive_or_non_utc_timestamp_is_a_gap() -> None:
+    """AUD-048: timestamp must be a timezone-aware UTC datetime."""
+    base = make_evidence(result="0.120000")
+    naive = base.model_copy(update={"timestamp": datetime(2024, 10, 15, 12, 0, 0)})
+    assert check_evidence(naive, expected_result="0.120000") == (
+        "evidence field 'timestamp' is not timezone-aware"
+    )
+    non_utc = base.model_copy(
+        update={"timestamp": datetime(2024, 10, 15, 12, 0, 0, tzinfo=timezone(timedelta(hours=5)))}
+    )
+    assert check_evidence(non_utc, expected_result="0.120000") == (
+        "evidence field 'timestamp' is not in UTC"
+    )
+    not_a_datetime = base.model_copy(update={"timestamp": "2024-10-15T12:00:00Z"})
+    assert check_evidence(not_a_datetime, expected_result="0.120000") == (
+        "evidence field 'timestamp' is not a datetime"
+    )
+
+
+def test_malformed_inputs_are_a_gap() -> None:
+    """AUD-048: inputs must be a clean name-to-string map, no raw close."""
+    base = make_evidence(result="0.120000")
+    not_a_map = base.model_copy(update={"inputs": ["current.revenue"]})
+    assert check_evidence(not_a_map, expected_result="0.120000") == (
+        "evidence field 'inputs' is not a map"
+    )
+    blank_name = base.model_copy(update={"inputs": {"  ": "1000"}})
+    assert check_evidence(blank_name, expected_result="0.120000") == (
+        "evidence inputs contain an empty input name"
+    )
+    non_string = base.model_copy(update={"inputs": {"current.revenue": 1000}})
+    assert check_evidence(non_string, expected_result="0.120000") == (
+        "evidence input 'current.revenue' is not a string"
+    )
+    raw_close = base.model_copy(update={"inputs": {"share_price": "987.65"}})
+    assert check_evidence(raw_close, expected_result="0.120000") == (
+        "evidence input 'share_price' must be withheld, not a raw price"
+    )
+    prefixed_close = base.model_copy(update={"inputs": {"current.share_price": "987.65"}})
+    assert check_evidence(prefixed_close, expected_result="0.120000") == (
+        "evidence input 'current.share_price' must be withheld, not a raw price"
+    )
+    withheld = base.model_copy(update={"inputs": {"share_price": "withheld"}})
+    assert check_evidence(withheld, expected_result="0.120000") is None
+    # An empty inputs map stays allowed (honestly-unavailable figures).
+    assert check_evidence(base, expected_result="0.120000") is None
+
+
+def test_unknown_output_label_is_a_gap() -> None:
+    """AUD-048: output_label must be a known FR-9 classification."""
+    base = make_evidence(result="0.120000")
+    unknown = base.model_copy(update={"output_label": "guessed"})
+    assert check_evidence(unknown, expected_result="0.120000") == (
+        "evidence output_label 'guessed' is not a known label"
+    )
+    for label in (
+        "provider_retrieved",
+        "system_calculated",
+        "rule_produced",
+        "llm_generated",
+    ):
+        labelled = base.model_copy(update={"output_label": label})
+        assert check_evidence(labelled, expected_result="0.120000") is None
+
+
+def test_unsupported_contract_version_is_a_gap() -> None:
+    """AUD-048: an unknown contract version is not silently trusted."""
+    base = make_evidence(result="0.120000")
+    assert base.contract_version == "1.0.0"
+    empty = base.model_copy(update={"contract_version": "  "})
+    assert check_evidence(empty, expected_result="0.120000") == (
+        "evidence field 'contract_version' is empty"
+    )
+    future = base.model_copy(update={"contract_version": "2.0.0"})
+    assert check_evidence(future, expected_result="0.120000") == (
+        "evidence contract_version '2.0.0' is not a supported version"
     )

@@ -279,7 +279,7 @@ export function PeersScreen({
               </form>
             </div>
           </details>
-          <section className="panel stack" aria-label={t("peers.companiesHeading")}>
+          <section className="panel stack">
             <h2>{t("peers.companiesHeading")}</h2>
             <div
               className="table-scroll"
@@ -424,7 +424,7 @@ export function PeersScreen({
                   />
                 );
               })}
-              <section className="panel stack" aria-label={t("peers.summaryHeading")}>
+              <section className="panel stack">
                 <h2>{t("peers.summaryHeading")}</h2>
                 <div
                   className="table-scroll"

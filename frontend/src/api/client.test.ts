@@ -1126,12 +1126,35 @@ describe("client", () => {
     expect(seen.every((url) => !url.includes("/analysis/companies/"))).toBe(true);
   });
 
-  test("askAssistant needs a company", async () => {
-    await expect(
-      askAssistant("Why is AAPL's P/E above the peer median?", "en"),
-    ).rejects.toMatchObject({
-      code: "not_available",
-    });
+  test("askAssistant without a company asks the standalone endpoint", async () => {
+    const seen: { url: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      mockFetch((url, init) => {
+        seen.push({ url, body: JSON.parse(String(init?.body ?? "{}")) as unknown });
+        if (url.endsWith("/assistant/ask")) {
+          return {
+            answer: {
+              answer_text: "Net margin: Net income / Revenue.",
+              mode: "deterministic_fallback",
+              claims: [],
+              cited_evidence: [],
+            },
+            history_id: "h-standalone-1",
+            input_method: "typed",
+            contract_version: "1.0.0",
+          };
+        }
+        return {};
+      }),
+    );
+    const answer = await askAssistant("What is net margin?", "en");
+    expect(answer.text).toBe("Net margin: Net income / Revenue.");
+    expect(answer.historyId).toBe("h-standalone-1");
+    expect(answer.figures).toEqual([]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].url).toContain("/api/v1/assistant/ask");
+    expect(seen[0].body).toMatchObject({ question: "What is net margin?", company_id: null });
   });
 
   test("askAssistant maps a verified backend answer", async () => {

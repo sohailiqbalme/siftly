@@ -1,6 +1,7 @@
 # m3_analysis — public Python facade. Other modules import only this file.
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -21,6 +22,36 @@ from app.modules.m3_analysis.domain.errors import AnalysisDomainError, MetricUna
 from app.modules.m3_analysis.domain.inputs import PRICE_METRIC_IDS, FormulaInputs
 from app.modules.m3_analysis.domain.outcome import FORMULA_VERSION
 from app.modules.m3_analysis.domain.registry import metric_definitions
+
+
+@dataclass(frozen=True)
+class MetricCatalogueEntry:
+    """One published formula-catalogue entry, without its calculator.
+
+    The standalone assistant (M8) explains what a figure means from
+    this catalogue alone — name, group, unit and formula text from
+    `config/metrics.yaml` plus the registry — never a company value.
+    """
+
+    metric_id: str
+    name: str
+    group: str
+    unit: str
+    formula: str
+
+
+def list_metric_catalogue() -> tuple[MetricCatalogueEntry, ...]:
+    """Return the published metric catalogue in registry order."""
+    return tuple(
+        MetricCatalogueEntry(
+            metric_id=definition.metric_id,
+            name=definition.name,
+            group=definition.group,
+            unit=definition.unit,
+            formula=definition.formula,
+        )
+        for definition in metric_definitions()
+    )
 
 
 def _load_validated_inputs(
@@ -154,9 +185,11 @@ __all__ = [
     "FORMULA_VERSION",
     "PRICE_METRIC_IDS",
     "AnalysisDomainError",
+    "MetricCatalogueEntry",
     "calculate_and_persist_metrics",
     "calculate_metrics",
     "get_latest_metric",
     "list_latest_metrics",
+    "list_metric_catalogue",
     "recompute_metric",
 ]

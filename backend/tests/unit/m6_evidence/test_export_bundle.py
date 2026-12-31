@@ -19,9 +19,10 @@ import pytest
 
 from app.contracts.canonical import Company, FinancialStatement, PriceBar
 from app.contracts.export_bundle import EvidenceBundle
+from app.contracts.report import CompanyReport
 from app.modules.m3_analysis.domain.engine import calculate_company_metrics
 from app.modules.m6_evidence.domain.export_bundle import build_evidence_bundle
-from app.modules.m6_evidence.domain.export_csv import CSV_COLUMNS, bundle_to_csv
+from app.modules.m6_evidence.domain.export_csv import CSV_COLUMNS, _safe_cell, bundle_to_csv
 from app.modules.m6_evidence.domain.report_builder import build_report
 from tests.unit.m3_analysis.example_inputs import (
     EXAMPLE_CURRENT,
@@ -292,3 +293,191 @@ def test_recompute_cli_clean_bundle_exit_zero(tmp_path: Path) -> None:
     path.write_text(_bundle().model_dump_json(indent=2), encoding="utf-8")
     assert module.main([str(path)]) == 0
     assert module.main([str(tmp_path / "missing.json")]) == 2
+
+
+def test_safe_cell_neutralises_formula_starters() -> None:
+    """AUD-034: every formula starter, incl. '-', is forced to text."""
+    for payload in (
+        "=1+1",
+        "+1+1",
+        "-1+1",
+        "-2+3+cmd|' /C calc'!A0",
+        "@SUM(A1:A10)",
+        "|calc",
+        "%1+1",
+        "\t=1+1",
+        "\r=1+1",
+        "  =1+1",
+        " -1+1",
+        "- 1",
+        "--1",
+        "-",
+    ):
+        assert _safe_cell(payload) == "'" + payload, payload
+
+
+def test_safe_cell_preserves_plain_numbers() -> None:
+    """AUD-034: plain negative figures/inputs stay numeric, byte-exact."""
+    for number in ("-1000", "-0.12", "-.5", "-1.", "-1.5e-3", "0", "1000", "0.12"):
+        assert _safe_cell(number) == number
+    assert _safe_cell("") == ""
+    assert _safe_cell("revenue") == "revenue"
+    assert _safe_cell("2024-09-30") == "2024-09-30"
+    assert _safe_cell("withheld") == "withheld"
+
+
+def test_csv_neutralises_every_text_cell() -> None:
+    """AUD-034: injection is escaped in all columns, not just name/formula."""
+    bundle = _bundle()
+    metric = bundle.metrics[0]
+    poisoned_input = metric.inputs[0].model_copy(
+        update={
+            "name": "=input_name",
+            "value": "-1+1",
+            "source_filing": "@filing",
+            "provider": "+provider",
+            "source_concept": "-concept",
+        }
+    )
+    negative_input = metric.inputs[0].model_copy(update={"name": "net_income", "value": "-120"})
+    poisoned_metric = metric.model_copy(
+        update={
+            "name": "-metric",
+            "value": "-0.12",
+            "unit": "=unit",
+            "formula": "=formula",
+            "formula_version": "@version",
+            "inputs": [poisoned_input, negative_input],
+        }
+    )
+    finding = bundle.findings[0]
+    poisoned_finding = finding.model_copy(
+        update={
+            "name": "=finding",
+            "threshold_version": "-threshold",
+            "inputs": [finding.inputs[0].model_copy(update={"value": "=finding_input"})]
+            if finding.inputs
+            else [],
+        }
+    )
+    poisoned = bundle.model_copy(
+        update={"metrics": [poisoned_metric], "findings": [poisoned_finding]}
+    )
+    rows = list(csv.DictReader(io.StringIO(bundle_to_csv(poisoned))))
+    metric_rows = [r for r in rows if r["section"] == "metric"]
+    assert metric_rows[0]["name"] == "'-metric"
+    assert metric_rows[0]["value"] == "-0.12"  # plain negative preserved
+    assert metric_rows[0]["unit"] == "'=unit"
+    assert metric_rows[0]["formula"] == "'=formula"
+    assert metric_rows[0]["version"] == "'@version"
+    assert metric_rows[0]["input_name"] == "'=input_name"
+    assert metric_rows[0]["input_value"] == "'-1+1"
+    assert metric_rows[0]["source_filing"] == "'@filing"
+    assert metric_rows[0]["provider"] == "'+provider"
+    assert metric_rows[0]["source_concept"] == "'-concept"
+    assert metric_rows[1]["input_value"] == "-120"  # plain negative preserved
+    finding_rows = [r for r in rows if r["section"] == "finding"]
+    assert finding_rows[0]["name"] == "'=finding"
+    assert finding_rows[0]["threshold_version"] == "'-threshold"
+    if finding.inputs:
+        assert finding_rows[0]["input_value"] == "'=finding_input"
+
+
+def _report_and_statements() -> tuple[CompanyReport, list[FinancialStatement]]:
+    """The synthetic report snapshot plus the statements it was built from."""
+    company = _company()
+    statements = _statements()
+    metrics = calculate_company_metrics(company, statements, [])
+    report = build_report(
+        report_id="report-test-1",
+        company_id="comp-test",
+        created_at=datetime(2024, 10, 15, 12, 0, tzinfo=UTC),
+        metrics=metrics,
+        findings=[make_finding()],
+        comparison=make_comparison(),
+        data_quality=make_data_quality_report(),
+    )
+    return report, statements
+
+
+def test_prior2_comes_from_snapshot_not_restated_live_statements() -> None:
+    """AUD-023: a live M2 restatement cannot change exported prior2 inputs."""
+    report, statements = _report_and_statements()
+    company = _company()
+    clean = build_evidence_bundle(report, company, statements, exported_at=EXPORTED_AT)
+    piotroski = next(
+        m for m in clean.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
+    )
+    prior2_revenue = next(i for i in piotroski.inputs if i.name == "revenue" and i.role == "prior2")
+    assert prior2_revenue.value == "850"
+    assert prior2_revenue.period_end == date(2022, 9, 30)
+    assert prior2_revenue.source_filing == "accn-test-2022"
+    # Filed date is not frozen in the snapshot: honestly empty.
+    assert prior2_revenue.filed_at is None
+
+    restated = [
+        stmt.model_copy(
+            update={
+                "items": {
+                    **stmt.items,
+                    "revenue": Decimal("999999"),
+                    "restated_only": Decimal("7"),
+                },
+                "filing_reference": "accn-restated-2022",
+            }
+        )
+        if stmt.period_end.year == 2022
+        else stmt
+        for stmt in statements
+    ]
+    exported = build_evidence_bundle(report, company, restated, exported_at=EXPORTED_AT)
+    piotroski_after = next(
+        m for m in exported.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
+    )
+    prior2_after = [i for i in piotroski_after.inputs if i.role == "prior2"]
+    assert {i.name: i.value for i in prior2_after} == {
+        i.name: i.value for i in piotroski.inputs if i.role == "prior2"
+    }
+    assert all(i.name != "restated_only" for i in piotroski_after.inputs)
+    # Current/prior frozen sets are likewise closed to live-only names.
+    margin_after = next(
+        m for m in exported.metrics if m.metric_id == "MET-005" and m.period_end.year == 2022
+    )
+    assert all(i.name != "restated_only" for i in margin_after.inputs)
+    current_revenue = next(
+        i for i in margin_after.inputs if i.name == "revenue" and i.role == "current"
+    )
+    assert current_revenue.value == "850"
+
+
+def test_prior2_live_fallback_for_snapshot_without_frozen_chain() -> None:
+    """AUD-023: legacy snapshots without the frozen chain still export prior2."""
+    report, statements = _report_and_statements()
+    company = _company()
+    # Strip the frozen prior_period_end chain, as a legacy snapshot would lack it.
+    stripped_results = [
+        row.model_copy(
+            update={
+                "evidence": row.evidence.model_copy(
+                    update={
+                        "inputs": {
+                            key: value
+                            for key, value in row.evidence.inputs.items()
+                            if key != "prior_period_end"
+                        }
+                    }
+                )
+            }
+        )
+        for row in report.metrics.results
+    ]
+    legacy_report = report.model_copy(
+        update={"metrics": report.metrics.model_copy(update={"results": stripped_results})}
+    )
+    bundle = build_evidence_bundle(legacy_report, company, statements, exported_at=EXPORTED_AT)
+    piotroski = next(
+        m for m in bundle.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
+    )
+    prior2_revenue = next(i for i in piotroski.inputs if i.name == "revenue" and i.role == "prior2")
+    assert prior2_revenue.value == "850"
+    assert prior2_revenue.source_filing == "accn-test-2022"

@@ -49,7 +49,13 @@ from app.modules.m8_assistant.adapters.speech_factory import (
     build_default_speech_adapter,
     voice_caps,
 )
-from app.modules.m8_assistant.domain import draft_builder, premise, query_guard, templates
+from app.modules.m8_assistant.domain import (
+    draft_builder,
+    premise,
+    query_guard,
+    standalone,
+    templates,
+)
 from app.modules.m8_assistant.domain.audio_container import (
     detect_audio_extension,
 )
@@ -984,6 +990,81 @@ def ask_question(
     )
 
 
+def ask_standalone_question(
+    db: Session,
+    user: User,
+    question: str,
+    *,
+    language: str | None = None,
+    company_id: str | None = None,
+    peer_company_ids: list[str] | None = None,
+    input_method: InputMethod = "typed",
+    speak_answer: bool = False,
+) -> AssistantAnswer:
+    """Ask one question with an optional company (FR-12, FR-19).
+
+    With `company_id` this is exactly the company ask. Without one it
+    answers educational, methodology, and product-help questions
+    deterministically from the published formula catalogue and risk
+    config (`domain/standalone.py`) — no LLM, no company figure, and
+    an honest not-available answer for a company-specific question.
+    Either way the answer is saved to the asker's history (login is
+    required by the router); a standalone row carries a null company.
+
+    Language: an explicit choice wins. Otherwise the question's own
+    script decides — Urdu script answers in Urdu, Roman Urdu answers
+    in Roman Urdu (stored language "ur") — then the user's preference,
+    then English.
+    """
+    clean_question = question.strip()
+    if not clean_question:
+        raise AssistantDomainError("validation_error", 422)
+    if company_id is not None:
+        return ask_question(
+            db,
+            user,
+            company_id,
+            clean_question,
+            language=language,
+            peer_company_ids=peer_company_ids,
+            input_method=input_method,
+            speak_answer=speak_answer,
+        )
+    if peer_company_ids:
+        # Peers only mean something against a selected company.
+        raise AssistantDomainError("validation_error", 422)
+    roman = False
+    if language is not None:
+        resolved_language = _resolve_language(language, user)
+    else:
+        script = standalone.detect_script(clean_question)
+        if script == "roman":
+            resolved_language = "ur"
+            roman = True
+        elif script == "ur":
+            resolved_language = "ur"
+        else:
+            resolved_language = _resolve_language(None, user)
+    explanation = standalone.answer_standalone_question(
+        clean_question, resolved_language, roman=roman
+    )
+    entry = new_history_entry(
+        user_id=user.id,
+        company_id=None,
+        question=clean_question,
+        input_method=input_method,
+        language=resolved_language,
+        answer=explanation,
+    )
+    repository.save_entry(db, entry)
+    return AssistantAnswer(
+        answer=explanation,
+        history_id=entry.id,
+        input_method=input_method,
+        speak_text=explanation.answer_text if speak_answer else None,
+    )
+
+
 def ask_question_by_voice(
     db: Session,
     user: User,
@@ -1058,6 +1139,7 @@ __all__ = [
     "Transcription",
     "ask_question",
     "ask_question_by_voice",
+    "ask_standalone_question",
     "get_history_entry",
     "list_history",
     "transcribe_audio",

@@ -1324,6 +1324,14 @@ export async function hasVerifiedReport(ticker: string): Promise<boolean> {
   return hasVerifiedReportForCompany(company);
 }
 
+/**
+ * Ask the assistant. With a ticker the question goes to that company's
+ * verified analysis; without one it goes to the standalone assistant
+ * (POST /api/v1/assistant/ask, company_id null), which answers
+ * educational/methodology/product-help questions deterministically and
+ * honestly asks for a company on a company-specific question. Both
+ * paths require login and save to the asker's history.
+ */
 export async function askAssistant(
   question: string,
   language: "en" | "ur",
@@ -1340,11 +1348,7 @@ export async function askAssistant(
       isAdvice: true,
     };
   }
-  if (!ticker) {
-    return notAvailable();
-  }
-  const company = await resolveBackendCompany(ticker);
-  const data = await requestJson<{
+  type AskResponse = {
     answer: {
       answer_text: string;
       mode: string;
@@ -1356,15 +1360,33 @@ export async function askAssistant(
       }[];
     };
     history_id: string;
-  }>(`/api/v1/assistant/companies/${encodeURIComponent(company.company_id)}/ask`, {
-    method: "POST",
-    body: JSON.stringify({
-      question,
-      language,
-      peer_company_ids: null,
-      speak_answer: false,
-    }),
-  });
+  };
+  if (!ticker) {
+    const data = await requestJson<AskResponse>("/api/v1/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify({
+        question,
+        language,
+        company_id: null,
+        peer_company_ids: null,
+        speak_answer: false,
+      }),
+    });
+    return { ...mapAssistantAnswer(data), isAdvice: false };
+  }
+  const company = await resolveBackendCompany(ticker);
+  const data = await requestJson<AskResponse>(
+    `/api/v1/assistant/companies/${encodeURIComponent(company.company_id)}/ask`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        question,
+        language,
+        peer_company_ids: null,
+        speak_answer: false,
+      }),
+    },
+  );
   return { ...mapAssistantAnswer(data), isAdvice: false };
 }
 

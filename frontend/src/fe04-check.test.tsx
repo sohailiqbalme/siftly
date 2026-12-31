@@ -1307,10 +1307,10 @@ describe("FE-04 CHECK comparison, assistant, personal", () => {
     expect(document.body.textContent).toMatch(/SYN1|Synthetic One/);
   });
 
-  test("fe04.92.recovery no company chosen asks first, sends nothing", async () => {
+  test("fe04.92.recovery no company chosen still allows standalone questions", async () => {
     assistant(null);
-    expect(await screen.findByText("Choose a company first to ask the assistant.")).toBeDefined();
-    expect(m.ask).not.toHaveBeenCalled();
+    expect(await screen.findByLabelText("Your question")).toBeDefined();
+    expect(screen.queryByText("Choose a company first to ask the assistant.")).toBeNull();
   });
 
   test("fe04.94.primary answer verification shows the verifier result", async () => {

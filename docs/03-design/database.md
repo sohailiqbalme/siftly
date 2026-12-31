@@ -44,7 +44,7 @@ PostgreSQL 18 in the local Docker Compose container (SQLAlchemy 2.x typed `Mappe
 - **`reports`**: `id` (PK, = report id = snapshot id, FK → `analysis_snapshots.id`), `company_id` (FK → `companies.id`), `report_json` (JSON: the assembled `CompanyReport`, Decimals stored as strings), `created_at` (immutable).
 
 ## Implemented Tables (Step 10 / M8 — `0005_m8_assistant_history.py`)
-- **`assistant_history`**: `id` (PK), `user_id` (FK → `users.id` ON DELETE CASCADE), `company_id` (FK → `companies.id` ON DELETE CASCADE), `question`, `input_method` (`typed` | `spoken`), `language` (`en` | `ur`), `answer_json` (JSON: the full `VerifiedExplanation`, Decimals as strings), `created_at` (immutable, append-only).
+- **`assistant_history`**: `id` (PK), `user_id` (FK → `users.id` ON DELETE CASCADE), `company_id` (FK → `companies.id` ON DELETE CASCADE, nullable since `0015_assistant_history_optional_company` — null for a standalone no-company ask, never a placeholder), `question`, `input_method` (`typed` | `spoken`), `language` (`en` | `ur`), `answer_json` (JSON: the full `VerifiedExplanation`, Decimals as strings), `created_at` (immutable, append-only).
 
 ## Implemented Tables (Night T5 / M1 — `0008_filing_event_evidence.py`)
 - **`filing_event_checks`**: `id` (PK), `company_id` (FK → `companies.id` ON DELETE CASCADE), `observation_id` (`OBS-001`), `observation_version` (config version), `status` (`events_found` | `none_found` | `not_available`, CHECK-enforced since `0013`), `checked_from`/`checked_to` (DATE, null only for `not_available`), `checked_at` (UTC, nullable), `source` (`SEC_EDGAR`), `created_at` (immutable, append-only — one row per ingestion feed check).

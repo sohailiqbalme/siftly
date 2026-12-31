@@ -122,14 +122,16 @@ class AssistantHistoryEntry(BaseModel):
 
     The stored shape of one `assistant_history` row: the answer is the
     full `VerifiedExplanation`, so a history read returns exactly what
-    was answered, with its citations and notice key.
+    was answered, with its citations and notice key. `company_id` is
+    null for a standalone (no-company) educational ask; it is never a
+    guessed or placeholder company.
     """
 
     model_config = STRICT_FROZEN_CONFIG
 
     id: str = Field(min_length=1)
     user_id: str = Field(min_length=1)
-    company_id: str = Field(min_length=1)
+    company_id: str | None = Field(default=None, min_length=1)
     question: str = Field(min_length=1)
     input_method: InputMethod
     language: AssistantLanguage = "en"

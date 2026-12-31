@@ -52,12 +52,21 @@ _FINANCIAL_CONTEXT_WORDS: tuple[str, ...] = (
     "موازنہ",
     "کمپنی",
     "اسٹاک",
+    # Roman Urdu financial words: profit, debt, cash, risk, shares.
+    "munafa",
+    "qarz",
+    "naqdi",
+    "khatra",
+    "hissay",
+    "hisse",
 )
 
 _GREETING_ONLY = re.compile(
     r"^(?:hi+|hello+|hey+|hii+|helo|good\s+(?:morning|afternoon|evening)|"
     r"assalam(?:\s*o?\s*alaikum)?|salam|thanks|thank\s+you|ok|okay|bye|goodbye|"
     r"how\s+are\s+you|how\s+r\s+u|what'?s\s+up|"
+    # Roman Urdu greetings: "aap kaise hain" (how are you), "shukriya".
+    r"aap\s+kaise\s+hain|kaise\s+ho|shukriya|"
     r"سلام|السلام\s+علیکم|شکریہ|آپ\s+کیسے\s+ہیں)[\s!.,?؟]*$",
     re.IGNORECASE,
 )
@@ -79,6 +88,13 @@ _SYSTEM_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"آپ\s+کیا\s+کر\s+سکتے\s+ہیں",
         r"یہ\s+سسٹم\s+کیسے\s+کام\s+کرتا\s+ہے",
         r"^\s*مدد[\s!.,?؟]*$",
+        # Roman Urdu: "aap kaun hain" (who are you), "kya kar sakte
+        # ho" (what can you do), "yeh system/app kaise kaam karta hai".
+        r"\b(?:aap|tum)\s+kaun\s+(?:hain|ho)\b",
+        r"\bkya\s+kar\s+sakte\s+(?:ho|hain)\b",
+        r"\b(?:yeh|ye|is)\s+(?:system|app|platform|assistant)\s+kaise\s+kaam\s+karta\s+hai\b",
+        r"\bdata\s+kahan\s+se\s+(?:aata|ata)\s+hai\b",
+        r"^\s*madad[\s!.,?]*$",
     )
 )
 
@@ -99,6 +115,12 @@ _PERSONAL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"میرا\s+ای\s*میل",
         r"میری\s+تنخواہ",
         r"میرا\s+بینک",
+        # Roman Urdu: "mera naam" (my name), "main kaun hoon" (who am
+        # I), "meri umar/tankhwah" (my age/salary), "mera bank".
+        r"\bmera\s+naam\b",
+        r"\bmain\s+kaun\s+hoon\b",
+        r"\bmeri\s+(?:umar|tankhwah|salary)\b",
+        r"\bmera\s+(?:bank|email|phone|number)\b",
     )
 )
 

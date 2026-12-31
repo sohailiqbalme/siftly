@@ -27,13 +27,7 @@ function blobToBase64(blob: Blob): Promise<string | null> {
  * transcription only. Either way the transcript lands in the
  * editable box and nothing is asked until the user sends it.
  */
-export function useVoiceInput({
-  ticker,
-  language,
-}: {
-  ticker: string | null;
-  language: "en" | "ur";
-}) {
+export function useVoiceInput({ language }: { language: "en" | "ur" }) {
   const { t } = useTranslation();
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
@@ -77,7 +71,8 @@ export function useVoiceInput({
    * a transcription failure asks the user to record again or type.
    */
   const transcribeRecording = async (blob: Blob) => {
-    if (ticker === null) return;
+    // Transcription is company-free; the sent transcript asks either
+    // the company assistant or the standalone one.
     // PROVISIONAL cap (decision D75): reject oversized audio before
     // base64-encoding it.
     if (blob.size > VOICE_MAX_BLOB_BYTES) {

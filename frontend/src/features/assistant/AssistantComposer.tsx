@@ -12,6 +12,7 @@ import { speechRecognitionConstructor } from "./speechRecognition";
  * editable transcript box, voice errors and the guardrails line.
  */
 export function AssistantComposer({
+  standalone = false,
   question,
   setQuestion,
   inputRef,
@@ -30,6 +31,8 @@ export function AssistantComposer({
   setTranscript,
   voiceError,
 }: {
+  /** No company selected: educational starters and placeholder. */
+  standalone?: boolean;
   question: string;
   setQuestion: (question: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -49,7 +52,13 @@ export function AssistantComposer({
   voiceError: ApiError | null;
 }) {
   const { t, i18n } = useTranslation();
-  const starters = [t("assistant.starter1"), t("assistant.starter2"), t("assistant.starter3")];
+  const starters = standalone
+    ? [
+        t("assistant.starterStandalone1"),
+        t("assistant.starterStandalone2"),
+        t("assistant.starterStandalone3"),
+      ]
+    : [t("assistant.starter1"), t("assistant.starter2"), t("assistant.starter3")];
   return (
     <>
       <div className="glass-panel stack">
@@ -79,7 +88,11 @@ export function AssistantComposer({
             type="text"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder={t("assistant.questionPlaceholder")}
+            placeholder={t(
+              standalone
+                ? "assistant.questionPlaceholderStandalone"
+                : "assistant.questionPlaceholder",
+            )}
             maxLength={1000}
           />
         </div>

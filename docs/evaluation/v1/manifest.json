@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "count": 1348,
+  "sha256": "0c1104eb5e40b23ff749970b36f1bfc685dfe8a9e02c6844c4ea0864e11d45c7",
+  "rubric": "RUBRIC-V1 (rubric.md, frozen)",
+  "split_rule": "held_out iff sha256(id)[0] % 5 == 0",
+  "held_out": 294,
+  "dev": 1054,
+  "source_metrics": "config/metrics.yaml v1.1.0 MET-001..MET-026 (siftly-master fbf745e, read-only)",
+  "source_companies": "config/companies.yaml 30 tickers (proposed/unapproved per that file)",
+  "human_ratings": "none - no fabricated human ratings"
+}

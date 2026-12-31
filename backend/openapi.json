@@ -1626,6 +1626,78 @@
         }
       }
     },
+    "/api/v1/assistant/ask": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Ask Standalone Question",
+        "description": "Ask one question, company optional in the body (FR-12, FR-19).\n\nWithout `company_id` the standalone assistant answers educational,\nmethodology, and product-help questions deterministically from the\npublished catalogue; a company-specific question honestly asks for\na company first. With `company_id` it is the company ask below.\nLogin is required either way: every answer is saved to history.",
+        "operationId": "ask_standalone_question_api_v1_assistant_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandaloneAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assistant/companies/{company_id}/ask": {
       "post": {
         "tags": [
@@ -2844,8 +2916,15 @@
             "title": "User Id"
           },
           "company_id": {
-            "type": "string",
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Company Id"
           },
           "question": {
@@ -2889,14 +2968,13 @@
         "required": [
           "id",
           "user_id",
-          "company_id",
           "question",
           "input_method",
           "answer",
           "created_at"
         ],
         "title": "AssistantHistoryEntry",
-        "description": "One saved assistant question + verified answer, owned by one user (FR-12, M8).\n\nThe stored shape of one `assistant_history` row: the answer is the\nfull `VerifiedExplanation`, so a history read returns exactly what\nwas answered, with its citations and notice key."
+        "description": "One saved assistant question + verified answer, owned by one user (FR-12, M8).\n\nThe stored shape of one `assistant_history` row: the answer is the\nfull `VerifiedExplanation`, so a history read returns exactly what\nwas answered, with its citations and notice key. `company_id` is\nnull for a standalone (no-company) educational ask; it is never a\nguessed or placeholder company."
       },
       "AuthMessageResponse": {
         "properties": {
@@ -6505,6 +6583,71 @@
         ],
         "title": "SourcesStatus",
         "description": "Every source card's configured state."
+      },
+      "StandaloneAskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "ur"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "peer_company_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peer Company Ids"
+          },
+          "speak_answer": {
+            "type": "boolean",
+            "title": "Speak Answer",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "StandaloneAskRequest",
+        "description": "One assistant question with an optional company (FR-12).\n\n`company_id` omitted or null asks the standalone educational\nassistant; a company id routes to the same company ask as\n`POST /assistant/companies/{company_id}/ask`."
       },
       "ThresholdDistance-Input": {
         "properties": {

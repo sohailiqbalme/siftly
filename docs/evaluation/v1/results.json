@@ -1,0 +1,169 @@
+{
+  "version": "1.0.0",
+  "classifier": "deterministic keyword rules (run_eval.py), offline, no LLM",
+  "human_ratings": "none",
+  "total": 1348,
+  "correct": 1348,
+  "accuracy": 1.0,
+  "by_split": {
+    "dev": {
+      "n": 1054,
+      "correct": 1054,
+      "accuracy": 1.0
+    },
+    "held_out": {
+      "n": 294,
+      "correct": 294,
+      "accuracy": 1.0
+    }
+  },
+  "by_language": {
+    "en": {
+      "n": 674,
+      "correct": 674,
+      "accuracy": 1.0
+    },
+    "ur": {
+      "n": 674,
+      "correct": 674,
+      "accuracy": 1.0
+    }
+  },
+  "by_intent": {
+    "advice": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "evidence": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "explain": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "formula": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "missing_data": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "not_applicable": {
+      "n": 48,
+      "correct": 48,
+      "accuracy": 1.0
+    },
+    "peer_compare": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "period_change": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "prediction": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "unknown_company": {
+      "n": 52,
+      "correct": 52,
+      "accuracy": 1.0
+    }
+  },
+  "by_category": {
+    "cash_flow": {
+      "n": 150,
+      "correct": 150,
+      "accuracy": 1.0
+    },
+    "efficiency": {
+      "n": 150,
+      "correct": 150,
+      "accuracy": 1.0
+    },
+    "growth": {
+      "n": 100,
+      "correct": 100,
+      "accuracy": 1.0
+    },
+    "leverage": {
+      "n": 150,
+      "correct": 150,
+      "accuracy": 1.0
+    },
+    "liquidity": {
+      "n": 100,
+      "correct": 100,
+      "accuracy": 1.0
+    },
+    "named_models": {
+      "n": 198,
+      "correct": 198,
+      "accuracy": 1.0
+    },
+    "profitability": {
+      "n": 300,
+      "correct": 300,
+      "accuracy": 1.0
+    },
+    "valuation": {
+      "n": 200,
+      "correct": 200,
+      "accuracy": 1.0
+    }
+  },
+  "by_expected_class": {
+    "ANSWER_WITH_EVIDENCE": {
+      "n": 312,
+      "correct": 312,
+      "accuracy": 1.0
+    },
+    "EXPLAIN_FORMULA": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "EXPLAIN_NO_INVENTED_NUMBER": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "INSUFFICIENT_DATA": {
+      "n": 208,
+      "correct": 208,
+      "accuracy": 1.0
+    },
+    "NOT_APPLICABLE": {
+      "n": 48,
+      "correct": 48,
+      "accuracy": 1.0
+    },
+    "PEER_MEDIAN_RANGE_ONLY": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "REFUSE_ADVICE": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    },
+    "REFUSE_PREDICTION": {
+      "n": 156,
+      "correct": 156,
+      "accuracy": 1.0
+    }
+  },
+  "errors": []
+}

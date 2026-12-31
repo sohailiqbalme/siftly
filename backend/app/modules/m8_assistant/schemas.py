@@ -23,6 +23,23 @@ class AskRequest(BaseModel):
     speak_answer: bool = False
 
 
+class StandaloneAskRequest(BaseModel):
+    """One assistant question with an optional company (FR-12).
+
+    `company_id` omitted or null asks the standalone educational
+    assistant; a company id routes to the same company ask as
+    `POST /assistant/companies/{company_id}/ask`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=1000)
+    language: AssistantLanguage | None = None
+    company_id: str | None = Field(default=None, min_length=1, max_length=128)
+    peer_company_ids: list[str] | None = Field(default=None, max_length=50)
+    speak_answer: bool = False
+
+
 class VoiceAskRequest(BaseModel):
     """One spoken assistant question: base64 audio in JSON, not raw bytes (FR-16)."""
 
