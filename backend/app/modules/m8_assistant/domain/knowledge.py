@@ -110,7 +110,13 @@ class KnowledgeEntry:
     terms: tuple[str, ...]
     body_en: str
     body_ur: str
+    body_roman: str = ""
     owner_id: str | None = None
+    # Provenance beyond the collection: where in the repo the entry
+    # was authored from, what it supersedes, and why it was withdrawn.
+    source_doc: str = ""
+    supersedes: str | None = None
+    withdrawn_reason: str = ""
 
     @property
     def content_hash(self) -> str:
@@ -119,8 +125,17 @@ class KnowledgeEntry:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     def body(self, language: str) -> str:
-        """The entry text in the answer language (Urdu or English)."""
-        return self.body_ur if language == "ur" else self.body_en
+        """The entry text in the answer language.
+
+        "ur" is Urdu script, "roman" is Roman Urdu (falling back to
+        the English body only when no Roman wording is authored yet,
+        which the collection tests treat as a gap), else English.
+        """
+        if language == "ur":
+            return self.body_ur
+        if language == "roman":
+            return self.body_roman or self.body_en
+        return self.body_en
 
     def is_current(self, on: date) -> bool:
         """True when the entry is inside its validity window on `on`."""
@@ -170,12 +185,19 @@ class KnowledgeBase:
             and entry.is_current(on)
         )
 
-    def withdraw(self, entry_id: str) -> KnowledgeBase:
-        """Return a new base with one entry withdrawn and re-indexed."""
+    def withdraw(self, entry_id: str, *, reason: str = "") -> KnowledgeBase:
+        """Return a new base with one entry withdrawn and re-indexed.
+
+        The withdrawal reason travels with the entry so a later audit
+        can see why it left the index; the entry itself is retained
+        (never deleted) for provenance.
+        """
         if entry_id not in self._by_id:
             raise KnowledgeConfigError(f"unknown knowledge entry {entry_id!r}")
         entries = tuple(
-            replace(entry, status="withdrawn") if entry.id == entry_id else entry
+            replace(entry, status="withdrawn", withdrawn_reason=reason)
+            if entry.id == entry_id
+            else entry
             for entry in self.entries
         )
         return KnowledgeBase(self.collections, entries, self.index_version + 1)
@@ -273,8 +295,10 @@ def parse_knowledge_base(raw: dict[str, object]) -> KnowledgeBase:
         valid_until_raw = item.get("valid_until")
         body_en = _text(item, "body_en", where)
         body_ur = _text(item, "body_ur", where)
+        body_roman_raw = item.get("body_roman")
+        body_roman = body_roman_raw.strip() if isinstance(body_roman_raw, str) else ""
         title = _text(item, "title", where)
-        _check_indexable_text(entry_id, title, body_en, body_ur)
+        _check_indexable_text(entry_id, title, body_en, body_ur, body_roman)
         entries.append(
             KnowledgeEntry(
                 id=entry_id,
@@ -292,6 +316,10 @@ def parse_knowledge_base(raw: dict[str, object]) -> KnowledgeBase:
                 terms=tuple(str(term).lower() for term in terms_raw),
                 body_en=body_en,
                 body_ur=body_ur,
+                body_roman=body_roman,
+                source_doc=str(item.get("source_doc") or ""),
+                supersedes=(str(item["supersedes"]) if item.get("supersedes") else None),
+                withdrawn_reason=str(item.get("withdrawn_reason") or ""),
             )
         )
     return KnowledgeBase(tuple(collections), tuple(entries))

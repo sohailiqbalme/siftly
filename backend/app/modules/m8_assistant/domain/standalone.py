@@ -99,6 +99,14 @@ _ROMAN_WORDS: frozenset[str] = frozenset(
         "chahiye",
         "munafa",
         "qarz",
+        "mehngai",
+        "kam",
+        "hua",
+        "hui",
+        "kitna",
+        "kitni",
+        "dikhao",
+        "saboot",
         "khulasa",
         "muqabla",
         "khatra",
@@ -302,10 +310,10 @@ def _retrieval_answer(
 
     Permission-filtered (authenticated caller, public/authenticated
     entries), relevance-floored, and bound to entry evidence. Roman
-    Urdu answers keep the entry's English body with metric names
-    unchanged, matching the catalogue convention; Urdu script gets
-    the Urdu body. A retrieval failure is not-available, never a
-    guessed answer (fault isolation).
+    Urdu questions get the entry's Roman Urdu body, Urdu script the
+    Urdu body, English the English body — the answer language is
+    bound to the question script (P09-039). A retrieval failure is
+    not-available, never a guessed answer (fault isolation).
     """
     try:
         base = load_knowledge_base()
@@ -321,7 +329,7 @@ def _retrieval_answer(
         return None
     hit = hits[0]
     entry = hit.entry
-    body = bounded_claim(entry, "en" if roman else language)
+    body = bounded_claim(entry, "roman" if roman else language)
     if not body:
         return None
     collection = base.collection(entry.collection)

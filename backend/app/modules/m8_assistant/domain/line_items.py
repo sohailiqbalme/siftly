@@ -151,6 +151,18 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         ("trade receivables", "receivables"),
     ),
     LineItem(
+        "operating_expenses",
+        "Operating expenses",
+        "عملی اخراجات",
+        ("operating expenses", "operating expense", "عملی اخراجات"),
+    ),
+    LineItem(
+        "operating_cash_flow",
+        "Operating cash flow",
+        "عملی نقد بہاؤ",
+        ("operating cash flow", "cash flow from operations", "عملی نقد بہاؤ"),
+    ),
+    LineItem(
         "interest_expense",
         "Interest expense",
         "سود کا خرچ",

@@ -287,6 +287,45 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "premise_correction": (
             "That premise is not correct — the verified evidence shows the following."
         ),
+        # Company-topic intros (P08-002/P09-035): each topic names what
+        # follows and what it does not claim, in plain words, no number.
+        "topic_debt": (
+            "Debt, from the reported borrowing lines. Each line is shown as "
+            "reported; there is no invented total when the filing does not "
+            "report one under that name."
+        ),
+        "topic_cash_flow": (
+            "Cash flow, from the reported cash lines. Profit and operating "
+            "cash flow are different figures: profit records sales and costs "
+            "when they are earned or incurred, and cash flow records cash "
+            "movement in the period."
+        ),
+        "topic_dividends": (
+            "Dividends, from the reported dividend lines. A past dividend "
+            "does not promise a future one."
+        ),
+        "topic_valuation": (
+            "Valuation figures, as calculated. They describe what the price "
+            "stands against; they do not say whether the share is cheap or "
+            "dear, and they are not advice."
+        ),
+        "topic_sources": (
+            "Sources for this company's figures. Every figure traces to the "
+            "filing below; open its evidence to see the reported inputs, "
+            "formula, period and version."
+        ),
+        "topic_profit": "Profit, from the reported profit lines and margins.",
+        "expertise_student": "In simple words: {measures}",
+        "expertise_analyst": (
+            "Analyst detail: the figure above is for the period named, from "
+            "the formula cited, on the reported inputs in its evidence. "
+            "Compare it only with the same period type and currency."
+        ),
+        "uncertainty_note": (
+            "What is not known here: anything the filing did not report "
+            "stays not available, and a later restatement can change a "
+            "figure. The evidence shows the period and version used."
+        ),
         "line_item_value": "{name} for the period ended {period_end}: {value}.",
         "line_item_citation": "Reported in the filing. Source: {source}.",
         "line_item_unavailable": (
@@ -498,6 +537,40 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "metric_citation": "فارمولا: {formula}۔ ماخذ: {source}۔",
         "metric_unavailable": "{name} برائے مدت اختتام {period_end}: دستیاب نہیں — {reason}۔",
         "premise_correction": "یہ مفروضہ درست نہیں ہے — تصدیق شدہ شواہد درج ذیل ہیں۔",
+        "topic_debt": (
+            "قرض، رپورٹ شدہ ادھار لائنوں سے۔ ہر لائن جیسی رپورٹ ہوئی ویسے ہی "
+            "دکھائی جاتی ہے؛ جب فائلنگ اس نام سے کل رقم رپورٹ نہیں کرتی تو "
+            "کوئی اندازے سے کل نہیں بنایا جاتا۔"
+        ),
+        "topic_cash_flow": (
+            "نقد بہاؤ، رپورٹ شدہ نقد لائنوں سے۔ منافع اور عملی نقد بہاؤ مختلف "
+            "اعداد ہیں: منافع فروخت اور لاگت اس وقت لکھتا ہے جب وہ ہوتی ہیں، "
+            "اور نقد بہاؤ مدت میں نقد حرکت لکھتا ہے۔"
+        ),
+        "topic_dividends": (
+            "منافع حصص، رپورٹ شدہ منافع حصص لائنوں سے۔ ماضی کا منافع حصص "
+            "مستقبل کے منافع حصص کا وعدہ نہیں کرتا۔"
+        ),
+        "topic_valuation": (
+            "قیمت کے اعداد، جیسے شمار ہوئے۔ یہ بتاتے ہیں کہ قیمت کس کے مقابل "
+            "کھڑی ہے؛ یہ نہیں کہتے کہ حصص سستا ہے یا مہنگا، اور یہ مشورہ نہیں ہے۔"
+        ),
+        "topic_sources": (
+            "اس کمپنی کے اعداد کے ماخذ۔ ہر عدد درج ذیل فائلنگ سے جڑا ہے؛ اس کے "
+            "شواہد کھولیں تو رپورٹ شدہ ان پٹ، فارمولا، مدت اور ورژن نظر آئے گا۔"
+        ),
+        "topic_profit": "منافع، رپورٹ شدہ منافع لائنوں اور تناسب سے۔",
+        "expertise_student": "سادہ الفاظ میں: {measures}",
+        "expertise_analyst": (
+            "تجزیہ کار تفصیل: اوپر کا عدد نامزد مدت کے لیے ہے، درج فارمولے سے، "
+            "اس کے شواہد میں رپورٹ شدہ ان پٹ پر۔ اس کا موازنہ صرف اسی قسم کی "
+            "مدت اور اسی کرنسی سے کریں۔"
+        ),
+        "uncertainty_note": (
+            "یہاں کیا معلوم نہیں: جو کچھ فائلنگ نے رپورٹ نہیں کیا وہ دستیاب "
+            "نہیں رہتا، اور بعد کی اصلاح عدد بدل سکتی ہے۔ شواہد استعمال شدہ "
+            "مدت اور ورژن دکھاتے ہیں۔"
+        ),
         "line_item_value": "{name} برائے مدت اختتام {period_end}: {value}۔",
         "line_item_citation": "فائلنگ میں رپورٹ شدہ۔ ماخذ: {source}۔",
         "line_item_unavailable": (
@@ -651,6 +724,47 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "کمپنی کے بھی میں اعداد کا مطلب اور جانچ کا طریقہ سمجھا سکتا ہوں۔"
         ),
     },
+    # Roman Urdu draft wording: same keys the draft builder needs,
+    # Latin script. The stored answer language stays "ur".
+    "roman": {
+        "not_available": "Is sawal ke liye tasdeeq shuda shawahid available nahi hain.",
+        "not_available_reason": (
+            "Is sawal ke liye tasdeeq shuda shawahid available nahi hain: {reason}."
+        ),
+        "unmatched": (
+            "Main is sawal ka jawab is company ke analysis se nahi de sakta. "
+            "Main us ke figures aur findings ki wazahat kar sakta hoon, sirf "
+            "tasdeeq shuda shawahid ki bunyad par."
+        ),
+        "metric_value": "{name} baraye period ended {period_end}: {value}.",
+        "metric_citation": "Formula: {formula}. Source: {source}.",
+        "metric_unavailable": (
+            "{name} baraye period ended {period_end}: not available — {reason}."
+        ),
+        "premise_correction": (
+            "Yeh mafrooza durust nahi hai — tasdeeq shuda shawahid darj zail hain."
+        ),
+        "line_item_value": "{name} baraye period ended {period_end}: {value}.",
+        "line_item_citation": "Filing mein reported. Source: {source}.",
+        "line_item_unavailable": (
+            "{name}: not available — yeh figure check kiye gaye period ke liye report nahi hua."
+        ),
+        "definition": "{name}: {formula}.",
+        "recorded_value": "Recorded value {value} hai.",
+        "comparison_target": "{name} baraye period ended {period_end}: {target_value}.",
+        "comparison_median": "Peer median {median} hai.",
+        "comparison_min": "Peer range ki kam se kam value {minimum} hai.",
+        "comparison_max": "Peer range ki zyada se zyada value {maximum} hai.",
+        "comparison_citation": "Formula: {formula}. Source: {source}.",
+        "comparison_unavailable": "{name}: muqabla mumkin nahi — {reason}.",
+        "reason_price": "price ka koi source abhi connected nahi hai",
+        "reason_missing_data": "is figure ke liye darkaar kuch data report nahi hua",
+        "reason_missing_prior": "pichle period ke figures report nahi hue",
+        "reason_zero": "is calculation ke liye darkaar ek figure zero tha",
+        "reason_not_applicable": "yeh figure is company par laagu nahi hota",
+        "reason_peers": "muqable ke qaabil peer figures kaafi nahi hain",
+        "reason_generic": "darkaar data available nahi tha",
+    },
 }
 
 
@@ -659,6 +773,43 @@ _TEMPLATES: dict[str, dict[str, str]] = {
 # was explicitly chosen. Metric names and formulas stay unchanged, as
 # they do in Urdu script (FR-17).
 _ROMAN_TEMPLATES: dict[str, str] = {
+    "premise_correction": ("Yeh mafrooza durust nahi hai — tasdeeq shuda shawahid darj zail hain."),
+    "topic_debt": (
+        "Qarz, reported udhaar lines se. Har line jaisi report hui waise hi "
+        "dikhai jati hai; jab filing is naam se kul raqam report nahi karti "
+        "to koi andazay se kul nahi banaya jata."
+    ),
+    "topic_cash_flow": (
+        "Cash flow, reported cash lines se. Munafa aur operating cash flow "
+        "mukhtalif figures hain: munafa sales aur cost us waqt likhta hai "
+        "jab woh hoti hain, aur cash flow period mein cash harkat likhta hai."
+    ),
+    "topic_dividends": (
+        "Dividends, reported dividend lines se. Maazi ka dividend mustaqbil "
+        "ke dividend ka wada nahi karta."
+    ),
+    "topic_valuation": (
+        "Valuation figures, jaise calculate hue. Yeh batate hain ke price "
+        "kis ke muqabil khari hai; yeh nahi kehte ke share sasta hai ya "
+        "mehnga, aur yeh mashwara nahi hai."
+    ),
+    "topic_sources": (
+        "Is company ke figures ke sources. Har figure darj zail filing se "
+        "jura hai; us ke evidence kholein to reported inputs, formula, "
+        "period aur version nazar aayega."
+    ),
+    "topic_profit": "Munafa, reported profit lines aur margins se.",
+    "expertise_student": "Simple words mein: {measures}",
+    "expertise_analyst": (
+        "Analyst detail: oopar ka figure naamzad period ke liye hai, darj "
+        "formula se, us ke evidence mein reported inputs par. Is ka muqabla "
+        "sirf usi qisam ke period aur usi currency se karein."
+    ),
+    "uncertainty_note": (
+        "Yahan kya maloom nahi: jo kuch filing ne report nahi kiya woh not "
+        "available rehta hai, aur baad ki islaah figure badal sakti hai. "
+        "Evidence istemal shuda period aur version dikhata hai."
+    ),
     "standalone_greeting": (
         "Assalam o alaikum! Main aap ka stock analysis assistant hoon.\n"
         "Aap ne abhi koi company select nahi ki, is liye main simple words mein "
@@ -1115,9 +1266,49 @@ def _display_value(language: str, metric_id: str, unit: str, value: Decimal) -> 
     return format_metric_value(metric_id, unit, value, language)
 
 
-def premise_correction_text(language: str) -> str:
+def premise_correction_text(language: str, *, roman: bool = False) -> str:
     """The explicit correction line for a contradicted premise (no number)."""
+    if roman:
+        return _ROMAN_TEMPLATES["premise_correction"]
     return _text(language, "premise_correction")
+
+
+def topic_text(language: str, topic: str, *, roman: bool = False) -> str:
+    """The plain intro line for one company topic (no number)."""
+    if roman:
+        return _ROMAN_TEMPLATES[f"topic_{topic}"]
+    return _text(language, f"topic_{topic}")
+
+
+def expertise_text(
+    language: str, expertise: str, metric_id: str = "", *, roman: bool = False
+) -> str:
+    """Student plain-meaning or analyst detail note (same facts, P09-041).
+
+    Student wording reuses the catalogue glossary line; analyst wording
+    names period/formula/inputs discipline. Neither states a new
+    figure, so the verified figure and citation stay identical.
+    """
+    if expertise == "student":
+        measures = metric_measures(language, metric_id, roman=roman)
+        if not measures:
+            return ""
+        template = (
+            _ROMAN_TEMPLATES["expertise_student"] if roman else _text(language, "expertise_student")
+        )
+        return template.format(measures=measures)
+    if expertise == "analyst":
+        if roman:
+            return _ROMAN_TEMPLATES["expertise_analyst"]
+        return _text(language, "expertise_analyst")
+    return ""
+
+
+def uncertainty_text(language: str, *, roman: bool = False) -> str:
+    """What is not known, stated plainly beside an answer (P08-009)."""
+    if roman:
+        return _ROMAN_TEMPLATES["uncertainty_note"]
+    return _text(language, "uncertainty_note")
 
 
 def line_item_value_line(

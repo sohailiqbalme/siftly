@@ -22,6 +22,7 @@ from app.modules.m1_acquisition.api import (
 UNSIGNED_LINE_ITEM_SEMANTICS: dict[str, str] = {
     "revenue": "reported sales/income line; negative revenue is not a presentation",
     "cost_of_goods_sold": "cost magnitude subtracted from revenue",
+    "operating_expenses": "reported operating-expenses total, a cost magnitude",
     "total_assets": "balance-sheet stock of assets",
     "current_assets": "balance-sheet stock of current assets",
     "current_liabilities": "balance-sheet stock of current liabilities",

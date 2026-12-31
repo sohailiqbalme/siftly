@@ -62,6 +62,11 @@ XBRL_CONCEPT_MAP: dict[str, tuple[str, ...]] = {
     ),
     "gross_profit": ("GrossProfit",),
     "operating_income": ("OperatingIncomeLoss", "ProfitLossFromOperatingActivities"),
+    # The reported operating-expenses total, as reported (D9(b)): never
+    # derived as gross profit minus operating income. Narrower lines
+    # (SellingGeneralAndAdministrativeExpense, ResearchAndDevelopment-
+    # Expense) are components, not this total, and stay unmapped.
+    "operating_expenses": ("OperatingExpenses",),
     "net_income": ("NetIncomeLoss", "ProfitLoss"),
     "income_tax_expense": ("IncomeTaxExpenseBenefit",),
     "pre_tax_income": (

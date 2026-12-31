@@ -93,8 +93,12 @@ from app.modules.m8_assistant.domain.history_policy import (
 )
 from app.modules.m8_assistant.domain.knowledge import load_knowledge_base
 from app.modules.m8_assistant.domain.line_items import line_item
-from app.modules.m8_assistant.domain.planner import QueryPlan, plan_query
-from app.modules.m8_assistant.domain.retrieval import RetrievalContext, search
+from app.modules.m8_assistant.domain.planner import QueryPlan, detect_expertise, plan_query
+from app.modules.m8_assistant.domain.retrieval import (
+    RetrievalContext,
+    bounded_claim,
+    search,
+)
 from app.modules.m8_assistant.domain.tools import (
     ToolContext,
     ToolExecutor,
@@ -102,6 +106,7 @@ from app.modules.m8_assistant.domain.tools import (
     ToolInput,
     ToolResult,
 )
+from app.modules.m8_assistant.domain.topics import Topic, detect_topic
 from app.modules.m8_assistant.models import AssistantConversationRow
 
 logger = logging.getLogger(__name__)
@@ -498,10 +503,18 @@ def _answer_metrics(
         if classification.period_year is not None:
             reason += f" for {classification.period_year}"
         return _not_available(language, reason=reason)
-    draft = draft_builder.draft_for_metrics(language, selected)
+    roman = standalone.detect_script(question) == "roman"
+    draft = draft_builder.draft_for_metrics("roman" if roman else language, selected)
     draft = _with_premise_correction(
         draft, language, premise.premise_contradicted(question, selected)
     )
+    expertise_note = templates.expertise_text(
+        language, detect_expertise(question), selected[0].metric_id, roman=roman
+    )
+    if expertise_note:
+        # Same figure, same citation; only the explanation depth
+        # changes between student and analyst wording.
+        draft = draft_builder.merge_drafts(draft, draft_builder.draft_for_note(expertise_note))
     if missing:
         # The "no result" note is a plain (no-claim) statement in the
         # draft, so it is verified like everything else — never text
@@ -943,6 +956,135 @@ def _answer_unmatched(
     )
 
 
+# Topic -> (reported line keys, metric ids) composed into one answer.
+_TOPIC_PARTS: dict[Topic, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "debt": (("long_term_debt", "short_term_debt"), ("MET-011", "MET-012", "MET-013")),
+    "cash_flow": ((), ("MET-014", "MET-015", "MET-016")),
+    "dividends": (("dividends_per_share", "dividends_paid"), ("MET-023",)),
+    "valuation": ((), ("MET-020", "MET-021", "MET-022", "MET-023")),
+    "profit": (("net_income", "operating_income"), ("MET-005", "MET-002")),
+    "sources": ((), ()),
+}
+
+
+def _answer_topic(
+    db: Session,
+    company_id: str,
+    question: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+    topic: Topic,
+) -> VerifiedExplanation:
+    """Answer one whole-topic company question from verified evidence.
+
+    Debt, cash flow, dividends, valuation and profit each compose
+    their own reported lines plus their own metrics, so the six
+    answers are distinct in substance, not one paragraph with the
+    heading changed (P09-035). Sources names the filing every figure
+    traces to. A missing line or metric stays not available in the
+    answer; nothing is derived or totalled by guess.
+    """
+    roman = standalone.detect_script(question) == "roman"
+    draft_language = "roman" if roman else language
+    intro = templates.topic_text(language, topic, roman=roman)
+    if topic == "sources":
+        return _answer_sources(db, company_id, language, intro)
+    results = _load_latest_metrics_or_none(db, company_id)
+    if not results:
+        return _not_available(
+            language, reason="no metric results have been saved for this company yet"
+        )
+    line_keys, metric_ids = _TOPIC_PARTS[topic]
+    drafts: list[CitedDraft] = [draft_builder.draft_for_note(intro)]
+    if line_keys:
+        answers = [
+            _resolve_line_item(results, key, classification.period_year, None) for key in line_keys
+        ]
+        drafts.append(draft_builder.draft_for_line_items(draft_language, answers))
+    selected, _missing = _select_results(results, metric_ids, classification.period_year, None)
+    if selected:
+        drafts.append(draft_builder.draft_for_metrics(draft_language, selected))
+    expertise_note = templates.expertise_text(
+        language,
+        detect_expertise(question),
+        selected[0].metric_id if selected else "",
+        roman=roman,
+    )
+    if expertise_note:
+        drafts.append(draft_builder.draft_for_note(expertise_note))
+    drafts.append(draft_builder.draft_for_note(templates.uncertainty_text(language, roman=roman)))
+    draft = draft_builder.merge_drafts(*drafts)
+    return _answer_with_llm_or_fallback(
+        db, company_id, question, draft, language, metric_results=selected
+    )
+
+
+def _answer_sources(
+    db: Session, company_id: str, language: AssistantLanguage, intro: str
+) -> VerifiedExplanation:
+    """Name the filing behind this company's figures (P09-035 sources).
+
+    The latest validated annual statement is the source of record:
+    provider, filing reference, period and filed date, bound as
+    Evidence. No source is invented when no statement is stored.
+    """
+    try:
+        statements = list_valid_statements(db, company_id)
+    except Exception:
+        return _not_available(language, reason="validated statements are not available")
+    if not statements:
+        return _not_available(language, reason="no validated filing is stored for this company")
+    annual = [row for row in statements if row.period_type == "annual"] or list(statements)
+    latest = max(annual, key=lambda row: (row.period_end, row.filed_at))
+    if language == "ur":
+        lines = [
+            intro,
+            f"ماخذ: {latest.provider}۔ فائلنگ: {latest.filing_reference}۔ "
+            f"مدت اختتام: {latest.period_end.isoformat()}۔ "
+            f"دائر ہونے کی تاریخ: {latest.filed_at.date().isoformat()}۔ "
+            f"کرنسی: {latest.currency}۔",
+        ]
+    else:
+        lines = [
+            intro,
+            f"Source: {latest.provider}. Filing: {latest.filing_reference}. "
+            f"Period ended: {latest.period_end.isoformat()}. "
+            f"Filed: {latest.filed_at.date().isoformat()}. "
+            f"Currency: {latest.currency}.",
+        ]
+    evidence = Evidence(
+        source=latest.provider or "validated filing",
+        filing_or_field=latest.filing_reference,
+        formula="source filing for the stored figures",
+        inputs={
+            "period_end": latest.period_end.isoformat(),
+            "filed_at": latest.filed_at.date().isoformat(),
+            "currency": latest.currency,
+            "filing_type": latest.filing_type,
+        },
+        timestamp=datetime.now(UTC),
+        version="1.0.0",
+        result=latest.filing_reference,
+        output_label="provider_retrieved",
+    )
+    return VerifiedExplanation(
+        answer_text="\n".join(lines),
+        mode="deterministic_fallback",
+        language=language,
+        claims=[
+            ClaimCheckResult(
+                claim_text=line,
+                supported=True,
+                supporting_evidence_index=0,
+                reason="bound to the stored source filing",
+            )
+            for line in lines
+        ],
+        cited_evidence=[evidence],
+        generated_at=datetime.now(UTC),
+    )
+
+
 def _answer_question(
     db: Session,
     company_id: str,
@@ -967,9 +1109,18 @@ def _answer_question(
     if declined is not None:
         return _localize(declined, language)
     if _is_profit_change_question(question):
-        return _answer_profit_reconciliation(db, company_id, classification, language)
+        return _answer_profit_reconciliation(db, company_id, classification, language, question)
+    topic = detect_topic(question)
+    if topic is not None and classification.intent == "unmatched":
+        # A whole-topic question ("how much debt", "does it pay
+        # dividends", "show the sources") gets its own evidence-bound
+        # answer, never a generic knowledge paragraph (P09-035). A
+        # named metric keeps the metric path below.
+        return _answer_topic(db, company_id, question, classification, language, topic)
     if classification.intent in ("definition", "unmatched") and not classification.metric_ids:
-        knowledge = _knowledge_answer(tool_results or [], language)
+        knowledge = _knowledge_answer(
+            tool_results or [], language, roman=standalone.detect_script(question) == "roman"
+        )
         if knowledge is not None:
             return knowledge
     if classification.intent == "metric":
@@ -1006,7 +1157,11 @@ _PROFIT_CHANGE_WORDS = (
     "why did net income",
     "net income decline",
     "munafa kam",
+    "munafa kyun",
+    "profit kyun",
+    "operating expenses",
     "منافع کم",
+    "منافع کیوں",
 )
 
 
@@ -1076,7 +1231,7 @@ def _run_plan_tools(
 
 
 def _knowledge_answer(
-    results: list[ToolResult], language: AssistantLanguage
+    results: list[ToolResult], language: AssistantLanguage, *, roman: bool = False
 ) -> VerifiedExplanation | None:
     """Answer from a planned education/product-help tool hit, if any.
 
@@ -1092,7 +1247,8 @@ def _knowledge_answer(
         first = entries[0]
         if not isinstance(first, dict):
             continue
-        claim = str(first.get("claim", "")).strip()
+        claim_key = "claim_roman" if roman else f"claim_{language}"
+        claim = str(first.get(claim_key) or first.get("claim", "")).strip()
         if not claim:
             continue
         evidence = Evidence(
@@ -1140,6 +1296,7 @@ def _answer_profit_reconciliation(
     company_id: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
+    classification_question: str = "",
 ) -> VerifiedExplanation:
     """Live profit-decline reconciliation caller (P08-003..008).
 
@@ -1188,6 +1345,19 @@ def _answer_profit_reconciliation(
         return _not_available(language, reason="net income is not reported for both periods")
     currency = current.currency
     change = reconciliation.net_income_change
+    roman = standalone.detect_script(classification_question) == "roman"
+    # False premise (P08-009): "why did profit fall" when the verified
+    # change is a rise (or the reverse) is corrected politely first;
+    # the walk itself then shows the arithmetic either way.
+    lowered = classification_question.lower()
+    claimed_fall = any(
+        word in lowered
+        for word in ("fall", "fell", "declin", "drop", "kam hua", "kam hui", "کم ہوا")
+    )
+    claimed_rise = any(
+        word in lowered for word in ("rise", "rose", "grow", "grew", "barha", "بڑھا")
+    )
+    premise_false = (claimed_fall and change > 0) or (claimed_rise and change < 0)
     if language == "ur":
         intro = (
             f"خالص منافع {previous.period_end.year} سے {current.period_end.year} تک "
@@ -1206,6 +1376,9 @@ def _answer_profit_reconciliation(
             "and the rest stays in the unexplained residual."
         )
     lines = [intro, *reconciliation.summary_lines(), note]
+    if premise_false:
+        lines.insert(0, templates.premise_correction_text(language, roman=roman))
+    lines.append(templates.uncertainty_text(language, roman=roman))
     evidence = Evidence(
         source=current.provider or "validated filing",
         filing_or_field=current.filing_reference,
@@ -1281,12 +1454,24 @@ def _resolve_turn(
         # unless the question itself names another one.
         carried_company_id = request_company_id
         carried_label = _company_label(db, request_company_id)
+    carried_period = conversation.period_year
+    if carried_period is None and carried_company_id is not None:
+        try:
+            annual_years = [
+                row.period_end.year
+                for row in list_valid_statements(db, carried_company_id)
+                if row.period_type == "annual"
+            ]
+            if annual_years:
+                carried_period = max(annual_years)
+        except Exception:
+            pass
     state = ConversationState(
         owner_id=user.id,
         thread_id=conversation.id,
         company_ticker=carried_label,
         peer_tickers=tuple(conversation.peer_company_ids),
-        period_year=conversation.period_year,
+        period_year=carried_period,
         topic=conversation.topic,
         language_kind=conversation.language_kind,
         expertise=conversation.expertise,
@@ -1322,6 +1507,13 @@ def _resolve_turn(
                 named_unstored = plan.entities[1].name
     classification = classify_question(question)
     period_year = classification.period_year or outcome.state.period_year
+    if _is_profit_change_question(question) and classification.period_year is None:
+        # "Why did profit fall last year?" asks about the latest
+        # change, not a move to the previous period: the walk needs
+        # the two most recent periods (P08-005).
+        period_year = None
+        if action == "followup_date":
+            action = "ask"
     if period_year != classification.period_year:
         classification = QuestionClassification(
             intent=classification.intent,
@@ -1537,8 +1729,15 @@ def ask_question(
     its thread context are saved; if the history save fails the ask
     fails — an answer is never returned without its saved record.
     """
-    resolved_language = _resolve_language(language, user)
     clean_question = question.strip()
+    if language is not None:
+        resolved_language = _resolve_language(language, user)
+    else:
+        # Same script rule as the standalone ask: Urdu script and
+        # Roman Urdu questions answer in Urdu (stored "ur") unless
+        # the caller chose a language explicitly (P09-039).
+        script = standalone.detect_script(clean_question)
+        resolved_language = "ur" if script in ("ur", "roman") else _resolve_language(None, user)
     if not clean_question:
         raise AssistantDomainError("validation_error", 422)
     if peer_company_ids is not None and company_id in peer_company_ids:
@@ -1943,6 +2142,9 @@ def build_tool_executor(db: Session, user: User) -> ToolExecutor:
                             "id": hit.entry.id,
                             "title": hit.entry.title,
                             "claim": hit.claim,
+                            "claim_en": bounded_claim(hit.entry, "en"),
+                            "claim_ur": bounded_claim(hit.entry, "ur"),
+                            "claim_roman": bounded_claim(hit.entry, "roman"),
                             "collection": hit.entry.collection,
                             "section": hit.entry.section,
                             "version": hit.entry.version,

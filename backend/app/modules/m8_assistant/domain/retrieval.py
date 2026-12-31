@@ -70,6 +70,11 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
     "sales": ("revenue",),
     "earnings": ("net", "income", "profit"),
     "borrowing": ("debt",),
+    "udhaar": ("debt", "قرض"),
+    "mehnga": ("expensive", "valuation"),
+    "sasta": ("cheap", "valuation"),
+    "kharchay": ("expenses", "cost"),
+    "spending": ("expenses", "cost"),
     "fell": ("decline", "fall"),
     "drop": ("decline", "fall"),
 }
@@ -99,7 +104,7 @@ class RetrievalHit:
 
     entry: KnowledgeEntry
     score: float
-    method: str  # lexical | tfidf_local (never "semantic")
+    method: str  # lexical | tfidf_local | concept_vector_local
     claim: str
     licence_status: str = ""
     licence_label: str = ""
@@ -110,6 +115,11 @@ class RetrievalHit:
         """Honest plain label for the ranking method."""
         if self.method == "tfidf_local":
             return "local TF-IDF word matching (not semantic embeddings)"
+        if self.method == "concept_vector_local":
+            return (
+                "local deterministic concept-vector matching "
+                "(curated concepts, no hosted or trained model)"
+            )
         return "lexical word matching"
 
 
@@ -295,14 +305,19 @@ def search(
     *,
     limit: int = 5,
 ) -> list[RetrievalHit]:
-    """Hybrid search: lexical hits first, vector fills remaining slots."""
+    """Hybrid search: lexical, then concept-vector, then TF-IDF fill."""
     lexical = search_lexical(base, query, context, limit=limit)
     if len(lexical) >= limit:
         return lexical
     seen = {hit.entry.id for hit in lexical}
-    extra = [
-        hit for hit in search_tfidf(base, query, context, limit=limit) if hit.entry.id not in seen
-    ]
+    extra: list[RetrievalHit] = []
+    for ranker in (search_concept, search_tfidf):
+        for hit in ranker(base, query, context, limit=limit):
+            if hit.entry.id not in seen:
+                seen.add(hit.entry.id)
+                extra.append(hit)
+        if len(lexical) + len(extra) >= limit:
+            break
     return _dedup(lexical + extra)[: max(0, limit)]
 
 
@@ -347,3 +362,100 @@ def evaluate_retrieval(
 
 # Backwards-compatible alias; the honest name is search_tfidf.
 search_vector = search_tfidf
+
+
+# --- Local deterministic concept-vector retrieval (P07-012) ---
+#
+# A dense embedding built without any hosted or trained model: each
+# text maps to (a) curated concept dimensions — profit, debt, cash,
+# valuation, dividend, risk, peer, source, period, mechanism — whose
+# term lists span English, Urdu script and Roman Urdu, so a paraphrase
+# in another wording or script lands near the entry it means, and
+# (b) signed hashing buckets over word tokens for residual wording.
+# Deterministic (same text, same vector, every run), free, and local:
+# no query or entry leaves the machine. Honest naming: this is a
+# curated concept embedding, not a trained semantic model, and the
+# method label says so wherever a hit surfaces.
+
+_CONCEPTS: dict[str, tuple[str, ...]] = {
+    "profit": ("profit", "earnings", "income", "munafa", "منافع", "margin"),
+    "debt": ("debt", "borrowing", "borrowings", "loan", "qarz", "udhaar", "قرض", "leverage"),
+    "cash": ("cash", "liquidity", "naqad", "نقد", "bahao", "بہاؤ"),
+    "valuation": (
+        "valuation",
+        "price",
+        "expensive",
+        "cheap",
+        "multiple",
+        "mehnga",
+        "sasta",
+        "قیمت",
+    ),
+    "dividend": ("dividend", "dividends", "payout", "yield", "حصص"),
+    "risk": ("risk", "warning", "distress", "khatra", "خطرہ", "safety"),
+    "peer": ("peer", "peers", "median", "range", "cohort", "muqabla", "ہم"),
+    "source": ("source", "evidence", "filing", "citation", "saboot", "shawahid", "ماخذ", "شواہد"),
+    "period": ("period", "annual", "quarterly", "year", "fiscal", "مدت"),
+    "mechanism": ("inflation", "mehngai", "مہنگائی", "economy", "macro", "rates", "currency"),
+    "expenses": ("expenses", "expense", "cost", "costs", "kharchay", "اخراجات", "لاگت"),
+    "uncertainty": ("missing", "unavailable", "uncertain", "unknown", "restatement", "revised"),
+}
+_CONCEPT_INDEX = {name: index for index, name in enumerate(sorted(_CONCEPTS))}
+_HASH_DIMS = 128
+_CONCEPT_WEIGHT = 2.0
+
+
+def embed_text(text: str) -> tuple[float, ...]:
+    """Deterministic local embedding: concept dims + signed hash buckets."""
+    import hashlib
+
+    vector = [0.0] * (len(_CONCEPT_INDEX) + _HASH_DIMS)
+    tokens = tokenize(text)
+    token_set = set(tokens)
+    for concept, terms in _CONCEPTS.items():
+        hits = sum(1 for term in terms if term in token_set)
+        if hits:
+            vector[_CONCEPT_INDEX[concept]] = _CONCEPT_WEIGHT * (1.0 + math.log(hits))
+    for token in tokens:
+        digest = hashlib.sha256(token.encode("utf-8")).digest()
+        bucket = int.from_bytes(digest[:2], "big") % _HASH_DIMS
+        sign = 1.0 if digest[2] % 2 == 0 else -1.0
+        vector[len(_CONCEPT_INDEX) + bucket] += 0.35 * sign
+    norm = math.sqrt(sum(value * value for value in vector)) or 1.0
+    return tuple(value / norm for value in vector)
+
+
+def search_concept(
+    base: KnowledgeBase,
+    query: str,
+    context: RetrievalContext,
+    *,
+    limit: int = 5,
+    min_score: float = 0.22,
+) -> list[RetrievalHit]:
+    """Concept-vector retrieval over permitted entries (P07-012).
+
+    Permissions filter before embedding, exactly as the lexical and
+    TF-IDF rankers, so a private entry cannot influence scores for a
+    caller who may not see it. Cosine similarity over the local
+    deterministic embedding; hits below the relevance floor drop out.
+    """
+    entries = _permitted(base, context)
+    if not entries or not tokenize(query):
+        return []
+    query_vector = embed_text(query)
+    concept_dims = range(len(_CONCEPT_INDEX))
+    if not any(query_vector[i] for i in concept_dims):
+        # No curated concept in the question: hash-bucket similarity
+        # alone is noise, so a nonsense question returns nothing.
+        return []
+    hits: list[RetrievalHit] = []
+    for entry in entries:
+        doc_vector = embed_text(_entry_text(entry))
+        if not any(query_vector[i] and doc_vector[i] for i in concept_dims):
+            continue
+        score = sum(q * d for q, d in zip(query_vector, doc_vector, strict=True))
+        if score >= min_score:
+            hits.append(_hit(base, entry, round(score, 6), "concept_vector_local"))
+    hits.sort(key=lambda hit: (-hit.score, hit.entry.id))
+    return _dedup(hits)[: max(0, limit)]

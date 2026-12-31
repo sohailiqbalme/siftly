@@ -8,7 +8,7 @@
 # status "blocked" and their entries are never indexed or retrieved;
 # PSX content is blocked on the PSX licence. No entry states a company
 # figure, gives advice, or predicts a price.
-version: "1.0.0"
+version: "1.1.0"
 collections:
   - id: education
     title: Education
@@ -16,7 +16,7 @@ collections:
     license_note: "Authored in this repo; project licence not chosen; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: academic_methods
     title: Academic methods
@@ -24,7 +24,7 @@ collections:
     license_note: "Authored in this repo; project licence not chosen; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: accounting_definitions
     title: Accounting definitions
@@ -32,7 +32,7 @@ collections:
     license_note: "Authored in this repo; project licence not chosen; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: product_workflows
     title: Product workflows
@@ -40,7 +40,7 @@ collections:
     license_note: "Authored in this repo; matches released behaviour only; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: company_disclosures
     title: Company disclosures
@@ -48,15 +48,15 @@ collections:
     license_note: "No licensed disclosure corpus. Filing figures reach answers only through the validated pipeline with Evidence, never through this collection. PSX disclosures are blocked on the PSX licence."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: blocked
   - id: economic_indicators
     title: Economic indicators
-    license_status: no_licensed_source
-    license_note: "No licensed indicator values are indexed. Only the repo-authored mechanism explanation below is active; indicator values stay not available until a licensed source is connected."
+    license_status: repo_owned_unlicensed
+    license_note: "Repo-authored mechanism explanations only; internal educational use only. No licensed indicator values are indexed, and indicator values stay not available until a licensed source is connected."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: published_events
     title: Published events
@@ -64,7 +64,7 @@ collections:
     license_note: "No licensed events or news source is connected, so no event entry is indexed or retrieved."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: blocked
   - id: peer_methodology
     title: Peer methodology
@@ -72,7 +72,7 @@ collections:
     license_note: "Authored in this repo; project licence not chosen; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
   - id: bilingual_terminology
     title: Bilingual terminology
@@ -80,7 +80,7 @@ collections:
     license_note: "Authored in this repo; project licence not chosen; internal educational use only."
     language: [en, ur]
     jurisdiction: general
-    version: "1.0.0"
+    version: "1.1.0"
     status: active
 entries:
   - id: edu-profit-decline
@@ -88,7 +88,7 @@ entries:
     title: Why profit can fall
     section: profit reconciliation
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -96,12 +96,14 @@ entries:
     terms: [profit, decline, fell, fall, munafa, kam, "منافع"]
     body_en: "Profit can fall because revenue fell, the direct cost of what was sold rose, operating expenses rose, financing cost rose, or tax rose. A reconciliation separates how much each reported line contributed arithmetically; that is different from a management explanation of why it happened, and different again from two things merely moving together."
     body_ur: "منافع اس لیے کم ہو سکتا ہے کہ آمدنی کم ہوئی، فروخت کی براہ راست لاگت بڑھی، عملی اخراجات بڑھے، مالیاتی لاگت بڑھی یا ٹیکس بڑھا۔ مفاہمت یہ الگ کرتی ہے کہ ہر رپورٹ شدہ لائن نے حسابی طور پر کتنا حصہ ڈالا؛ یہ انتظامیہ کی وضاحت سے مختلف ہے اور محض ساتھ ساتھ حرکت کرنے سے بھی مختلف ہے۔"
+    body_roman: "Munafa is liye kam ho sakta hai ke revenue kam hua, bechi gayi cheez ki direct cost barhi, operating expenses barhe, financing cost barhi ya tax barha. Reconciliation yeh alag karti hai ke har reported line ne hisaabi tor par kitna hissa dala; yeh management ki wazahat se mukhtalif hai aur mehiz saath saath harkat karne se bhi mukhtalif hai."
+    source_doc: "docs/04-specs/assistant.md"
   - id: edu-inflation-cement
     collection: education
     title: Inflation and cement makers, the mechanism
     section: mechanisms versus company facts
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -109,12 +111,14 @@ entries:
     terms: [inflation, cement, mehngai, "مہنگائی", "سیمنٹ"]
     body_en: "Inflation can raise a cement maker's fuel, power and transport costs while also changing what buyers can pay for construction. That is a general mechanism, not a fact about any one company. A company fact needs that company's own verified filing figures for a named period, with evidence and dates."
     body_ur: "مہنگائی سیمنٹ بنانے والے کے ایندھن، بجلی اور نقل و حمل کے اخراجات بڑھا سکتی ہے اور تعمیر کے لیے خریداروں کی ادائیگی کی صلاحیت بھی بدل سکتی ہے۔ یہ ایک عمومی طریقہ کار ہے، کسی ایک کمپنی کے بارے میں حقیقت نہیں۔ کمپنی کی حقیقت کے لیے اسی کمپنی کے نامزد مدت کے تصدیق شدہ فائلنگ اعداد درکار ہیں، شواہد اور تاریخوں کے ساتھ۔"
+    body_roman: "Mehngai cement banane wale ke fuel, power aur transport ke kharchay barha sakti hai aur tameer ke liye kharidaron ki adaigi ki salahiyat bhi badal sakti hai. Yeh aik aam mechanism hai, kisi aik company ke baray mein haqeeqat nahi. Company ki haqeeqat ke liye usi company ke naamzad period ke tasdeeq shuda filing figures darkaar hain, shawahid aur tareekhon ke saath."
+    source_doc: "docs/04-specs/assistant.md"
   - id: edu-uncertainty
     collection: education
     title: Reading uncertainty
     section: uncertainty
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -122,12 +126,14 @@ entries:
     terms: [uncertainty, unsure, missing, unavailable, "غیر یقینی"]
     body_en: "When a reported line is missing, a period has no comparable earlier period, or sources disagree, the honest answer is not available with the reason named. Missing data is never treated as favourable, and a figure is never guessed to fill the gap."
     body_ur: "جب کوئی رپورٹ شدہ لائن موجود نہ ہو، کسی مدت کا موازنہ کے قابل پچھلا دور نہ ہو، یا ماخذ آپس میں اختلاف کریں تو دیانت دار جواب وجہ کے ساتھ دستیاب نہیں ہوتا ہے۔ گمشدہ ڈیٹا کو کبھی سازگار نہیں سمجھا جاتا اور خلا پر کرنے کے لیے عدد کا اندازہ نہیں لگایا جاتا۔"
+    body_roman: "Jab koi reported line mojood na ho, kisi period ka muqable ke qaabil pichla period na ho, ya sources aapas mein ikhtilaf karein to diyanat daar jawab wajah ke saath not available hota hai. Gumshuda data ko kabhi saazgaar nahi samjha jata aur khala pur karne ke liye figure ka andaza nahi lagaya jata."
+    source_doc: "docs/04-specs/assistant.md"
   - id: acad-ratio-reading
     collection: academic_methods
     title: Reading a ratio
     section: ratio method
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -135,12 +141,14 @@ entries:
     terms: [ratio, denominator, numerator, formula, "تناسب"]
     body_en: "A ratio is only meaningful with its numerator, its denominator, its period and its unit. The same value can mean different things when the denominator changes, so an explanation names the formula and the reported inputs instead of quoting the value alone."
     body_ur: "تناسب صرف اپنے شمار کنندہ، مخرج، مدت اور اکائی کے ساتھ بامعنی ہوتا ہے۔ مخرج بدلنے پر وہی قدر مختلف معنی دے سکتی ہے، اس لیے وضاحت صرف قدر بتانے کے بجائے فارمولا اور رپورٹ شدہ ان پٹ کا نام لیتی ہے۔"
+    body_roman: "Ratio sirf apne numerator, denominator, period aur unit ke saath ba-maani hota hai. Denominator badalne par wahi value mukhtalif maani de sakti hai, is liye wazahat sirf value batane ke bajaye formula aur reported inputs ka naam leti hai."
+    source_doc: "docs/04-specs/metrics.md"
   - id: acad-comparison-method
     collection: academic_methods
     title: Comparing two companies fairly
     section: comparison method
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -148,12 +156,14 @@ entries:
     terms: [compare, comparison, fairly, muqabla, "موازنہ"]
     body_en: "A fair comparison uses the same figure, the same period type and the same formula for both companies, and shows each company's own verified value with its evidence. It does not rank companies or name a best company."
     body_ur: "منصفانہ موازنہ دونوں کمپنیوں کے لیے ایک ہی عدد، ایک ہی قسم کی مدت اور ایک ہی فارمولا استعمال کرتا ہے، اور ہر کمپنی کی اپنی تصدیق شدہ قدر اس کے شواہد کے ساتھ دکھاتا ہے۔ یہ کمپنیوں کی درجہ بندی نہیں کرتا اور نہ بہترین کمپنی کا نام لیتا ہے۔"
+    body_roman: "Munsifana muqabla dono companies ke liye aik hi figure, aik hi qisam ka period aur aik hi formula istemal karta hai, aur har company ki apni tasdeeq shuda value us ke shawahid ke saath dikhata hai. Yeh companies ki ranking nahi karta aur na best company ka naam leta hai."
+    source_doc: "docs/04-specs/metrics.md"
   - id: acct-revenue
     collection: accounting_definitions
     title: Revenue
     section: reported lines
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -161,12 +171,14 @@ entries:
     terms: [revenue, sales, turnover, "آمدنی"]
     body_en: "Revenue is the reported sales line from the financial statements, taken as reported. It is not derived from other lines, and a missing revenue line stays not available."
     body_ur: "آمدنی مالیاتی بیانات کی رپورٹ شدہ فروخت کی لائن ہے، جیسی رپورٹ ہوئی ویسی ہی لی جاتی ہے۔ یہ دوسری لائنوں سے اخذ نہیں کی جاتی اور گمشدہ آمدنی کی لائن دستیاب نہیں رہتی ہے۔"
+    body_roman: "Revenue financial statements ki reported sales line hai, jaisi report hui waisi hi li jati hai. Yeh doosri lines se akhaz nahi ki jati aur gumshuda revenue line not available rehti hai."
+    source_doc: "docs/03-design/data-dictionary.md"
   - id: acct-net-income
     collection: accounting_definitions
     title: Net income
     section: reported lines
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -174,12 +186,14 @@ entries:
     terms: [net income, net profit, earnings, munafa, "خالص منافع"]
     body_en: "Net income is the reported profit after all costs, financing and tax, taken as reported from the statements. It is a reported line, not a sum the system builds from other lines."
     body_ur: "خالص منافع تمام اخراجات، مالیاتی لاگت اور ٹیکس کے بعد رپورٹ شدہ منافع ہے، بیانات سے جیسا رپورٹ ہوا ویسا ہی لیا جاتا ہے۔ یہ رپورٹ شدہ لائن ہے، وہ مجموعہ نہیں جو نظام دوسری لائنوں سے بناتا ہے۔"
+    body_roman: "Net income tamam kharchon, financing aur tax ke baad reported munafa hai, statements se jaisa report hua waisa hi liya jata hai. Yeh reported line hai, woh majmua nahi jo system doosri lines se banata hai."
+    source_doc: "docs/03-design/data-dictionary.md"
   - id: acct-cash-flow
     collection: accounting_definitions
     title: Operating cash flow
     section: reported lines
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -187,12 +201,14 @@ entries:
     terms: [operating cash flow, cash flow, cashflow, "نقد بہاؤ"]
     body_en: "Operating cash flow is the reported cash generated by operations in a period. Profit and operating cash flow can move differently because profit records sales and costs when they are earned or incurred, not only when cash moves."
     body_ur: "عملی نقد بہاؤ کسی مدت میں کاروبار سے پیدا ہونے والی رپورٹ شدہ نقد رقم ہے۔ منافع اور عملی نقد بہاؤ مختلف سمت میں جا سکتے ہیں کیونکہ منافع فروخت اور اخراجات کو اس وقت ریکارڈ کرتا ہے جب وہ حاصل یا واقع ہوں، صرف نقد حرکت پر نہیں۔"
+    body_roman: "Operating cash flow kisi period mein karobar se paida honay wali reported cash raqam hai. Munafa aur operating cash flow mukhtalif figures hain: munafa sales aur kharchay us waqt likhta hai jab woh hasil ya waaqe hon, aur cash flow period mein cash harkat likhta hai."
+    source_doc: "docs/03-design/data-dictionary.md"
   - id: acct-debt
     collection: accounting_definitions
     title: Debt lines
     section: reported lines
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -200,12 +216,14 @@ entries:
     terms: [debt, borrowing, qarz, "قرض"]
     body_en: "Debt is shown through the reported borrowing lines, such as short-term and long-term debt, each as reported. There is no invented total debt line when the filing does not report one under that name."
     body_ur: "قرض رپورٹ شدہ قرض لائنوں کے ذریعے دکھایا جاتا ہے، جیسے قلیل مدتی اور طویل مدتی قرض، ہر ایک جیسی رپورٹ ہوئی۔ جب فائلنگ اس نام سے کل قرض رپورٹ نہ کرے تو کوئی ایجاد شدہ کل قرض لائن نہیں ہوتی۔"
+    body_roman: "Qarz reported borrowing lines ke zariye dikhaya jata hai, jaise short-term aur long-term debt, har aik jaisi report hui. Jab filing is naam se kul qarz report na kare to koi ijaad shuda total debt line nahi hoti."
+    source_doc: "docs/03-design/data-dictionary.md"
   - id: product-select-company
     collection: product_workflows
     title: Selecting a company
     section: getting started
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -213,12 +231,14 @@ entries:
     terms: [select, choose, search, company, "کمپنی منتخب"]
     body_en: "Search by company name or ticker, open the company, then ask here. Without a selected company the assistant explains what figures mean and how the checks work; a company's own verified figures need that company selected first."
     body_ur: "کمپنی کے نام یا ٹکر سے تلاش کریں، کمپنی کھولیں، پھر یہاں پوچھیں۔ منتخب کمپنی کے بغیر معاون بتاتا ہے کہ اعداد کا مطلب کیا ہے اور جانچیں کیسے کام کرتی ہیں؛ کمپنی کے اپنے تصدیق شدہ اعداد کے لیے پہلے وہ کمپنی منتخب کرنا ضروری ہے۔"
+    body_roman: "Company ke naam ya ticker se search karein, company kholein, phir yahan poochein. Selected company ke baghair assistant batata hai ke figures ka matlab kya hai aur checks kaise kaam karte hain; company ke apne tasdeeq shuda figures ke liye pehle woh company select karna zaroori hai."
+    source_doc: "docs/07-delivery/user-manual.md"
   - id: product-history
     collection: product_workflows
     title: Your assistant history
     section: history and privacy
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: authenticated
@@ -226,12 +246,14 @@ entries:
     terms: [history, saved, questions, "تاریخ"]
     body_en: "Your assistant questions and verified answers are saved to your own history because you are logged in, including questions asked without a selected company. Only you can read your history; another account cannot read it."
     body_ur: "آپ کے معاون کے سوالات اور تصدیق شدہ جوابات آپ کی اپنی تاریخ میں محفوظ ہوتے ہیں کیونکہ آپ لاگ ان ہیں، بشمول منتخب کمپنی کے بغیر پوچھے گئے سوالات۔ صرف آپ اپنی تاریخ پڑھ سکتے ہیں؛ کوئی اور اکاؤنٹ اسے نہیں پڑھ سکتا۔"
+    body_roman: "Aap ke assistant sawalaat aur tasdeeq shuda jawabaat aap ki apni history mein mehfooz hote hain kyunke aap logged in hain, bashamool selected company ke baghair pooche gaye sawalaat. Sirf aap apni history parh sakte hain; koi aur account usay nahi parh sakta."
+    source_doc: "docs/07-delivery/user-manual.md"
   - id: product-evidence-panel
     collection: product_workflows
     title: Opening the evidence for a figure
     section: evidence
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -239,12 +261,14 @@ entries:
     terms: [evidence, source, filing, citation, saboot, "شواہد", "ماخذ"]
     body_en: "Every figure carries its evidence: the formula, the reported inputs, the period and the source filing. Open the cited evidence beside an answer to see where a figure came from before relying on it."
     body_ur: "ہر عدد کے ساتھ اس کے شواہد ہوتے ہیں: فارمولا، رپورٹ شدہ ان پٹ، مدت اور ماخذ فائلنگ۔ کسی عدد پر بھروسا کرنے سے پہلے جواب کے ساتھ حوالہ شدہ شواہد کھول کر دیکھیں کہ عدد کہاں سے آیا۔"
+    body_roman: "Har figure ke saath us ke shawahid hote hain: formula, reported inputs, period aur source filing. Kisi figure par bharosa karne se pehle jawab ke saath cited evidence khol kar dekhein ke figure kahan se aaya."
+    source_doc: "docs/07-delivery/user-manual.md"
   - id: product-screener-help
     collection: product_workflows
     title: Screener help
     section: screener
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -252,12 +276,14 @@ entries:
     terms: [screener, screen, filter, "چھانٹ"]
     body_en: "A screener narrows companies by stated figure conditions so you can study a smaller set. A screen is a study filter, not a recommendation, and a condition that the verified data cannot judge stays not available instead of passing silently."
     body_ur: "اسکرینر بیان کردہ عددی شرائط سے کمپنیوں کو محدود کرتا ہے تاکہ آپ چھوٹے مجموعے کا مطالعہ کر سکیں۔ اسکرین مطالعے کی چھانٹ ہے، سفارش نہیں، اور جس شرط کو تصدیق شدہ ڈیٹا نہ پرکھ سکے وہ خاموشی سے پاس ہونے کے بجائے دستیاب نہیں رہتی ہے۔"
+    body_roman: "Screener bayan karda figure conditions se companies ko mehdood karta hai taake aap chhote majmue ka mutala kar sakein. Screen mutale ki filter hai, sifarish nahi, aur jis shart ko tasdeeq shuda data na parkh sake woh khamoshi se pass honay ke bajaye not available rehti hai."
+    source_doc: "docs/07-delivery/user-manual.md"
   - id: econ-mechanism-only
     collection: economic_indicators
     title: Economic indicators in this system
     section: availability
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -265,12 +291,14 @@ entries:
     terms: [inflation, indicator, macro, economy, mehngai, "مہنگائی", "معیشت"]
     body_en: "The assistant can explain how an economic force such as inflation can affect costs and demand in general. Indicator values themselves are not available here until a licensed source is connected, so no current indicator figure is quoted."
     body_ur: "معاون سمجھا سکتا ہے کہ مہنگائی جیسی معاشی قوت عام طور پر اخراجات اور طلب کو کیسے متاثر کر سکتی ہے۔ اشاریوں کی قدریں یہاں اس وقت تک دستیاب نہیں جب تک لائسنس یافتہ ماخذ منسلک نہ ہو، اس لیے کوئی موجودہ اشاریہ عدد نہیں بتایا جاتا۔"
+    body_roman: "Assistant samjha sakta hai ke mehngai jaisi maashi quwwat aam tor par kharchon aur talab ko kaise mutasir kar sakti hai. Indicator values yahan us waqt tak available nahi jab tak licensed source connected na ho, is liye koi mojooda indicator figure nahi bataya jata."
+    source_doc: "docs/04-specs/data-sources.md"
   - id: peer-median-range
     collection: peer_methodology
     title: Peer median and range
     section: peer method
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -278,12 +306,14 @@ entries:
     terms: [peer, median, range, peers, muqabla, "ہم عصر"]
     body_en: "Peer comparison places the selected company's figure beside similar companies and shows only the peer median, the middle value, and the peer range from lowest to highest. There is no ranking and no best company; the median and range only show where the figure sits among peers."
     body_ur: "ہم عصر موازنہ منتخب کمپنی کے عدد کو ملتی جلتی کمپنیوں کے ساتھ رکھتا ہے اور صرف ہم عصروں کا درمیانی عدد اور کم سے زیادہ تک کی حد دکھاتا ہے۔ کوئی درجہ بندی نہیں اور کوئی بہترین کمپنی نہیں؛ درمیانی عدد اور حد صرف بتاتے ہیں کہ عدد ہم عصروں میں کہاں کھڑا ہے۔"
+    body_roman: "Peer comparison selected company ke figure ko milti julti companies ke saath rakhta hai aur sirf peer median, darmiyani value, aur kam se zyada tak ki range dikhata hai. Koi ranking nahi aur koi best company nahi; median aur range sirf batate hain ke figure peers mein kahan khara hai."
+    source_doc: "docs/04-specs/peers.md"
   - id: peer-eligibility
     collection: peer_methodology
     title: When a peer comparison is not available
     section: peer method
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -291,12 +321,14 @@ entries:
     terms: [peer, comparable, eligible, unavailable]
     body_en: "A peer comparison needs enough comparable companies with the same figure for a comparable period. When there are not enough, the comparison is not available with the reason named, instead of a median built from too few companies."
     body_ur: "ہم عصر موازنے کے لیے موازنہ کے قابل مدت میں ایک ہی عدد والی کافی ملتی جلتی کمپنیاں درکار ہیں۔ جب کافی نہ ہوں تو بہت کم کمپنیوں سے بنے درمیانی عدد کے بجائے موازنہ وجہ کے ساتھ دستیاب نہیں ہوتا ہے۔"
+    body_roman: "Peer comparison ke liye muqable ke qaabil period mein aik hi figure wali kaafi milti julti companies darkaar hain. Jab kaafi na hon to bohat kam companies se bane median ke bajaye comparison wajah ke saath not available hota hai."
+    source_doc: "docs/04-specs/peers.md"
   - id: term-profit-ur
     collection: bilingual_terminology
     title: Profit terms in Urdu and Roman Urdu
     section: terminology
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_from: "2026-12-31"
     valid_until: null
     visibility: public
@@ -304,12 +336,14 @@ entries:
     terms: [munafa, profit, "منافع", khalis]
     body_en: "Munafa means profit. Khalis munafa means net profit, the reported profit after all costs, financing and tax. Metric names stay in English in both Urdu and Roman Urdu questions so the figure asked about is unambiguous."
     body_ur: "منافع کا مطلب profit ہے۔ خالص منافع کا مطلب net profit ہے، تمام اخراجات، مالیاتی لاگت اور ٹیکس کے بعد رپورٹ شدہ منافع۔ عدد کے نام اردو اور رومن اردو دونوں سوالات میں انگریزی میں رہتے ہیں تاکہ پوچھا گیا عدد واضح رہے۔"
+    body_roman: "Munafa ka matlab profit hai. Khalis munafa ka matlab net profit hai, tamam kharchon, financing aur tax ke baad reported munafa. Figure ke naam Urdu aur Roman Urdu dono sawalaat mein English mein rehte hain taake poocha gaya figure wazeh rahe."
+    source_doc: "docs/04-specs/assistant.md"
   - id: term-debt-ur
     collection: bilingual_terminology
     title: Debt and risk terms in Urdu and Roman Urdu
     section: terminology
     page: null
-    version: "1.0.0"
+    version: "1.1.0"
     valid_until: null
     valid_from: "2026-12-31"
     visibility: public
@@ -317,3 +351,230 @@ entries:
     terms: [qarz, debt, khatra, risk, "قرض", "خطرہ"]
     body_en: "Qarz means debt, the reported borrowing lines. Khatra means risk, and a risk check looks for warning signs in verified figures; a check that cannot be judged says so instead of passing silently."
     body_ur: "قرض کا مطلب debt ہے، رپورٹ شدہ قرض لائنیں۔ خطرہ کا مطلب risk ہے، اور خطرے کی جانچ تصدیق شدہ اعداد میں انتباہی علامات دیکھتی ہے؛ جو جانچ نہ پرکھی جا سکے وہ خاموشی سے پاس ہونے کے بجائے یہی بتاتی ہے۔"
+    body_roman: "Qarz ka matlab debt hai, reported borrowing lines. Khatra ka matlab risk hai, aur risk check tasdeeq shuda figures mein warning signs dekhta hai; jo check na parkha ja sake woh khamoshi se pass honay ke bajaye yehi batata hai."
+    source_doc: "docs/04-specs/assistant.md"
+  - id: edu-margins
+    collection: education
+    title: Reading margins together
+    section: margins
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [margin, margins, gross, operating, net]
+    body_en: "Gross, operating and net margin read as a staircase: what is left of each sales unit after direct costs, then after operating costs, then after financing and tax. A fall at one step with the others steady points to that step's reported lines, and each margin names its period and formula."
+    body_ur: "مجموعی، عملی اور خالص تناسب سیڑھی کی طرح پڑھے جاتے ہیں: براہ راست لاگت کے بعد، پھر عملی اخراجات کے بعد، پھر مالیاتی لاگت اور ٹیکس کے بعد ہر فروخت اکائی میں سے کیا بچتا ہے۔ ایک قدم پر کمی اور باقی کی استقامت اسی قدم کی رپورٹ شدہ لائنوں کی طرف اشارہ کرتی ہے، اور ہر تناسب اپنی مدت اور فارمولا بتاتا ہے۔"
+    body_roman: "Gross, operating aur net margin seedhi ki tarah parhe jate hain: direct costs ke baad, phir operating costs ke baad, phir financing aur tax ke baad har sales unit mein se kya bachta hai. Aik qadam par kami aur baaki ki isteqamat usi qadam ki reported lines ki taraf ishara karti hai, aur har margin apna period aur formula batata hai."
+    source_doc: "docs/04-specs/metrics.md"
+  - id: edu-valuation-no-advice
+    collection: education
+    title: Valuation figures are not advice
+    section: valuation
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [valuation, expensive, cheap, overvalued, undervalued]
+    body_en: "A valuation figure such as price-to-earnings states what the share price stands against, for example yearly profit per share. It does not say whether a share is cheap or dear, and this system never turns it into buy, sell or hold advice or a price prediction."
+    body_ur: "قیمت کا عدد جیسے قیمت اور آمدنی کا تناسب بتاتا ہے کہ حصص کی قیمت کس کے مقابل کھڑی ہے، مثال کے طور پر فی حصص سالانہ منافع۔ یہ نہیں کہتا کہ حصص سستا ہے یا مہنگا، اور یہ نظام اسے کبھی خرید، فروخت یا ہولڈ کے مشورے یا قیمت کی پیش گوئی میں نہیں بدلتا۔"
+    body_roman: "Valuation figure jaise price-to-earnings batata hai ke share price kis ke muqabil khari hai, masalan fi share saalana munafa. Yeh nahi kehta ke share sasta hai ya mehnga, aur yeh system usay kabhi buy, sell ya hold ke mashware ya price prediction mein nahi badalta."
+    source_doc: "docs/04-specs/metrics.md"
+  - id: edu-dividends
+    collection: education
+    title: Dividends, declared and paid
+    section: dividends
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [dividend, dividends, payout, yield]
+    body_en: "Dividends per share is the declared amount for each share; dividends paid is the cash that left the company in the period. They are different reported lines, a past dividend does not promise a future one, and a missing dividend line stays not available rather than zero."
+    body_ur: "فی حصص منافع ہر حصص کے لیے اعلان شدہ رقم ہے؛ ادا شدہ منافع وہ نقد ہے جو مدت میں کمپنی سے نکلی۔ یہ مختلف رپورٹ شدہ لائنیں ہیں، ماضی کا منافع مستقبل کے منافع کا وعدہ نہیں کرتا، اور گمشدہ منافع لائن صفر کے بجائے دستیاب نہیں رہتی ہے۔"
+    body_roman: "Dividends per share har share ke liye elaan shuda raqam hai; dividends paid woh cash hai jo period mein company se nikli. Yeh mukhtalif reported lines hain, maazi ka dividend mustaqbil ke dividend ka wada nahi karta, aur gumshuda dividend line zero ke bajaye not available rehti hai."
+    source_doc: "docs/04-specs/metrics.md"
+  - id: acad-period-alignment
+    collection: academic_methods
+    title: Aligning periods before comparing
+    section: period method
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [period, annual, quarterly, alignment, fiscal]
+    body_en: "Figures compare only when their period type and length align: a full year against a full year, a quarter against the same quarter length. A cumulative year-to-date line is never relabelled as one quarter, and a mismatched comparison says so instead of showing a figure."
+    body_ur: "اعداد صرف اس وقت موازنہ کے قابل ہوتے ہیں جب ان کی مدت کی قسم اور لمبائی ملتی ہو: پورا سال پورے سال سے، سہ ماہی اسی لمبائی کی سہ ماہی سے۔ مجموعی سال تا تاریخ لائن کو کبھی ایک سہ ماہی کا نام نہیں دیا جاتا، اور غیر مماثل موازنہ عدد دکھانے کے بجائے یہی بتاتا ہے۔"
+    body_roman: "Figures sirf us waqt muqable ke qaabil hote hain jab un ke period ki qisam aur lambai milti ho: pura saal pure saal se, quarter usi lambai ke quarter se. Cumulative year-to-date line ko kabhi aik quarter ka naam nahi diya jata, aur ghair-mumasil muqabla figure dikhane ke bajaye yehi batata hai."
+    source_doc: "docs/04-specs/metrics.md"
+  - id: acad-restatements
+    collection: academic_methods
+    title: Restatements and revisions
+    section: revision method
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [restatement, revised, revision, corrected, amendment]
+    body_en: "When a company revises a statement, the earlier reported values are kept as prior versions and the new filing becomes the current one. An old saved analysis keeps the figures it was built from; a new analysis uses the revised filing and says which version it used."
+    body_ur: "جب کمپنی بیان میں اصلاح کرتی ہے تو پہلے رپورٹ شدہ قدریں سابقہ ورژن کے طور پر رکھی جاتی ہیں اور نئی فائلنگ موجودہ بن جاتی ہے۔ پرانا محفوظ تجزیہ انہی اعداد پر رہتا ہے جن سے بنا تھا؛ نیا تجزیہ اصلاح شدہ فائلنگ استعمال کرتا ہے اور بتاتا ہے کہ کون سا ورژن استعمال ہوا۔"
+    body_roman: "Jab company statement mein islaah karti hai to pehle reported values saabiqa versions ke tor par rakhi jati hain aur nayi filing mojooda ban jati hai. Purana mehfooz analysis unhi figures par rehta hai jin se bana tha; naya analysis islaah shuda filing istemal karta hai aur batata hai ke konsa version istemal hua."
+    source_doc: "docs/04-specs/evidence.md"
+  - id: acct-operating-expenses
+    collection: accounting_definitions
+    title: Operating expenses
+    section: reported lines
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [operating expenses, expenses, opex, kharchay]
+    body_en: "Operating expenses is the reported total of the costs of running the business in the period, taken as reported. It is never derived by subtracting operating income from gross profit, and narrower lines such as selling and administrative costs are components, not this total."
+    body_ur: "عملی اخراجات مدت میں کاروبار چلانے کی لاگت کا رپورٹ شدہ مجموعہ ہے، جیسا رپورٹ ہوا ویسا ہی لیا جاتا ہے۔ یہ کبھی مجموعی منافع سے عملی آمدنی گھٹا کر اخذ نہیں کیا جاتا، اور تنگ لائنیں جیسے فروخت اور انتظامی لاگت اس مجموعے کے اجزا ہیں، خود مجموعہ نہیں۔"
+    body_roman: "Operating expenses period mein karobar chalane ki cost ka reported majmua hai, jaisa report hua waisa hi liya jata hai. Yeh kabhi gross profit se operating income ghata kar akhaz nahi kiya jata, aur tang lines jaise selling aur administrative costs is majmue ke ajza hain, khud majmua nahi."
+    source_doc: "docs/03-design/data-dictionary.md"
+  - id: acct-equity-assets
+    collection: accounting_definitions
+    title: Assets, liabilities and equity
+    section: reported lines
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [assets, liabilities, equity, balance sheet]
+    body_en: "Total assets is what the company owns, total liabilities is what it owes, and shareholders' equity is the owners' remaining claim, each as reported at the period end. Equity can be negative in distress, and that reported sign is shown, never hidden."
+    body_ur: "کل اثاثے وہ ہیں جو کمپنی کے پاس ہیں، کل واجبات وہ ہیں جو اس پر واجب ہیں، اور حصص داروں کی سرمایہ کاری مالکان کا باقی دعویٰ ہے، ہر ایک مدت کے اختتام پر جیسا رپورٹ ہوا۔ مشکل میں سرمایہ کاری منفی ہو سکتی ہے، اور وہ رپورٹ شدہ علامت دکھائی جاتی ہے، کبھی چھپائی نہیں جاتی۔"
+    body_roman: "Total assets woh hain jo company ke paas hain, total liabilities woh hain jo us par wajib hain, aur shareholders' equity malikan ka baaqi dawa hai, har aik period ke ikhtitam par jaisa report hua. Mushkil mein equity manfi ho sakti hai, aur woh reported alamat dikhai jati hai, kabhi chhupai nahi jati."
+    source_doc: "docs/03-design/data-dictionary.md"
+  - id: product-voice
+    collection: product_workflows
+    title: Voice input and read-aloud
+    section: voice
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [voice, microphone, speak, read aloud, transcript, awaz]
+    body_en: "Voice questions are transcribed first and shown as an editable transcript; nothing is asked until you send the text you approved. Read-aloud speaks only the verified answer text, in a device voice that matches the answer language, and says so when no matching voice exists."
+    body_ur: "صوتی سوالات پہلے نقل ہوتے ہیں اور قابل ترمیم نقل کے طور پر دکھائے جاتے ہیں؛ جب تک آپ منظور شدہ متن نہ بھیجیں کچھ نہیں پوچھا جاتا۔ بلند خوانی صرف تصدیق شدہ جواب کا متن بولتی ہے، جواب کی زبان سے ملتی ڈیوائس آواز میں، اور جب ملتی آواز نہ ہو تو یہی بتاتی ہے۔"
+    body_roman: "Voice sawalaat pehle transcribe hote hain aur editable transcript ke tor par dikhaye jate hain; jab tak aap manzoor shuda text na bhejein kuch nahi poocha jata. Read-aloud sirf tasdeeq shuda jawab ka text bolti hai, jawab ki zuban se milti device voice mein, aur jab milti voice na ho to yehi batati hai."
+    source_doc: "docs/07-delivery/user-manual.md"
+  - id: product-reports-export
+    collection: product_workflows
+    title: Reports and downloads
+    section: reports
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [report, download, pdf, export, spreadsheet]
+    body_en: "A report and its downloads are built from one saved analysis snapshot, so the figures agree across the screen, the document and the spreadsheet. A section whose inputs are missing says not available with the reason, in every format."
+    body_ur: "رپورٹ اور اس کے ڈاؤن لوڈ ایک محفوظ تجزیاتی عکس سے بنتے ہیں، اس لیے اعداد اسکرین، دستاویز اور اسپریڈشیٹ میں ملتے ہیں۔ جس حصے کے ان پٹ گمشدہ ہوں وہ ہر صورت میں وجہ کے ساتھ دستیاب نہیں کہتا ہے۔"
+    body_roman: "Report aur us ke downloads aik mehfooz analysis snapshot se bante hain, is liye figures screen, document aur spreadsheet mein milte hain. Jis hisse ke inputs gumshuda hon woh har format mein wajah ke saath not available kehta hai."
+    source_doc: "docs/04-specs/report.md"
+  - id: product-offline
+    collection: product_workflows
+    title: When the connection or a provider fails
+    section: failure states
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [offline, error, retry, unavailable, failed]
+    body_en: "When the connection or a data provider fails, the system shows an error with a retry instead of a guessed figure. Saved analyses and history stay readable, and a figure that could not be refreshed keeps its original period and date."
+    body_ur: "جب رابطہ یا ڈیٹا فراہم کنندہ ناکام ہو تو نظام اندازے کے عدد کے بجائے دوبارہ کوشش کے ساتھ خرابی دکھاتا ہے۔ محفوظ تجزیے اور تاریخ پڑھنے کے قابل رہتے ہیں، اور جو عدد تازہ نہ ہو سکے وہ اپنی اصل مدت اور تاریخ رکھتا ہے۔"
+    body_roman: "Jab connection ya data provider nakaam ho to system andazay ke figure ke bajaye retry ke saath error dikhata hai. Mehfooz analyses aur history parhne ke qaabil rehte hain, aur jo figure taaza na ho sake woh apna asal period aur tareekh rakhta hai."
+    source_doc: "docs/07-delivery/user-manual.md"
+  - id: econ-interest-mechanism
+    collection: economic_indicators
+    title: Interest rates and borrowing cost, the mechanism
+    section: mechanisms versus company facts
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [interest rate, rates, borrowing cost, sood]
+    body_en: "Higher interest rates can raise what a company pays on new or refinanced borrowing, and lower rates can reduce it. That is a general mechanism: what one company actually paid is its reported interest expense for a named period, with evidence."
+    body_ur: "زیادہ شرح سود نئے یا دوبارہ مالیاتی قرض پر کمپنی کی ادائیگی بڑھا سکتی ہے، اور کم شرح سود اسے گھٹا سکتی ہے۔ یہ عمومی طریقہ کار ہے: ایک کمپنی نے اصل میں کیا ادا کیا وہ نامزد مدت کا اس کا رپورٹ شدہ سود خرچ ہے، شواہد کے ساتھ۔"
+    body_roman: "Zyada interest rates naye ya dobara finance kiye gaye qarz par company ki adaigi barha sakti hain, aur kam rates usay ghata sakti hain. Yeh aam mechanism hai: aik company ne asal mein kya ada kiya woh naamzad period ka us ka reported interest expense hai, shawahid ke saath."
+    source_doc: "docs/04-specs/data-sources.md"
+  - id: econ-currency-mechanism
+    collection: economic_indicators
+    title: Currency movement and reported figures
+    section: mechanisms versus company facts
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [currency, exchange rate, rupee, dollar, conversion]
+    body_en: "Figures are shown in the currency the filing reports, and comparisons keep one currency or say why they cannot. A currency movement is a general mechanism; it never rewrites a company's reported figure into another currency by guess."
+    body_ur: "اعداد اسی کرنسی میں دکھائے جاتے ہیں جو فائلنگ رپورٹ کرتی ہے، اور موازنے ایک کرنسی رکھتے ہیں یا بتاتے ہیں کہ کیوں نہیں رکھ سکتے۔ کرنسی کی حرکت عمومی طریقہ کار ہے؛ یہ کبھی کمپنی کے رپورٹ شدہ عدد کو اندازے سے دوسری کرنسی میں نہیں بدلتی۔"
+    body_roman: "Figures usi currency mein dikhaye jate hain jo filing report karti hai, aur muqable aik currency rakhte hain ya batate hain ke kyun nahi rakh sakte. Currency ki harkat aam mechanism hai; yeh kabhi company ke reported figure ko andazay se doosri currency mein nahi badalti."
+    source_doc: "docs/04-specs/data-sources.md"
+  - id: peer-cohort-criteria
+    collection: peer_methodology
+    title: How the peer cohort is chosen
+    section: peer method
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [peer, cohort, sector, segment, criteria, eligible]
+    body_en: "Peers are chosen by stated criteria such as sector, segment mix and accounting basis, and the cohort summary is the median and range only. Companies that do not meet the criteria are excluded with the reason shown, and no company is ranked."
+    body_ur: "ہم عصر بیان کردہ معیار جیسے شعبہ، طبقاتی آمیزہ اور حسابی بنیاد سے منتخب ہوتے ہیں، اور گروہ کا خلاصہ صرف درمیانی عدد اور حد ہوتا ہے۔ جو کمپنیاں معیار پر پوری نہ اتریں وہ وجہ کے ساتھ خارج ہوتی ہیں، اور کسی کمپنی کی درجہ بندی نہیں ہوتی۔"
+    body_roman: "Peers bayan karda criteria jaise sector, segment mix aur accounting basis se muntakhib hote hain, aur cohort ka khulasa sirf median aur range hota hai. Jo companies criteria par poori na utrein woh wajah ke saath kharij hoti hain, aur kisi company ki ranking nahi hoti."
+    source_doc: "docs/04-specs/peers.md"
+  - id: term-cashflow-dividend-ur
+    collection: bilingual_terminology
+    title: Cash flow and dividend terms in Urdu and Roman Urdu
+    section: terminology
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [naqad, bahao, cash flow, dividend, hissa]
+    body_en: "Naqad bahao means cash flow, the reported cash movement in a period. Munafa hissa means dividend, the declared amount per share or the cash paid, and the two reported lines are never mixed."
+    body_ur: "نقد بہاؤ کا مطلب cash flow ہے، مدت میں رپورٹ شدہ نقد حرکت۔ منافع حصص کا مطلب dividend ہے، فی حصص اعلان شدہ رقم یا ادا شدہ نقد، اور دونوں رپورٹ شدہ لائنیں کبھی ملائی نہیں جاتیں۔"
+    body_roman: "Naqad bahao ka matlab cash flow hai, period mein reported cash harkat. Munafa hissa ka matlab dividend hai, fi share elaan shuda raqam ya ada shuda cash, aur dono reported lines kabhi milai nahi jatin."
+    source_doc: "docs/04-specs/assistant.md"
+  - id: term-evidence-ur
+    collection: bilingual_terminology
+    title: Evidence and source terms in Urdu and Roman Urdu
+    section: terminology
+    page: null
+    version: "1.1.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [saboot, shawahid, makhaz, source, evidence, filing]
+    body_en: "Saboot and shawahid mean evidence, and makhaz means source. Every figure's evidence names its formula, reported inputs, period and source filing, in Urdu and Roman Urdu answers exactly as in English."
+    body_ur: "ثبوت اور شواہد کا مطلب evidence ہے، اور ماخذ کا مطلب source ہے۔ ہر عدد کے شواہد اس کا فارمولا، رپورٹ شدہ ان پٹ، مدت اور ماخذ فائلنگ بتاتے ہیں، اردو اور رومن اردو جوابات میں بالکل انگریزی کی طرح۔"
+    body_roman: "Saboot aur shawahid ka matlab evidence hai, aur makhaz ka matlab source hai. Har figure ke shawahid us ka formula, reported inputs, period aur source filing batate hain, Urdu aur Roman Urdu jawabaat mein bilkul English ki tarah."
+    source_doc: "docs/04-specs/evidence.md"

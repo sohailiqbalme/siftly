@@ -26,6 +26,7 @@ FLOW_ITEMS = frozenset(
         "cost_of_goods_sold",
         "gross_profit",
         "operating_income",
+        "operating_expenses",
         "net_income",
         "income_tax_expense",
         "pre_tax_income",
