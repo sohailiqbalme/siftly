@@ -84,8 +84,8 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
   const [askError, setAskError] = useState("");
   const [asking, setAsking] = useState(false);
 
-  const submit = () => {
-    const text = question.trim();
+  const submit = (rawText?: string) => {
+    const text = (rawText ?? question).trim();
     if (text === "" || asking) return;
     setAsking(true);
     setAskError("");
@@ -142,7 +142,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         autoComplete="off"
         autoCapitalize="sentences"
         returnKeyType="send"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => submit()}
         style={styles.input}
       />
       {question.trim() === "" ? (
@@ -152,7 +152,7 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
         accessibilityRole="button"
         accessibilityLabel={t("assistant.askButton")}
         accessibilityState={{ disabled: asking || question.trim() === "" }}
-        onPress={submit}
+        onPress={() => submit()}
         disabled={asking || question.trim() === ""}
         style={({ pressed }: { pressed: boolean }) => [
           styles.button,
@@ -168,15 +168,40 @@ export function VoicePanel({ company, onBack }: { company: Company; onBack: () =
 
       {asking ? <Text accessibilityLiveRegion="polite">{t("assistant.loading")}</Text> : null}
       {askError ? (
-        <ErrorWithRetry message={askError} onRetry={submit} retryDisabled={asking} />
+        <ErrorWithRetry message={askError} onRetry={() => submit()} retryDisabled={asking} />
       ) : null}
 
       {transcript !== null ? (
         <View>
           <Text accessibilityRole="header" style={styles.sectionHeading}>
-            {t("assistant.questionLabel")}
+            {t("voice.transcriptHeading")}
           </Text>
-          <Text>{transcript}</Text>
+          <Text style={styles.hint}>{t("voice.transcriptEditHint")}</Text>
+          <TextInput
+            accessibilityLabel={t("voice.transcriptHeading")}
+            value={transcript}
+            onChangeText={setTranscript}
+            autoComplete="off"
+            autoCapitalize="sentences"
+            style={styles.input}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("voice.askEditedTranscript")}
+            accessibilityState={{ disabled: asking || transcript.trim() === "" }}
+            onPress={() => submit(transcript)}
+            disabled={asking || transcript.trim() === ""}
+            style={({ pressed }: { pressed: boolean }) => [
+              styles.button,
+              pressed ? styles.buttonPressed : null,
+              asking || transcript.trim() === "" ? styles.buttonDisabled : null,
+            ]}
+          >
+            <View style={styles.buttonContent}>
+              <Icon name="document" />
+              <Text style={styles.buttonText}>{t("voice.askEditedTranscript")}</Text>
+            </View>
+          </Pressable>
         </View>
       ) : null}
 

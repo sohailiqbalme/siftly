@@ -647,7 +647,7 @@
         "measures": "Nine simple yes/no signals from past statements. A higher score means a stronger company on these signals. Each signal is 1 point if true, 0 if false. Score 0-9.",
         "name": "Piotroski F-Score",
         "source": "[5] Piotroski (2000).",
-        "limitations": "Original sample was value stocks; a score is a screen, not advice. Signal 7 cannot distinguish a split from issuance without split data (documented limitation).",
+        "limitations": "Original study group was value stocks; a score is a screen, not advice. Signal 7 cannot distinguish a split from issuance without split data (documented limitation).",
         "adaptation": "Signal 5 uses Piotroski's original long-term-debt/average-assets leverage; signal 7 restates prior shares by a reported split factor when one exists."
       },
       {
@@ -658,7 +658,7 @@
         "measures": "A combined score that estimates the chance of financial distress. Higher is safer. Above 2.99 is the safe zone, 1.81 to 2.99 is the grey zone, below 1.81 is the distress zone. Built for manufacturing companies; it does not apply to banks and other financial companies.",
         "name": "Altman Z-Score",
         "source": "[24] Altman (1968).",
-        "limitations": "Original sample: publicly held manufacturers; do not claim universal validity.",
+        "limitations": "Original study group: publicly held manufacturers; do not claim universal validity.",
         "adaptation": "X5 coefficient 1.0 is a rounding of Altman's 0.999 (disclosed); total liabilities derived as assets minus equity (equity tag may include non-controlling interests, disclosed); annual-only; Financials excluded."
       },
       {
@@ -1103,7 +1103,9 @@
     "audioDisclosure": "Your recorded audio is sent to Groq Whisper to turn it into text. Groq does not train on it; logs may be kept for up to 30 days unless zero-retention is on. The transcript is shown to you, editable, before anything is asked.",
     "browserDisclosure": "Your browser will turn your speech into text. That sends your audio to your browser's maker (for example Google, Microsoft or Apple) under its own terms. The transcript is shown to you, editable, before anything is asked.",
     "transcribing": "Turning your recording into text…",
-    "transcriptError": "Your recording could not be turned into text. You can record again or type your question."
+    "transcriptError": "Your recording could not be turned into text. You can record again or type your question.",
+    "transcriptEditHint": "This transcript is editable. Change it, then ask again — nothing is sent until you tap Ask.",
+    "askEditedTranscript": "Ask edited transcript"
   },
   "peers": {
     "clearFilters": "Show all companies",

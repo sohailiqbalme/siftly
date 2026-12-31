@@ -92,7 +92,9 @@ describe("VoicePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("TEST spoken answer with no numbers.")).toBeDefined();
     expect(screen.getByText("TEST speak text.")).toBeDefined();
-    expect(screen.getByText("TEST transcript of the typed question")).toBeDefined();
+    expect((screen.getByLabelText("Transcript") as HTMLInputElement).value).toBe(
+      "TEST transcript of the typed question",
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/v1/assistant/companies/test-company-1/ask"),
       expect.objectContaining({ method: "POST" }),
@@ -115,6 +117,29 @@ describe("VoicePanel", () => {
     expect(playButton.disabled).toBe(true);
     fireEvent.click(playButton);
     expect(screen.getByText("Reading aloud is not available on this device.")).toBeDefined();
+  });
+
+  test("transcript is editable and re-asks only when tapped", async () => {
+    const fetchMock = installFetch();
+    render(<VoicePanel company={testCompany} onBack={() => undefined} />);
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is the gross margin?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    const transcriptInput = await screen.findByLabelText("Transcript");
+    const asksBefore = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/ask")).length;
+    fireEvent.change(transcriptInput, { target: { value: "Edited transcript question?" } });
+    // Editing alone sends nothing.
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/ask")).length).toBe(
+      asksBefore,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask edited transcript" }));
+    await screen.findByText("TEST spoken answer with no numbers.");
+    const askCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/ask"));
+    expect(askCalls.length).toBe(asksBefore + 1);
+    expect(JSON.parse(String((askCalls.at(-1)?.[1] as RequestInit)?.body)).question).toBe(
+      "Edited transcript question?",
+    );
   });
 
   test("shows the API error when the assistant is unavailable", async () => {
