@@ -1,0 +1,42 @@
+# Entity aliases for assistant name resolution (Phase 07).
+# Only the proposed prototype candidate set from config/companies.yaml is
+# listed, with plain company names users type. An alias shared by more
+# than one entity (for example "meta" the word versus the company, or a
+# bare ambiguous short form) must produce a clarification, never a guess.
+# Companies outside this table resolve through company search, not here;
+# PSX entities are absent on purpose while PSX data is unlicensed.
+version: "1.0.0"
+entities:
+  - ticker: AAPL
+    name: Apple
+    aliases: [apple, "apple inc"]
+  - ticker: MSFT
+    name: Microsoft
+    aliases: [microsoft]
+  - ticker: NVDA
+    name: NVIDIA
+    aliases: [nvidia]
+  - ticker: JPM
+    name: JPMorgan Chase
+    aliases: [jpmorgan, "jp morgan", "jpmorgan chase"]
+  - ticker: CAT
+    name: Caterpillar
+    aliases: [caterpillar]
+  - ticker: GOOGL
+    name: Alphabet
+    aliases: [alphabet, google]
+  - ticker: META
+    name: Meta Platforms
+    aliases: ["meta platforms", facebook]
+  - ticker: AVGO
+    name: Broadcom
+    aliases: [broadcom]
+  - ticker: AMZN
+    name: Amazon
+    aliases: [amazon]
+  - ticker: TSLA
+    name: Tesla
+    aliases: [tesla]
+# Words that look like an entity but are not one in a question; matching
+# one of these alone never resolves a company.
+ambiguous_words: [meta, cat, ms, google drive]

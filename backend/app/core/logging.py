@@ -5,6 +5,8 @@ import logging
 import uuid
 from contextvars import ContextVar
 
+from app.core.security_guards import redact_secrets
+
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
 
@@ -16,11 +18,12 @@ class JsonFormatter(logging.Formatter):
             "time": self.formatTime(record, "%Y-%m-%dT%H:%M:%S"),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            # Secret-shaped values and emails never reach the log sink.
+            "message": redact_secrets(record.getMessage()),
             "request_id": request_id_var.get(),
         }
         if record.exc_info:
-            entry["exc_info"] = self.formatException(record.exc_info)
+            entry["exc_info"] = redact_secrets(self.formatException(record.exc_info))
         return json.dumps(entry)
 
 

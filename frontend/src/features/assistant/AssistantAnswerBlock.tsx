@@ -62,9 +62,12 @@ function AnswerBody({ text }: { text: string }) {
 export function AssistantAnswerBlock({
   answer,
   peers,
+  onOpenEvidence,
 }: {
   answer: AssistantAnswerWithFlag;
   peers: PeerMetric[] | null;
+  /** Inline evidence: clicking a cited chip opens its source panel. */
+  onOpenEvidence?: (index: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const showVerified = answer.isAdvice || !answer.verifierPassed;
@@ -81,6 +84,7 @@ export function AssistantAnswerBlock({
                 key={`${figure.source}-${index}`}
                 source={figure.source}
                 filedDate={figure.filedDate}
+                onOpen={onOpenEvidence ? () => onOpenEvidence(index) : undefined}
               />
             ))}
           </div>

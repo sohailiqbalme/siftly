@@ -124,7 +124,14 @@
     "evidenceStatusSupported": "تصدیق شدہ",
     "evidenceStatusIncomplete": "نامکمل",
     "evidenceStatusConflicting": "متضاد / روکا گیا",
-    "evidenceStatusUnavailable": "دستیاب نہیں"
+    "evidenceStatusUnavailable": "دستیاب نہیں",
+    "followUpHeading": "مزید سوالات",
+    "followUpCompany1": "منافع کیوں بدلا؟",
+    "followUpCompany2": "خطرے کی جانچیں کیا دکھا رہی ہیں؟",
+    "followUpCompany3": "اس عدد کا ماخذ فائلنگ دکھائیں",
+    "followUpStandalone1": "مہنگائی سیمنٹ کمپنیوں کو کیسے متاثر کرتی ہے؟",
+    "followUpStandalone2": "اسکرینر کیا ہے؟",
+    "followUpStandalone3": "منافع کیوں کم ہو سکتا ہے؟"
   },
   "auth": {
     "errorPasswordRequired": "اپنا پاس ورڈ درج کریں۔",

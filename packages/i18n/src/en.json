@@ -124,7 +124,14 @@
     "evidenceStatusSupported": "Supported",
     "evidenceStatusIncomplete": "Incomplete",
     "evidenceStatusConflicting": "Conflicting / withheld",
-    "evidenceStatusUnavailable": "Unavailable"
+    "evidenceStatusUnavailable": "Unavailable",
+    "followUpHeading": "Follow-up questions",
+    "followUpCompany1": "Why did profit change?",
+    "followUpCompany2": "What are the risk checks showing?",
+    "followUpCompany3": "Show the source filing for that figure",
+    "followUpStandalone1": "How does inflation affect cement companies?",
+    "followUpStandalone2": "What is a screener?",
+    "followUpStandalone3": "Why can profit fall?"
   },
   "auth": {
     "errorPasswordRequired": "Enter your password.",

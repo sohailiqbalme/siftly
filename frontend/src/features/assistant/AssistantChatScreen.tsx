@@ -334,11 +334,58 @@ export function AssistantChatScreen({
                     onRetry={() => retryEntry(entry)}
                   />
                 ) : entry.answer !== null ? (
-                  <AssistantAnswerBlock answer={entry.answer} peers={peers} />
+                  <AssistantAnswerBlock
+                    answer={entry.answer}
+                    peers={peers}
+                    onOpenEvidence={(index) => {
+                      const figure = entry.answer?.figures[index];
+                      if (!figure) return;
+                      setSelectedEntryId(entry.id);
+                      setDrawerDetail({
+                        title: `${ticker ?? t("assistant.heading")} · ${t("assistant.citationsHeading")} #${index + 1}`,
+                        source: figure.source,
+                        filingOrField: figure.filedDate ?? t("analysis.notAvailable"),
+                        periodEnd: figure.filedDate ?? null,
+                        statusLabel: entry.answer?.verifierPassed
+                          ? t("assistant.evidenceStatusSupported")
+                          : t("assistant.evidenceStatusConflicting"),
+                        limitation: t("evidence.defaultLimit"),
+                      });
+                    }}
+                  />
                 ) : null}
               </article>
             ))}
           </div>
+          {entries.some((entry) => entry.answer !== null) ? (
+            <div className="panel stack">
+              <h2 className="panel-heading">{t("assistant.followUpHeading")}</h2>
+              <div className="row">
+                {(ticker === null
+                  ? [
+                      t("assistant.followUpStandalone1"),
+                      t("assistant.followUpStandalone2"),
+                      t("assistant.followUpStandalone3"),
+                    ]
+                  : [
+                      t("assistant.followUpCompany1"),
+                      t("assistant.followUpCompany2"),
+                      t("assistant.followUpCompany3"),
+                    ]
+                ).map((followUp) => (
+                  <button
+                    key={followUp}
+                    type="button"
+                    className="pill"
+                    disabled={sending}
+                    onClick={() => send(followUp)}
+                  >
+                    {followUp}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <aside

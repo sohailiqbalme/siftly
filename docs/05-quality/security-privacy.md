@@ -1,10 +1,10 @@
 ---
 id: DOC-SECURITY-PRIVACY
 title: Security and Privacy
-version: 0.3
+version: 0.4
 status: draft
 owner: TODO(team)
-last_updated: 2026-12-09
+last_updated: 2026-12-31
 ---
 
 # Security and Privacy
@@ -86,3 +86,53 @@ numbers stay `TODO(supervisor)`.
   text, never logged, and can be revoked (FR-22.4).
 - `TODO(supervisor)`: token expiry and lockout numbers, rate-limit numbers. (Token storage
   is decided — see "Safe sessions" above.)
+
+## Retrieval, tools and assistant surface (Phase 07-10, reviewed 2026-12-31)
+
+The assistant now retrieves from repo-owned knowledge collections
+(`config/knowledge.yaml`) and plans over typed read-only tools. The
+threat list above gains these reviewed surfaces:
+
+- **Retrieval permissions.** Permission filtering runs before scoring:
+  public entries for anyone, authenticated entries only for a logged-in
+  caller, owner entries only for that owner. A private entry cannot
+  influence ranking, counts or snippets for anyone else. Collections
+  without a licensed source (company disclosures, published events,
+  PSX) are blocked and never indexed; the project licence is not chosen
+  yet, so repo-owned entries are internal educational use only.
+- **Untrusted documents and user text.** Retrieved text and questions
+  are untrusted input. Instruction-like lines are stripped before a
+  retrieved claim is quoted, entries carrying private-note, secret or
+  developer-instruction patterns are rejected at load, and sentinel
+  tests prove document text cannot change permissions, source or tool
+  policy. No raw untrusted file or personal record is sent to an
+  external model; the model payload is allowlist-minimised to verified
+  figures and the question.
+- **Typed tools.** The planner may only name allowlisted read-only
+  tools with typed inputs; permission is checked on every call, calls
+  and time are bounded, failures return partial not-available results,
+  and SQL/URL arguments are refused. There is no model-authored SQL
+  and no arbitrary network. News and macro values stay not available
+  until a licensed source is connected.
+- **Ownership and isolation.** History, exports and conversation
+  context are owner-scoped server-side; another account reading,
+  exporting or deleting them gets nothing. Sessions stay httpOnly
+  cookies with revocation; history is protected by the login gate and
+  per-user rate limits.
+- **Rendering, SSRF and files.** Answer text renders as text, never
+  raw HTML (XSS); server-side HTML surfaces escape untrusted strings.
+  Outbound URLs pass an SSRF guard (https, allowlisted host, no
+  credentials, no private/loopback/link-local address). File uploads
+  are type-checked by magic bytes with a size cap.
+- **Minimisation, redaction, errors.** Logs and errors redact
+  secret-shaped values and emails; the standard error shape is
+  bilingual (English/Urdu) with a request id and never a stack trace,
+  database error or secret. Fallback frequency and reasons are counted
+  without question text or user ids.
+- **Recovery.** Backup restore and migration rollback are measured by
+  local tests (SQLite round-trip; downgrade one migration and
+  re-upgrade). Provider outage, stale index (index version bumps on
+  refresh/withdraw), cache invalidation and model failure all fail
+  closed to the deterministic fallback or not-available, never to a
+  guessed figure. No live third-party security testing is performed;
+  security tests run locally against synthetic data only.

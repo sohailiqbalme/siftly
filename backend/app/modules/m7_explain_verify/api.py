@@ -62,15 +62,35 @@ from app.modules.m7_explain_verify.domain.company_summary import (
 )
 from app.modules.m7_explain_verify.domain.errors import ExplainDomainError
 from app.modules.m7_explain_verify.domain.explanation import assemble_explanation
+from app.modules.m7_explain_verify.domain.explanation_pipeline import (
+    Composer,
+    PipelineResult,
+    run_explanation_pipeline,
+)
 from app.modules.m7_explain_verify.domain.fallback import (
     fallback_for_evidence,
     fallback_for_finding,
     fallback_for_report,
 )
+from app.modules.m7_explain_verify.domain.fallback_metrics import (
+    FallbackMetrics,
+    FallbackSnapshot,
+)
 from app.modules.m7_explain_verify.domain.llm_quota import DailyLlmQuota
+from app.modules.m7_explain_verify.domain.profit_reconciliation import (
+    ProfitReconciliation,
+    classify_attribution,
+    reconcile_profit,
+)
 from app.modules.m7_explain_verify.domain.scope_guard import (
     DECLINE_TEXT,
     classify_question,
+)
+from app.modules.m7_explain_verify.domain.sentence_evidence import (
+    BoundSentence,
+    EvidenceFact,
+    SentenceCheck,
+    verify_bound_sentences,
 )
 from app.modules.m7_explain_verify.domain.verifier import verify_statements as _verify
 
@@ -79,6 +99,7 @@ logger = logging.getLogger(__name__)
 # Process-local daily quota for real LLM generations (FR-24). Past the
 # cap the deterministic fallback answers; see domain/llm_quota.py.
 _llm_quota = DailyLlmQuota()
+_fallback_metrics = FallbackMetrics()
 _deterministic_only: ContextVar[bool] = ContextVar("deterministic_only", default=False)
 
 
@@ -207,6 +228,7 @@ def _generate_explanation(
         else (adapter if adapter is not None else _default_adapter())
     )
     if chosen_adapter is None:
+        _fallback_metrics.record_fallback("no_provider")
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     # Quota (AUD-002): every default-adapter generation acquires one
     # unit before the first provider attempt, however the adapter was
@@ -218,18 +240,21 @@ def _generate_explanation(
     if quota_required is None:
         quota_required = adapter is None
     if quota_required and not _llm_quota.try_acquire():
+        _fallback_metrics.record_fallback("quota_reached")
         logger.warning("llm daily quota reached; using fallback")
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     started = time.perf_counter()
     try:
         draft = chosen_adapter.explain(prompt)
     except LlmProviderError as exc:
+        _fallback_metrics.record_fallback("provider_error")
         response_ms = (time.perf_counter() - started) * 1000
         _log_attempts(chosen_adapter, prompt, None, response_ms, exc.details)
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     except Exception:
         # Fault isolation: a broken adapter must not kill the answer
         # when a verified deterministic fallback exists (FR-24).
+        _fallback_metrics.record_fallback("model_unavailable")
         logger.exception("llm adapter failed unexpectedly; using fallback")
         return assemble_explanation([], [], prompt.evidence, fallback_text, fallback_cited)
     response_ms = (time.perf_counter() - started) * 1000
@@ -261,6 +286,10 @@ def _generate_explanation(
     explanation = assemble_explanation(
         draft.statements, checks, prompt.evidence, fallback_text, fallback_cited
     )
+    if explanation.mode == "llm_verified":
+        _fallback_metrics.record_verified()
+    else:
+        _fallback_metrics.record_fallback("verification_blocked")
     if explanation.mode != "llm_verified" or not prompt.required_notes:
         return explanation
     missing_notes = [note for note in prompt.required_notes if note not in explanation.answer_text]
@@ -707,18 +736,74 @@ def explain_evidence(
     return explanation.model_copy(update={"language": resolved_language})
 
 
+def fallback_metrics_snapshot() -> FallbackSnapshot:
+    """Fallback frequency by genuine-failure reason (P08-019)."""
+    return _fallback_metrics.snapshot()
+
+
+def reconcile_profit_change(
+    previous: dict[str, Decimal | None],
+    current: dict[str, Decimal | None],
+    *,
+    currency: str = "",
+    period_label: str = "",
+) -> ProfitReconciliation:
+    """Arithmetic profit-decline reconciliation (P08-003..008)."""
+    return reconcile_profit(previous, current, currency=currency, period_label=period_label)
+
+
+def explain_with_pipeline(
+    composer: Composer,
+    facts: list[EvidenceFact],
+    *,
+    fallback_text: str,
+    issue: str = "this figure",
+    period: str = "",
+    expertise: str = "general",
+    language: str = "en",
+    false_premise: bool = False,
+    uncertain: bool = False,
+) -> PipelineResult:
+    """Separated compose/verify pipeline, bounded regeneration (P08-018)."""
+    return run_explanation_pipeline(
+        composer,
+        facts,
+        fallback_text=fallback_text,
+        issue=issue,
+        period=period,
+        expertise=expertise,
+        language=language,
+        false_premise=false_premise,
+        uncertain=uncertain,
+        metrics=_fallback_metrics,
+    )
+
+
 __all__ = [
+    "BoundSentence",
+    "Composer",
     "EvidenceContext",
+    "EvidenceFact",
     "ExplainDomainError",
+    "FallbackMetrics",
+    "FallbackSnapshot",
+    "PipelineResult",
+    "ProfitReconciliation",
+    "SentenceCheck",
     "SummaryDraft",
     "build_company_summary",
     "check_question_scope",
+    "classify_attribution",
+    "explain_with_pipeline",
     "explain_evidence",
     "explain_finding",
     "explain_report",
+    "fallback_metrics_snapshot",
     "has_llm_provider",
     "plain_finding_sentence",
+    "reconcile_profit_change",
     "result_period_types",
     "validate_company_has_data",
+    "verify_bound_sentences",
     "verify_statements",
 ]

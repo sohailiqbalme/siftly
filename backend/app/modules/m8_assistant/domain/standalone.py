@@ -23,13 +23,21 @@ import re
 from datetime import UTC, datetime
 from typing import Literal
 
-from app.contracts.assistant import AssistantLanguage, VerifiedExplanation
+from app.contracts.assistant import AssistantLanguage, ClaimCheckResult, VerifiedExplanation
+from app.contracts.evidence import Evidence
 from app.core.config import load_domain_config
 from app.modules.m3_analysis.api import MetricCatalogueEntry, list_metric_catalogue
 from app.modules.m7_explain_verify.api import check_question_scope
 from app.modules.m8_assistant.domain import query_guard, templates
 from app.modules.m8_assistant.domain.classifier import classify_question
+from app.modules.m8_assistant.domain.entity_aliases import resolve_entities
+from app.modules.m8_assistant.domain.knowledge import load_knowledge_base
 from app.modules.m8_assistant.domain.line_items import line_item
+from app.modules.m8_assistant.domain.retrieval import (
+    RetrievalContext,
+    bounded_claim,
+    search,
+)
 
 Script = Literal["roman", "ur"]
 
@@ -266,21 +274,79 @@ def _answer(
     text: str,
     language: AssistantLanguage,
     mode: Literal["deterministic_fallback", "scope_declined"] = "deterministic_fallback",
+    *,
+    claims: list[ClaimCheckResult] | None = None,
+    cited_evidence: list[Evidence] | None = None,
 ) -> VerifiedExplanation:
-    """One standalone answer: deterministic text, no claims, no evidence.
+    """One standalone answer: deterministic text, evidence when retrieved.
 
-    `cited_evidence` stays empty on purpose: a definition or method
-    answer states no company figure, so there is nothing to cite and
-    no number that could be mistaken for a company's.
+    Template answers state no company figure and cite nothing. A
+    retrieved knowledge answer binds its sentence to the entry's
+    Evidence record, so the source panel shows collection, section
+    and version (P08-010, P09-019).
     """
     return VerifiedExplanation(
         answer_text=text,
         mode=mode,
         language=language,
-        claims=[],
-        cited_evidence=[],
+        claims=claims or [],
+        cited_evidence=cited_evidence or [],
         generated_at=datetime.now(UTC),
     )
+
+
+def _retrieval_answer(
+    question: str, language: AssistantLanguage, *, roman: bool
+) -> VerifiedExplanation | None:
+    """Answer from repo-owned knowledge retrieval, or None.
+
+    Permission-filtered (authenticated caller, public/authenticated
+    entries), relevance-floored, and bound to entry evidence. Roman
+    Urdu answers keep the entry's English body with metric names
+    unchanged, matching the catalogue convention; Urdu script gets
+    the Urdu body. A retrieval failure is not-available, never a
+    guessed answer (fault isolation).
+    """
+    try:
+        base = load_knowledge_base()
+        hits = search(
+            base,
+            question,
+            RetrievalContext(user_id="standalone", authenticated=True),
+            limit=1,
+        )
+    except Exception:
+        return None
+    if not hits:
+        return None
+    hit = hits[0]
+    entry = hit.entry
+    body = bounded_claim(entry, "en" if roman else language)
+    if not body:
+        return None
+    collection = base.collection(entry.collection)
+    evidence = Evidence(
+        source=f"Knowledge collection: {collection.title if collection else entry.collection}",
+        filing_or_field=f"{entry.id} / {entry.section}",
+        formula="repo-owned knowledge entry",
+        inputs={
+            "collection": entry.collection,
+            "version": entry.version,
+            "valid_from": entry.valid_from.isoformat(),
+            "license_status": collection.license_status if collection else "unknown",
+        },
+        timestamp=datetime.now(UTC),
+        version=entry.version,
+        result=entry.title,
+        output_label="system_calculated",
+    )
+    claim = ClaimCheckResult(
+        claim_text=body,
+        supported=True,
+        supporting_evidence_index=0,
+        reason=f"bound to knowledge entry {entry.id}",
+    )
+    return _answer(body, language, claims=[claim], cited_evidence=[evidence])
 
 
 def _definition_answer(
@@ -426,6 +492,50 @@ def answer_standalone_question(
     entries = [catalogue[mid] for mid in classification.metric_ids if mid in catalogue]
     rule_ids = _matched_rule_ids(clean, classification.rule_ids)
 
+    # Names in the question resolve before any selected context
+    # (P09-010): material ambiguity clarifies, a named company with
+    # none selected asks for that company, never a guessed figure.
+    resolution = resolve_entities(clean)
+    if resolution.needs_clarification:
+        return _answer(
+            templates.standalone_text(language, "standalone_clarification", roman=roman),
+            language,
+        )
+    if resolution.entities and classification.intent in (
+        "definition",
+        "metric",
+        "line_item",
+        "finding",
+        "comparison",
+        "summary",
+    ):
+        return _answer(
+            templates.standalone_text(language, "standalone_named_company", roman=roman),
+            language,
+        )
+
+    # General mechanism / product-help questions (inflation and
+    # cement, why profit can fall, screener help) answer from
+    # repo-owned knowledge retrieval, bound to entry evidence.
+    if any(
+        word in lowered
+        for word in (
+            "inflation",
+            "mehngai",
+            "مہنگائی",
+            "cement",
+            "screener",
+            "why can profit",
+            "why does profit",
+            "profit fall",
+            "profit decline",
+            "munafa kam",
+        )
+    ):
+        retrieved = _retrieval_answer(clean, language, roman=roman)
+        if retrieved is not None:
+            return retrieved
+
     # A definition question about a named figure or rule is answered
     # from the catalogue even when it also contains a topic word
     # ("what is peer median" still names no metric, so the peer topic
@@ -472,6 +582,9 @@ def answer_standalone_question(
             language,
         )
 
+    retrieved = _retrieval_answer(clean, language, roman=roman)
+    if retrieved is not None:
+        return retrieved
     return _answer(
         templates.standalone_text(language, "standalone_unmatched", roman=roman), language
     )

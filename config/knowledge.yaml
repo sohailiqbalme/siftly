@@ -1,0 +1,319 @@
+# Repo-owned knowledge collections for assistant retrieval (Phase 07).
+# Every entry below was authored for this project and lives in this repo.
+# The project licence is NOT chosen yet (see CITATION.cff), so entries are
+# marked repo_owned_unlicensed: internal educational use only, never
+# redistributed as licensed third-party content. Collections that would
+# need an outside licensed source (company disclosures beyond the filing
+# pipeline, economic indicator values, published events, news) carry
+# status "blocked" and their entries are never indexed or retrieved;
+# PSX content is blocked on the PSX licence. No entry states a company
+# figure, gives advice, or predicts a price.
+version: "1.0.0"
+collections:
+  - id: education
+    title: Education
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; project licence not chosen; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: academic_methods
+    title: Academic methods
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; project licence not chosen; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: accounting_definitions
+    title: Accounting definitions
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; project licence not chosen; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: product_workflows
+    title: Product workflows
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; matches released behaviour only; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: company_disclosures
+    title: Company disclosures
+    license_status: no_licensed_source
+    license_note: "No licensed disclosure corpus. Filing figures reach answers only through the validated pipeline with Evidence, never through this collection. PSX disclosures are blocked on the PSX licence."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: blocked
+  - id: economic_indicators
+    title: Economic indicators
+    license_status: no_licensed_source
+    license_note: "No licensed indicator values are indexed. Only the repo-authored mechanism explanation below is active; indicator values stay not available until a licensed source is connected."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: published_events
+    title: Published events
+    license_status: no_licensed_source
+    license_note: "No licensed events or news source is connected, so no event entry is indexed or retrieved."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: blocked
+  - id: peer_methodology
+    title: Peer methodology
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; project licence not chosen; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+  - id: bilingual_terminology
+    title: Bilingual terminology
+    license_status: repo_owned_unlicensed
+    license_note: "Authored in this repo; project licence not chosen; internal educational use only."
+    language: [en, ur]
+    jurisdiction: general
+    version: "1.0.0"
+    status: active
+entries:
+  - id: edu-profit-decline
+    collection: education
+    title: Why profit can fall
+    section: profit reconciliation
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [profit, decline, fell, fall, munafa, kam, "منافع"]
+    body_en: "Profit can fall because revenue fell, the direct cost of what was sold rose, operating expenses rose, financing cost rose, or tax rose. A reconciliation separates how much each reported line contributed arithmetically; that is different from a management explanation of why it happened, and different again from two things merely moving together."
+    body_ur: "منافع اس لیے کم ہو سکتا ہے کہ آمدنی کم ہوئی، فروخت کی براہ راست لاگت بڑھی، عملی اخراجات بڑھے، مالیاتی لاگت بڑھی یا ٹیکس بڑھا۔ مفاہمت یہ الگ کرتی ہے کہ ہر رپورٹ شدہ لائن نے حسابی طور پر کتنا حصہ ڈالا؛ یہ انتظامیہ کی وضاحت سے مختلف ہے اور محض ساتھ ساتھ حرکت کرنے سے بھی مختلف ہے۔"
+  - id: edu-inflation-cement
+    collection: education
+    title: Inflation and cement makers, the mechanism
+    section: mechanisms versus company facts
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [inflation, cement, mehngai, "مہنگائی", "سیمنٹ"]
+    body_en: "Inflation can raise a cement maker's fuel, power and transport costs while also changing what buyers can pay for construction. That is a general mechanism, not a fact about any one company. A company fact needs that company's own verified filing figures for a named period, with evidence and dates."
+    body_ur: "مہنگائی سیمنٹ بنانے والے کے ایندھن، بجلی اور نقل و حمل کے اخراجات بڑھا سکتی ہے اور تعمیر کے لیے خریداروں کی ادائیگی کی صلاحیت بھی بدل سکتی ہے۔ یہ ایک عمومی طریقہ کار ہے، کسی ایک کمپنی کے بارے میں حقیقت نہیں۔ کمپنی کی حقیقت کے لیے اسی کمپنی کے نامزد مدت کے تصدیق شدہ فائلنگ اعداد درکار ہیں، شواہد اور تاریخوں کے ساتھ۔"
+  - id: edu-uncertainty
+    collection: education
+    title: Reading uncertainty
+    section: uncertainty
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [uncertainty, unsure, missing, unavailable, "غیر یقینی"]
+    body_en: "When a reported line is missing, a period has no comparable earlier period, or sources disagree, the honest answer is not available with the reason named. Missing data is never treated as favourable, and a figure is never guessed to fill the gap."
+    body_ur: "جب کوئی رپورٹ شدہ لائن موجود نہ ہو، کسی مدت کا موازنہ کے قابل پچھلا دور نہ ہو، یا ماخذ آپس میں اختلاف کریں تو دیانت دار جواب وجہ کے ساتھ دستیاب نہیں ہوتا ہے۔ گمشدہ ڈیٹا کو کبھی سازگار نہیں سمجھا جاتا اور خلا پر کرنے کے لیے عدد کا اندازہ نہیں لگایا جاتا۔"
+  - id: acad-ratio-reading
+    collection: academic_methods
+    title: Reading a ratio
+    section: ratio method
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [ratio, denominator, numerator, formula, "تناسب"]
+    body_en: "A ratio is only meaningful with its numerator, its denominator, its period and its unit. The same value can mean different things when the denominator changes, so an explanation names the formula and the reported inputs instead of quoting the value alone."
+    body_ur: "تناسب صرف اپنے شمار کنندہ، مخرج، مدت اور اکائی کے ساتھ بامعنی ہوتا ہے۔ مخرج بدلنے پر وہی قدر مختلف معنی دے سکتی ہے، اس لیے وضاحت صرف قدر بتانے کے بجائے فارمولا اور رپورٹ شدہ ان پٹ کا نام لیتی ہے۔"
+  - id: acad-comparison-method
+    collection: academic_methods
+    title: Comparing two companies fairly
+    section: comparison method
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [compare, comparison, fairly, muqabla, "موازنہ"]
+    body_en: "A fair comparison uses the same figure, the same period type and the same formula for both companies, and shows each company's own verified value with its evidence. It does not rank companies or name a best company."
+    body_ur: "منصفانہ موازنہ دونوں کمپنیوں کے لیے ایک ہی عدد، ایک ہی قسم کی مدت اور ایک ہی فارمولا استعمال کرتا ہے، اور ہر کمپنی کی اپنی تصدیق شدہ قدر اس کے شواہد کے ساتھ دکھاتا ہے۔ یہ کمپنیوں کی درجہ بندی نہیں کرتا اور نہ بہترین کمپنی کا نام لیتا ہے۔"
+  - id: acct-revenue
+    collection: accounting_definitions
+    title: Revenue
+    section: reported lines
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [revenue, sales, turnover, "آمدنی"]
+    body_en: "Revenue is the reported sales line from the financial statements, taken as reported. It is not derived from other lines, and a missing revenue line stays not available."
+    body_ur: "آمدنی مالیاتی بیانات کی رپورٹ شدہ فروخت کی لائن ہے، جیسی رپورٹ ہوئی ویسی ہی لی جاتی ہے۔ یہ دوسری لائنوں سے اخذ نہیں کی جاتی اور گمشدہ آمدنی کی لائن دستیاب نہیں رہتی ہے۔"
+  - id: acct-net-income
+    collection: accounting_definitions
+    title: Net income
+    section: reported lines
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [net income, net profit, earnings, munafa, "خالص منافع"]
+    body_en: "Net income is the reported profit after all costs, financing and tax, taken as reported from the statements. It is a reported line, not a sum the system builds from other lines."
+    body_ur: "خالص منافع تمام اخراجات، مالیاتی لاگت اور ٹیکس کے بعد رپورٹ شدہ منافع ہے، بیانات سے جیسا رپورٹ ہوا ویسا ہی لیا جاتا ہے۔ یہ رپورٹ شدہ لائن ہے، وہ مجموعہ نہیں جو نظام دوسری لائنوں سے بناتا ہے۔"
+  - id: acct-cash-flow
+    collection: accounting_definitions
+    title: Operating cash flow
+    section: reported lines
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [operating cash flow, cash flow, cashflow, "نقد بہاؤ"]
+    body_en: "Operating cash flow is the reported cash generated by operations in a period. Profit and operating cash flow can move differently because profit records sales and costs when they are earned or incurred, not only when cash moves."
+    body_ur: "عملی نقد بہاؤ کسی مدت میں کاروبار سے پیدا ہونے والی رپورٹ شدہ نقد رقم ہے۔ منافع اور عملی نقد بہاؤ مختلف سمت میں جا سکتے ہیں کیونکہ منافع فروخت اور اخراجات کو اس وقت ریکارڈ کرتا ہے جب وہ حاصل یا واقع ہوں، صرف نقد حرکت پر نہیں۔"
+  - id: acct-debt
+    collection: accounting_definitions
+    title: Debt lines
+    section: reported lines
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [debt, borrowing, qarz, "قرض"]
+    body_en: "Debt is shown through the reported borrowing lines, such as short-term and long-term debt, each as reported. There is no invented total debt line when the filing does not report one under that name."
+    body_ur: "قرض رپورٹ شدہ قرض لائنوں کے ذریعے دکھایا جاتا ہے، جیسے قلیل مدتی اور طویل مدتی قرض، ہر ایک جیسی رپورٹ ہوئی۔ جب فائلنگ اس نام سے کل قرض رپورٹ نہ کرے تو کوئی ایجاد شدہ کل قرض لائن نہیں ہوتی۔"
+  - id: product-select-company
+    collection: product_workflows
+    title: Selecting a company
+    section: getting started
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [select, choose, search, company, "کمپنی منتخب"]
+    body_en: "Search by company name or ticker, open the company, then ask here. Without a selected company the assistant explains what figures mean and how the checks work; a company's own verified figures need that company selected first."
+    body_ur: "کمپنی کے نام یا ٹکر سے تلاش کریں، کمپنی کھولیں، پھر یہاں پوچھیں۔ منتخب کمپنی کے بغیر معاون بتاتا ہے کہ اعداد کا مطلب کیا ہے اور جانچیں کیسے کام کرتی ہیں؛ کمپنی کے اپنے تصدیق شدہ اعداد کے لیے پہلے وہ کمپنی منتخب کرنا ضروری ہے۔"
+  - id: product-history
+    collection: product_workflows
+    title: Your assistant history
+    section: history and privacy
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: authenticated
+    status: active
+    terms: [history, saved, questions, "تاریخ"]
+    body_en: "Your assistant questions and verified answers are saved to your own history because you are logged in, including questions asked without a selected company. Only you can read your history; another account cannot read it."
+    body_ur: "آپ کے معاون کے سوالات اور تصدیق شدہ جوابات آپ کی اپنی تاریخ میں محفوظ ہوتے ہیں کیونکہ آپ لاگ ان ہیں، بشمول منتخب کمپنی کے بغیر پوچھے گئے سوالات۔ صرف آپ اپنی تاریخ پڑھ سکتے ہیں؛ کوئی اور اکاؤنٹ اسے نہیں پڑھ سکتا۔"
+  - id: product-evidence-panel
+    collection: product_workflows
+    title: Opening the evidence for a figure
+    section: evidence
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [evidence, source, filing, citation, saboot, "شواہد", "ماخذ"]
+    body_en: "Every figure carries its evidence: the formula, the reported inputs, the period and the source filing. Open the cited evidence beside an answer to see where a figure came from before relying on it."
+    body_ur: "ہر عدد کے ساتھ اس کے شواہد ہوتے ہیں: فارمولا، رپورٹ شدہ ان پٹ، مدت اور ماخذ فائلنگ۔ کسی عدد پر بھروسا کرنے سے پہلے جواب کے ساتھ حوالہ شدہ شواہد کھول کر دیکھیں کہ عدد کہاں سے آیا۔"
+  - id: product-screener-help
+    collection: product_workflows
+    title: Screener help
+    section: screener
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [screener, screen, filter, "چھانٹ"]
+    body_en: "A screener narrows companies by stated figure conditions so you can study a smaller set. A screen is a study filter, not a recommendation, and a condition that the verified data cannot judge stays not available instead of passing silently."
+    body_ur: "اسکرینر بیان کردہ عددی شرائط سے کمپنیوں کو محدود کرتا ہے تاکہ آپ چھوٹے مجموعے کا مطالعہ کر سکیں۔ اسکرین مطالعے کی چھانٹ ہے، سفارش نہیں، اور جس شرط کو تصدیق شدہ ڈیٹا نہ پرکھ سکے وہ خاموشی سے پاس ہونے کے بجائے دستیاب نہیں رہتی ہے۔"
+  - id: econ-mechanism-only
+    collection: economic_indicators
+    title: Economic indicators in this system
+    section: availability
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [inflation, indicator, macro, economy, mehngai, "مہنگائی", "معیشت"]
+    body_en: "The assistant can explain how an economic force such as inflation can affect costs and demand in general. Indicator values themselves are not available here until a licensed source is connected, so no current indicator figure is quoted."
+    body_ur: "معاون سمجھا سکتا ہے کہ مہنگائی جیسی معاشی قوت عام طور پر اخراجات اور طلب کو کیسے متاثر کر سکتی ہے۔ اشاریوں کی قدریں یہاں اس وقت تک دستیاب نہیں جب تک لائسنس یافتہ ماخذ منسلک نہ ہو، اس لیے کوئی موجودہ اشاریہ عدد نہیں بتایا جاتا۔"
+  - id: peer-median-range
+    collection: peer_methodology
+    title: Peer median and range
+    section: peer method
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [peer, median, range, peers, muqabla, "ہم عصر"]
+    body_en: "Peer comparison places the selected company's figure beside similar companies and shows only the peer median, the middle value, and the peer range from lowest to highest. There is no ranking and no best company; the median and range only show where the figure sits among peers."
+    body_ur: "ہم عصر موازنہ منتخب کمپنی کے عدد کو ملتی جلتی کمپنیوں کے ساتھ رکھتا ہے اور صرف ہم عصروں کا درمیانی عدد اور کم سے زیادہ تک کی حد دکھاتا ہے۔ کوئی درجہ بندی نہیں اور کوئی بہترین کمپنی نہیں؛ درمیانی عدد اور حد صرف بتاتے ہیں کہ عدد ہم عصروں میں کہاں کھڑا ہے۔"
+  - id: peer-eligibility
+    collection: peer_methodology
+    title: When a peer comparison is not available
+    section: peer method
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [peer, comparable, eligible, unavailable]
+    body_en: "A peer comparison needs enough comparable companies with the same figure for a comparable period. When there are not enough, the comparison is not available with the reason named, instead of a median built from too few companies."
+    body_ur: "ہم عصر موازنے کے لیے موازنہ کے قابل مدت میں ایک ہی عدد والی کافی ملتی جلتی کمپنیاں درکار ہیں۔ جب کافی نہ ہوں تو بہت کم کمپنیوں سے بنے درمیانی عدد کے بجائے موازنہ وجہ کے ساتھ دستیاب نہیں ہوتا ہے۔"
+  - id: term-profit-ur
+    collection: bilingual_terminology
+    title: Profit terms in Urdu and Roman Urdu
+    section: terminology
+    page: null
+    version: "1.0.0"
+    valid_from: "2026-12-31"
+    valid_until: null
+    visibility: public
+    status: active
+    terms: [munafa, profit, "منافع", khalis]
+    body_en: "Munafa means profit. Khalis munafa means net profit, the reported profit after all costs, financing and tax. Metric names stay in English in both Urdu and Roman Urdu questions so the figure asked about is unambiguous."
+    body_ur: "منافع کا مطلب profit ہے۔ خالص منافع کا مطلب net profit ہے، تمام اخراجات، مالیاتی لاگت اور ٹیکس کے بعد رپورٹ شدہ منافع۔ عدد کے نام اردو اور رومن اردو دونوں سوالات میں انگریزی میں رہتے ہیں تاکہ پوچھا گیا عدد واضح رہے۔"
+  - id: term-debt-ur
+    collection: bilingual_terminology
+    title: Debt and risk terms in Urdu and Roman Urdu
+    section: terminology
+    page: null
+    version: "1.0.0"
+    valid_until: null
+    valid_from: "2026-12-31"
+    visibility: public
+    status: active
+    terms: [qarz, debt, khatra, risk, "قرض", "خطرہ"]
+    body_en: "Qarz means debt, the reported borrowing lines. Khatra means risk, and a risk check looks for warning signs in verified figures; a check that cannot be judged says so instead of passing silently."
+    body_ur: "قرض کا مطلب debt ہے، رپورٹ شدہ قرض لائنیں۔ خطرہ کا مطلب risk ہے، اور خطرے کی جانچ تصدیق شدہ اعداد میں انتباہی علامات دیکھتی ہے؛ جو جانچ نہ پرکھی جا سکے وہ خاموشی سے پاس ہونے کے بجائے یہی بتاتی ہے۔"

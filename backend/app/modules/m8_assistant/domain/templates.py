@@ -362,6 +362,15 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "specific company's figure, and I only state a figure from its "
             "verified evidence. Select a company first, then ask again."
         ),
+        "standalone_clarification": (
+            "That name could mean more than one thing, so I will not guess. "
+            "Please name the company in full or select it from search, then ask again."
+        ),
+        "standalone_named_company": (
+            "That question names a specific company, and no company is selected "
+            "here. Select that company first so its own verified figures and "
+            "evidence are used, then ask again."
+        ),
         "standalone_definition": "{name}: {measures} Formula: {formula}.",
         "standalone_definition_note": (
             "It is a {group} figure, shown as {unit}. No company is selected, so "
@@ -557,6 +566,15 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "بارے میں ہے، اور میں عدد صرف اس کے تصدیق شدہ شواہد سے بتاتا ہوں۔ "
             "پہلے کمپنی منتخب کریں، پھر دوبارہ پوچھیں۔"
         ),
+        "standalone_clarification": (
+            "اس نام کا مطلب ایک سے زیادہ ہو سکتا ہے، اس لیے میں اندازہ نہیں لگاؤں گا۔ "
+            "براہ کرم کمپنی کا پورا نام لکھیں یا تلاش سے اسے منتخب کریں، پھر دوبارہ پوچھیں۔"
+        ),
+        "standalone_named_company": (
+            "یہ سوال کسی خاص کمپنی کا نام لیتا ہے، اور یہاں کوئی کمپنی منتخب نہیں۔ "
+            "پہلے وہ کمپنی منتخب کریں تاکہ اس کے اپنے تصدیق شدہ اعداد اور شواہد "
+            "استعمال ہوں، پھر دوبارہ پوچھیں۔"
+        ),
         "standalone_definition": "{name}: {measures} فارمولا: {formula}۔",
         "standalone_definition_note": (
             "یہ {group} کا عدد ہے، {unit} کے طور پر دکھایا جاتا ہے۔ کوئی کمپنی "
@@ -686,6 +704,16 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "Selected company ke baghair available nahi — yeh sawal kisi khaas company "
         "ke figure ke baray mein hai, aur main figure sirf us ke verified evidence "
         "se batata hoon. Pehle company select karein, phir dobara poochein."
+    ),
+    "standalone_clarification": (
+        "Is naam ka matlab aik se zyada ho sakta hai, is liye main andaza nahi "
+        "lagaon ga. Company ka pura naam likhein ya search se select karein, "
+        "phir dobara poochein."
+    ),
+    "standalone_named_company": (
+        "Yeh sawal kisi khaas company ka naam leta hai, aur yahan koi company "
+        "select nahi. Pehle woh company select karein taake us ke apne verified "
+        "figures aur evidence use hon, phir dobara poochein."
     ),
     "standalone_definition": "{name}: {measures} Formula: {formula}.",
     "standalone_definition_note": (

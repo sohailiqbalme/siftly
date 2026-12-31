@@ -259,6 +259,41 @@ export function AssistantScreen({
         <ErrorWithRetry message={askError} onRetry={submit} retryDisabled={asking} />
       ) : null}
       {answer !== null ? <ExplainPanel explanation={answer.answer} /> : null}
+      {answer !== null ? (
+        <>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {t("assistant.followUpHeading")}
+          </Text>
+          {(company === null
+            ? [
+                t("assistant.followUpStandalone1"),
+                t("assistant.followUpStandalone2"),
+                t("assistant.followUpStandalone3"),
+              ]
+            : [
+                t("assistant.followUpCompany1"),
+                t("assistant.followUpCompany2"),
+                t("assistant.followUpCompany3"),
+              ]
+          ).map((followUp) => (
+            <Pressable
+              key={followUp}
+              accessibilityRole="button"
+              accessibilityLabel={followUp}
+              onPress={() => setQuestion(followUp)}
+              style={({ pressed }: { pressed: boolean }) => [
+                styles.button,
+                pressed ? styles.buttonPressed : null,
+              ]}
+            >
+              <View style={styles.buttonContent}>
+                <Icon name="message" />
+                <Text style={styles.buttonText}>{followUp}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
 
       <Text accessibilityRole="header" style={styles.sectionHeading}>
         {t("assistant.historyHeading")}

@@ -20,6 +20,7 @@ from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison, PeerMetricComparison
 from app.contracts.risk import RiskFinding
+from app.modules.m2_validation.api import get_company, list_valid_statements
 from app.modules.m3_analysis.api import AnalysisDomainError, list_latest_metrics
 from app.modules.m4_risk.api import RiskDomainError, list_latest_findings
 from app.modules.m5_peers.api import (
@@ -63,10 +64,32 @@ from app.modules.m8_assistant.domain.classifier import (
     QuestionClassification,
     classify_question,
 )
+from app.modules.m8_assistant.domain.conversation import (
+    ConversationState,
+    ConversationStore,
+    TurnOutcome,
+    apply_turn,
+    follow_up_suggestions,
+)
 from app.modules.m8_assistant.domain.draft_builder import CitedDraft, LineItemAnswer
 from app.modules.m8_assistant.domain.errors import AssistantDomainError
 from app.modules.m8_assistant.domain.history import new_history_entry
+from app.modules.m8_assistant.domain.history_policy import (
+    RetentionDecision,
+    export_history,
+    retention_decision,
+)
+from app.modules.m8_assistant.domain.knowledge import load_knowledge_base
 from app.modules.m8_assistant.domain.line_items import line_item
+from app.modules.m8_assistant.domain.planner import QueryPlan, plan_query
+from app.modules.m8_assistant.domain.retrieval import RetrievalContext, search
+from app.modules.m8_assistant.domain.tools import (
+    ToolContext,
+    ToolExecutor,
+    ToolHandler,
+    ToolInput,
+    ToolResult,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1134,13 +1157,262 @@ def get_history_entry(db: Session, user: User, entry_id: str) -> AssistantHistor
     return entry
 
 
+def build_tool_executor(db: Session, user: User) -> ToolExecutor:
+    """Allowlisted read-only tools bound to this caller (P07-021..033).
+
+    Handlers are server code over existing module APIs; the planner
+    names tools, the executor checks permission on every call.
+    News and macro values have no licensed source connected and
+    personal research is owner-only history, so those stay honest
+    not-available/denied results rather than invented data.
+    """
+    executor = ToolExecutor()
+
+    def _company_required(tool: str, tool_input: ToolInput) -> ToolResult | None:
+        if not tool_input.company_id:
+            return ToolResult(tool, "not_available", reason="no company selected")
+        return None
+
+    def company_lookup(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("company_lookup", tool_input)
+        if missing is not None:
+            return missing
+        company = get_company(db, tool_input.company_id or "")
+        return ToolResult(
+            "company_lookup",
+            "ok",
+            {
+                "company_id": company.company_id,
+                "name": company.name,
+                "sector": company.sector,
+                "market_code": company.market_code,
+            },
+        )
+
+    def statements(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("statements", tool_input)
+        if missing is not None:
+            return missing
+        rows = list_valid_statements(db, tool_input.company_id or "")
+        return ToolResult(
+            "statements",
+            "ok" if rows else "not_available",
+            {
+                "periods": [row.period_end.isoformat() for row in rows[: tool_input.limit]],
+                "count": len(rows),
+            },
+        )
+
+    def filings(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("filings", tool_input)
+        if missing is not None:
+            return missing
+        rows = list_valid_statements(db, tool_input.company_id or "")
+        return ToolResult(
+            "filings",
+            "ok" if rows else "not_available",
+            {
+                "filings": [
+                    {
+                        "filing_type": row.filing_type,
+                        "period_end": row.period_end.isoformat(),
+                        "filed_at": row.filed_at.date().isoformat(),
+                        "reference": row.filing_reference,
+                    }
+                    for row in rows[: tool_input.limit]
+                ]
+            },
+        )
+
+    def metrics(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("metrics", tool_input)
+        if missing is not None:
+            return missing
+        results = list_latest_metrics(db, tool_input.company_id or "")
+        wanted = set(tool_input.metric_ids)
+        chosen = [r for r in results if not wanted or r.metric_id in wanted]
+        return ToolResult(
+            "metrics",
+            "ok" if chosen else "not_available",
+            {
+                "metrics": [
+                    {
+                        "metric_id": r.metric_id,
+                        "period_end": r.period_end.isoformat(),
+                        "status": r.status,
+                        "value": None if r.value is None else str(r.value),
+                        "unit": r.unit,
+                        "source": r.evidence.source,
+                    }
+                    for r in chosen[: tool_input.limit]
+                ]
+            },
+        )
+
+    def historical_changes(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("historical_changes", tool_input)
+        if missing is not None:
+            return missing
+        results = list_latest_metrics(db, tool_input.company_id or "")
+        changes = [
+            {
+                "metric_id": r.metric_id,
+                "period_end": r.period_end.isoformat(),
+                "change": str(r.change),
+                "direction": r.direction,
+            }
+            for r in results
+            if r.change is not None
+        ]
+        return ToolResult(
+            "historical_changes",
+            "ok" if changes else "not_available",
+            {"changes": changes[: tool_input.limit]},
+        )
+
+    def risk(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("risk", tool_input)
+        if missing is not None:
+            return missing
+        findings = list_latest_findings(db, tool_input.company_id or "")
+        return ToolResult(
+            "risk",
+            "ok" if findings else "not_available",
+            {
+                "findings": [
+                    {
+                        "rule_id": f.rule_id,
+                        "label": f.label,
+                        "triggered": f.triggered,
+                        "period_end": f.period_end.isoformat(),
+                    }
+                    for f in findings[: tool_input.limit]
+                ]
+            },
+        )
+
+    def peers(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        missing = _company_required("peers", tool_input)
+        if missing is not None:
+            return missing
+        comparison = list_latest_comparison(db, tool_input.company_id or "")
+        return ToolResult(
+            "peers",
+            "ok",
+            {
+                "peer_company_ids": comparison.peer_company_ids[: tool_input.limit],
+                "metrics_compared": len(comparison.comparisons),
+            },
+        )
+
+    def screens(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        # No screener engine is released; help text is available, a
+        # live screen is honestly not available (never faked).
+        return ToolResult(
+            "screens",
+            "not_available",
+            reason="no released screener engine; screener help is in product_help",
+        )
+
+    def _knowledge(tool: str, collections: tuple[str, ...]) -> ToolHandler:
+        def handler(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+            hits = search(
+                load_knowledge_base(),
+                tool_input.question,
+                RetrievalContext(user_id=user.id, authenticated=True, collections=collections),
+                limit=tool_input.limit,
+            )
+            return ToolResult(
+                tool,
+                "ok" if hits else "not_available",
+                {
+                    "entries": [
+                        {"id": hit.entry.id, "title": hit.entry.title, "claim": hit.claim}
+                        for hit in hits
+                    ]
+                },
+            )
+
+        return handler
+
+    def personal_research(tool_input: ToolInput, _ctx: ToolContext) -> ToolResult:
+        entries = list_history(db, user, limit=tool_input.limit)
+        return ToolResult(
+            "personal_research",
+            "ok" if entries else "not_available",
+            {"history_ids": [entry.id for entry in entries]},
+        )
+
+    executor.register("company_lookup", company_lookup)
+    executor.register("statements", statements)
+    executor.register("filings", filings)
+    executor.register("metrics", metrics)
+    executor.register("historical_changes", historical_changes)
+    executor.register("risk", risk)
+    executor.register("peers", peers)
+    executor.register("screens", screens)
+    executor.register("product_help", _knowledge("product_help", ("product_workflows",)))
+    executor.register(
+        "education",
+        _knowledge(
+            "education",
+            ("education", "accounting_definitions", "academic_methods", "peer_methodology"),
+        ),
+    )
+    executor.register("personal_research", personal_research)
+    # news / macro_data: deliberately unregistered — no licensed
+    # source is connected, so the executor returns not_available.
+    return executor
+
+
+def plan_assistant_query(question: str, *, selected_company_id: str | None = None) -> QueryPlan:
+    """The deterministic query plan for one question (P09-018)."""
+    return plan_query(question, selected_company_id=selected_company_id)
+
+
+def apply_conversation_turn(state: ConversationState, question: str) -> TurnOutcome:
+    """Apply switch/clear/compare/follow-up/correction to a thread."""
+    return apply_turn(state, question)
+
+
+def assistant_follow_ups(state: ConversationState, language: str = "en") -> tuple[str, ...]:
+    """Relevant follow-up suggestions for the carried context."""
+    return follow_up_suggestions(state, language)
+
+
+def history_retention(db: Session, user: User, *, now: datetime | None = None) -> RetentionDecision:
+    """Keep/expired split for the caller's own history (P09-027)."""
+    entries = repository.list_entries(db, user.id, limit=_MAX_HISTORY_LIMIT)
+    return retention_decision(entries, owner_id=user.id, now=now or datetime.now(UTC))
+
+
+def export_own_history(db: Session, user: User) -> list[dict[str, object]]:
+    """Minimised export of the caller's own history only (P10-007)."""
+    entries = repository.list_entries(db, user.id, limit=_MAX_HISTORY_LIMIT)
+    return export_history(entries, owner_id=user.id)
+
+
 __all__ = [
     "AssistantDomainError",
+    "ConversationState",
+    "ConversationStore",
+    "QueryPlan",
+    "RetentionDecision",
+    "ToolContext",
+    "ToolExecutor",
+    "ToolResult",
     "Transcription",
+    "TurnOutcome",
+    "apply_conversation_turn",
     "ask_question",
     "ask_question_by_voice",
     "ask_standalone_question",
+    "assistant_follow_ups",
+    "build_tool_executor",
+    "export_own_history",
     "get_history_entry",
+    "history_retention",
     "list_history",
+    "plan_assistant_query",
     "transcribe_audio",
 ]
