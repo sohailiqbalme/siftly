@@ -498,6 +498,15 @@ def answer_standalone_question(
             "scope_declined",
         )
 
+    if "psx" in lowered or "pakistan stock exchange" in lowered:
+        # No licensed PSX source is connected (licence pending): the
+        # honest answer is not available, never a retrieved generic
+        # filing entry or a scraped/guessed figure.
+        return _answer(
+            templates.standalone_text(language, "standalone_psx_not_available", roman=roman),
+            language,
+        )
+
     classification = classify_question(clean)
     catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
     entries = [catalogue[mid] for mid in classification.metric_ids if mid in catalogue]

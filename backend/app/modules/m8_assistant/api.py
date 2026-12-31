@@ -1108,6 +1108,19 @@ def _answer_question(
     declined = _scope_check(db, company_id, question, scope_checked=scope_checked)
     if declined is not None:
         return _localize(declined, language)
+    lowered_question = question.lower()
+    if "psx" in lowered_question or "pakistan stock exchange" in lowered_question:
+        roman = standalone.detect_script(question) == "roman"
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(
+                language, "standalone_psx_not_available", roman=roman
+            ),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
     if _is_profit_change_question(question):
         return _answer_profit_reconciliation(db, company_id, classification, language, question)
     topic = detect_topic(question)

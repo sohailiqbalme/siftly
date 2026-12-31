@@ -481,6 +481,12 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "selected company. Only you can read your history. Select a company "
             "from search when you want answers about its own figures."
         ),
+        "standalone_psx_not_available": (
+            "Not available: no licensed PSX source is connected, so PSX "
+            "filings and figures cannot be shown here. Nothing is scraped "
+            "or guessed. Companies with a connected licensed source can "
+            "be selected from search."
+        ),
         "standalone_select_help": (
             "Use Search to find a company by name or ticker, open it, and then "
             "ask here — your questions will be answered from that company's "
@@ -718,6 +724,12 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "صرف آپ اپنی تاریخ پڑھ سکتے ہیں۔ کمپنی کے اپنے اعداد کے جوابات کے لیے "
             "تلاش سے کمپنی منتخب کریں۔"
         ),
+        "standalone_psx_not_available": (
+            "دستیاب نہیں: کوئی لائسنس یافتہ PSX ماخذ منسلک نہیں ہے، اس لیے PSX "
+            "فائلنگ اور اعداد یہاں نہیں دکھائے جا سکتے۔ کچھ بھی سکریپ یا اندازے "
+            "سے نہیں لیا جاتا۔ منسلک لائسنس یافتہ ماخذ والی کمپنیاں تلاش سے "
+            "منتخب کی جا سکتی ہیں۔"
+        ),
         "standalone_select_help": (
             "تلاش سے نام یا ٹکر کے ذریعے کمپنی تلاش کریں، اسے کھولیں، اور پھر یہاں "
             "پوچھیں — جوابات اس کمپنی کے تصدیق شدہ اعداد سے ملیں گے۔ بغیر منتخب "
@@ -863,6 +875,12 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "Selected company ke baghair available nahi — yeh sawal kisi khaas company "
         "ke figure ke baray mein hai, aur main figure sirf us ke verified evidence "
         "se batata hoon. Pehle company select karein, phir dobara poochein."
+    ),
+    "standalone_psx_not_available": (
+        "Not available: koi licensed PSX source connected nahi hai, is liye "
+        "PSX filings aur figures yahan nahi dikhaye ja sakte. Kuch bhi "
+        "scrape ya andazay se nahi liya jata. Connected licensed source "
+        "wali companies search se select ki ja sakti hain."
     ),
     "standalone_clarification": (
         "Is naam ka matlab aik se zyada ho sakta hai, is liye main andaza nahi "
