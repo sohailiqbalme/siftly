@@ -98,6 +98,12 @@
       "module": "assistant"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/assistant/history/export.json",
+      "operation_id": "export_own_history_api_v1_assistant_history_export_json_get",
+      "module": "assistant"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/assistant/history/retention/run",
       "operation_id": "run_own_history_retention_api_v1_assistant_history_retention_run_post",
@@ -369,18 +375,18 @@
     }
   ],
   "endpoint_counts": {
-    "paths": 53,
-    "operations": 61,
+    "paths": 54,
+    "operations": 62,
     "by_method": {
       "DELETE": 3,
-      "GET": 31,
+      "GET": 32,
       "PATCH": 1,
       "POST": 26
     },
     "by_module": {
       "acquisition": 7,
       "analysis": 3,
-      "assistant": 10,
+      "assistant": 11,
       "auth": 16,
       "evidence": 9,
       "explain": 3,
@@ -450,8 +456,8 @@
     "more"
   ],
   "i18n": {
-    "en_keys": 1940,
-    "ur_keys": 1940,
+    "en_keys": 1941,
+    "ur_keys": 1941,
     "missing_in_ur": [],
     "extra_in_ur": [],
     "empty_en": 0,
@@ -556,6 +562,7 @@
       "backend/tests/invariants/test_invariants.py",
       "backend/tests/security/test_m11_security_nfr10.py",
       "backend/tests/security/test_phase10_guards.py",
+      "backend/tests/security/test_round2_drills.py",
       "backend/tests/security/test_security_baseline.py",
       "backend/tests/security/test_w4_backend_security.py",
       "backend/tests/unit/m11_accounts/test_auth_service_branches.py",
@@ -936,6 +943,7 @@
     "docs/qa/phase11-13/P12_DOCS_AND_THESIS_REPORT.md",
     "docs/qa/phase11-13/P13_PUBLISH_PREP.md",
     "docs/qa/phase11-13/ROUND2_PHASE04_12_P01.md",
+    "docs/qa/round2/ROUND2_REPORT.md",
     "docs/remediation/PHASE01_RM08_RECONCILIATION.md",
     "docs/remediation/RM-01_INFRASTRUCTURE_STABILIZATION.md",
     "docs/remediation/RM-02_BENCHMARK_INTEGRITY.md",

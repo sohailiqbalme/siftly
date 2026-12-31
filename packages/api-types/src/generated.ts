@@ -851,6 +851,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/history/export.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Own History
+         * @description Download the caller's own history export (login, owner only).
+         *
+         *     Minimised by the history policy: question, verified answer,
+         *     language, company, time and cited source names — never another
+         *     user's entries, ids, secrets or raw provider payloads (P10-006/007).
+         */
+        get: operations["export_own_history_api_v1_assistant_history_export_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -6394,6 +6418,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_own_history_api_v1_assistant_history_export_json_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
