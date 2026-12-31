@@ -1,6 +1,16 @@
 # STATUS
 
-Last updated: 2027-01-01 by slice-1 agent (branch overnight/2027-01-01, local commits only, not pushed)
+Last updated: 2027-01-01 by slice-2 agent (branch overnight/2027-01-01, local commits only, not pushed)
+
+## Slice 2 overnight 2027-01-01 (local only)
+
+- Knowledge collections deepened to 33 repo-owned entries (education, academic methods, accounting definitions, product workflows, economic mechanisms, peer methodology, bilingual terminology), each EN/Urdu/Roman Urdu with version, validity, source_doc provenance and withdrawal reason; internal-use only (project licence not chosen), company disclosures/published events/PSX blocked and never indexed.
+- Permission-filtered local deterministic concept-vector retrieval (curated EN/UR/Roman concepts + signed hashing, honestly labelled, no hosted/trained model) in hybrid with lexical/TF-IDF; paraphrase, permission and irrelevant-question tests pass.
+- Distinct evidence-bound topic answers (profit/debt/cash flow/valuation/dividends/sources), student vs analyst wording with identical facts, false-premise correction and uncertainty notes; reported operating_expenses mapped from us-gaap OperatingExpenses (never derived). PSX questions answer honest not-available.
+- J1-J8 behavioural journeys over real HTTP with seeded TEST companies; web journey rows PASS except J1 book+page leg partial (edition blocked); mobile journeys code-level partial (native device blocked). Voice: editable transcripts web/mobile, verified read-aloud binding, honest provider failure; mobile native recording/playback still needs a chosen library.
+- Assistant responsive sweep in Chromium at 320/360/390/768/1024/1440 (no overflow, screenshots inspected); fixed slice-1 mobile Linking test mock and no-sample build-gate wording.
+- Measured recovery drill on disposable SQLite: backup 0.006s, restore 0.005s row counts match, migration rollback head->base 1.738s, re-upgrade 1.811s. Postgres not measured: initdb/pg_ctl/pg_dump/pg_restore and Docker/Podman absent (exact blocker in docs/07-delivery/deployment.md).
+- Ledger regenerated: PASS 360, TODO 58, BLOCKED 30, FAIL 4 historical, N/A 31 (483 rows). Closure candidate untouched; PSX not scraped/collected; nothing pushed.
 
 ## Slice 1 overnight 2027-01-01 (local only)
 

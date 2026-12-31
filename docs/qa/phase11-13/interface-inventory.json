@@ -456,13 +456,13 @@
     "more"
   ],
   "i18n": {
-    "en_keys": 1941,
-    "ur_keys": 1941,
+    "en_keys": 1947,
+    "ur_keys": 1947,
     "missing_in_ur": [],
     "extra_in_ur": [],
     "empty_en": 0,
     "empty_ur": 0,
-    "identical_values": 14
+    "identical_values": 13
   },
   "database_tables": [
     "analysis_snapshots",
@@ -481,6 +481,7 @@
     "metric_results",
     "one_time_tokens",
     "peer_comparisons",
+    "price_bar_revisions",
     "price_bars",
     "record_validation_statuses",
     "reports",
@@ -506,7 +507,8 @@
     "0014_rm06_item_durations.py",
     "0015_assistant_history_optional_company.py",
     "0016_rm08_provenance_integrity.py",
-    "0017_assistant_conversations.py"
+    "0017_assistant_conversations.py",
+    "0018_price_bar_revisions.py"
   ],
   "test_files": {
     "backend": [
@@ -553,8 +555,11 @@
       "backend/tests/integration/test_m6_export_flow.py",
       "backend/tests/integration/test_m7_explain_verify_flow.py",
       "backend/tests/integration/test_m8_assistant_flow.py",
+      "backend/tests/integration/test_m8_journeys_slice2.py",
       "backend/tests/integration/test_m8_round2_live_wiring.py",
       "backend/tests/integration/test_m8_standalone_assistant_flow.py",
+      "backend/tests/integration/test_price_bar_revisions.py",
+      "backend/tests/integration/test_recovery_measured.py",
       "backend/tests/integration/test_review2_bundle_sharing.py",
       "backend/tests/integration/test_review2_cacheable_headers.py",
       "backend/tests/integration/test_rm04_rm05_regressions.py",
@@ -658,6 +663,7 @@
       "backend/tests/unit/m8_assistant/test_rm03_guard_premise.py",
       "backend/tests/unit/m8_assistant/test_standalone.py",
       "backend/tests/unit/m8_assistant/test_templates.py",
+      "backend/tests/unit/m8_assistant/test_topics_knowledge_slice2.py",
       "backend/tests/unit/m8_assistant/test_voice.py",
       "backend/tests/unit/m8_assistant/test_voice_safety.py",
       "backend/tests/unit/test_app_wiring.py",
@@ -750,6 +756,7 @@
     ],
     "mobile": [
       "mobile/src/App.test.tsx",
+      "mobile/src/accessibilityAudit.test.ts",
       "mobile/src/api/apiClient.test.ts",
       "mobile/src/api/sourceStatus.test.ts",
       "mobile/src/components/Icon.test.tsx",
@@ -776,6 +783,7 @@
       "mobile/src/features/settings/SettingsScreen.test.tsx",
       "mobile/src/features/shell/TickerTape.test.tsx",
       "mobile/src/features/sources/SourcesScreen.test.tsx",
+      "mobile/src/navigation/deepLinks.test.ts",
       "mobile/src/theme/ThemeContext.test.tsx",
       "mobile/src/theme/tokens.test.ts"
     ]

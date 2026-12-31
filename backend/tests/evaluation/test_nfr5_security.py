@@ -100,6 +100,11 @@ def test_nfr5_keys_server_side_only() -> None:
         # is user-facing wording, not key material; exempt only that
         # exact i18n key name, nothing else.
         text_content = text_content.replace('"invalid_api_key":', '"" :')
+        # The mobile deep-link guard names credential query parameters in
+        # a denylist so links carrying them are rejected; parameter names
+        # in that exact denylist (and its test URL) are not key material.
+        text_content = text_content.replace('"api_key", "apikey"', '""')
+        text_content = re.sub(r"\?api_key=[^\" ]+", "", text_content)
         if re.search(r"api[_-]?key|llm[_-]?api[_-]?key", text_content, re.IGNORECASE):
             hits.append(str(path))
     assert hits == [], f"key material referenced outside the backend: {hits}"

@@ -7,6 +7,12 @@ export const I18nManager = {
   },
 };
 
+export const Linking = {
+  getInitialURL: async (): Promise<string | null> => null,
+  addEventListener: (): { remove: () => void } => ({ remove: () => undefined }),
+  openURL: async (): Promise<void> => undefined,
+};
+
 export const Platform = {
   OS: "ios",
   select<T>(options: { ios?: T; android?: T; default?: T }): T | undefined {

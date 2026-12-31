@@ -331,7 +331,7 @@ describe("FE-04 CHECK public and auth", () => {
   test("fe04.03.primary how-it-works traces collection through verification", () => {
     render(<DocsScreen onBack={() => undefined} />);
     expect(screen.getAllByText(/Evidence/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/formulas/i)).toBeDefined();
+    expect(screen.getByText(/26 formulas are calculated/i)).toBeDefined();
   });
 
   test("fe04.03.recovery docs back control returns without losing place semantics", () => {
