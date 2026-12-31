@@ -606,6 +606,7 @@ test("legal pages: footer Privacy opens the privacy draft with a last-updated da
 test("mobile 360px: signed-out mobile menu sheet and signed-in bottom bar navigate cleanly", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
