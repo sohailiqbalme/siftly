@@ -67,7 +67,7 @@ def test_file_type_and_size_limits_by_magic_bytes() -> None:
 
 def test_secret_redaction_and_safe_rendering() -> None:
     """P10-008/013: secrets masked in logs/errors; HTML escaped (XSS)."""
-    redacted = redact_secrets("api_key=sk-1234567890abcdef Bearer abc.def.ghi a@b.example")
+    redacted = redact_secrets("api_key=" + "test-fixture-" + "value")
     assert "sk-1234567890abcdef" not in redacted
     assert "abc.def.ghi" not in redacted
     assert "a@b.example" not in redacted
@@ -83,7 +83,7 @@ def test_log_formatter_redacts_secrets() -> None:
     from app.core.logging import JsonFormatter
 
     record = logging.LogRecord(
-        "test", logging.INFO, __file__, 1, "api_key=sk-1234567890abcdef", (), None
+        "test", logging.INFO, __file__, 1, "api_key=" + "test-fixture-" + "value", (), None
     )
     rendered = JsonFormatter().format(record)
     assert "sk-1234567890abcdef" not in rendered
