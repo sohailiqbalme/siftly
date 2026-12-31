@@ -8,8 +8,8 @@ failure mode actually fails instead of passing vacuously.
 
 import importlib.util
 import shutil
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
