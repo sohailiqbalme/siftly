@@ -7,6 +7,7 @@ reduced when a peer lacks data (AUD-022). Invalid config fails closed.
 
 import re
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ _KNOWN_KEYS = frozenset(
         "separate_financial_sector",
         "max_auto_peers",
         "size_revenue_factor",
+        "segment_overlap_min",
     }
 )
 
@@ -37,6 +39,7 @@ class PeerPolicy:
     separate_financial_sector: bool = True
     max_auto_peers: int = 8
     size_revenue_factor: int = 10
+    segment_overlap_min: Decimal = Decimal("0.5")
 
 
 def parse_peer_policy(raw: dict[str, Any]) -> PeerPolicy:
@@ -72,6 +75,16 @@ def parse_peer_policy(raw: dict[str, Any]) -> PeerPolicy:
         raise ValueError(
             f"peers.yaml size_revenue_factor must be a whole number 2-1000, got {size_factor!r}"
         )
+    segment_overlap_raw = raw.get("segment_overlap_min", "0.5")
+    try:
+        segment_overlap = Decimal(str(segment_overlap_raw))
+    except InvalidOperation:
+        segment_overlap = Decimal("-1")
+    if not Decimal(0) < segment_overlap <= Decimal(1):
+        raise ValueError(
+            "peers.yaml segment_overlap_min must be a fraction in (0, 1], "
+            f"got {segment_overlap_raw!r}"
+        )
     status = raw.get("min_peers_status", "provisional_tbd")
     if not isinstance(status, str) or not status.strip():
         raise ValueError("peers.yaml min_peers_status must be non-empty text")
@@ -83,6 +96,7 @@ def parse_peer_policy(raw: dict[str, Any]) -> PeerPolicy:
         separate_financial_sector=separate_financial,
         max_auto_peers=max_auto,
         size_revenue_factor=size_factor,
+        segment_overlap_min=segment_overlap,
     )
 
 

@@ -1162,7 +1162,9 @@
     "selectAtLeastOne": "کم از کم ایک ہم مرتبہ کمپنی منتخب کریں۔",
     "comparisonFailed": "موازنہ نہیں چل سکا۔ منتخب کمپنیاں دیکھ کر دوبارہ کوشش کریں۔",
     "normalization": "موازنہ کا طریقہ",
-    "peerDetail": "ہم مرتبہ اقدار اور وجوہات"
+    "peerDetail": "ہم مرتبہ اقدار اور وجوہات",
+    "criteriaHeading": "انتخاب کے معیار",
+    "metricGroupsHeading": "میٹرک گروپ"
   },
   "company": {
     "scoresHeading": "شعبے کے حساب سے اسکور",

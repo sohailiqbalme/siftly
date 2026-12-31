@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
@@ -163,14 +164,48 @@ def suggest_peers(db: Session, company_id: str) -> list[Company]:
 
 
 def _accounting_basis(statements: list[FinancialStatement]) -> str:
-    """Basis from recorded source concepts; "" when none was recorded."""
-    for statement in statements:
-        for concept in statement.item_sources.values():
-            if concept.startswith("us-gaap:"):
-                return "US GAAP"
-            if concept.startswith("ifrs-full:"):
-                return "IFRS"
-    return ""
+    """Basis of the latest statement from recorded source concepts.
+
+    "" when no concept was recorded; "mixed" when the latest statement
+    carries both US GAAP and IFRS concepts (basis not proven single).
+    Older statements never override the latest basis.
+    """
+    if not statements:
+        return ""
+    latest = max(statements, key=lambda s: (s.period_end, s.filed_at))
+    bases = set()
+    for concept in latest.item_sources.values():
+        if concept.startswith("us-gaap:"):
+            bases.add("US GAAP")
+        elif concept.startswith("ifrs-full:"):
+            bases.add("IFRS")
+    if len(bases) > 1:
+        return "mixed"
+    return bases.pop() if bases else ""
+
+
+def _segment_shares(
+    statements: list[FinancialStatement],
+) -> tuple[tuple[str, Decimal], ...]:
+    """Segment revenue shares from the latest annual statement.
+
+    Reads stored ``segment:<name>`` items only; empty when no segment
+    revenue is stored (the honest not_available case). Shares are of
+    the segment total, never of an invented allocation.
+    """
+    annual = [s for s in statements if s.period_type == "annual"]
+    if not annual:
+        return ()
+    latest = max(annual, key=lambda s: (s.period_end, s.filed_at))
+    segments = {
+        key.removeprefix("segment:"): value
+        for key, value in latest.items.items()
+        if key.startswith("segment:") and value > 0
+    }
+    total = sum(segments.values(), Decimal(0))
+    if not segments or total <= 0:
+        return ()
+    return tuple(sorted((name, value / total) for name, value in segments.items()))
 
 
 def _candidate_facts(
@@ -190,6 +225,7 @@ def _candidate_facts(
         revenue=latest.items["revenue"] if latest is not None else None,
         revenue_currency=latest.currency if latest is not None else "",
         accounting_basis=_accounting_basis(statements),
+        segment_shares=_segment_shares(statements),
     )
 
 
@@ -468,7 +504,8 @@ def professional_comparison(
             "exposure group is empty rather than estimated",
             "valuation metrics need a licensed price provider; where no "
             "quote is stored they stay not available",
-            "segment mix is not stored and is not estimated",
+            "segment mix is assessed in cohort criteria when segment revenue "
+            "is stored; otherwise it is not estimated",
         ],
     )
 

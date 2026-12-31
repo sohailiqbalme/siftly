@@ -459,3 +459,70 @@ def test_trends_cagr_and_no_period_mixing() -> None:
         "comp-test", results, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31)
     )
     assert all(period >= date(2024, 1, 1) for trend in custom for period in trend.periods)
+
+
+def _criterion(member_criteria: list, name: str):  # type: ignore[no-untyped-def]
+    return next(c for c in member_criteria if c.criterion == name)
+
+
+def test_segment_mix_criterion_from_stored_shares() -> None:
+    """P05-006: overlap of stored segment shares; missing stays honest."""
+    target = _facts("target")
+    target = CandidateFacts(
+        company=target.company,
+        ticker=target.ticker,
+        revenue=target.revenue,
+        revenue_currency=target.revenue_currency,
+        accounting_basis=target.accounting_basis,
+        segment_shares=(("cloud", Decimal("0.6")), ("devices", Decimal("0.4"))),
+    )
+    similar = _facts("peer-a")
+    similar = CandidateFacts(
+        company=similar.company,
+        ticker=similar.ticker,
+        revenue=similar.revenue,
+        revenue_currency=similar.revenue_currency,
+        accounting_basis=similar.accounting_basis,
+        # Overlap = min(.6,.5) + min(.4,.5) = 0.9 >= 0.5 config minimum.
+        segment_shares=(("cloud", Decimal("0.5")), ("devices", Decimal("0.5"))),
+    )
+    different = _facts("peer-b")
+    different = CandidateFacts(
+        company=different.company,
+        ticker=different.ticker,
+        revenue=different.revenue,
+        revenue_currency=different.revenue_currency,
+        accounting_basis=different.accounting_basis,
+        # Overlap = 0 (no shared segment) < 0.5.
+        segment_shares=(("retail", Decimal("1.0")),),
+    )
+    members = manual_cohort(target, [similar, different, _facts("peer-c")])
+    by_id = {m.company_id: m for m in members}
+    assert _criterion(by_id["peer-a"].criteria, "segment_mix").status == "matched"
+    assert "0.90" in _criterion(by_id["peer-a"].criteria, "segment_mix").detail
+    assert _criterion(by_id["peer-b"].criteria, "segment_mix").status == "different"
+    missing = _criterion(by_id["peer-c"].criteria, "segment_mix")
+    assert missing.status == "not_available"
+    assert "candidate" in missing.detail and "not estimated" in missing.detail
+
+
+def test_accounting_basis_criterion_mixed_and_different() -> None:
+    """P05-010: IFRS vs US GAAP different; mixed basis unknown, not matched."""
+    target = _facts("target", basis="US GAAP")
+    members = manual_cohort(
+        target,
+        [
+            _facts("peer-a", basis="IFRS"),
+            _facts("peer-b", basis="mixed"),
+            _facts("peer-c", basis=""),
+            _facts("peer-d", basis="US GAAP"),
+        ],
+    )
+    by_id = {m.company_id: m for m in members}
+    assert _criterion(by_id["peer-a"].criteria, "accounting_basis").status == "different"
+    mixed = _criterion(by_id["peer-b"].criteria, "accounting_basis")
+    assert mixed.status == "unknown" and "mixed" in mixed.detail
+    assert _criterion(by_id["peer-c"].criteria, "accounting_basis").status == "unknown"
+    assert _criterion(by_id["peer-d"].criteria, "accounting_basis").status == "matched"
+    # Operating characteristics: same non-financial class matched.
+    assert _criterion(by_id["peer-a"].criteria, "operating_characteristics").status == "matched"

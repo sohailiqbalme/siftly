@@ -393,6 +393,18 @@ export function PeersScreen({
                         {member.included ? t("peers.included") : t("peers.excluded")}:{" "}
                         {member.reasons.join("; ")}
                       </bdi>
+                      {member.criteria.length > 0 ? (
+                        <ul aria-label={t("peers.criteriaHeading")}>
+                          {member.criteria.map((criterion) => (
+                            <li key={criterion.criterion} className="small">
+                              <bdi>
+                                {criterion.criterion}: {criterion.status}
+                                {criterion.detail ? ` — ${criterion.detail}` : ""}
+                              </bdi>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -680,6 +692,19 @@ export function PeersScreen({
                             </bdi>
                           </p>
                         ))}
+                        <h4>{t("peers.metricGroupsHeading")}</h4>
+                        {Object.entries(professional.metric_groups ?? {}).map(
+                          ([group, metricIds]) => (
+                            <p key={group} className="small">
+                              <bdi>
+                                {group}:{" "}
+                                {metricIds.length > 0
+                                  ? metricIds.join(", ")
+                                  : t("analysis.notAvailable")}
+                              </bdi>
+                            </p>
+                          ),
+                        )}
                         {(professional.notes ?? []).map((note) => (
                           <p key={note} className="muted small">
                             {note}

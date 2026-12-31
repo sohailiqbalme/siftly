@@ -10,7 +10,9 @@ closeness) then company id; no metric value is read, so the order can
 never be a performance ranking.
 
 Criteria that the stored data cannot prove stay honest: segment mix is
-not stored (`not_available`), accounting basis is read from the exact
+assessed from stored segment revenue shares when both sides carry them
+and is `not_available` otherwise (never estimated), accounting basis is
+read from the exact
 source concepts recorded on statements (`us-gaap:`/`ifrs-full:`) and is
 `unknown` when no concept was recorded, size compares latest annual
 revenue only in the same currency (no FX rate is invented), geography
@@ -38,8 +40,12 @@ class CandidateFacts:
     # annual statement reports it; None means honestly unknown.
     revenue: Decimal | None = None
     revenue_currency: str = ""
-    # "US GAAP" / "IFRS" from recorded source concepts, else "".
+    # "US GAAP" / "IFRS" / "mixed" from recorded source concepts, else "".
     accounting_basis: str = ""
+    # Segment revenue shares (name, share of segment total) from the
+    # latest annual statement's `segment:<name>` items; empty when no
+    # segment revenue is stored.
+    segment_shares: tuple[tuple[str, Decimal], ...] = ()
 
 
 def is_financial(sector: str) -> bool:
@@ -79,13 +85,44 @@ def assess_criteria(
             )
         )
 
-    criteria.append(
-        PeerCriterion(
-            criterion="segment_mix",
-            status="not_available",
-            detail="segment revenue mix is not stored; not claimed matched",
+    if target.segment_shares and candidate.segment_shares:
+        target_shares = dict(target.segment_shares)
+        candidate_shares = dict(candidate.segment_shares)
+        overlap = sum(
+            min(target_shares.get(name, Decimal(0)), candidate_shares.get(name, Decimal(0)))
+            for name in set(target_shares) | set(candidate_shares)
         )
-    )
+        matched = overlap >= policy.segment_overlap_min
+        criteria.append(
+            PeerCriterion(
+                criterion="segment_mix",
+                status="matched" if matched else "different",
+                detail=(
+                    f"segment revenue overlap {overlap:.2f} "
+                    f"(matched at {policy.segment_overlap_min}); "
+                    f"target segments {sorted(target_shares)}, "
+                    f"candidate segments {sorted(candidate_shares)}"
+                ),
+            )
+        )
+    else:
+        missing = (
+            "target and candidate"
+            if not target.segment_shares and not candidate.segment_shares
+            else "target"
+            if not target.segment_shares
+            else "candidate"
+        )
+        criteria.append(
+            PeerCriterion(
+                criterion="segment_mix",
+                status="not_available",
+                detail=(
+                    f"segment revenue mix is not stored for {missing}; "
+                    "not estimated and not claimed matched"
+                ),
+            )
+        )
 
     if (
         target.revenue is None
@@ -146,12 +183,20 @@ def assess_criteria(
         )
     )
 
-    if not target.accounting_basis or not candidate.accounting_basis:
+    if (
+        not target.accounting_basis
+        or not candidate.accounting_basis
+        or "mixed" in (target.accounting_basis, candidate.accounting_basis)
+    ):
         criteria.append(
             PeerCriterion(
                 criterion="accounting_basis",
                 status="unknown",
-                detail="source-concept basis not recorded on one side",
+                detail=(
+                    "source-concept basis not recorded on one side"
+                    if not target.accounting_basis or not candidate.accounting_basis
+                    else "mixed source-concept bases recorded; basis not proven single"
+                ),
             )
         )
     elif target.accounting_basis == candidate.accounting_basis:

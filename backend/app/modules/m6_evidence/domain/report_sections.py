@@ -13,8 +13,10 @@ separate `kind`s so they can never be read as one another.
 
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 
 from app.contracts.canonical import Company, DataQualityReport, FinancialStatement
+from app.contracts.filing_events import FilingEventCheck
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import ReportSection
@@ -104,8 +106,9 @@ _UNAVAILABLE_REASONS: dict[str, str] = {
         "indicators are not presented as company exposure"
     ),
     "recent_developments": (
-        "no authorised news/events source is connected; filing dates in "
-        "the statements section are the only dated developments shown"
+        "no filing-event check is stored for this company and no "
+        "authorised news source is connected; filing dates in the "
+        "statements section are the only dated developments shown"
     ),
     "scenarios": (
         "no scenario or forecast model is approved in this system; "
@@ -132,6 +135,7 @@ def build_sections(
     comparison: PeerComparison | None,
     data_quality: DataQualityReport | None,
     statements: Sequence[FinancialStatement],
+    filing_event_check: FilingEventCheck | None = None,
 ) -> list[ReportSection]:
     """Assemble all 23 sections from persisted outputs only."""
     latest_period: date | None = max((row.period_end for row in metrics), default=None)
@@ -207,12 +211,46 @@ def build_sections(
             reason="no persisted metric run for this company yet",
         )
 
-    # 3 segments (no source)
-    add(
-        "business_segments",
-        status="not_available",
-        reason=_UNAVAILABLE_REASONS["business_segments"],
+    # 3 segments: stored segment revenue only, never estimated.
+    annual = [s for s in statements if s.period_type == "annual"]
+    segment_statement = max(annual, key=lambda s: (s.period_end, s.filed_at)) if annual else None
+    segment_items = (
+        {
+            key.removeprefix("segment:"): value
+            for key, value in segment_statement.items.items()
+            if key.startswith("segment:") and value > 0
+        }
+        if segment_statement is not None
+        else {}
     )
+    segment_total = sum(segment_items.values(), Decimal(0))
+    if segment_statement is not None and segment_items and segment_total > 0:
+        shares = sorted(
+            ((name, value / segment_total) for name, value in segment_items.items()),
+            key=lambda item: (-item[1], item[0]),
+        )
+        add(
+            "business_segments",
+            status="available",
+            summary=(
+                f"segment revenue mix for period ending "
+                f"{segment_statement.period_end.isoformat()} "
+                f"({segment_statement.currency}): "
+                + ", ".join(f"{name} {share:.1%}" for name, share in shares)
+                + "; shares of stored segment revenue only"
+            ),
+            evidence_refs=[
+                f"{segment_statement.provider} {segment_statement.filing_type} "
+                f"{segment_statement.filing_reference} segment revenue items"
+            ],
+            freshness=segment_statement.period_end,
+        )
+    else:
+        add(
+            "business_segments",
+            status="not_available",
+            reason=_UNAVAILABLE_REASONS["business_segments"],
+        )
 
     # 4 statements
     if statements:
@@ -305,9 +343,53 @@ def build_sections(
             reason="no persisted peer comparison for this company yet",
         )
 
-    # 15-18 no-source sections
-    for section_id in ("ownership", "management", "economic_exposure", "recent_developments"):
+    # 15-17 no-source sections: honest unavailable, never invented.
+    for section_id in ("ownership", "management", "economic_exposure"):
         add(section_id, status="not_available", reason=_UNAVAILABLE_REASONS[section_id])
+
+    # 18 recent developments: stored filing-event check evidence only
+    # (late-filing notices, auditor changes, non-reliance restatements).
+    # This is not a news feed and is never labelled as one.
+    check = filing_event_check
+    if check is not None and check.status == "events_found" and check.events:
+        add(
+            "recent_developments",
+            status="available",
+            summary=(
+                f"{len(check.events)} filing event(s) in the checked feed "
+                f"({check.checked_from} to {check.checked_to}): "
+                + "; ".join(
+                    f"{event.filing_date.isoformat()} {event.form} {event.kind}"
+                    for event in check.events[:5]
+                )
+                + "; filing events only, not a news feed"
+            ),
+            evidence_refs=sorted(
+                {
+                    f"{event.source} {event.form} {event.accession_number} {event.filing_url}"
+                    for event in check.events
+                }
+            ),
+            freshness=max(event.filing_date for event in check.events),
+        )
+    elif check is not None and check.status == "none_found":
+        add(
+            "recent_developments",
+            status="available",
+            summary=(
+                f"filing-event feed checked {check.checked_from} to "
+                f"{check.checked_to}: none of the checked event kinds found "
+                "in the data checked (not a claim that nothing happened); "
+                "no authorised news source is connected"
+            ),
+            freshness=check.checked_to,
+        )
+    else:
+        add(
+            "recent_developments",
+            status="not_available",
+            reason=_UNAVAILABLE_REASONS["recent_developments"],
+        )
 
     # 19 risks
     if findings:

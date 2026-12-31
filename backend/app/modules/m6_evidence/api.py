@@ -16,6 +16,8 @@ from app.contracts.report import (
     SavedReportSummary,
 )
 from app.contracts.risk import RiskFinding
+from app.contracts.filing_events import FilingEventCheck
+from app.modules.m1_acquisition.api import get_filing_event_check
 from app.modules.m2_validation.api import (
     ValidationDomainError,
     get_company,
@@ -151,6 +153,13 @@ def build_report(
     metrics, findings, comparison, data_quality = _load_latest_sections(
         db, company_id, company=company
     )
+    # Fault isolation: a filing-event read failure leaves the recent
+    # developments section honestly unavailable, never the whole report.
+    filing_event_check: FilingEventCheck | None
+    try:
+        filing_event_check = get_filing_event_check(db, company_id)
+    except Exception:  # noqa: BLE001 - section-level fallback by design
+        filing_event_check = None
     try:
         statements = list_valid_statements(db, company_id)
     except ValidationDomainError as exc:
@@ -167,6 +176,7 @@ def build_report(
         statements=statements,
         period_start=period_start,
         period_end=period_end,
+        filing_event_check=filing_event_check,
     )
 
 

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 
 from app.contracts.canonical import Company, DataQualityReport, FinancialStatement
+from app.contracts.filing_events import FilingEventCheck
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import (
@@ -40,6 +41,7 @@ def build_report(
     statements: Sequence[FinancialStatement] = (),
     period_start: date | None = None,
     period_end: date | None = None,
+    filing_event_check: FilingEventCheck | None = None,
 ) -> CompanyReport:
     """Assemble a report from the other modules' latest persisted outputs.
 
@@ -136,6 +138,7 @@ def build_report(
             comparison=effective_comparison,
             data_quality=data_quality,
             statements=statement_rows,
+            filing_event_check=filing_event_check,
         ),
         company_name=company.name if company else "",
         sector=company.sector if company else "",

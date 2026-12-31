@@ -329,3 +329,129 @@ def test_methodology_and_references_carry_versioned_catalogue() -> None:
     assert "none invented" in graham[0]
     # No invented book page/ISBN anywhere in the section.
     assert "9781264932405" not in " ".join(refs)
+
+
+def test_business_segments_from_stored_segment_revenue() -> None:
+    """P06-003: segment shares from stored items; absent stays unavailable."""
+    statement = STATEMENT.model_copy(
+        update={
+            "items": {
+                "revenue": Decimal("1000"),
+                "segment:cloud": Decimal("600"),
+                "segment:devices": Decimal("400"),
+            }
+        }
+    )
+    report = build_report(
+        report_id="report-segments",
+        company_id=COMPANY_ID,
+        created_at=CREATED_AT,
+        metrics=None,
+        findings=None,
+        comparison=None,
+        data_quality=None,
+        company=COMPANY,
+        statements=[statement],
+    )
+    section = {s.section_id: s for s in report.sections}["business_segments"]
+    assert section.status == "available"
+    assert "cloud 60.0%" in section.summary
+    assert "devices 40.0%" in section.summary
+    assert section.evidence_refs and "accn-test-2024" in section.evidence_refs[0]
+    # Without segment items the section is honestly unavailable.
+    plain = {s.section_id: s for s in _report().sections}["business_segments"]
+    assert plain.status == "not_available"
+    assert "not estimated" in plain.reason
+
+
+def test_recent_developments_from_filing_event_check() -> None:
+    """P06-018: filing events evidence; none-found range; never-checked gap."""
+    from app.contracts.filing_events import FilingEvent, FilingEventCheck
+
+    event = FilingEvent(
+        event_id="0000000001-26-000001:auditor_change",
+        company_id=COMPANY_ID,
+        kind="auditor_change",
+        form="8-K",
+        item="4.01",
+        filing_date=date(2026, 11, 2),
+        report_date=None,
+        accession_number="0000000001-26-000001",
+        filing_url=(
+            "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/synthetic-8k.htm"
+        ),
+        source="SEC_EDGAR",
+    )
+    check = FilingEventCheck(
+        check_id="check-1",
+        company_id=COMPANY_ID,
+        observation_id="OBS-001",
+        observation_version="1.0.0",
+        status="events_found",
+        checked_from=date(2026, 1, 1),
+        checked_to=date(2026, 12, 1),
+        checked_at=datetime(2026, 12, 2, tzinfo=UTC),
+        source="SEC_EDGAR",
+        events=[event],
+    )
+
+    def section_for(filing_check: FilingEventCheck | None):  # type: ignore[no-untyped-def]
+        report = build_report(
+            report_id="report-events",
+            company_id=COMPANY_ID,
+            created_at=CREATED_AT,
+            metrics=None,
+            findings=None,
+            comparison=None,
+            data_quality=None,
+            company=COMPANY,
+            statements=[STATEMENT],
+            filing_event_check=filing_check,
+        )
+        return {s.section_id: s for s in report.sections}["recent_developments"]
+
+    found = section_for(check)
+    assert found.status == "available"
+    assert "auditor_change" in found.summary
+    assert "not a news feed" in found.summary
+    assert any("0000000001-26-000001" in ref for ref in found.evidence_refs)
+
+    none_found = section_for(check.model_copy(update={"status": "none_found", "events": []}))
+    assert none_found.status == "available"
+    assert "none of the checked event kinds found" in none_found.summary
+
+    never = section_for(None)
+    assert never.status == "not_available"
+    assert "no filing-event check is stored" in never.reason
+
+
+def test_no_source_sections_honest_in_all_exports() -> None:
+    """P06-015/016/017/020: ownership/management/exposure/scenarios gaps."""
+    report = _report()
+    by_id = {s.section_id: s for s in report.sections}
+    for section_id in ("ownership", "management", "economic_exposure", "scenarios"):
+        assert by_id[section_id].status == "not_available", section_id
+        assert by_id[section_id].reason, section_id
+    assert "no price prediction or advice" in by_id["scenarios"].reason
+    bundle = _bundle(report)
+    csv_text = bundle_to_csv(bundle)
+    for title in ("Ownership", "Management", "Economic exposure", "Scenarios"):
+        assert title in csv_text
+    xlsx_text = "\n".join(_xlsx_sheets(bundle_to_xlsx(bundle, language="ur")).values())
+    assert "ملکیت" in xlsx_text  # ownership title in Urdu export
+    assert "ممکنہ صورتیں" in xlsx_text  # scenarios title in Urdu export
+
+
+def test_urdu_pdf_embeds_shaped_nastaliq_when_font_present() -> None:
+    """P06-036: shaped Urdu headings, embedded licensed font, /Lang ur."""
+    from app.modules.m6_evidence.domain.urdu_pdf_font import find_urdu_font
+
+    pdf = bundle_to_pdf(_bundle(), language="ur")
+    if find_urdu_font() is None:
+        # Deployment without the free font: honest limit, no garbled text.
+        assert "Urdu note" in _pdf_text(pdf)
+        return
+    assert b"/FontFile2" in pdf
+    assert b"/ToUnicode" in pdf
+    assert b"/Lang (ur" in pdf or b"/Lang(ur" in pdf
+    assert "embedded" in _pdf_text(pdf)

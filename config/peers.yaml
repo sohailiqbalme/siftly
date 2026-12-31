@@ -1,6 +1,6 @@
 # Peer comparison policy (FR-7/FR-8, AUD-021/022/029, RM-07).
 # Median and range only — never ranking, never a best company.
-version: "1.2.0"
+version: "1.3.0"
 # Minimum eligible peers for a median (spec M5-03, D22: three is the
 # smallest set whose median is a middle value). Provisional until the
 # supervisor confirms; the count is of ELIGIBLE peers after exclusions,
@@ -23,3 +23,9 @@ max_auto_peers: 8
 # different; missing/currency-mismatched revenue reads as unknown.
 # Size never hard-excludes an automatic peer on its own.
 size_revenue_factor: 10
+# Segment-mix criterion: when both companies store segment revenue
+# (statement items `segment:<name>`), the overlap of their revenue
+# shares (sum of per-segment minimum shares) at or above this fraction
+# reads as matched. No stored segment revenue reads not_available —
+# segment mix is never estimated from total revenue or sector.
+segment_overlap_min: "0.5"

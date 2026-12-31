@@ -21,7 +21,7 @@ def test_evidence_names_source_formula_and_result() -> None:
     assert comparison.evidence.filing_or_field == "accn-2024"
     assert comparison.evidence.formula == "median and range of peer values (FR-8)"
     assert comparison.evidence.result == "0.12"
-    assert comparison.evidence.version == "1.2.0"  # config/peers.yaml
+    assert comparison.evidence.version == "1.3.0"  # config/peers.yaml
     assert comparison.evidence.output_label == "system_calculated"
     assert comparison.contract_version == "1.0.0"
 
