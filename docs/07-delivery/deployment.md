@@ -143,6 +143,22 @@ DATABASE_URL='postgresql://fyp_user:<password>@127.0.0.1:5432/fyp_db' \
   python3 scripts/restore_db.py backups/backup-<timestamp>.dump --force
 ```
 
+Measured recovery drill (P10-016/P10-017, `scripts/measure_recovery.py`,
+regression test `backend/tests/integration/test_recovery_measured.py`):
+disposable database built by the real Alembic migrations, marker row
+seeded, backup + restore into a fresh file with row counts compared,
+then migration rollback head → base → head, all timed. Run
+2026-12-31 (UTC) on the overnight VM: upgrade to head 1.872s, backup
+0.006s (557,056 bytes, 25 tables), restore 0.005s with row counts
+matching, rollback to base 1.738s, re-upgrade 1.811s (25 tables).
+Engine measured: SQLite (the test-suite path). Postgres was **not**
+measured: `initdb`, `pg_ctl`, `pg_dump` and `pg_restore` are absent
+from PATH and `/usr/lib/postgresql/*/bin`, and Docker/Podman are
+absent, so no disposable Postgres could be started. The Postgres
+leg stays open until a machine with Postgres binaries or Docker runs
+the same drill; the script records that blocker verbatim instead of
+claiming a Postgres pass.
+
 Rules: backups contain password hashes, API-key hashes, and personal data —
 never commit them (`backups/` is listed in `.gitignore`), copy them off this
 machine, and test a restore into the staging stack before trusting one. A
