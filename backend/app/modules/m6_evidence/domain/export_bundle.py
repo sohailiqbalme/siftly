@@ -2,25 +2,15 @@
 
 """Pure assembly of an `EvidenceBundle` from a persisted `CompanyReport`.
 
-The report snapshot is the source of truth for figures: values, formula
-text/version and the current/prior input values come from the frozen
-Evidence records inside the snapshot, never re-read from live tables.
-The prior2 inputs (the Piotroski three-period inputs) are likewise
-frozen-first (AUD-023): a metric's own ``prior2.*`` Evidence inputs
-when present, otherwise the snapshot's own earlier-period Evidence —
-the prior period's frozen ``prior.*`` inputs are exactly the prior2
-statement the engine used, chained by the frozen ``prior_period_end``
-lines, so a later restatement in live M2 cannot change an exported
-snapshot. Validated statements (read through the M2 public API by the
-caller) only enrich provenance — filing reference, period, filed date,
-source concept — and remain a fallback for snapshots whose frozen
-chain is absent (legacy or partial snapshots with no
-``prior_period_end`` lines or no earlier-period figures); live values
-never add to or override a frozen input set. A statement that cannot
-be matched leaves filed dates empty (honestly unknown), never guessed.
-Removing that last live fallback entirely requires freezing filed
-dates and the statement list inside the snapshot itself, which older
-snapshots do not carry and cannot be backfilled from live rows.
+RM-08 / AUD-023 zero-live-join: export reads the frozen snapshot only.
+Filed dates, the statement list (all periods incl. prior2), formula
+versions, lineage and citations were frozen into
+``report.provenance`` at assembly time; this module never receives or
+reads live M2 statements, so a later restatement cannot change an
+exported snapshot. Legacy snapshots stored before RM-08 carry no
+frozen provenance: they export with explicit
+``provenance_state="unknown"`` and empty filed dates — never backfilled
+from live rows.
 
 D99: the raw close never enters the bundle. Price inputs keep the
 ``"withheld"`` marker and only the price labelling (provider, as-of
@@ -30,7 +20,6 @@ trade date, currency, adjustment) is exported.
 from collections.abc import Sequence
 from datetime import date, datetime
 
-from app.contracts.canonical import Company, FinancialStatement
 from app.contracts.evidence import WITHHELD_INPUT_VALUE, Evidence
 from app.contracts.export_bundle import (
     BundleCompany,
@@ -44,6 +33,7 @@ from app.contracts.export_bundle import (
     PriceProvenance,
 )
 from app.contracts.metrics import MetricResult
+from app.contracts.provenance import FrozenStatement
 from app.contracts.report import CompanyReport
 from app.contracts.risk import RiskFinding
 from app.modules.m6_evidence.domain.figure_ids import finding_figure_id, metric_figure_id
@@ -66,14 +56,15 @@ def _evidence_summary(evidence: Evidence) -> BundleEvidence:
         version=evidence.version,
         result=evidence.result,
         output_label=evidence.output_label,
+        fact_kind=evidence.fact_kind or "derived",
     )
 
 
 def _match_statement(
-    statements: Sequence[FinancialStatement],
+    statements: Sequence[FrozenStatement],
     filing_reference: str,
     period_end: date,
-) -> FinancialStatement | None:
+) -> FrozenStatement | None:
     """The validated statement a figure's Evidence points at, or None.
 
     Matched on filing reference + period end; ties break to the latest
@@ -90,9 +81,9 @@ def _match_statement(
 
 
 def _prior_statements(
-    statements: Sequence[FinancialStatement],
-    current: FinancialStatement,
-) -> tuple[FinancialStatement | None, FinancialStatement | None]:
+    statements: Sequence[FrozenStatement],
+    current: FrozenStatement,
+) -> tuple[FrozenStatement | None, FrozenStatement | None]:
     """Previous two statements of the same period type, as the engine saw them."""
     earlier = sorted(
         (
@@ -103,7 +94,7 @@ def _prior_statements(
         key=lambda s: (s.period_end, s.filed_at, s.statement_id),
     )
     # One statement per period end: the latest filed wins (restatement).
-    by_period: dict[date, FinancialStatement] = {}
+    by_period: dict[date, FrozenStatement] = {}
     for stmt in earlier:
         by_period[stmt.period_end] = stmt
     ordered = [by_period[period] for period in sorted(by_period)]
@@ -113,47 +104,37 @@ def _prior_statements(
 
 
 def _statement_inputs(
-    statement: FinancialStatement | None,
+    statement: FrozenStatement | None,
     role: str,
     evidence_values: dict[str, str],
     evidence_sources: dict[str, str],
 ) -> list[BundleInput]:
-    """Inputs for one period role: frozen Evidence values win over live rows.
+    """Inputs for one period role, from frozen Evidence values only.
 
-    When the snapshot froze any values for the role, the live statement
-    may only enrich provenance (filing, period, filed date, provider,
-    source concept): it never adds an input name the frozen record did
-    not carry, so a restated live row cannot change an exported
-    snapshot (AUD-023). Live item values are used only when the frozen
-    record carries none for the role (legacy snapshots).
+    The frozen statement (when the snapshot froze one) enriches
+    provenance — filing, period, filed date, provider, source concept.
+    With no frozen statement (legacy snapshot) the input stays
+    explicit-unknown; live rows are never consulted (AUD-023).
     """
-    if evidence_values:
-        names = sorted(evidence_values)
-    else:
-        names = sorted(statement.items) if statement else []
     inputs: list[BundleInput] = []
-    for name in names:
+    for name in sorted(evidence_values):
         if name == "share_price":
             continue  # handled as the withheld price input, never a value
-        if name in evidence_values:
-            value = evidence_values[name]
-        elif statement is not None and name in statement.items:
-            value = str(statement.items[name])
-        else:  # pragma: no cover - names come from one of the two maps
-            continue
         concept = evidence_sources.get(name, "")
         if not concept and statement is not None:
             concept = statement.item_sources.get(name, "")
         inputs.append(
             BundleInput(
                 name=name,
-                value=value,
+                value=evidence_values[name],
                 role=role,  # type: ignore[arg-type]
                 source_filing=statement.filing_reference if statement else "",
                 period_end=statement.period_end if statement else None,
                 filed_at=statement.filed_at if statement else None,
                 provider=statement.provider if statement else "",
                 source_concept=concept,
+                fact_kind="provider_fact",
+                provenance_state="known" if statement else "unknown",
             )
         )
     return inputs
@@ -231,6 +212,7 @@ def _snapshot_metric(
 def _frozen_prior2_inputs(
     result: MetricResult,
     results: Sequence[MetricResult],
+    statements: Sequence[FrozenStatement] = (),
 ) -> list[BundleInput] | None:
     """Prior2 inputs frozen inside the snapshot, or None when not frozen.
 
@@ -265,6 +247,7 @@ def _frozen_prior2_inputs(
     donor = _snapshot_metric(results, result.metric_id, prior2_period_end, result.period_type)
     source_filing = donor.evidence.filing_or_field if donor is not None else ""
     provider = donor.evidence.source if donor is not None else ""
+    frozen_stmt = _match_statement(statements, source_filing, prior2_period_end)
     if donor is not None:
         _, _, donor_sources, _, _, _ = _split_evidence_inputs(donor.evidence)
         sources = {**donor_sources, **sources}
@@ -275,9 +258,11 @@ def _frozen_prior2_inputs(
             role="prior2",
             source_filing=source_filing,
             period_end=prior2_period_end,
-            filed_at=None,
+            filed_at=frozen_stmt.filed_at if frozen_stmt else None,
             provider=provider,
             source_concept=sources.get(name, ""),
+            fact_kind="provider_fact",
+            provenance_state="known" if frozen_stmt else "unknown",
         )
         for name in sorted(values)
         if name != "share_price"
@@ -306,14 +291,13 @@ def _price_provenance(evidence: Evidence) -> PriceProvenance | None:
 
 def _bundle_metric(
     result: MetricResult,
-    statements: Sequence[FinancialStatement],
+    statements: Sequence[FrozenStatement],
     results: Sequence[MetricResult],
 ) -> BundleMetric:
     current_stmt = _match_statement(statements, result.evidence.filing_or_field, result.period_end)
-    prior_stmt: FinancialStatement | None = None
-    prior2_stmt: FinancialStatement | None = None
+    prior_stmt: FrozenStatement | None = None
     if current_stmt is not None:
-        prior_stmt, prior2_stmt = _prior_statements(statements, current_stmt)
+        prior_stmt, _prior2_stmt = _prior_statements(statements, current_stmt)
     (
         current_values,
         prior_values,
@@ -334,30 +318,37 @@ def _bundle_metric(
         prior_stmt = None
     inputs = _statement_inputs(current_stmt, "current", current_values, current_sources)
     inputs += _statement_inputs(prior_stmt, "prior", prior_values, prior_sources)
-    # Prior2 (AUD-023): frozen first — the figure's own prior2.* inputs,
-    # else the snapshot's earlier-period Evidence chain — so a live M2
-    # restatement cannot change an exported snapshot. The live statement
-    # is only a fallback for legacy/partial snapshots with no frozen
-    # chain (Piotroski needs three periods to recompute).
+    # Prior2 (AUD-023): frozen only — the figure's own prior2.* inputs,
+    # else the snapshot's earlier-period Evidence chain. Legacy
+    # snapshots with no frozen chain export no prior2 inputs and stay
+    # explicit-unknown; live statements are never a fallback.
     if prior2_values:
         prior2_period = _parse_period_end(result.evidence.inputs.get("prior2_period_end"))
+        prior2_stmt = (
+            next((st for st in statements if st.period_end == prior2_period), None)
+            if prior2_period is not None
+            else None
+        )
         inputs += [
             BundleInput(
                 name=name,
                 value=prior2_values[name],
                 role="prior2",
+                source_filing=prior2_stmt.filing_reference if prior2_stmt else "",
                 period_end=prior2_period,
+                filed_at=prior2_stmt.filed_at if prior2_stmt else None,
+                provider=prior2_stmt.provider if prior2_stmt else "",
                 source_concept=prior2_sources.get(name, ""),
+                fact_kind="provider_fact",
+                provenance_state="known" if prior2_stmt else "unknown",
             )
             for name in sorted(prior2_values)
             if name != "share_price"
         ]
     else:
-        frozen_prior2 = _frozen_prior2_inputs(result, results)
+        frozen_prior2 = _frozen_prior2_inputs(result, results, statements)
         if frozen_prior2 is not None:
             inputs += frozen_prior2
-        else:
-            inputs += _statement_inputs(prior2_stmt, "prior2", {}, {})
     provenance = _price_provenance(result.evidence)
     if "share_price" in result.evidence.inputs or provenance is not None:
         inputs.append(
@@ -387,6 +378,7 @@ def _bundle_metric(
         change=str(result.change) if result.change is not None else None,
         direction=result.direction,
         inputs=inputs,
+        fact_kind=result.evidence.fact_kind or "derived",
         price_provenance=provenance,
         evidence=_evidence_summary(result.evidence),
     )
@@ -414,6 +406,7 @@ def _bundle_finding(finding: RiskFinding) -> BundleFinding:
         triggered=finding.triggered,
         threshold_version=finding.threshold_version,
         affected_periods=list(finding.affected_periods),
+        fact_kind=finding.evidence.fact_kind or "project_rule",
         reason=finding.reason,
         inputs=inputs,
         evidence=_evidence_summary(finding.evidence),
@@ -422,26 +415,56 @@ def _bundle_finding(finding: RiskFinding) -> BundleFinding:
 
 def build_evidence_bundle(
     report: CompanyReport,
-    company: Company,
-    statements: Sequence[FinancialStatement],
     *,
     exported_at: datetime,
 ) -> EvidenceBundle:
-    """Assemble the export bundle for one persisted report snapshot."""
+    """Assemble the export bundle from the frozen snapshot only.
+
+    No live company/statement rows are accepted or read (AUD-023).
+    Legacy snapshots without frozen provenance export explicit unknown.
+    """
+    frozen = report.provenance
+    known = frozen is not None and frozen.provenance_state == "known"
+    statements = list(frozen.statements) if known and frozen else []
     ordered_statements = sorted(
         statements, key=lambda s: (s.period_end, s.filed_at, s.statement_id)
     )
+    if frozen is not None and frozen.company is not None:
+        company = BundleCompany(
+            company_id=frozen.company.company_id,
+            name=frozen.company.name,
+            sector=frozen.company.sector,
+            market_code=frozen.company.market_code,
+        )
+    elif report.company_name:
+        company = BundleCompany(
+            company_id=report.company_id,
+            name=report.company_name,
+            sector=report.sector or "unknown",
+            market_code=report.market_code or "unknown",
+        )
+    else:
+        company = BundleCompany(
+            company_id=report.company_id,
+            name="unknown",
+            sector="unknown",
+            market_code="unknown",
+        )
+    unknown_reason = ""
+    if not known:
+        unknown_reason = (
+            frozen.unknown_reason
+            if frozen is not None and frozen.unknown_reason
+            else "legacy snapshot stored before frozen provenance (RM-08); "
+            "filed dates and the statement list were not frozen and are "
+            "explicitly unknown, not backfilled from live rows"
+        )
     return EvidenceBundle(
         exported_at=exported_at,
         report_id=report.report_id,
         snapshot_id=report.report_id,
         report_created_at=report.created_at,
-        company=BundleCompany(
-            company_id=company.company_id,
-            name=company.name,
-            sector=company.sector,
-            market_code=company.market_code,
-        ),
+        company=company,
         metrics_status=report.metrics.status,
         metrics_reason=report.metrics.reason,
         metrics=[
@@ -458,7 +481,7 @@ def build_evidence_bundle(
             status=report.data_quality.status,
             reason=report.data_quality.reason,
             data_quality=report.data_quality.report,
-            provenance_complete=report.data_quality.provenance_complete,
+            provenance_complete=report.data_quality.provenance_complete and known,
             provenance_gaps=list(report.data_quality.provenance_gaps),
             statements=[
                 BundleStatement(
@@ -470,6 +493,10 @@ def build_evidence_bundle(
                     filed_at=stmt.filed_at,
                     provider=stmt.provider,
                     currency=stmt.currency,
+                    version=stmt.version,
+                    supersedes_statement_id=stmt.supersedes_statement_id,
+                    jurisdiction=stmt.jurisdiction,
+                    source_id=stmt.source_id,
                 )
                 for stmt in ordered_statements
             ],
@@ -480,4 +507,8 @@ def build_evidence_bundle(
         freshness_as_of=report.freshness_as_of,
         freshness_note=report.freshness_note,
         quality_note=report.quality_note,
+        provenance_state="known" if known else "unknown",
+        provenance_unknown_reason=unknown_reason,
+        integrity_hash=frozen.integrity_hash if frozen else "",
+        provenance=frozen,
     )

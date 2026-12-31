@@ -31,6 +31,7 @@ export interface EvidenceTraceDetail {
   freshness?: string | null;
   /** Canonical document to open when the deep link cannot be verified. */
   fallbackUrl?: string | null;
+  factKind?: string | null;
   linkLabel?: "access_restricted" | "provider_unavailable" | "deep_link_failed" | null;
 }
 
@@ -136,6 +137,12 @@ export function EvidenceDrawer({
             <dt>{t("evidence.exactLocation")}</dt>
             <dd>{detail.exactLocation ?? detail.filingOrField ?? t("analysis.notAvailable")}</dd>
           </div>
+          {detail.factKind ? (
+            <div>
+              <dt>{t("evidence.factKind")}</dt>
+              <dd>{t(`evidence.fact${detail.factKind}`)}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t("evidence.statusLabel")}</dt>
             <dd>{detail.statusLabel ?? t("analysis.notAvailable")}</dd>

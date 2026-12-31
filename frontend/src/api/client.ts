@@ -664,6 +664,7 @@ function mapEvidence(
         filing_or_field?: string;
         formula?: string;
         inputs?: Record<string, string>;
+        fact_kind?: string | null;
       }
     | undefined,
 ): FigureEvidence {
@@ -676,6 +677,14 @@ function mapEvidence(
     // D99 defence in depth: drop any raw-close evidence input an older
     // payload might carry; provenance keys (share_price_provider,
     // share_price_trade_date, ...) are not prices and stay.
+    factKind:
+      raw?.fact_kind === "provider_fact" ||
+      raw?.fact_kind === "derived" ||
+      raw?.fact_kind === "project_rule" ||
+      raw?.fact_kind === "user_assumption" ||
+      raw?.fact_kind === "explanation"
+        ? raw.fact_kind
+        : null,
     inputs: Object.fromEntries(
       Object.entries(raw?.inputs ?? {}).filter(
         ([key]) => key !== "share_price" && !key.endsWith(".share_price"),

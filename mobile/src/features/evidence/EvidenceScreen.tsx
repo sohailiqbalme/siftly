@@ -20,6 +20,14 @@ import {
   plainFigureId,
 } from "../../components/formatFigure";
 
+const FACT_KIND_KEYS: Record<string, string> = {
+  provider_fact: "evidence.factProvider",
+  derived: "evidence.factDerived",
+  project_rule: "evidence.factRule",
+  user_assumption: "evidence.factAssumption",
+  explanation: "evidence.factExplanation",
+};
+
 const OUTPUT_LABEL_KEYS: Record<string, string> = {
   provider_retrieved: "evidence.outputProvider",
   system_calculated: "evidence.outputCalculated",
@@ -215,6 +223,12 @@ export function EvidenceScreen({
           <Text style={styles.fieldValue}>{t("evidence.defaultApplicability")}</Text>
           <Text style={styles.fieldLabel}>{t("evidence.limitsLabel")}</Text>
           <Text style={styles.fieldValue}>{t("evidence.defaultLimit")}</Text>
+          <Text style={styles.fieldLabel}>{t("evidence.factKind")}</Text>
+          <Text>
+            {evidence.fact_kind && FACT_KIND_KEYS[evidence.fact_kind]
+              ? t(FACT_KIND_KEYS[evidence.fact_kind] as string)
+              : t("analysis.notAvailable")}
+          </Text>
           <Text style={styles.fieldLabel}>{t("evidence.outputLabel")}</Text>
           <Text>
             {OUTPUT_LABEL_KEYS[evidence.output_label]

@@ -28,6 +28,15 @@ export function CompanyEvidenceModal({
         exactLocation: evidenceModal.evidence.filingOrField,
         formula: evidenceModal.evidence.formula,
         inputs: evidenceModal.evidence.inputs,
+        factKind: evidenceModal.evidence.factKind
+          ? {
+              provider_fact: "Provider",
+              derived: "Derived",
+              project_rule: "Rule",
+              user_assumption: "Assumption",
+              explanation: "Explanation",
+            }[evidenceModal.evidence.factKind]
+          : null,
         limitation: t("evidence.defaultLimit"),
         loading: evidenceModal.loading,
       }}

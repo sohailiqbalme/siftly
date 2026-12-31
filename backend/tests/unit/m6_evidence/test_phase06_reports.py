@@ -91,8 +91,6 @@ def _report(**overrides: object) -> CompanyReport:
 def _bundle(report: CompanyReport | None = None) -> EvidenceBundle:
     return build_evidence_bundle(
         report or _report(),
-        COMPANY,
-        [STATEMENT],
         exported_at=datetime(2024, 10, 16, tzinfo=UTC),
     )
 

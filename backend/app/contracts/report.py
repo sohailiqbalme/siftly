@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.contracts.canonical import DataQualityReport
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
+from app.contracts.provenance import FrozenProvenance
 from app.contracts.risk import RiskFinding
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, StrictDecimal, UtcDatetime
 
@@ -205,6 +206,11 @@ class CompanyReport(BaseModel):
     freshness_as_of: date | None = None
     freshness_note: str = ""
     quality_note: str = ""
+    # RM-08: typed provenance frozen at assembly (all periods, formula
+    # versions, lineage, citations, integrity hash). None only for
+    # legacy snapshots stored before RM-08 — exporters surface that as
+    # explicit unknown and never backfill from live rows (AUD-023).
+    provenance: FrozenProvenance | None = None
 
 
 class SavedReportSummary(BaseModel):

@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.contracts.canonical import DataQualityReport
 from app.contracts.evidence import WITHHELD_INPUT_VALUE, OutputLabel
 from app.contracts.peers import PeerComparison
+from app.contracts.provenance import FactKind, FrozenProvenance, ProvenanceState
 from app.contracts.report import ProvenanceGap, ReportSection, SectionStatus
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, UtcDatetime
 
@@ -50,6 +51,10 @@ class BundleInput(BaseModel):
     provider: str = ""
     # Exact source concept the line was reported under, when recorded.
     source_concept: str = ""
+    fact_kind: FactKind = "provider_fact"
+    # "unknown" = legacy snapshot: filed date/statement list were never
+    # frozen, so they stay honestly unknown instead of a live join.
+    provenance_state: ProvenanceState = "unknown"
 
     @model_validator(mode="after")
     def _withhold_raw_close(self) -> "BundleInput":
@@ -85,6 +90,7 @@ class BundleEvidence(BaseModel):
     version: str = Field(min_length=1)
     result: str = Field(min_length=1)
     output_label: OutputLabel
+    fact_kind: FactKind = "derived"
 
 
 class BundleMetric(BaseModel):
@@ -106,6 +112,7 @@ class BundleMetric(BaseModel):
     change: str | None = None
     direction: Literal["up", "down", "flat"] | None = None
     inputs: list[BundleInput] = Field(default_factory=list)
+    fact_kind: FactKind = "derived"
     price_provenance: PriceProvenance | None = None
     evidence: BundleEvidence
 
@@ -135,6 +142,7 @@ class BundleFinding(BaseModel):
     affected_periods: list[date] = Field(default_factory=list)
     reason: str = Field(min_length=1)
     inputs: list[BundleInput] = Field(default_factory=list)
+    fact_kind: FactKind = "project_rule"
     evidence: BundleEvidence
 
 
@@ -152,6 +160,11 @@ class BundleStatement(BaseModel):
     provider: str = Field(min_length=1)
     currency: str = Field(min_length=1)
     validation_status: Literal["valid"] = "valid"
+    # Frozen supersession lineage (RM-08); defaults for old bundles.
+    version: int = Field(default=1, ge=1)
+    supersedes_statement_id: str | None = None
+    jurisdiction: str = "unknown"
+    source_id: str = ""
 
 
 class BundleValidation(BaseModel):
@@ -218,3 +231,9 @@ class EvidenceBundle(BaseModel):
         ]
     )
     contract_version: str = Field(default="1.0.0", min_length=1)
+    # RM-08: the frozen typed provenance graph, or explicit unknown for
+    # legacy snapshots. Export reads this only — zero live join.
+    provenance_state: ProvenanceState = "unknown"
+    provenance_unknown_reason: str = ""
+    integrity_hash: str = ""
+    provenance: FrozenProvenance | None = None

@@ -45,11 +45,16 @@ export interface AnalystCounts {
   strongSell: number;
 }
 
+export type FactKind =
+  "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
+
 export interface FigureEvidence {
   source: string;
   filingOrField: string;
   formula: string;
   inputs: Record<string, string>;
+  /** RM-08: reported fact vs derived vs rule vs assumption vs explanation. */
+  factKind?: FactKind | null;
 }
 
 export interface ComputedMetric {

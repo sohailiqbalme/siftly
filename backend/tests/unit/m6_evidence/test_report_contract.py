@@ -67,6 +67,7 @@ def test_report_sections_appear_in_fixed_order() -> None:
         "freshness_as_of",
         "freshness_note",
         "quality_note",
+        "provenance",
     ]
     assert report.report_id == REPORT_ID
     assert report.company_id == COMPANY_ID

@@ -224,26 +224,17 @@ def get_figure_evidence(db: Session, company_id: str, report_id: str, figure_id:
 def export_report_bundle(db: Session, company_id: str, report_id: str) -> EvidenceBundle:
     """Export one persisted report snapshot as a portable evidence bundle.
 
-    The snapshot is the saved analysis: figures and frozen Evidence
-    inputs come from the stored report, provenance (filing, period,
-    filed date) is enriched from validated statements read through the
-    M2 public API. Unknown company or report raises `not_found` (404);
-    a report belonging to another company is indistinguishable from a
-    missing one. The bundle carries no user data and never the raw
+    RM-08 / AUD-023 zero-live-join: only the frozen snapshot row is
+    read. No live company or M2 statement rows are joined, so a later
+    restatement cannot change an exported snapshot; legacy snapshots
+    export explicit-unknown provenance. Unknown company/report raises
+    `not_found` (404) indistinguishably. No user data, never the raw
     close (D99); the HTTP layer requires login (saved-analysis rule).
     """
-    try:
-        company = get_company(db, company_id)
-    except ValidationDomainError as exc:
-        raise ReportDomainError(exc.code, exc.status_code) from exc
     report = repository.get_report(db, company_id, report_id)
     if report is None:
         raise ReportDomainError("not_found", 404)
-    try:
-        statements = list_valid_statements(db, company_id)
-    except ValidationDomainError as exc:
-        raise ReportDomainError(exc.code, exc.status_code) from exc
-    return build_evidence_bundle(report, company, statements, exported_at=datetime.now(UTC))
+    return build_evidence_bundle(report, exported_at=datetime.now(UTC))
 
 
 def export_report_csv(db: Session, company_id: str, report_id: str) -> str:

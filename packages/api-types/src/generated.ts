@@ -1262,6 +1262,12 @@ export interface components {
              * @enum {string}
              */
             output_label: "provider_retrieved" | "system_calculated" | "rule_produced" | "llm_generated";
+            /**
+             * Fact Kind
+             * @default derived
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
         };
         /**
          * BundleFinding
@@ -1296,6 +1302,12 @@ export interface components {
             reason: string;
             /** Inputs */
             inputs?: components["schemas"]["BundleInput"][];
+            /**
+             * Fact Kind
+             * @default project_rule
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
             evidence: components["schemas"]["BundleEvidence"];
         };
         /**
@@ -1334,6 +1346,18 @@ export interface components {
              * @default
              */
             source_concept: string;
+            /**
+             * Fact Kind
+             * @default provider_fact
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
+            /**
+             * Provenance State
+             * @default unknown
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
         };
         /**
          * BundleMetric
@@ -1380,6 +1404,12 @@ export interface components {
             direction?: ("up" | "down" | "flat") | null;
             /** Inputs */
             inputs?: components["schemas"]["BundleInput"][];
+            /**
+             * Fact Kind
+             * @default derived
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
             price_provenance?: components["schemas"]["PriceProvenance"] | null;
             evidence: components["schemas"]["BundleEvidence"];
         };
@@ -1416,6 +1446,23 @@ export interface components {
              * @constant
              */
             validation_status: "valid";
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Supersedes Statement Id */
+            supersedes_statement_id?: string | null;
+            /**
+             * Jurisdiction
+             * @default unknown
+             */
+            jurisdiction: string;
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
         };
         /**
          * BundleValidation
@@ -1442,6 +1489,49 @@ export interface components {
             provenance_gaps?: components["schemas"]["ProvenanceGap"][];
             /** Statements */
             statements?: components["schemas"]["BundleStatement"][];
+        };
+        /**
+         * Calculation
+         * @description One formula application with its substituted inputs frozen.
+         */
+        Calculation: {
+            /** Calculation Id */
+            calculation_id: string;
+            /** Formula Id */
+            formula_id: string;
+            /** Formula Version */
+            formula_version: string;
+            /** Expression */
+            expression: string;
+            /** Substituted Inputs */
+            substituted_inputs?: {
+                [key: string]: string;
+            };
+            /**
+             * Result
+             * @default
+             */
+            result: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Fact Kind
+             * @default derived
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
+            /** Input Refs */
+            input_refs?: string[];
+            /** Transformation Ids */
+            transformation_ids?: string[];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * CandidateListResponse
@@ -1486,6 +1576,37 @@ export interface components {
             values?: (string | null)[];
             /** Labels */
             labels?: string[];
+        };
+        /**
+         * Claim
+         * @description One displayed statement bound to the calculation/observation behind it.
+         */
+        Claim: {
+            /** Claim Id */
+            claim_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Fact Kind
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
+            /**
+             * Calculation Id
+             * @default
+             */
+            calculation_id: string;
+            /** Observation Ids */
+            observation_ids?: string[];
+            /** Source Ids */
+            source_ids?: string[];
+            /** Locator Ids */
+            locator_ids?: string[];
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * ClaimCheckResult
@@ -1647,6 +1768,7 @@ export interface components {
              * @default
              */
             quality_note: string;
+            provenance?: components["schemas"]["FrozenProvenance"] | null;
         };
         /**
          * CompanySearchResponse
@@ -1822,6 +1944,11 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+            /**
+             * Fact Kind
+             * @description RM-08 fact kind; derived from output_label when omitted.
+             */
+            fact_kind?: ("provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation") | null;
         };
         /**
          * EvidenceBundle
@@ -1909,6 +2036,23 @@ export interface components {
              * @default 1.0.0
              */
             contract_version: string;
+            /**
+             * Provenance State
+             * @default unknown
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
+            /**
+             * Provenance Unknown Reason
+             * @default
+             */
+            provenance_unknown_reason: string;
+            /**
+             * Integrity Hash
+             * @default
+             */
+            integrity_hash: string;
+            provenance?: components["schemas"]["FrozenProvenance"] | null;
         };
         /**
          * ExplainRequest
@@ -2151,6 +2295,157 @@ export interface components {
             /** Findings */
             findings?: components["schemas"]["RiskFinding-Output"][];
         };
+        /**
+         * FrozenCompany
+         * @description Company identity as frozen into the snapshot (no live join on export).
+         */
+        FrozenCompany: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Name
+             * @default unknown
+             */
+            name: string;
+            /**
+             * Sector
+             * @default unknown
+             */
+            sector: string;
+            /**
+             * Market Code
+             * @default unknown
+             */
+            market_code: string;
+            /**
+             * Provenance State
+             * @default unknown
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
+            /**
+             * Unknown Reason
+             * @default
+             */
+            unknown_reason: string;
+        };
+        /**
+         * FrozenProvenance
+         * @description Everything an export needs, frozen at snapshot creation (AUD-023).
+         *
+         *     ``provenance_state="unknown"`` is the explicit backfill for snapshots
+         *     whose provenance cannot be proven (e.g. no statements were available
+         *     when the report was assembled). It is never filled from live rows.
+         */
+        FrozenProvenance: {
+            /**
+             * Provenance State
+             * @default unknown
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
+            /**
+             * Unknown Reason
+             * @default
+             */
+            unknown_reason: string;
+            company?: components["schemas"]["FrozenCompany"] | null;
+            /** Statements */
+            statements?: components["schemas"]["FrozenStatement"][];
+            /** Sources */
+            sources?: components["schemas"]["SourceEntity"][];
+            /** Locators */
+            locators?: components["schemas"]["Locator"][];
+            /** Observations */
+            observations?: components["schemas"]["Observation"][];
+            /** Transformations */
+            transformations?: components["schemas"]["Transformation"][];
+            /** Calculations */
+            calculations?: components["schemas"]["Calculation"][];
+            /** Claims */
+            claims?: components["schemas"]["Claim"][];
+            /** Formula Versions */
+            formula_versions?: {
+                [key: string]: string;
+            };
+            /** Citations */
+            citations?: string[];
+            /** Supersedes Snapshot Id */
+            supersedes_snapshot_id?: string | null;
+            /**
+             * Integrity Hash
+             * @default
+             */
+            integrity_hash: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
+         * FrozenStatement
+         * @description One statement as frozen into the snapshot (all periods, incl. prior2).
+         */
+        FrozenStatement: {
+            /** Statement Id */
+            statement_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Filing Type */
+            filing_type: string;
+            /** Filing Reference */
+            filing_reference: string;
+            /** Period Start */
+            period_start?: string | null;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Type */
+            period_type: string;
+            /**
+             * Filed At
+             * Format: date-time
+             */
+            filed_at: string;
+            /** Acceptance At */
+            acceptance_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Provider */
+            provider: string;
+            /**
+             * Jurisdiction
+             * @default unknown
+             */
+            jurisdiction: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Supersedes Statement Id */
+            supersedes_statement_id?: string | null;
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
+            /** Item Sources */
+            item_sources?: {
+                [key: string]: string;
+            };
+            /**
+             * Validation Status
+             * @default valid
+             * @constant
+             */
+            validation_status: "valid";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2371,6 +2666,68 @@ export interface components {
              * @default false
              */
             local: boolean;
+        };
+        /**
+         * Locator
+         * @description Exact place inside a source: page/table/section/concept/series.
+         */
+        Locator: {
+            /** Locator Id */
+            locator_id: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Provenance State
+             * @default known
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
+            /**
+             * Unknown Reason
+             * @default
+             */
+            unknown_reason: string;
+            /** Printed Page */
+            printed_page?: number | null;
+            /** Pdf Page */
+            pdf_page?: number | null;
+            /**
+             * Table Id
+             * @default
+             */
+            table_id: string;
+            /**
+             * Section
+             * @default
+             */
+            section: string;
+            /**
+             * Xbrl Concept
+             * @default
+             */
+            xbrl_concept: string;
+            /**
+             * Accession Number
+             * @default
+             */
+            accession_number: string;
+            /**
+             * Context Id
+             * @default
+             */
+            context_id: string;
+            /**
+             * Api Series Id
+             * @default
+             */
+            api_series_id: string;
+            /** Observation Date */
+            observation_date?: string | null;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * LoginRequest
@@ -2695,6 +3052,83 @@ export interface components {
             results?: components["schemas"]["MetricResult"][];
             /** Chart Series */
             chart_series?: components["schemas"]["ChartSeries"][];
+        };
+        /**
+         * Observation
+         * @description One reported value exactly as observed, before any derivation.
+         */
+        Observation: {
+            /** Observation Id */
+            observation_id: string;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Jurisdiction
+             * @default unknown
+             */
+            jurisdiction: string;
+            /**
+             * Currency
+             * @default unknown
+             */
+            currency: string;
+            /**
+             * Scale
+             * @default unknown
+             */
+            scale: string;
+            /** Original Value */
+            original_value: string;
+            /** Normalized Value */
+            normalized_value: string;
+            /**
+             * Precision
+             * @default unknown
+             */
+            precision: string;
+            /**
+             * Unit
+             * @default unknown
+             */
+            unit: string;
+            /**
+             * Validation State
+             * @default unknown
+             * @enum {string}
+             */
+            validation_state: "valid" | "invalid" | "unvalidated" | "unknown";
+            /**
+             * Fact Kind
+             * @default provider_fact
+             * @enum {string}
+             */
+            fact_kind: "provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation";
+            /**
+             * Source Id
+             * @default
+             */
+            source_id: string;
+            /**
+             * Locator Id
+             * @default
+             */
+            locator_id: string;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Supersedes Observation Id */
+            supersedes_observation_id?: string | null;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * PasswordChangeRequest
@@ -3407,6 +3841,77 @@ export interface components {
             configured: boolean;
         };
         /**
+         * SourceEntity
+         * @description One versioned source document/feed a figure came from.
+         */
+        SourceEntity: {
+            /** Source Id */
+            source_id: string;
+            /**
+             * Provenance State
+             * @default known
+             * @enum {string}
+             */
+            provenance_state: "known" | "unknown";
+            /**
+             * Unknown Reason
+             * @default
+             */
+            unknown_reason: string;
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Document Id
+             * @default
+             */
+            document_id: string;
+            /**
+             * Canonical Url
+             * @default
+             */
+            canonical_url: string;
+            /** Published At */
+            published_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /**
+             * License
+             * @default unknown
+             */
+            license: string;
+            /**
+             * Display Rights
+             * @default unknown
+             * @enum {string}
+             */
+            display_rights: "display_allowed" | "non_display" | "unknown";
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Supersedes Source Id */
+            supersedes_source_id?: string | null;
+            /**
+             * Integrity Hash
+             * @default
+             */
+            integrity_hash: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
+        };
+        /**
          * SourcesStatus
          * @description Every source card's configured state.
          */
@@ -3558,6 +4063,40 @@ export interface components {
              * @enum {string}
              */
             language: "en" | "ur";
+        };
+        /**
+         * Transformation
+         * @description One deterministic step between observations and a calculation.
+         */
+        Transformation: {
+            /** Transformation Id */
+            transformation_id: string;
+            /** Kind */
+            kind: string;
+            /** Description */
+            description: string;
+            /**
+             * Formula Id
+             * @default
+             */
+            formula_id: string;
+            /**
+             * Formula Version
+             * @default
+             */
+            formula_version: string;
+            /** Input Refs */
+            input_refs?: string[];
+            /**
+             * Output Ref
+             * @default
+             */
+            output_ref: string;
+            /**
+             * Contract Version
+             * @default 1.0.0
+             */
+            contract_version: string;
         };
         /**
          * UpdateProfileRequest

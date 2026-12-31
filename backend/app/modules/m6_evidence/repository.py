@@ -64,16 +64,23 @@ def save_report(db: Session, report: CompanyReport) -> str:
             created_at=report.created_at,
         )
     )
-    db.execute(
-        tables["reports"]
-        .insert()
-        .values(
-            id=report.report_id,
-            company_id=report.company_id,
-            report_json=_report_to_json(report),
-            created_at=report.created_at,
+    values: dict[str, object] = {
+        "id": report.report_id,
+        "company_id": report.company_id,
+        "report_json": _report_to_json(report),
+        "created_at": report.created_at,
+    }
+    # RM-08 columns exist after migration 0016; pre-0016 databases keep
+    # working (provenance still frozen inside report_json).
+    if "integrity_hash" in tables["reports"].c:
+        values["integrity_hash"] = (
+            report.provenance.integrity_hash or None if report.provenance else None
         )
-    )
+    if "provenance_state" in tables["reports"].c:
+        values["provenance_state"] = (
+            report.provenance.provenance_state if report.provenance else "unknown"
+        )
+    db.execute(tables["reports"].insert().values(**values))
     db.commit()
     return report.report_id
 

@@ -67,6 +67,7 @@ def test_builder_assembles_all_four_sections_in_order() -> None:
         "freshness_as_of",
         "freshness_note",
         "quality_note",
+        "provenance",
     ]
 
 

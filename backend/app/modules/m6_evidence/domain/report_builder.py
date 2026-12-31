@@ -16,6 +16,7 @@ from app.contracts.report import (
 from app.contracts.risk import RiskFinding
 from app.modules.m6_evidence.domain.chart_series import build_chart_series
 from app.modules.m6_evidence.domain.provenance import collect_provenance_gaps
+from app.modules.m6_evidence.domain.provenance_freeze import freeze_provenance
 from app.modules.m6_evidence.domain.report_sections import build_sections
 
 _NO_METRIC_RUN = "no persisted metric run for this company yet"
@@ -151,6 +152,16 @@ def build_report(
             )
             if freshness is not None
             else "no dated figure is stored yet"
+        ),
+        # RM-08: freeze ALL statement periods (incl. prior2 outside a
+        # custom display range), filed dates and the statement list, so
+        # export never joins live rows (AUD-023).
+        provenance=freeze_provenance(
+            company_id=company_id,
+            company=company,
+            statements=statements,
+            metrics=metric_rows,
+            findings=finding_rows,
         ),
         quality_note=(
             f"validation passed={data_quality.passed}, "

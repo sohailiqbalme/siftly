@@ -2,8 +2,9 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.contracts.provenance import FactKind
 from app.contracts.value_types import STRICT_FROZEN_CONFIG, UtcDatetime
 
 # D99: the raw close is never returned or displayed (free-tier licences
@@ -21,6 +22,16 @@ OutputLabel = Literal[
     "rule_produced",
     "llm_generated",
 ]
+
+# RM-08 fact-kind distinction (schema + UI): provider fact vs derived
+# vs project rule vs user assumption vs explanation. Derived from the
+# output label unless explicitly a user assumption.
+FACT_KIND_BY_OUTPUT_LABEL: dict[str, FactKind] = {
+    "provider_retrieved": "provider_fact",
+    "system_calculated": "derived",
+    "rule_produced": "project_rule",
+    "llm_generated": "explanation",
+}
 
 
 class Evidence(BaseModel):
@@ -53,6 +64,19 @@ class Evidence(BaseModel):
         description="FR-9 classification: provider, calculated, rule, or LLM text."
     )
     contract_version: str = Field(default="1.0.0", min_length=1)
+    fact_kind: FactKind | None = Field(
+        default=None,
+        description="RM-08 fact kind; derived from output_label when omitted.",
+    )
+
+    @model_validator(mode="after")
+    def _fact_kind(self) -> "Evidence":
+        expected = FACT_KIND_BY_OUTPUT_LABEL[self.output_label]
+        if self.fact_kind is None:
+            object.__setattr__(self, "fact_kind", expected)
+        elif self.fact_kind != expected and self.fact_kind != "user_assumption":
+            raise ValueError("fact_kind must agree with output_label (or be user_assumption)")
+        return self
 
     @field_validator("inputs")
     @classmethod

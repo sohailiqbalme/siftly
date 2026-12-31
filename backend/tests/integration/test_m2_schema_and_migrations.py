@@ -102,7 +102,14 @@ def test_alembic_0004_upgrade_downgrade_upgrade_cycle(
     engine = create_engine(db_url)
     assert "reports" in set(inspect(engine).get_table_names())
     report_cols = {c["name"]: c for c in inspect(engine).get_columns("reports")}
-    assert set(report_cols) == {"id", "company_id", "report_json", "created_at"}
+    assert set(report_cols) == {
+        "id",
+        "company_id",
+        "report_json",
+        "created_at",
+        "integrity_hash",
+        "provenance_state",
+    }
 
     # Downgrade to 0003 removes the reports table and leaves the rest alone
     command.downgrade(alembic_cfg, "0003_m2_validation_outcomes")

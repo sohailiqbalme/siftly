@@ -48,6 +48,13 @@ class ReportRow(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now, index=True
     )
+    # RM-08: frozen-provenance integrity, mirrored from report_json for
+    # cheap verification. NULL hash + "unknown" is the explicit legacy
+    # backfill (migration 0016) — never invented from live rows.
+    integrity_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    provenance_state: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="unknown", server_default="unknown"
+    )
 
 
 event.listen(ReportRow, "before_update", _block_report_update)

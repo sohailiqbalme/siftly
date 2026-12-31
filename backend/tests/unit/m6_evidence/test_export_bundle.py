@@ -106,8 +106,10 @@ def _bundle() -> EvidenceBundle:
         findings=[make_finding()],
         comparison=make_comparison(),
         data_quality=make_data_quality_report(),
+        company=company,
+        statements=statements,
     )
-    return build_evidence_bundle(report, company, statements, exported_at=EXPORTED_AT)
+    return build_evidence_bundle(report, exported_at=EXPORTED_AT)
 
 
 def _recompute_module() -> ModuleType:
@@ -398,6 +400,8 @@ def _report_and_statements() -> tuple[CompanyReport, list[FinancialStatement]]:
         findings=[make_finding()],
         comparison=make_comparison(),
         data_quality=make_data_quality_report(),
+        company=company,
+        statements=statements,
     )
     return report, statements
 
@@ -405,8 +409,7 @@ def _report_and_statements() -> tuple[CompanyReport, list[FinancialStatement]]:
 def test_prior2_comes_from_snapshot_not_restated_live_statements() -> None:
     """AUD-023: a live M2 restatement cannot change exported prior2 inputs."""
     report, statements = _report_and_statements()
-    company = _company()
-    clean = build_evidence_bundle(report, company, statements, exported_at=EXPORTED_AT)
+    clean = build_evidence_bundle(report, exported_at=EXPORTED_AT)
     piotroski = next(
         m for m in clean.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
     )
@@ -414,25 +417,15 @@ def test_prior2_comes_from_snapshot_not_restated_live_statements() -> None:
     assert prior2_revenue.value == "850"
     assert prior2_revenue.period_end == date(2022, 9, 30)
     assert prior2_revenue.source_filing == "accn-test-2022"
-    # Filed date is not frozen in the snapshot: honestly empty.
-    assert prior2_revenue.filed_at is None
+    # RM-08: filed date is frozen in the snapshot.
+    assert prior2_revenue.filed_at == datetime(2022, 10, 15, tzinfo=UTC)
+    assert prior2_revenue.provenance_state == "known"
+    assert clean.provenance_state == "known"
+    assert clean.integrity_hash
 
-    restated = [
-        stmt.model_copy(
-            update={
-                "items": {
-                    **stmt.items,
-                    "revenue": Decimal("999999"),
-                    "restated_only": Decimal("7"),
-                },
-                "filing_reference": "accn-restated-2022",
-            }
-        )
-        if stmt.period_end.year == 2022
-        else stmt
-        for stmt in statements
-    ]
-    exported = build_evidence_bundle(report, company, restated, exported_at=EXPORTED_AT)
+    # Zero live join: export takes no live statements, so a restated
+    # live row cannot even be presented to it.
+    exported = build_evidence_bundle(report, exported_at=EXPORTED_AT)
     piotroski_after = next(
         m for m in exported.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
     )
@@ -452,11 +445,9 @@ def test_prior2_comes_from_snapshot_not_restated_live_statements() -> None:
     assert current_revenue.value == "850"
 
 
-def test_prior2_live_fallback_for_snapshot_without_frozen_chain() -> None:
-    """AUD-023: legacy snapshots without the frozen chain still export prior2."""
-    report, statements = _report_and_statements()
-    company = _company()
-    # Strip the frozen prior_period_end chain, as a legacy snapshot would lack it.
+def test_legacy_snapshot_without_frozen_provenance_is_explicit_unknown() -> None:
+    """AUD-023/RM-08: legacy snapshots never backfill from live rows."""
+    report, _statements_unused = _report_and_statements()
     stripped_results = [
         row.model_copy(
             update={
@@ -474,12 +465,23 @@ def test_prior2_live_fallback_for_snapshot_without_frozen_chain() -> None:
         for row in report.metrics.results
     ]
     legacy_report = report.model_copy(
-        update={"metrics": report.metrics.model_copy(update={"results": stripped_results})}
+        update={
+            "metrics": report.metrics.model_copy(update={"results": stripped_results}),
+            "provenance": None,
+            "company_name": "",
+            "sector": "",
+            "market_code": "",
+        }
     )
-    bundle = build_evidence_bundle(legacy_report, company, statements, exported_at=EXPORTED_AT)
+    bundle = build_evidence_bundle(legacy_report, exported_at=EXPORTED_AT)
+    assert bundle.provenance_state == "unknown"
+    assert "explicitly unknown" in bundle.provenance_unknown_reason
+    assert bundle.validation.statements == []
+    assert bundle.company.name == "unknown"
     piotroski = next(
         m for m in bundle.metrics if m.metric_id == "MET-024" and m.period_end.year == 2024
     )
-    prior2_revenue = next(i for i in piotroski.inputs if i.name == "revenue" and i.role == "prior2")
-    assert prior2_revenue.value == "850"
-    assert prior2_revenue.source_filing == "accn-test-2022"
+    # No frozen chain + no live fallback: no prior2 inputs are invented.
+    assert [i for i in piotroski.inputs if i.role == "prior2"] == []
+    assert all(i.filed_at is None for i in piotroski.inputs)
+    assert all(i.provenance_state == "unknown" for i in piotroski.inputs if i.role != "price")

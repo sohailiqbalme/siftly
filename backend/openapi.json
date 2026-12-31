@@ -3572,6 +3572,18 @@
               "llm_generated"
             ],
             "title": "Output Label"
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "derived"
           }
         },
         "type": "object",
@@ -3650,6 +3662,18 @@
             },
             "type": "array",
             "title": "Inputs"
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "project_rule"
           },
           "evidence": {
             "$ref": "#/components/schemas/BundleEvidence"
@@ -3731,6 +3755,27 @@
             "type": "string",
             "title": "Source Concept",
             "default": ""
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "provider_fact"
+          },
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "unknown"
           }
         },
         "type": "object",
@@ -3848,6 +3893,18 @@
             "type": "array",
             "title": "Inputs"
           },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "derived"
+          },
           "price_provenance": {
             "anyOf": [
               {
@@ -3923,6 +3980,33 @@
             "const": "valid",
             "title": "Validation Status",
             "default": "valid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "supersedes_statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Statement Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction",
+            "default": "unknown"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
           }
         },
         "type": "object",
@@ -3990,6 +4074,92 @@
         ],
         "title": "BundleValidation",
         "description": "Validation results + data-quality report as stored in the snapshot."
+      },
+      "Calculation": {
+        "properties": {
+          "calculation_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Calculation Id"
+          },
+          "formula_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Formula Id"
+          },
+          "formula_version": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Formula Version"
+          },
+          "expression": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Expression"
+          },
+          "substituted_inputs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Substituted Inputs"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result",
+            "default": ""
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "derived"
+          },
+          "input_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Input Refs"
+          },
+          "transformation_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Transformation Ids"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calculation_id",
+          "formula_id",
+          "formula_version",
+          "expression"
+        ],
+        "title": "Calculation",
+        "description": "One formula application with its substituted inputs frozen."
       },
       "CandidateListResponse": {
         "properties": {
@@ -4105,6 +4275,73 @@
         ],
         "title": "ChartSeries",
         "description": "Chart-ready series for one metric: periods, values and labels (FR-10)."
+      },
+      "Claim": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Claim Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind"
+          },
+          "calculation_id": {
+            "type": "string",
+            "title": "Calculation Id",
+            "default": ""
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Observation Ids"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Ids"
+          },
+          "locator_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locator Ids"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "text",
+          "fact_kind"
+        ],
+        "title": "Claim",
+        "description": "One displayed statement bound to the calculation/observation behind it."
       },
       "ClaimCheckResult": {
         "properties": {
@@ -4450,6 +4687,16 @@
             "type": "string",
             "title": "Quality Note",
             "default": ""
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrozenProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4749,6 +4996,25 @@
             "minLength": 1,
             "title": "Contract Version",
             "default": "1.0.0"
+          },
+          "fact_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "provider_fact",
+                  "derived",
+                  "project_rule",
+                  "user_assumption",
+                  "explanation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Kind",
+            "description": "RM-08 fact kind; derived from output_label when omitted."
           }
         },
         "type": "object",
@@ -4926,6 +5192,35 @@
             "minLength": 1,
             "title": "Contract Version",
             "default": "1.0.0"
+          },
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "unknown"
+          },
+          "provenance_unknown_reason": {
+            "type": "string",
+            "title": "Provenance Unknown Reason",
+            "default": ""
+          },
+          "integrity_hash": {
+            "type": "string",
+            "title": "Integrity Hash",
+            "default": ""
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrozenProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5451,6 +5746,305 @@
         "title": "FindingsSection",
         "description": "Report risk-findings table (FR-10)."
       },
+      "FrozenCompany": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "unknown"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector",
+            "default": "unknown"
+          },
+          "market_code": {
+            "type": "string",
+            "title": "Market Code",
+            "default": "unknown"
+          },
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "unknown"
+          },
+          "unknown_reason": {
+            "type": "string",
+            "title": "Unknown Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id"
+        ],
+        "title": "FrozenCompany",
+        "description": "Company identity as frozen into the snapshot (no live join on export)."
+      },
+      "FrozenProvenance": {
+        "properties": {
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "unknown"
+          },
+          "unknown_reason": {
+            "type": "string",
+            "title": "Unknown Reason",
+            "default": ""
+          },
+          "company": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrozenCompany"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/FrozenStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceEntity"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "locators": {
+            "items": {
+              "$ref": "#/components/schemas/Locator"
+            },
+            "type": "array",
+            "title": "Locators"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
+          "transformations": {
+            "items": {
+              "$ref": "#/components/schemas/Transformation"
+            },
+            "type": "array",
+            "title": "Transformations"
+          },
+          "calculations": {
+            "items": {
+              "$ref": "#/components/schemas/Calculation"
+            },
+            "type": "array",
+            "title": "Calculations"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "formula_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Formula Versions"
+          },
+          "citations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "supersedes_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Snapshot Id"
+          },
+          "integrity_hash": {
+            "type": "string",
+            "title": "Integrity Hash",
+            "default": ""
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "title": "FrozenProvenance",
+        "description": "Everything an export needs, frozen at snapshot creation (AUD-023).\n\n``provenance_state=\"unknown\"`` is the explicit backfill for snapshots\nwhose provenance cannot be proven (e.g. no statements were available\nwhen the report was assembled). It is never filled from live rows."
+      },
+      "FrozenStatement": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Statement Id"
+          },
+          "company_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "filing_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Type"
+          },
+          "filing_reference": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Filing Reference"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "period_type": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Period Type"
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Filed At"
+          },
+          "acceptance_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance At"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Provider"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction",
+            "default": "unknown"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Currency"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "supersedes_statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Statement Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          },
+          "item_sources": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Item Sources"
+          },
+          "validation_status": {
+            "type": "string",
+            "const": "valid",
+            "title": "Validation Status",
+            "default": "valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "company_id",
+          "filing_type",
+          "filing_reference",
+          "period_end",
+          "period_type",
+          "filed_at",
+          "provider",
+          "currency"
+        ],
+        "title": "FrozenStatement",
+        "description": "One statement as frozen into the snapshot (all periods, incl. prior2)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5920,6 +6514,115 @@
         ],
         "title": "LlmSourceStatus",
         "description": "Explanation source with per-provider configured flags.\n\n``local`` (AUD-048j) is the optional self-hosted provider: True\nonly when config/llm.yaml enables it with a model AND\nconfig/providers.yaml names it primary/backup \u2014 the same\nconditions under which M7 would actually use it. No URL or model\nname is reported, booleans only like every other source."
+      },
+      "Locator": {
+        "properties": {
+          "locator_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Locator Id"
+          },
+          "source_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Source Id"
+          },
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "known"
+          },
+          "unknown_reason": {
+            "type": "string",
+            "title": "Unknown Reason",
+            "default": ""
+          },
+          "printed_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Page"
+          },
+          "pdf_page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Page"
+          },
+          "table_id": {
+            "type": "string",
+            "title": "Table Id",
+            "default": ""
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "default": ""
+          },
+          "xbrl_concept": {
+            "type": "string",
+            "title": "Xbrl Concept",
+            "default": ""
+          },
+          "accession_number": {
+            "type": "string",
+            "title": "Accession Number",
+            "default": ""
+          },
+          "context_id": {
+            "type": "string",
+            "title": "Context Id",
+            "default": ""
+          },
+          "api_series_id": {
+            "type": "string",
+            "title": "Api Series Id",
+            "default": ""
+          },
+          "observation_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Date"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "locator_id",
+          "source_id"
+        ],
+        "title": "Locator",
+        "description": "Exact place inside a source: page/table/section/concept/series."
       },
       "LoginRequest": {
         "properties": {
@@ -6539,6 +7242,148 @@
         ],
         "title": "MetricsSection",
         "description": "Report metrics table with trends, in catalogue order (FR-10)."
+      },
+      "Observation": {
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Observation Id"
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Company Id"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction",
+            "default": "unknown"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "unknown"
+          },
+          "scale": {
+            "type": "string",
+            "title": "Scale",
+            "default": "unknown"
+          },
+          "original_value": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Original Value"
+          },
+          "normalized_value": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Normalized Value"
+          },
+          "precision": {
+            "type": "string",
+            "title": "Precision",
+            "default": "unknown"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": "unknown"
+          },
+          "validation_state": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "invalid",
+              "unvalidated",
+              "unknown"
+            ],
+            "title": "Validation State",
+            "default": "unknown"
+          },
+          "fact_kind": {
+            "type": "string",
+            "enum": [
+              "provider_fact",
+              "derived",
+              "project_rule",
+              "user_assumption",
+              "explanation"
+            ],
+            "title": "Fact Kind",
+            "default": "provider_fact"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "default": ""
+          },
+          "locator_id": {
+            "type": "string",
+            "title": "Locator Id",
+            "default": ""
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "supersedes_observation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Observation Id"
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observation_id",
+          "company_id",
+          "original_value",
+          "normalized_value"
+        ],
+        "title": "Observation",
+        "description": "One reported value exactly as observed, before any derivation."
       },
       "PasswordChangeRequest": {
         "properties": {
@@ -8043,6 +8888,123 @@
         "title": "SourceConfigured",
         "description": "One source's configured flag (never a key value)."
       },
+      "SourceEntity": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Source Id"
+          },
+          "provenance_state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "unknown"
+            ],
+            "title": "Provenance State",
+            "default": "known"
+          },
+          "unknown_reason": {
+            "type": "string",
+            "title": "Unknown Reason",
+            "default": ""
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id",
+            "default": ""
+          },
+          "canonical_url": {
+            "type": "string",
+            "title": "Canonical Url",
+            "default": ""
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "license": {
+            "type": "string",
+            "title": "License",
+            "default": "unknown"
+          },
+          "display_rights": {
+            "type": "string",
+            "enum": [
+              "display_allowed",
+              "non_display",
+              "unknown"
+            ],
+            "title": "Display Rights",
+            "default": "unknown"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "supersedes_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Source Id"
+          },
+          "integrity_hash": {
+            "type": "string",
+            "title": "Integrity Hash",
+            "default": ""
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id"
+        ],
+        "title": "SourceEntity",
+        "description": "One versioned source document/feed a figure came from."
+      },
       "SourcesStatus": {
         "properties": {
           "edgar": {
@@ -8440,6 +9402,64 @@
         ],
         "title": "TranscribeResponse",
         "description": "The editable transcript of one voice clip (FR-16)."
+      },
+      "Transformation": {
+        "properties": {
+          "transformation_id": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Transformation Id"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Kind"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "formula_id": {
+            "type": "string",
+            "title": "Formula Id",
+            "default": ""
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version",
+            "default": ""
+          },
+          "input_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Input Refs"
+          },
+          "output_ref": {
+            "type": "string",
+            "title": "Output Ref",
+            "default": ""
+          },
+          "contract_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contract Version",
+            "default": "1.0.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transformation_id",
+          "kind",
+          "description"
+        ],
+        "title": "Transformation",
+        "description": "One deterministic step between observations and a calculation."
       },
       "UpdateProfileRequest": {
         "properties": {
