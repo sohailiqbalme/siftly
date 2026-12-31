@@ -100,7 +100,7 @@
     {
       "method": "GET",
       "path": "/api/v1/assistant/history/export.json",
-      "operation_id": "export_own_history_api_v1_assistant_history_export_json_get",
+      "operation_id": "export_own_history_json_api_v1_assistant_history_export_json_get",
       "module": "assistant"
     },
     {

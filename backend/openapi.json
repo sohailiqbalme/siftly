@@ -2766,9 +2766,9 @@
         "tags": [
           "assistant"
         ],
-        "summary": "Export Own History",
+        "summary": "Export Own History Json",
         "description": "Download the caller's own history export (login, owner only).\n\nMinimised by the history policy: question, verified answer,\nlanguage, company, time and cited source names \u2014 never another\nuser's entries, ids, secrets or raw provider payloads (P10-006/007).",
-        "operationId": "export_own_history_api_v1_assistant_history_export_json_get",
+        "operationId": "export_own_history_json_api_v1_assistant_history_export_json_get",
         "responses": {
           "200": {
             "description": "Successful Response",

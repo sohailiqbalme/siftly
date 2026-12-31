@@ -241,7 +241,7 @@ def list_own_history(
         200: {"content": {"application/json": {"schema": {"type": "object"}}}},
     },
 )
-def export_own_history(
+def export_own_history_json(
     user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ) -> Response:

@@ -859,14 +859,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Export Own History
+         * Export Own History Json
          * @description Download the caller's own history export (login, owner only).
          *
          *     Minimised by the history policy: question, verified answer,
          *     language, company, time and cited source names — never another
          *     user's entries, ids, secrets or raw provider payloads (P10-006/007).
          */
-        get: operations["export_own_history_api_v1_assistant_history_export_json_get"];
+        get: operations["export_own_history_json_api_v1_assistant_history_export_json_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6422,7 +6422,7 @@ export interface operations {
             };
         };
     };
-    export_own_history_api_v1_assistant_history_export_json_get: {
+    export_own_history_json_api_v1_assistant_history_export_json_get: {
         parameters: {
             query?: never;
             header?: never;
