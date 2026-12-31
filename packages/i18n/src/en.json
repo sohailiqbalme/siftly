@@ -393,7 +393,9 @@
         "inputs": "Revenue from the income statement, this period and last period.",
         "measures": "How fast sales are growing from one period to the next.",
         "name": "Revenue growth",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Growth from a small base looks large; one period is not a trend.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Net income rose from $100m to $120m: (120 - 100) / 100 = 20.0%.",
@@ -402,7 +404,9 @@
         "inputs": "Net income from the income statement, this period and last period.",
         "measures": "How fast profit after tax is growing from one period to the next.",
         "name": "Net income growth",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "One-off items can dominate; read with cash flow.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Gross profit $400m on revenue $1,000m: 400 / 1,000 = 40.0%.",
@@ -411,7 +415,9 @@
         "inputs": "Gross profit and revenue from the income statement.",
         "measures": "How much of each rupee/dollar of sales is left after the direct cost of what was sold.",
         "name": "Gross margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Not comparable where gross profit presentation differs.",
+        "adaptation": "Reported-lines-only: no derived gross profit."
       },
       {
         "example": "Operating income $200m on revenue $1,000m: 200 / 1,000 = 20.0%.",
@@ -420,7 +426,9 @@
         "inputs": "Operating income and revenue from the income statement.",
         "measures": "How much of each rupee/dollar of sales is left after operating costs, before interest and tax.",
         "name": "Operating margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Operating-income presentation varies by filer.",
+        "adaptation": "EBIT is the reported operating income line."
       },
       {
         "example": "Net income $120m on revenue $1,000m: 120 / 1,000 = 12.0%.",
@@ -429,7 +437,9 @@
         "inputs": "Net income and revenue from the income statement.",
         "measures": "How much of each rupee/dollar of sales is left as profit after all costs, interest and tax.",
         "name": "Net margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Includes interest, tax and one-offs.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Net income $120m on average equity $570m: 120 / 570 = 21.1%.",
@@ -438,7 +448,9 @@
         "inputs": "Net income from the income statement; equity from the balance sheet, this period and last period.",
         "measures": "How much profit the company makes for each rupee/dollar the owners have put in.",
         "name": "Return on equity (ROE)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Buybacks and high leverage inflate ROE.",
+        "adaptation": "Two-point average (current+prior)/2."
       },
       {
         "example": "Net income $120m on average assets $1,450m: 120 / 1,450 = 8.3%.",
@@ -447,7 +459,9 @@
         "inputs": "Net income from the income statement; total assets from the balance sheet, this period and last period.",
         "measures": "How much profit the company makes for each rupee/dollar of assets it owns.",
         "name": "Return on assets (ROA)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Asset age and write-downs affect comparability.",
+        "adaptation": "Two-point average."
       },
       {
         "example": "NOPAT is $200m x (1 - 25%) = $150m. Invested capital is $600m + $400m = $1,000m. 150 / 1,000 = 15.0%.",
@@ -456,7 +470,9 @@
         "inputs": "EBIT and tax rate from the income statement; equity and interest-bearing debt from the balance sheet.",
         "measures": "How much profit the company makes on all the money invested in it, owners' money and borrowed money together.",
         "name": "Return on invested capital (ROIC)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Tax-rate derivation is sensitive; ending capital ignores intra-period changes.",
+        "adaptation": "Ending (not average) invested capital, disclosed in formulas.md."
       },
       {
         "example": "Current assets $500m / current liabilities $250m = 2.0.",
@@ -465,7 +481,9 @@
         "inputs": "Current assets and current liabilities from the balance sheet.",
         "measures": "Whether the company can pay its short-term bills with its short-term assets.",
         "name": "Current ratio",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Deferred revenue and fast inventory turnover depress it without cash risk.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "($500m - $150m) / $250m = 1.4.",
@@ -474,7 +492,9 @@
         "inputs": "Current assets, inventory and current liabilities from the balance sheet.",
         "measures": "Whether the company can pay its short-term bills without selling its stock (inventory) first.",
         "name": "Quick ratio",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Receivables quality is not tested by this ratio.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Debt $400m / equity $600m = 0.67.",
@@ -483,7 +503,9 @@
         "inputs": "Interest-bearing debt and equity from the balance sheet.",
         "measures": "How much the company owes compared with what the owners have put in.",
         "name": "Debt-to-equity",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Book equity is shrunk by buybacks; leases/pensions may sit outside interest-bearing debt.",
+        "adaptation": "Interest-bearing debt only, not total liabilities."
       },
       {
         "example": "Debt $400m / total assets $1,500m = 26.7%.",
@@ -492,7 +514,9 @@
         "inputs": "Interest-bearing debt and total assets from the balance sheet.",
         "measures": "How much of the company's assets are paid for with borrowed money.",
         "name": "Debt-to-assets",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Book assets, not market value.",
+        "adaptation": "Interest-bearing debt only."
       },
       {
         "example": "EBIT $200m / interest $20m = 10.0 times.",
@@ -501,7 +525,9 @@
         "inputs": "EBIT and interest expense from the income statement.",
         "measures": "How many times the company's operating profit covers its interest bill.",
         "name": "Interest coverage",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Capitalised interest may be excluded by the filer presentation.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Operating cash flow is $180m, taken from the cash flow statement. It is a reported figure, not calculated.",
@@ -510,7 +536,9 @@
         "inputs": "Operating cash flow from the cash flow statement.",
         "measures": "The cash the business itself brings in from its normal work, before investing and borrowing.",
         "name": "Operating cash flow",
-        "source": "[3] SEC beginners' guide to financial statements."
+        "source": "[3] SEC beginners' guide to financial statements.",
+        "limitations": "Working-capital swings make one period noisy.",
+        "adaptation": "Reported figure only."
       },
       {
         "example": "Operating cash flow $180m - capital spending $60m = $120m.",
@@ -519,7 +547,9 @@
         "inputs": "Operating cash flow and capital spending from the cash flow statement.",
         "measures": "The cash left after the company has paid for the equipment and property it needs to keep running.",
         "name": "Free cash flow (FCF)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Capex timing is lumpy; growth vs maintenance capex not separated.",
+        "adaptation": "No adaptation; standard definition."
       },
       {
         "example": "Free cash flow $120m / revenue $1,000m = 12.0%.",
@@ -528,7 +558,9 @@
         "inputs": "Free cash flow (see above) and revenue from the income statement.",
         "measures": "How much of each rupee/dollar of sales is left as free cash.",
         "name": "Free cash flow margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Inherits FCF lumpiness.",
+        "adaptation": "Derived from free cash flow, itself derived; both steps are shown in Evidence."
       },
       {
         "example": "Revenue $1,000m / average assets $1,450m = 0.69.",
@@ -537,7 +569,9 @@
         "inputs": "Revenue from the income statement; total assets from the balance sheet, this period and last period.",
         "measures": "How much sales the company makes for each rupee/dollar of assets it owns.",
         "name": "Asset turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Asset-light models score high by construction.",
+        "adaptation": "Two-point average."
       },
       {
         "example": "Cost of goods sold $600m / average inventory $140m = 4.3.",
@@ -546,7 +580,9 @@
         "inputs": "Cost of goods sold from the income statement; inventory from the balance sheet, this period and last period.",
         "measures": "How many times the company sells and replaces its stock in a period.",
         "name": "Inventory turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Seasonality distorts a single period.",
+        "adaptation": "Two-point average; same-line tag flexibility disclosed."
       },
       {
         "example": "Revenue $1,000m / average receivables $110m = 9.1.",
@@ -555,7 +591,9 @@
         "inputs": "Revenue from the income statement; trade receivables from the balance sheet, this period and last period.",
         "measures": "How many times the company collects the money its customers owe it in a period.",
         "name": "Receivables turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Factoring/securitisation can flatter it.",
+        "adaptation": "Two-point average."
       },
       {
         "example": "Earnings per share is $120m / 10.0m shares = $12.00. Price $120 / $12.00 = 10.0.",
@@ -564,7 +602,9 @@
         "inputs": "Share price from the market-data provider; net income and shares outstanding from the filing.",
         "measures": "How much investors pay for each rupee/dollar of yearly profit.",
         "name": "Price-to-earnings (P/E)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Earnings quality and one-offs drive the denominator; no advice or target is derived.",
+        "adaptation": "EPS derived as net income / shares outstanding."
       },
       {
         "example": "Book value per share is $600m / 10.0m shares = $60.00. Price $120 / $60.00 = 2.0.",
@@ -573,7 +613,9 @@
         "inputs": "Share price from the market-data provider; equity and shares outstanding from the filing.",
         "measures": "How much investors pay for each rupee/dollar of the company's book value.",
         "name": "Price-to-book (P/B)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Book value understates intangible-heavy firms.",
+        "adaptation": "Book value per share derived as equity / shares."
       },
       {
         "example": "Enterprise value is $1,200m + $400m - $100m = $1,500m. EBITDA is $200m + $50m = $250m. 1,500 / 250 = 6.0.",
@@ -582,7 +624,9 @@
         "inputs": "Share price from the market-data provider; debt, cash, EBIT, depreciation and amortisation from the filing.",
         "measures": "How much the whole company is valued at, compared with its yearly operating cash earnings.",
         "name": "EV/EBITDA",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Debt/cash are book values at period end, price is as-of a later date.",
+        "adaptation": "Market cap derived as price x shares; EBITDA as EBIT + reported D&A."
       },
       {
         "example": "Dividend per share $3.00 / price $120 = 2.5%.",
@@ -591,7 +635,9 @@
         "inputs": "Dividend per share from the filing or the market-data provider; share price from the market-data provider.",
         "measures": "How much cash dividend the investor gets each year for each rupee/dollar of share price.",
         "name": "Dividend yield",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (book edition/pages not yet verified — see References).",
+        "limitations": "Past dividend is not a promise of a future one.",
+        "adaptation": "Disclosed fallback when no DPS line is reported."
       },
       {
         "example": "In the example the company scores 7 of 9. It passes signals 1, 2, 3, 4, 6, 8 and 9. It fails signal 5 (debt rose from $380m to $400m) and signal 7 (shares rose from 9.5m to 10.0m).",
@@ -600,7 +646,9 @@
         "inputs": "Net income, total assets, operating cash flow, long-term debt, current assets, current liabilities, shares outstanding, gross profit and revenue, this period and last period.",
         "measures": "Nine simple yes/no signals from past statements. A higher score means a stronger company on these signals. Each signal is 1 point if true, 0 if false. Score 0-9.",
         "name": "Piotroski F-Score",
-        "source": "[5] Piotroski (2000)."
+        "source": "[5] Piotroski (2000).",
+        "limitations": "Original sample was value stocks; a score is a screen, not advice. Signal 7 cannot distinguish a split from issuance without split data (documented limitation).",
+        "adaptation": "Signal 5 uses Piotroski's original long-term-debt/average-assets leverage; signal 7 restates prior shares by a reported split factor when one exists."
       },
       {
         "example": "X1 = 250 / 1,500 = 0.17; X2 = 300 / 1,500 = 0.20; X3 = 200 / 1,500 = 0.13; X4 = 1,200 / 900 = 1.33; X5 = 1,000 / 1,500 = 0.67. Z = 1.2(0.17) + 1.4(0.20) + 3.3(0.13) + 0.6(1.33) + 1.0(0.67) = 2.39. That is in the grey zone (1.81 to 2.99).",
@@ -609,7 +657,9 @@
         "inputs": "Working capital, retained earnings, EBIT, revenue and total assets from the filing; market value of equity from the share price and shares outstanding.",
         "measures": "A combined score that estimates the chance of financial distress. Higher is safer. Above 2.99 is the safe zone, 1.81 to 2.99 is the grey zone, below 1.81 is the distress zone. Built for manufacturing companies; it does not apply to banks and other financial companies.",
         "name": "Altman Z-Score",
-        "source": "[24] Altman (1968)."
+        "source": "[24] Altman (1968).",
+        "limitations": "Original sample: publicly held manufacturers; do not claim universal validity.",
+        "adaptation": "X5 coefficient 1.0 is a rounding of Altman's 0.999 (disclosed); total liabilities derived as assets minus equity (equity tag may include non-controlling interests, disclosed); annual-only; Financials excluded."
       },
       {
         "example": "(120 - 180) / 1,450 = -4.1%. Cash flow is higher than profit, so accruals are negative.",
@@ -618,7 +668,9 @@
         "inputs": "Net income from the income statement; operating cash flow from the cash flow statement; total assets from the balance sheet, this period and last period.",
         "measures": "How much of the profit is accruals (accounting profit) rather than cash. When profit is much higher than cash flow, the earnings are less likely to last. A negative value means cash flow is higher than profit.",
         "name": "Sloan accrual ratio",
-        "source": "[4] Sloan (1996)."
+        "source": "[4] Sloan (1996).",
+        "limitations": "A simplified cash-flow accrual measure; sign/magnitude need period context.",
+        "adaptation": "Adapted from Sloan (1996): simplified cash-flow accrual ratio, NOT Sloan's balance-sheet accrual decomposition; must be cited as adapted from."
       }
     ],
     "formulasHeading": "Formula catalogue",
@@ -630,7 +682,7 @@
     "limitsHeading": "Limits",
     "limitsText": "This is an educational tool. It gives no buy, sell or hold advice, no price prediction, no trading, and no personalised advice. Peer comparison shows the median and range only — no ranking, no best company.",
     "referencesHeading": "References",
-    "referencesText": "[3] SEC beginners' guide to financial statements. [4] Sloan (1996). [5] Piotroski (2000). [24] Altman (1968). [25] Graham and Dodd, Security Analysis (1934).",
+    "referencesText": "Methodology catalogue v1.1.0. [3] SEC beginners' guide to financial statements (sec.gov, verified by section; unpaginated, no edition/page claimed). FASB Concepts Statement No. 8, Chapter 4, paragraphs E16/E37/E61/E80/E81 (accounting element definitions only, not an authoritative standard). [4] Sloan (1996), The Accounting Review 71(3), 289-315, doi:10.2308/tar-9608042309. [5] Piotroski (2000), Journal of Accounting Research 38 (Supplement), 1-41, doi:10.2307/2672906. [24] Altman (1968), The Journal of Finance 23(4), 589-609, doi:10.1111/j.1540-6261.1968.tb00843.x. [25] Graham and Dodd, Security Analysis — standard-ratio attribution only: the exact book edition, chapter and pages have not been verified from a lawfully accessible copy, so none are claimed.",
     "riskRules": [
       {
         "checks": "Checks whether the company can pay its short-term bills.",
@@ -721,7 +773,9 @@
     "glossaryFormulas": "Formula terms",
     "glossaryRiskRules": "Risk rule terms",
     "glossarySearchLabel": "Search terms",
-    "glossaryNoMatch": "No term matches this search."
+    "glossaryNoMatch": "No term matches this search.",
+    "limitations": "Limitations",
+    "adaptation": "Adaptation from the source"
   },
   "evidence": {
     "filed": "filed {{date}}",

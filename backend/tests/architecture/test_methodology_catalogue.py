@@ -28,6 +28,9 @@ CHECKER_FILES = (
     "docs/04-specs/risk-rules.md",
     "docs/methodology/formula-catalogue.md",
     "docs/methodology/methodology-reference-mapping.md",
+    "packages/i18n/src/en.json",
+    "packages/i18n/src/ur.json",
+    "backend/app/modules/m6_evidence/domain/report_sections.py",
 )
 
 

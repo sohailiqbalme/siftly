@@ -16,6 +16,8 @@ type DocsFormula = {
   inputs: string;
   source: string;
   example: string;
+  limitations?: string;
+  adaptation?: string;
 };
 
 type DocsRiskRule = {
@@ -105,6 +107,18 @@ export function DocsScreen({ onBack }: { onBack?: () => void }) {
           <Text>
             {plainBackendText(formula.example, plainTextLabels(t))} {t("docs.exampleNote")}
           </Text>
+          {formula.limitations ? (
+            <>
+              <Text style={styles.fieldLabel}>{t("docs.limitations")}</Text>
+              <Text>{formula.limitations}</Text>
+            </>
+          ) : null}
+          {formula.adaptation ? (
+            <>
+              <Text style={styles.fieldLabel}>{t("docs.adaptation")}</Text>
+              <Text>{formula.adaptation}</Text>
+            </>
+          ) : null}
         </View>
       ))}
 

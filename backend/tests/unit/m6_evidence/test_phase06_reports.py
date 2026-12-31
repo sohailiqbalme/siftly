@@ -310,3 +310,22 @@ def test_snapshot_agreement_across_exports() -> None:
     assert median in bundle_to_csv(bundle)
     assert bundle.sections == report.sections
     assert bundle.snapshot_id == report.report_id
+
+
+def test_methodology_and_references_carry_versioned_catalogue() -> None:
+    """P04-046: report/exports cite the same references as docs/product."""
+    report = _report()
+    by_id = {s.section_id: s for s in report.sections}
+    assert "Methodology catalogue v1.1.0" in by_id["methodology"].summary
+    refs = by_id["references"].evidence_refs
+    assert by_id["references"].status == "available"
+    assert any("REF-PIOTROSKI" in ref and "10.2307/2672906" in ref for ref in refs)
+    assert any("REF-SLOAN" in ref and "10.2308/tar-9608042309" in ref for ref in refs)
+    assert any("REF-ALTMAN" in ref and "589-609" in ref for ref in refs)
+    assert any("REF-SEC" in ref and "verified_unpaginated" in ref for ref in refs)
+    graham = [ref for ref in refs if "REF-GRAHAM-DODD" in ref]
+    assert len(graham) == 1
+    assert "blocked_inaccessible_edition" in graham[0]
+    assert "none invented" in graham[0]
+    # No invented book page/ISBN anywhere in the section.
+    assert "9781264932405" not in " ".join(refs)

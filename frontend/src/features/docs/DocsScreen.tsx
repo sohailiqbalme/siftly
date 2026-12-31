@@ -10,6 +10,8 @@ type DocsFormula = {
   inputs: string;
   source: string;
   example: string;
+  limitations?: string;
+  adaptation?: string;
 };
 
 type DocsRiskRule = {
@@ -130,6 +132,18 @@ export function DocsScreen({ onBack }: { onBack: () => void }) {
                         <dd>
                           {formula.example} {t("docs.exampleNote")}
                         </dd>
+                        {formula.limitations ? (
+                          <>
+                            <dt>{t("docs.limitations")}</dt>
+                            <dd>{formula.limitations}</dd>
+                          </>
+                        ) : null}
+                        {formula.adaptation ? (
+                          <>
+                            <dt>{t("docs.adaptation")}</dt>
+                            <dd>{formula.adaptation}</dd>
+                          </>
+                        ) : null}
                       </dl>
                     </article>
                   ))}

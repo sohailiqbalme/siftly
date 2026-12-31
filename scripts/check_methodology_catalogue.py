@@ -23,6 +23,7 @@ Needs PyYAML (backend environment). No network, no scraping.
 from __future__ import annotations
 
 import ast
+import json
 import sys
 from pathlib import Path
 
@@ -250,6 +251,63 @@ def check(root: Path) -> list[str]:
                 problems.append(f"{ref_id}: unverified stable_link must stay null")
         else:
             problems.append(f"{ref_id}: unknown reference status {status!r}")
+
+    # Same versioned references in product/exports/docs (P04-046) and
+    # adaptations/limitations in the UI (P04-044): i18n docs formulas and
+    # the report-section constants must not drift from this catalogue.
+    for lang in ("en", "ur"):
+        i18n_path = root / f"packages/i18n/src/{lang}.json"
+        if not i18n_path.is_file():
+            problems.append(f"i18n catalogue missing: {i18n_path}")
+            continue
+        docs = json.loads(i18n_path.read_text(encoding="utf-8")).get("docs", {})
+        ui_formulas = docs.get("formulas", [])
+        if len(ui_formulas) != len(cat_formulas):
+            problems.append(
+                f"{lang} docs.formulas has {len(ui_formulas)} entries, "
+                f"catalogue has {len(cat_formulas)}"
+            )
+        for ui_formula in ui_formulas:
+            if not ui_formula.get("limitations") or not ui_formula.get("adaptation"):
+                problems.append(
+                    f"{lang} docs formula {ui_formula.get('id')}: "
+                    "limitations/adaptation missing from UI mapping"
+                )
+            if "[25]" in str(ui_formula.get("source", "")) and (
+                "not yet verified" not in str(ui_formula.get("source", ""))
+                and "تصدیق نہیں" not in str(ui_formula.get("source", ""))
+            ):
+                problems.append(
+                    f"{lang} docs formula {ui_formula.get('id')}: "
+                    "[25] cited without the blocked edition/pages gap"
+                )
+        references_text = str(docs.get("referencesText", ""))
+        for needle in (
+            str(catalogue.get("catalogue_version")),
+            "10.2308/tar-9608042309",
+            "10.2307/2672906",
+            "10.1111/j.1540-6261.1968.tb00843.x",
+            "FASB",
+        ):
+            if needle not in references_text:
+                problems.append(f"{lang} docs.referencesText missing {needle!r}")
+    report_sections_path = (
+        root / "backend/app/modules/m6_evidence/domain/report_sections.py"
+    )
+    if not report_sections_path.is_file():
+        problems.append(f"report sections missing: {report_sections_path}")
+        report_sections = ""
+    else:
+        report_sections = report_sections_path.read_text(encoding="utf-8")
+    if f'METHODOLOGY_CATALOGUE_VERSION = "{catalogue.get("catalogue_version")}"' not in (
+        report_sections
+    ):
+        problems.append("report_sections catalogue version drifts from methodology catalogue")
+    for ref_id, ref in sorted(references.items()):
+        if ref_id not in report_sections:
+            problems.append(f"{ref_id}: missing from report methodology references")
+        if ref.get("doi") and str(ref["doi"]) not in report_sections:
+            problems.append(f"{ref_id}: DOI missing from report methodology references")
 
     derived = catalogue.get("derived_inputs", [])
     derived_ids = [d.get("id") for d in derived]

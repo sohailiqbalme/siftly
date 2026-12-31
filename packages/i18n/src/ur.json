@@ -393,7 +393,9 @@
         "inputs": "آمدنی، آمدنی کے گوشوارے سے، اس مدت اور پچھلی مدت کی۔",
         "measures": "فروخت ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہی ہے۔",
         "name": "Revenue growth",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "چھوٹی بنیاد سے نمو بڑی نظر آتی ہے؛ ایک مدت رجحان نہیں ہے۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Net income rose from $100m to $120m: (120 - 100) / 100 = 20.0%.",
@@ -402,7 +404,9 @@
         "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے، اس مدت اور پچھلی مدت کی۔",
         "measures": "ٹیکس کے بعد منافع ایک مدت سے دوسری مدت تک کتنی تیزی سے بڑھ رہا ہے۔",
         "name": "Net income growth",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "ایک بار کے آئٹمز غالب آ سکتے ہیں؛ نقد بہاؤ کے ساتھ پڑھیں۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Gross profit $400m on revenue $1,000m: 400 / 1,000 = 40.0%.",
@@ -411,7 +415,9 @@
         "inputs": "مجموعی منافع اور آمدنی، آمدنی کے گوشوارے سے۔",
         "measures": "فروخت کے ہر روپے/ڈالر میں سے بیچی گئی چیز کی براہ راست لاگت کے بعد کتنا بچتا ہے۔",
         "name": "Gross margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "جہاں مجموعی منافع کی پیشکش مختلف ہو وہاں موازنہ درست نہیں۔",
+        "adaptation": "صرف رپورٹ شدہ لائنیں: مجموعی منافع خود نہیں نکالا جاتا۔"
       },
       {
         "example": "Operating income $200m on revenue $1,000m: 200 / 1,000 = 20.0%.",
@@ -420,7 +426,9 @@
         "inputs": "آپریٹنگ آمدنی اور آمدنی، آمدنی کے گوشوارے سے۔",
         "measures": "فروخت کے ہر روپے/ڈالر میں سے آپریٹنگ لاگت کے بعد، سود اور ٹیکس سے پہلے، کتنا بچتا ہے۔",
         "name": "Operating margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "آپریٹنگ آمدنی کی پیشکش ہر فائلر میں مختلف ہو سکتی ہے۔",
+        "adaptation": "EBIT رپورٹ شدہ آپریٹنگ آمدنی کی لائن ہے۔"
       },
       {
         "example": "Net income $120m on revenue $1,000m: 120 / 1,000 = 12.0%.",
@@ -429,7 +437,9 @@
         "inputs": "خالص آمدنی اور آمدنی، آمدنی کے گوشوارے سے۔",
         "measures": "فروخت کے ہر روپے/ڈالر میں سے تمام لاگت، سود اور ٹیکس کے بعد منافع کے طور پر کتنا بچتا ہے۔",
         "name": "Net margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "اس میں سود، ٹیکس اور ایک بار کے آئٹمز شامل ہیں۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Net income $120m on average equity $570m: 120 / 570 = 21.1%.",
@@ -438,7 +448,9 @@
         "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ حصص یافتگان کی ملکیت، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
         "measures": "کمپنی مالکان کے لگائے ہوئے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
         "name": "Return on equity (ROE)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "بائی بیک اور زیادہ قرض ROE کو بڑھا دیتے ہیں۔",
+        "adaptation": "دو نکاتی اوسط (موجودہ+پچھلی)/2۔"
       },
       {
         "example": "Net income $120m on average assets $1,450m: 120 / 1,450 = 8.3%.",
@@ -447,7 +459,9 @@
         "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
         "measures": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنا منافع کماتی ہے۔",
         "name": "Return on assets (ROA)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "اثاثوں کی عمر اور ویلیو میں کمی موازنے کو متاثر کرتی ہے۔",
+        "adaptation": "دو نکاتی اوسط۔"
       },
       {
         "example": "NOPAT is $200m x (1 - 25%) = $150m. Invested capital is $600m + $400m = $1,000m. 150 / 1,000 = 15.0%.",
@@ -456,7 +470,9 @@
         "inputs": "EBIT اور ٹیکس کی شرح، آمدنی کے گوشوارے سے؛ ملکیت اور سود والا قرض، بیلنس شیٹ سے۔",
         "measures": "کمپنی اس میں لگائے گئے تمام پیسے پر کتنا منافع کماتی ہے، مالکان کا پیسہ اور ادھار لیا ہوا پیسہ دونوں۔",
         "name": "Return on invested capital (ROIC)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "ٹیکس شرح کا اندازہ حساس ہے؛ آخری سرمایہ مدت کے اندر کی تبدیلیاں نہیں دکھاتا۔",
+        "adaptation": "آخری (اوسط نہیں) سرمایہ کاری شدہ سرمایہ، فارمولا دستاویز میں ظاہر کیا گیا ہے۔"
       },
       {
         "example": "Current assets $500m / current liabilities $250m = 2.0.",
@@ -465,7 +481,9 @@
         "inputs": "موجودہ اثاثے اور موجودہ واجبات، بیلنس شیٹ سے۔",
         "measures": "کیا کمپنی اپنے قلیل مدتی اثاثوں سے اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
         "name": "Current ratio",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "مؤخر آمدنی اور تیز انوینٹری ٹرن اوور نقد خطرے کے بغیر بھی اسے کم کر سکتے ہیں۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "($500m - $150m) / $250m = 1.4.",
@@ -474,7 +492,9 @@
         "inputs": "موجودہ اثاثے، انوینٹری اور موجودہ واجبات، بیلنس شیٹ سے۔",
         "measures": "کیا کمپنی اپنا اسٹاک (انوینٹری) بیچے بغیر اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
         "name": "Quick ratio",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "یہ تناسب وصولیوں کے معیار کو نہیں جانچتا۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Debt $400m / equity $600m = 0.67.",
@@ -483,7 +503,9 @@
         "inputs": "سود والا قرض اور حصص یافتگان کی ملکیت، بیلنس شیٹ سے۔",
         "measures": "کمپنی مالکان کے لگائے ہوئے پیسے کے مقابلے میں کتنا قرض لیتی ہے۔",
         "name": "Debt-to-equity",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "بائی بیک سے کتابی ایکویٹی کم ہو جاتی ہے؛ لیز/پنشن سود والے قرض سے باہر ہو سکتے ہیں۔",
+        "adaptation": "صرف سود والا قرض، کل واجبات نہیں۔"
       },
       {
         "example": "Debt $400m / total assets $1,500m = 26.7%.",
@@ -492,7 +514,9 @@
         "inputs": "سود والا قرض اور کل اثاثے، بیلنس شیٹ سے۔",
         "measures": "کمپنی کے اثاثوں کا کتنا حصہ ادھار پیسے سے خریدا گیا ہے۔",
         "name": "Debt-to-assets",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "کتابی اثاثے ہیں، مارکیٹ ویلیو نہیں۔",
+        "adaptation": "صرف سود والا قرض۔"
       },
       {
         "example": "EBIT $200m / interest $20m = 10.0 times.",
@@ -501,7 +525,9 @@
         "inputs": "EBIT اور سود کا خرچ، آمدنی کے گوشوارے سے۔",
         "measures": "کمپنی کا آپریٹنگ منافع اس کے سود کے بل کو کتنی بار پورا کرتا ہے۔",
         "name": "Interest coverage",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "سرمایہ کاری شدہ سود فائلر کی پیشکش میں شامل نہ ہو سکتا ہے۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Operating cash flow is $180m, taken from the cash flow statement. It is a reported figure, not calculated.",
@@ -510,7 +536,9 @@
         "inputs": "آپریٹنگ کیش فلو، کیش فلو گوشوارے سے۔",
         "measures": "کاروبار اپنے عام کام سے کتنی نقدی لاتا ہے، سرمایہ کاری اور ادھار سے پہلے۔",
         "name": "Operating cash flow",
-        "source": "[3] SEC beginners' guide to financial statements."
+        "source": "[3] SEC beginners' guide to financial statements.",
+        "limitations": "ورکنگ کیپیٹل کی تبدیلیاں ایک مدت کو غیر مستحکم بنا دیتی ہیں۔",
+        "adaptation": "صرف رپورٹ شدہ رقم۔"
       },
       {
         "example": "Operating cash flow $180m - capital spending $60m = $120m.",
@@ -519,7 +547,9 @@
         "inputs": "آپریٹنگ کیش فلو اور سرمایہ کاری کا خرچ، کیش فلو گوشوارے سے۔",
         "measures": "کمپنی کے پاس وہ سازوسامان اور جائیداد خریدنے کے بعد کتنی نقدی بچتی ہے جو اسے چلتے رہنے کے لیے چاہیے۔",
         "name": "Free cash flow (FCF)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "سرمایہ خرچ کا وقت غیر یکساں ہوتا ہے؛ نمو اور دیکھ بھال کا خرچ الگ نہیں کیا جاتا۔",
+        "adaptation": "کوئی تبدیلی نہیں؛ معیاری تعریف۔"
       },
       {
         "example": "Free cash flow $120m / revenue $1,000m = 12.0%.",
@@ -528,7 +558,9 @@
         "inputs": "مفت کیش فلو (اوپر دیکھیں) اور آمدنی، آمدنی کے گوشوارے سے۔",
         "measures": "فروخت کے ہر روپے/ڈالر میں سے مفت نقدی کے طور پر کتنا بچتا ہے۔",
         "name": "Free cash flow margin",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "یہ FCF کی غیر یکسانیت کو ورثے میں لیتا ہے۔",
+        "adaptation": "آزاد نقد بہاؤ سے نکالا گیا، جو خود اخذ شدہ ہے؛ دونوں مراحل شواہد میں ہیں۔"
       },
       {
         "example": "Revenue $1,000m / average assets $1,450m = 0.69.",
@@ -537,7 +569,9 @@
         "inputs": "آمدنی، آمدنی کے گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
         "measures": "کمپنی اپنے اثاثوں کے ہر روپے/ڈالر پر کتنی فروخت کرتی ہے۔",
         "name": "Asset turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "کم اثاثوں والے کاروباری ماڈل فطری طور پر زیادہ اسکور کرتے ہیں۔",
+        "adaptation": "دو نکاتی اوسط۔"
       },
       {
         "example": "Cost of goods sold $600m / average inventory $140m = 4.3.",
@@ -546,7 +580,9 @@
         "inputs": "بیچی گئی اشیاء کی لاگت، آمدنی کے گوشوارے سے؛ انوینٹری، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
         "measures": "کمپنی ایک مدت میں اپنا اسٹاک کتنی بار بیچتی اور بدلتی ہے۔",
         "name": "Inventory turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "موسمی اثرات ایک مدت کو بگاڑ سکتے ہیں۔",
+        "adaptation": "دو نکاتی اوسط؛ ایک ہی لائن کے ٹیگ کی لچک ظاہر کی گئی ہے۔"
       },
       {
         "example": "Revenue $1,000m / average receivables $110m = 9.1.",
@@ -555,7 +591,9 @@
         "inputs": "آمدنی، آمدنی کے گوشوارے سے؛ تجارتی وصولیاں، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کی۔",
         "measures": "کمپنی ایک مدت میں اپنے گاہکوں سے واجب پیسہ کتنی بار وصول کرتی ہے۔",
         "name": "Receivables turnover",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "فیکٹرنگ/سیکیورٹائزیشن اسے بہتر دکھا سکتی ہے۔",
+        "adaptation": "دو نکاتی اوسط۔"
       },
       {
         "example": "Earnings per share is $120m / 10.0m shares = $12.00. Price $120 / $12.00 = 10.0.",
@@ -564,7 +602,9 @@
         "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ خالص آمدنی اور جاری حصص، فائلنگ سے۔",
         "measures": "سرمایہ کار سالانہ منافع کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
         "name": "Price-to-earnings (P/E)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "آمدنی کا معیار اور ایک بار کے آئٹمز مخرج کو چلاتے ہیں؛ اس سے کوئی مشورہ یا ہدف نہیں نکلتا۔",
+        "adaptation": "EPS خالص آمدنی / بقایا حصص سے نکالا جاتا ہے۔"
       },
       {
         "example": "Book value per share is $600m / 10.0m shares = $60.00. Price $120 / $60.00 = 2.0.",
@@ -573,7 +613,9 @@
         "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ ملکیت اور جاری حصص، فائلنگ سے۔",
         "measures": "سرمایہ کار کمپنی کی کتابی قدر کے ہر روپے/ڈالر کے لیے کتنا ادا کرتے ہیں۔",
         "name": "Price-to-book (P/B)",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "کتابی ویلیو غیر مادی اثاثوں والی کمپنیوں کو کم دکھاتی ہے۔",
+        "adaptation": "فی حصص کتابی ویلیو ایکویٹی / حصص سے نکالی جاتی ہے۔"
       },
       {
         "example": "Enterprise value is $1,200m + $400m - $100m = $1,500m. EBITDA is $200m + $50m = $250m. 1,500 / 250 = 6.0.",
@@ -582,7 +624,9 @@
         "inputs": "حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے؛ قرض، نقدی، EBIT، فرسودگی اور amortization، فائلنگ سے۔",
         "measures": "پوری کمپنی کی قدر اس کی سالانہ آپریٹنگ نقد آمدنی کے مقابلے میں کتنی ہے۔",
         "name": "EV/EBITDA",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "قرض/نقد مدت کے اختتام کی کتابی ویلیوز ہیں، قیمت بعد کی تاریخ کی ہے۔",
+        "adaptation": "مارکیٹ کیپ قیمت × حصص؛ EBITDA = EBIT + رپورٹ شدہ D&A۔"
       },
       {
         "example": "Dividend per share $3.00 / price $120 = 2.5%.",
@@ -591,7 +635,9 @@
         "inputs": "فی حصص منافع، فائلنگ یا مارکیٹ ڈیٹا فراہم کنندہ سے؛ حصص کی قیمت، مارکیٹ ڈیٹا فراہم کنندہ سے۔",
         "measures": "سرمایہ کار کو ہر سال حصص کی قیمت کے ہر روپے/ڈالر پر کتنا نقد منافع ملتا ہے۔",
         "name": "Dividend yield",
-        "source": "[25] Graham and Dodd; standard ratio, see also [3]."
+        "source": "[25] Graham and Dodd; standard ratio, see also [3] (کتاب کا ایڈیشن/صفحات ابھی تصدیق نہیں ہوئے — حوالہ جات دیکھیں)۔",
+        "limitations": "ماضی کا منافع مستقبل کے منافع کا وعدہ نہیں ہے۔",
+        "adaptation": "جب DPS لائن رپورٹ نہ ہو تو ظاہر کردہ متبادل استعمال ہوتا ہے۔"
       },
       {
         "example": "In the example the company scores 7 of 9. It passes signals 1, 2, 3, 4, 6, 8 and 9. It fails signal 5 (debt rose from $380m to $400m) and signal 7 (shares rose from 9.5m to 10.0m).",
@@ -600,7 +646,9 @@
         "inputs": "خالص آمدنی، کل اثاثے، آپریٹنگ کیش فلو، طویل مدتی قرض، موجودہ اثاثے، موجودہ واجبات، جاری حصص، مجموعی منافع اور آمدنی، اس مدت اور پچھلی مدت کی۔",
         "measures": "ماضی کے گوشواروں سے نو سادہ ہاں/نہیں اشارے۔ زیادہ اسکور کا مطلب ان اشاروں پر مضبوط کمپنی ہے۔ ہر اشارہ درست ہونے پر 1 پوائنٹ، غلط پر 0۔ اسکور 0–9۔",
         "name": "Piotroski F-Score",
-        "source": "[5] Piotroski (2000)."
+        "source": "[5] Piotroski (2000).",
+        "limitations": "اصل نمونہ ویلیو اسٹاکس تھا؛ اسکور ایک اسکرین ہے، مشورہ نہیں۔ اسپلٹ ڈیٹا کے بغیر سگنل 7 اسپلٹ اور نئے اجرا میں فرق نہیں کر سکتا۔",
+        "adaptation": "سگنل 5 Piotroski کا اصل طویل مدتی قرض/اوسط اثاثے استعمال کرتا ہے؛ سگنل 7 رپورٹ شدہ اسپلٹ فیکٹر سے پچھلے حصص درست کرتا ہے۔"
       },
       {
         "example": "X1 = 250 / 1,500 = 0.17; X2 = 300 / 1,500 = 0.20; X3 = 200 / 1,500 = 0.13; X4 = 1,200 / 900 = 1.33; X5 = 1,000 / 1,500 = 0.67. Z = 1.2(0.17) + 1.4(0.20) + 3.3(0.13) + 0.6(1.33) + 1.0(0.67) = 2.39. That is in the grey zone (1.81 to 2.99).",
@@ -609,7 +657,9 @@
         "inputs": "ورکنگ کیپٹل، برقرار آمدنی، EBIT، آمدنی اور کل اثاثے، فائلنگ سے؛ حصص کی مارکیٹ قدر، حصص کی قیمت اور جاری حصص سے۔",
         "measures": "ایک مشترکہ اسکور جو مالی پریشانی کے امکان کا اندازہ لگاتا ہے۔ زیادہ محفوظ ہے۔ 2.99 سے اوپر محفوظ زون، 1.81 سے 2.99 درمیانی زون، 1.81 سے نیچے پریشانی کا زون۔ یہ مینوفیکچرنگ کمپنیوں کے لیے بنایا گیا ہے؛ یہ بینکوں اور دیگر مالی کمپنیوں پر لاگو نہیں ہوتا۔",
         "name": "Altman Z-Score",
-        "source": "[24] Altman (1968)."
+        "source": "[24] Altman (1968).",
+        "limitations": "اصل نمونہ عوامی مینوفیکچررز تھا؛ اسے ہر جگہ درست نہ سمجھیں۔",
+        "adaptation": "X5 گتانک 1.0 Altman کے 0.999 کی راؤنڈنگ ہے (ظاہر شدہ)؛ کل واجبات اثاثے منفی ایکویٹی سے؛ صرف سالانہ؛ مالیاتی کمپنیاں خارج۔"
       },
       {
         "example": "(120 - 180) / 1,450 = -4.1%. Cash flow is higher than profit, so accruals are negative.",
@@ -618,7 +668,9 @@
         "inputs": "خالص آمدنی، آمدنی کے گوشوارے سے؛ آپریٹنگ کیش فلو، کیش فلو گوشوارے سے؛ کل اثاثے، بیلنس شیٹ سے، اس مدت اور پچھلی مدت کے۔",
         "measures": "منافع کا کتنا حصہ accruals (حسابی منافع) ہے بجائے نقدی کے۔ جب منافع کیش فلو سے بہت زیادہ ہو تو آمدنی کے قائم رہنے کا امکان کم ہوتا ہے۔ منفی قدر کا مطلب ہے کیش فلو منافع سے زیادہ ہے۔",
         "name": "Sloan accrual ratio",
-        "source": "[4] Sloan (1996)."
+        "source": "[4] Sloan (1996).",
+        "limitations": "یہ نقد بہاؤ پر مبنی آسان پیمانہ ہے؛ علامت اور مقدار کو مدت کے تناظر میں دیکھیں۔",
+        "adaptation": "Sloan (1996) سے موافق: آسان نقد بہاؤ ایکروئل تناسب، Sloan کی بیلنس شیٹ تقسیم نہیں؛ اسے 'موافق' کہہ کر ہی حوالہ دیں۔"
       }
     ],
     "formulasHeading": "فارمولا فہرست",
@@ -630,7 +682,7 @@
     "limitsHeading": "حدود",
     "limitsText": "یہ ایک تعلیمی ٹول ہے۔ یہ خریدنے، بیچنے یا رکھنے کا مشورہ نہیں دیتا، قیمت کی پیش گوئی نہیں کرتا، تجارت نہیں کرتا، اور ذاتی مشورہ نہیں دیتا۔ ہم عصر کمپنیوں سے موازنہ صرف وسط اور حد دکھاتا ہے — کوئی درجہ بندی نہیں، کوئی بہترین کمپنی نہیں۔",
     "referencesHeading": "حوالہ جات",
-    "referencesText": "[3] SEC beginners' guide to financial statements. [4] Sloan (1996). [5] Piotroski (2000). [24] Altman (1968). [25] Graham and Dodd, Security Analysis (1934).",
+    "referencesText": "طریقہ کار کیٹلاگ v1.1.0۔ [3] SEC beginners' guide to financial statements (sec.gov، سیکشن کے مطابق تصدیق شدہ؛ صفحات نہیں، ایڈیشن/صفحہ کا دعویٰ نہیں)۔ FASB Concepts Statement No. 8, Chapter 4, پیراگراف E16/E37/E61/E80/E81 (صرف اکاؤنٹنگ عناصر کی تعریفیں، مستند معیار نہیں)۔ [4] Sloan (1996), The Accounting Review 71(3), 289-315, doi:10.2308/tar-9608042309۔ [5] Piotroski (2000), Journal of Accounting Research 38 (Supplement), 1-41, doi:10.2307/2672906۔ [24] Altman (1968), The Journal of Finance 23(4), 589-609, doi:10.1111/j.1540-6261.1968.tb00843.x۔ [25] Graham and Dodd, Security Analysis — صرف معیاری تناسب کی نسبت: کتاب کا درست ایڈیشن، باب اور صفحات قانونی طور پر دستیاب نسخے سے تصدیق نہیں ہوئے، اس لیے کوئی دعویٰ نہیں کیا جاتا۔",
     "riskRules": [
       {
         "checks": "چیک کرتا ہے کہ کیا کمپنی اپنے قلیل مدتی بل ادا کر سکتی ہے۔",
@@ -721,7 +773,9 @@
     "glossaryFormulas": "فارمولا اصطلاحات",
     "glossaryRiskRules": "خطرے کے اصولوں کی اصطلاحات",
     "glossarySearchLabel": "اصطلاحات تلاش کریں",
-    "glossaryNoMatch": "کوئی اصطلاح اس تلاش سے میل نہیں کھاتی۔"
+    "glossaryNoMatch": "کوئی اصطلاح اس تلاش سے میل نہیں کھاتی۔",
+    "limitations": "حدود",
+    "adaptation": "ماخذ سے تبدیلی"
   },
   "evidence": {
     "filed": "دائر {{date}}",

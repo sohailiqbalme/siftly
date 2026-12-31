@@ -139,8 +139,11 @@ references:
   stable_link: null
   status: blocked_inaccessible_edition
   blocked_reason: No edition, publisher, chapter, page or ISBN was verified from a lawfully accessible
-    copy actually consulted; none invented. Standard-ratio attribution only until the exact edition consulted
-    is inspected.
+    copy actually consulted; none invented. Bibliographic candidate for the owner to obtain and inspect —
+    Security Analysis, Seventh Edition (McGraw Hill, 2023, ISBN 9781264932405, edited by Seth A. Klarman) —
+    identity checked 2027-01-01 against library/publisher listings (NYPL research catalog, Google Books);
+    the copy itself was not inspected, so chapter/page citations remain blocked. Standard-ratio attribution
+    only until the exact edition consulted is inspected.
   redistribution: No book text, scan or page image redistributed; a lawful alternative source must never
     be presented as this book.
 formulas:

@@ -52,6 +52,30 @@ SECTION_CATALOGUE: tuple[tuple[str, str, str, str], ...] = (
     ("references", "References", "حوالہ جات", "reference"),
 )
 
+# Same versioned methodology record as config/methodology_catalogue.yaml
+# (P04-046): product, exports and docs cite these exact references with
+# their verification status. The catalogue gate
+# (scripts/check_methodology_catalogue.py) fails if these drift from the
+# YAML. Book edition/pages stay blocked — never invented; thesis sync
+# remains a Phase 12 item.
+METHODOLOGY_CATALOGUE_VERSION = "1.1.0"
+METHODOLOGY_REFERENCES: tuple[str, ...] = (
+    "REF-SEC [3] SEC Beginners' Guide to Financial Statements "
+    "(verified_unpaginated, sec.gov sections, checked 2026-12-31)",
+    "REF-FASB-CON8 FASB Concepts Statement No. 8 Ch. 4 element "
+    "definitions E16/E37/E61/E80/E81 (verified_unpaginated, checked "
+    "2026-12-31; not an authoritative ASC/IFRS paragraph)",
+    "REF-SLOAN [4] Sloan (1996) The Accounting Review 71(3) 289-315 "
+    "doi:10.2308/tar-9608042309 (verified)",
+    "REF-PIOTROSKI [5] Piotroski (2000) Journal of Accounting Research "
+    "38 (Supplement) 1-41 doi:10.2307/2672906 (verified)",
+    "REF-ALTMAN [24] Altman (1968) The Journal of Finance 23(4) 589-609 "
+    "doi:10.1111/j.1540-6261.1968.tb00843.x (verified)",
+    "REF-GRAHAM-DODD [25] Graham and Dodd, Security Analysis "
+    "(blocked_inaccessible_edition: edition/chapter/page/ISBN not "
+    "verified from a lawfully accessible copy; none invented)",
+)
+
 # Metric ids per data-backed section (config/metrics.yaml groups).
 _SECTION_METRICS: dict[str, tuple[str, ...]] = {
     "performance": ("MET-017", "MET-018", "MET-019", "MET-024", "MET-025"),
@@ -349,29 +373,31 @@ def build_sections(
             "configured thresholds, peer median and range only. Annual, "
             "quarterly and cumulative periods are never mixed; monetary "
             "values in different currencies are never converted with an "
-            "invented rate; unavailable figures fail closed with a reason."
+            "invented rate; unavailable figures fail closed with a reason. "
+            f"Methodology catalogue v{METHODOLOGY_CATALOGUE_VERSION} "
+            "(config/methodology_catalogue.yaml) records every formula, "
+            "worked example, adaptation and reference status."
         ),
-        evidence_refs=_evidence_refs(computed),
+        evidence_refs=_evidence_refs(computed) + list(METHODOLOGY_REFERENCES),
         freshness=latest_period,
     )
 
-    # 23 references
+    # 23 references: figure/statement sources plus the same versioned
+    # methodology references the product and docs cite (P04-046), with
+    # blocked book edition/pages named as a gap, never filled in.
     refs = _evidence_refs(list(metrics))
     refs += sorted({f"{s.provider} {s.filing_type} {s.filing_reference}" for s in statements})
-    if refs:
-        add(
-            "references",
-            status="available",
-            summary=f"{len(refs)} source reference(s) behind the figures above",
-            evidence_refs=sorted(set(refs)),
-            freshness=latest_period,
-        )
-    else:
-        add(
-            "references",
-            status="not_available",
-            reason="no figure or statement reference is stored yet",
-        )
+    add(
+        "references",
+        status="available",
+        summary=(
+            f"{len(set(refs))} source reference(s) behind the figures above; "
+            f"methodology catalogue v{METHODOLOGY_CATALOGUE_VERSION} references "
+            "below carry their verification status"
+        ),
+        evidence_refs=sorted(set(refs)) + list(METHODOLOGY_REFERENCES),
+        freshness=latest_period,
+    )
 
     order = {sid: index for index, (sid, _en, _ur, _k) in enumerate(SECTION_CATALOGUE)}
     sections.sort(key=lambda section: order[section.section_id])
