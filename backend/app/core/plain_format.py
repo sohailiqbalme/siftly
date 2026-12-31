@@ -18,7 +18,9 @@ tiny real figure never displays as ``0.0%``.
 import re
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
+
+from app.core.decimal_precision import ROUNDING_MODE
 
 # Urdu/Arabic-Indic digits and separators -> ASCII, so a quantity written
 # in Urdu digits compares exactly like an ASCII one. Owned here because
@@ -83,7 +85,7 @@ def _rounded(value: Decimal, places: int) -> Decimal:
     """Round half-up to `places` decimals, gaining places while non-zero hides."""
     while True:
         quantum = Decimal(1).scaleb(-places)
-        result = value.quantize(quantum, rounding=ROUND_HALF_UP)
+        result = value.quantize(quantum, rounding=ROUNDING_MODE)
         if result != 0 or value == 0 or places >= _MAX_PLACES:
             return result
         places += 1
@@ -122,7 +124,7 @@ def format_plain_number(value: Decimal) -> str:
     value): 8 -> ``8``, 2.8512 -> ``2.85``, 1234567 -> ``1,234,567``.
     """
     if value == value.to_integral_value() and abs(value) < Decimal(10) ** 15:
-        return _grouped(value.quantize(Decimal(1)))
+        return _grouped(value.quantize(Decimal(1), rounding=ROUNDING_MODE))
     number = _rounded(value, 2)
     if number == 0:
         number = abs(number)
@@ -155,7 +157,7 @@ def format_currency(value: Decimal, currency: str = "USD", language: str = "en")
                 approx = "≈ " if magnitude >= _APPROX_THRESHOLD else ""
                 return f"{approx}{sign}{prefix}{_grouped(scaled)} {word}"
     if magnitude == magnitude.to_integral_value():
-        return f"{sign}{prefix}{_grouped(magnitude.quantize(Decimal(1)))}"
+        return f"{sign}{prefix}{_grouped(magnitude.quantize(Decimal(1), rounding=ROUNDING_MODE))}"
     cents = _rounded(magnitude, 2)
     return f"{sign}{prefix}{_grouped(cents)}"
 

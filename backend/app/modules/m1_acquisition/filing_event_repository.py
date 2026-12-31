@@ -34,11 +34,26 @@ def _ensure_utc(value: datetime | None) -> datetime | None:
     return value.astimezone(UTC)
 
 
+# AUD-048f: cache the positive inspect result — but only for the
+# session (unit of work), never process-wide. A permanent cache goes
+# stale when migration 0008 is downgraded under a running process
+# (AUD-040 lesson; the downgrade integration test proves it), while
+# store+read in one ingestion share a session and inspect once.
+# A negative result is never cached either: a database migrated
+# after process start must be seen on the next call.
+_TABLES_EXIST_INFO_KEY = "filing_event_tables_exist"
+
+
 def filing_event_tables_exist(db: Session) -> bool:
     """True when migration 0008 has created both filing-event tables."""
+    if db.info.get(_TABLES_EXIST_INFO_KEY):
+        return True
     bind = db.get_bind()
     existing = set(sa.inspect(bind).get_table_names())
-    return {"filing_event_checks", "filing_events"} <= existing
+    exists = {"filing_event_checks", "filing_events"} <= existing
+    if exists:
+        db.info[_TABLES_EXIST_INFO_KEY] = True
+    return exists
 
 
 def company_exists(db: Session, company_id: str) -> bool:

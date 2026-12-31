@@ -4,7 +4,7 @@ import { API_BASE_URL, type Company } from "../../api/apiClient";
 import { initI18n } from "@siftly/shared";
 import { AssistantScreen } from "./AssistantScreen";
 
-initI18n();
+const i18n = initI18n();
 
 const testCompany: Company = {
   company_id: "test-company-1",
@@ -90,9 +90,10 @@ function installFetch() {
 }
 
 describe("AssistantScreen", () => {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     vi.restoreAllMocks();
+    await i18n.changeLanguage("en");
   });
 
   test("asks a question and shows the verified answer with citations and the notice", async () => {
@@ -180,5 +181,162 @@ describe("AssistantScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Company not found.")).toBeDefined();
     expect(screen.getByText("TEST answer with no numbers.")).toBeDefined();
+  });
+
+  test("standalone (no company) asks via /assistant/ask, shows only standalone history (P09-007)", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const urls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.startsWith(`${API_BASE_URL}/api/v1/assistant/history`)) {
+        return Promise.resolve(
+          jsonResponse([
+            {
+              id: "h-standalone",
+              user_id: "u-1",
+              company_id: null,
+              question: "TEST standalone earlier question",
+              input_method: "typed",
+              language: "en",
+              answer: explanation,
+              created_at: "2026-12-09T00:00:00Z",
+              contract_version: "1.0.0",
+            },
+            {
+              id: "h-company",
+              user_id: "u-1",
+              company_id: "test-company-1",
+              question: "TEST company question",
+              input_method: "typed",
+              language: "en",
+              answer: explanation,
+              created_at: "2026-12-09T00:00:00Z",
+              contract_version: "1.0.0",
+            },
+          ]),
+        );
+      }
+      if (url.endsWith("/api/v1/assistant/ask")) {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        bodies.push(body);
+        const question = String(body.question);
+        // Mirror the backend contract: educational answers, an honest
+        // needs-company reply, and a scope_declined advice refusal.
+        const answerText = question.includes("TEST Company")
+          ? "That needs a company first. Choose a company, then ask again."
+          : question.toLowerCase().includes("should i buy")
+            ? "I cannot give buy or sell advice. I only explain figures and methods."
+            : "Net margin is profit after all costs, divided by revenue.";
+        return Promise.resolve(
+          jsonResponse({
+            answer: {
+              ...explanation,
+              answer_text: answerText,
+              mode: question.toLowerCase().includes("should i buy")
+                ? "scope_declined"
+                : "deterministic_fallback",
+              claims: [],
+              cited_evidence: [],
+            },
+            history_id: "h-new",
+            input_method: "typed",
+            speak_text: null,
+            audio_base64: null,
+            contract_version: "1.0.0",
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ error: "not_found", message: "Not found." }, 404));
+    });
+    const onChooseCompany = vi.fn();
+    render(
+      <AssistantScreen company={null} onBack={() => undefined} onChooseCompany={onChooseCompany} />,
+    );
+    expect(await screen.findByText(/TEST standalone earlier question/)).toBeDefined();
+    expect(screen.queryByText(/TEST company question/)).toBeNull();
+    expect(screen.getByText(/No company selected\. Ask what a figure means/)).toBeDefined();
+    expect(
+      screen.getByText("I can't advise on buying or selling. I only explain verified figures."),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Choose a company" }));
+    expect(onChooseCompany).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is net margin?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(
+      await screen.findByText("Net margin is profit after all costs, divided by revenue."),
+    ).toBeDefined();
+    expect(urls).toContain(`${API_BASE_URL}/api/v1/assistant/ask`);
+    expect(urls.some((url) => url.includes("/assistant/companies/"))).toBe(false);
+    expect(bodies[0]).toEqual({
+      question: "What is net margin?",
+      language: "en",
+      company_id: null,
+      peer_company_ids: null,
+      speak_answer: false,
+    });
+
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is TEST Company net margin?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(
+      await screen.findByText("That needs a company first. Choose a company, then ask again."),
+    ).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "Should I buy this stock?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(
+      await screen.findByText(
+        "I cannot give buy or sell advice. I only explain figures and methods.",
+      ),
+    ).toBeDefined();
+  });
+
+  test("standalone ask sends language ur and shows Urdu labels (P09-007)", async () => {
+    await i18n.changeLanguage("ur");
+    const bodies: Record<string, unknown>[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/assistant/ask")) {
+        bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return Promise.resolve(
+          jsonResponse({
+            answer: {
+              ...explanation,
+              answer_text: "خالص منافع تمام اخراجات کے بعد کا منافع ہے۔",
+              language: "ur",
+              claims: [],
+              cited_evidence: [],
+            },
+            history_id: "h-ur",
+            input_method: "typed",
+            speak_text: null,
+            audio_base64: null,
+            contract_version: "1.0.0",
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse([]));
+    });
+    render(<AssistantScreen company={null} onBack={() => undefined} />);
+    expect(screen.getByText(/کوئی کمپنی منتخب نہیں/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText("آپ کا سوال"), {
+      target: { value: "خالص منافع کا تناسب کیا ہے؟" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "پوچھیں" }));
+    expect(await screen.findByText("خالص منافع تمام اخراجات کے بعد کا منافع ہے۔")).toBeDefined();
+    expect(bodies[0]).toEqual({
+      question: "خالص منافع کا تناسب کیا ہے؟",
+      language: "ur",
+      company_id: null,
+      peer_company_ids: null,
+      speak_answer: false,
+    });
   });
 });

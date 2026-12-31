@@ -25,6 +25,7 @@ def _result_unit(definition: MetricDefinition, statement: FinancialStatement) ->
 
 
 def _evidence_inputs(
+    metric_id: str,
     current: Mapping[str, Decimal],
     prior: Mapping[str, Decimal] | None,
     share_price: Decimal | None,
@@ -58,7 +59,10 @@ def _evidence_inputs(
                 inputs[f"prior.{key}_source"] = source
     if extra_inputs:
         inputs.update(extra_inputs)
-    if share_price is not None:
+    # AUD-048g: the withheld marker + provenance belong only to metrics
+    # whose formula consumes the price; stamping them on every metric
+    # implied a price input that was never used.
+    if share_price is not None and metric_id in PRICE_METRIC_IDS:
         inputs["share_price"] = "withheld"
         provenance = share_price.provenance if isinstance(share_price, PricedClose) else None
         if provenance is not None:
@@ -180,7 +184,13 @@ def build_computed_result(
             statement,
             str(value),
             _evidence_inputs(
-                current, prior, share_price, current_sources, prior_sources, extra_inputs
+                definition.metric_id,
+                current,
+                prior,
+                share_price,
+                current_sources,
+                prior_sources,
+                extra_inputs,
             ),
             output_label=output_label,
         ),
@@ -217,7 +227,13 @@ def build_unavailable_result(
             statement,
             status,
             _evidence_inputs(
-                current, prior, share_price, current_sources, prior_sources, extra_inputs
+                definition.metric_id,
+                current,
+                prior,
+                share_price,
+                current_sources,
+                prior_sources,
+                extra_inputs,
             ),
             output_label="system_calculated",
         ),

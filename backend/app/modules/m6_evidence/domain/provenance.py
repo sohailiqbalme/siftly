@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 from typing import get_args
 
 from app.contracts.evidence import WITHHELD_INPUT_VALUE, Evidence, OutputLabel
@@ -10,6 +10,7 @@ from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison, PeerMetricComparison
 from app.contracts.report import ProvenanceGap
 from app.contracts.risk import RiskFinding
+from app.core.decimal_precision import ROUNDING_MODE
 from app.modules.m6_evidence.domain.figure_ids import (
     finding_figure_id,
     metric_figure_id,
@@ -42,8 +43,8 @@ def _results_match(evidence_result: str, expected_result: str) -> bool:
         # Not numbers (for example a status string): exact match only.
         return evidence_result == expected_result
     try:
-        return evidence_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP) == (
-            expected_value.quantize(_STORED_SCALE, rounding=ROUND_HALF_UP)
+        return evidence_value.quantize(_STORED_SCALE, rounding=ROUNDING_MODE) == (
+            expected_value.quantize(_STORED_SCALE, rounding=ROUNDING_MODE)
         )
     except InvalidOperation:
         # Numbers too extreme to quantize at the stored precision (more

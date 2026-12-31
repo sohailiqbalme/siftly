@@ -10,7 +10,7 @@ never read as a financial-risk judgement about the company.
 from app.contracts.risk import RiskFinding
 from app.modules.m4_risk.domain.inputs import RuleInputs
 from app.modules.m4_risk.domain.outcome import build_finding
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 # States where absent price bars are explained by configuration, not data.
 _NOT_CONFIGURED_STATES = {"provider_disabled", "missing_credentials"}
@@ -39,7 +39,7 @@ def evaluate_data_quality(inputs: RuleInputs) -> RiskFinding:
     if report is None:
         return build_finding(
             rule_id="RULE-008",
-            name="Data quality",
+            name=rule_name("RULE-008"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -92,7 +92,7 @@ def evaluate_data_quality(inputs: RuleInputs) -> RiskFinding:
     if problems:
         return build_finding(
             rule_id="RULE-008",
-            name="Data quality",
+            name=rule_name("RULE-008"),
             inputs=inputs,
             triggered=True,
             reason="; ".join(problems) + ".",
@@ -111,7 +111,7 @@ def evaluate_data_quality(inputs: RuleInputs) -> RiskFinding:
         )
         return build_finding(
             rule_id="RULE-008",
-            name="Data quality",
+            name=rule_name("RULE-008"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -136,7 +136,7 @@ def evaluate_data_quality(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-008",
-        name="Data quality",
+        name=rule_name("RULE-008"),
         inputs=inputs,
         triggered=False,
         reason=reason,

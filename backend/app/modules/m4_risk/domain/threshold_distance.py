@@ -28,6 +28,7 @@ from app.contracts.risk import (
     ThresholdLimitKind,
     ThresholdValueKind,
 )
+from app.core.decimal_precision import ROUNDING_MODE
 from app.modules.m4_risk.domain.inputs import RuleInputs, computed_value
 
 # One threshold leg: (metric id, config key, limit kind, value kind,
@@ -84,7 +85,9 @@ def _distance(
     percent_of_limit = (
         None
         if threshold == 0 or value_kind == "periods"
-        else (difference / abs(threshold) * Decimal(100)).quantize(Decimal("0.0001"))
+        else (difference / abs(threshold) * Decimal(100)).quantize(
+            Decimal("0.0001"), rounding=ROUNDING_MODE
+        )
     )
     return ThresholdDistance(
         metric_id=metric_id,

@@ -1,4 +1,10 @@
-"""Explicit Decimal storage precision handling (RM-04, AUD-025).
+"""Explicit Decimal storage precision handling (RM-04, AUD-025, AUD-048i).
+
+Single rounding convention for the whole backend: ROUND_HALF_UP
+(``ROUNDING_MODE`` below). Every quantize / integral rounding site
+passes it explicitly — never the Decimal context default
+(ROUND_HALF_EVEN), which would round exact halves differently in
+different modules.
 
 Postgres ``Numeric(p, s)`` silently rounds a value with more than ``s``
 fractional digits and errors only on integer overflow; SQLite may store
@@ -15,6 +21,10 @@ and fails closed for any direct caller that bypasses that step.
 
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import cast
+
+# AUD-048i: the one rounding mode; import this, never a bare
+# quantize() that inherits the context's ROUND_HALF_EVEN.
+ROUNDING_MODE = ROUND_HALF_UP
 
 METRIC_STORAGE_SCALE = 12
 METRIC_STORAGE_PRECISION = 38
@@ -34,7 +44,7 @@ def quantize_decimal(value: Decimal, *, scale: int = METRIC_STORAGE_SCALE) -> De
     integer_digits = max(1, value.adjusted() + 1) if value else 1
     with localcontext() as context:
         context.prec = max(80, integer_digits + scale + 2)
-        quantized = value.quantize(quantum, rounding=ROUND_HALF_UP)
+        quantized = value.quantize(quantum, rounding=ROUNDING_MODE)
     return normalize_decimal(quantized)
 
 

@@ -8,10 +8,11 @@ binary float.
 
 import json
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 
 import httpx
 
+from app.core.decimal_precision import ROUNDING_MODE
 from app.modules.m1_acquisition.domain.errors import ProviderFetchError
 
 
@@ -94,13 +95,18 @@ def parse_decimal(provider: str, value: object, field: str) -> Decimal:
 
 
 def parse_volume(provider: str, value: object) -> int:
-    """Parse a non-negative share volume; empty/missing volume counts as 0."""
+    """Parse a non-negative share volume (AUD-048h).
+
+    Missing/empty volume is explicit, never silently 0: an absent
+    volume is not evidence that no shares traded, so it fails closed
+    like every other missing price-bar field. A reported 0 stays 0.
+    """
     if value is None or (isinstance(value, str) and not value.strip()):
-        return 0
+        raise ProviderFetchError(provider, "missing or invalid volume value")
     parsed = parse_decimal(provider, value, "volume")
     if parsed < 0:
         raise ProviderFetchError(provider, "negative volume value")
-    return int(parsed.to_integral_value(rounding=ROUND_HALF_UP))
+    return int(parsed.to_integral_value(rounding=ROUNDING_MODE))
 
 
 def parse_iso_date(provider: str, value: object, field: str) -> date:

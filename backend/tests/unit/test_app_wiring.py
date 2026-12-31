@@ -115,7 +115,7 @@ def test_health_reports_configured_sources_without_key_values(
     assert sources["macro"]["bls"] is True
     assert sources["macro"]["bea"] is False
     assert sources["macro"]["configured"] is False
-    assert sources["llm"] == {"configured": True, "gemini": True, "groq": False}
+    assert sources["llm"] == {"configured": True, "gemini": True, "groq": False, "local": False}
     assert sources["voice"]["configured"] is False  # Groq key absent
     assert versioned.json() == body
     # Booleans only: no key value ever leaves the process.

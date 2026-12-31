@@ -12,7 +12,7 @@ from app.modules.m4_risk.domain.outcome import (
     metric_source,
     threshold_input,
 )
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 
 def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
@@ -49,7 +49,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
     if equity is not None and equity <= 0:
         return build_finding(
             rule_id="RULE-003",
-            name="Leverage risk",
+            name=rule_name("RULE-003"),
             inputs=inputs,
             triggered=True,
             reason=(
@@ -68,7 +68,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
     if thresholds.max_debt_to_equity is None and thresholds.min_interest_coverage is None:
         return build_finding(
             rule_id="RULE-003",
-            name="Leverage risk",
+            name=rule_name("RULE-003"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -131,7 +131,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
             reason += " Not evaluated: " + "; ".join(not_evaluated) + "."
         return build_finding(
             rule_id="RULE-003",
-            name="Leverage risk",
+            name=rule_name("RULE-003"),
             inputs=inputs,
             triggered=True,
             reason=reason,
@@ -145,7 +145,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
     if missing:
         return build_finding(
             rule_id="RULE-003",
-            name="Leverage risk",
+            name=rule_name("RULE-003"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -164,7 +164,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
     if not_evaluated:
         return build_finding(
             rule_id="RULE-003",
-            name="Leverage risk",
+            name=rule_name("RULE-003"),
             inputs=inputs,
             triggered=False,
             reason=("; ".join(passed) + ". Not evaluated: " + "; ".join(not_evaluated) + "."),
@@ -177,7 +177,7 @@ def evaluate_leverage(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-003",
-        name="Leverage risk",
+        name=rule_name("RULE-003"),
         inputs=inputs,
         triggered=False,
         reason="; ".join(passed) + ".",

@@ -64,3 +64,74 @@ def test_price_state_error_for_unknown_provider_without_echoing_it() -> None:
     assert price.configured is False
     assert price.provider is None
     assert price.reason == "unknown_price_provider"
+
+
+def test_local_llm_in_health_status() -> None:
+    """AUD-048j: local flag reported; it alone can configure the llm card."""
+    base = dict(
+        sec_user_agent="FYP test contact",
+        price_provider="none",
+        twelve_data_key_present=False,
+        massive_key_present=False,
+        bea_key_present=False,
+        gemini_key_present=False,
+        groq_key_present=False,
+        providers_config=None,
+    )
+    off = build_sources_status(**base).llm  # type: ignore[arg-type]
+    assert off.local is False
+    assert off.configured is False
+    on = build_sources_status(**base, local_llm_configured=True).llm  # type: ignore[arg-type]
+    assert on.local is True
+    assert on.gemini is False and on.groq is False
+    assert on.configured is True
+
+
+def test_local_llm_configured_requires_selection_and_enabled_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AUD-048j: selected in providers.yaml AND enabled+model in llm.yaml."""
+    from app.modules.m7_explain_verify import api as m7_api
+
+    local_section = {
+        "enabled": True,
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "test-model",
+        "timeout_seconds": 60,
+        "total_budget_seconds": 75,
+        "max_output_tokens": 1024,
+        "temperature": 0.2,
+    }
+
+    def fake_config(providers_llm: dict[str, object], local: dict[str, object]) -> object:
+        def _load(filename: str) -> dict[str, object]:
+            return {"llm": providers_llm} if filename == "providers.yaml" else {"local": local}
+
+        return _load
+
+    # Enabled but not selected: not used, so not configured.
+    monkeypatch.setattr(
+        m7_api,
+        "load_domain_config",
+        fake_config({"primary": "gemini", "backup": "groq"}, local_section),
+    )
+    assert m7_api.local_llm_configured() is False
+    # Selected and enabled with a model: configured.
+    monkeypatch.setattr(
+        m7_api,
+        "load_domain_config",
+        fake_config({"primary": "local", "backup": "groq"}, local_section),
+    )
+    assert m7_api.local_llm_configured() is True
+    # Selected but disabled / model-less / non-loopback: fail closed.
+    for bad in (
+        {**local_section, "enabled": False},
+        {**local_section, "model": ""},
+        {**local_section, "base_url": "http://example.com/v1"},
+    ):
+        monkeypatch.setattr(
+            m7_api,
+            "load_domain_config",
+            fake_config({"primary": "local", "backup": "groq"}, bad),
+        )
+        assert m7_api.local_llm_configured() is False

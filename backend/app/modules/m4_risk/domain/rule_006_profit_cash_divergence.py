@@ -4,7 +4,7 @@ from app.contracts.risk import RiskFinding
 from app.modules.m4_risk.domain.errors import RiskDomainError
 from app.modules.m4_risk.domain.inputs import RuleInputs, statement_flow_blocker, statement_item
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 
 def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
@@ -39,7 +39,7 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
     if blocker is not None:
         return build_finding(
             rule_id="RULE-006",
-            name="Divergence - profit up, cash down",
+            name=rule_name("RULE-006"),
             inputs=inputs,
             triggered=False,
             reason=f"Insufficient data: {blocker}.",
@@ -66,7 +66,7 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
     if missing:
         return build_finding(
             rule_id="RULE-006",
-            name="Divergence - profit up, cash down",
+            name=rule_name("RULE-006"),
             inputs=inputs,
             triggered=False,
             reason="Insufficient data: " + "; ".join(missing) + ".",
@@ -87,7 +87,7 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
     if income_up and cash_down:
         return build_finding(
             rule_id="RULE-006",
-            name="Divergence - profit up, cash down",
+            name=rule_name("RULE-006"),
             inputs=inputs,
             triggered=True,
             reason=(
@@ -103,7 +103,7 @@ def evaluate_profit_cash_divergence(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-006",
-        name="Divergence - profit up, cash down",
+        name=rule_name("RULE-006"),
         inputs=inputs,
         triggered=False,
         reason=(

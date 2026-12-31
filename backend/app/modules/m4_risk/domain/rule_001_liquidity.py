@@ -11,7 +11,7 @@ from app.modules.m4_risk.domain.outcome import (
     metric_source,
     threshold_input,
 )
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 
 def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
@@ -40,7 +40,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     if thresholds.min_current_ratio is None and thresholds.min_quick_ratio is None:
         return build_finding(
             rule_id="RULE-001",
-            name="Liquidity risk",
+            name=rule_name("RULE-001"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -93,7 +93,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
             reason += " Not evaluated: " + "; ".join(not_evaluated) + "."
         return build_finding(
             rule_id="RULE-001",
-            name="Liquidity risk",
+            name=rule_name("RULE-001"),
             inputs=inputs,
             triggered=True,
             reason=reason,
@@ -107,7 +107,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     if missing:
         return build_finding(
             rule_id="RULE-001",
-            name="Liquidity risk",
+            name=rule_name("RULE-001"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -126,7 +126,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
     if not_evaluated:
         return build_finding(
             rule_id="RULE-001",
-            name="Liquidity risk",
+            name=rule_name("RULE-001"),
             inputs=inputs,
             triggered=False,
             reason=("; ".join(passed) + ". Not evaluated: " + "; ".join(not_evaluated) + "."),
@@ -139,7 +139,7 @@ def evaluate_liquidity(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-001",
-        name="Liquidity risk",
+        name=rule_name("RULE-001"),
         inputs=inputs,
         triggered=False,
         reason="; ".join(passed) + ".",

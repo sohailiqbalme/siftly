@@ -29,6 +29,7 @@ from app.contracts.canonical import FinancialStatement
 from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.risk import RiskFinding
+from app.core.config import load_domain_config
 from app.core.plain_format import DisplayContext
 from app.modules.m2_validation.api import (
     ValidationDomainError,
@@ -47,6 +48,9 @@ from app.modules.m7_explain_verify.adapters.llm_adapter import (
     LlmDraft,
     LlmPrompt,
     LlmProviderError,
+)
+from app.modules.m7_explain_verify.adapters.local_llm_config import (
+    parse_local_llm_settings,
 )
 from app.modules.m7_explain_verify.domain.call_log import log_llm_call
 from app.modules.m7_explain_verify.domain.company_summary import (
@@ -90,6 +94,29 @@ def deterministic_execution() -> Iterator[None]:
         yield
     finally:
         _deterministic_only.reset(token)
+
+
+def local_llm_configured() -> bool:
+    """True when the optional local LLM would actually be used (AUD-048j).
+
+    For /health: config/providers.yaml must name ``local`` primary or
+    backup and config/llm.yaml must enable it with a valid local
+    section (model named, locality rules pass). Anything malformed
+    fails closed to False, matching adapter construction. Boolean
+    only — no URL or model name leaves the process.
+    """
+    try:
+        providers = load_domain_config("providers.yaml")
+        llm = providers.get("llm")
+        if not isinstance(llm, dict) or "local" not in {
+            llm.get("primary"),
+            llm.get("backup"),
+        }:
+            return False
+        local = parse_local_llm_settings(load_domain_config("llm.yaml"))
+    except (FileNotFoundError, ValueError):
+        return False
+    return local is not None and local.enabled and bool(local.model)
 
 
 def _declined_explanation() -> VerifiedExplanation:

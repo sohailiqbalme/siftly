@@ -18,7 +18,7 @@ from app.modules.m4_risk.domain.inputs import (
     statement_item,
 )
 from app.modules.m4_risk.domain.outcome import build_finding, statement_source
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 
 def _growth(current: Decimal, prior: Decimal) -> Decimal | None:
@@ -50,7 +50,7 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
     if blocker is not None:
         return build_finding(
             rule_id="RULE-007",
-            name="Divergence - sales up, cash down",
+            name=rule_name("RULE-007"),
             inputs=inputs,
             triggered=False,
             reason=f"Insufficient data: {blocker}.",
@@ -145,7 +145,7 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             reason += " Not judged: " + "; ".join(not_judged) + "."
         return build_finding(
             rule_id="RULE-007",
-            name="Divergence - sales up, cash down",
+            name=rule_name("RULE-007"),
             inputs=inputs,
             triggered=True,
             reason=reason,
@@ -162,7 +162,7 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
             reason += " Judged leg: " + "; ".join(passed) + "."
         return build_finding(
             rule_id="RULE-007",
-            name="Divergence - sales up, cash down",
+            name=rule_name("RULE-007"),
             inputs=inputs,
             triggered=False,
             reason=reason,
@@ -175,7 +175,7 @@ def evaluate_sales_cash_divergence(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-007",
-        name="Divergence - sales up, cash down",
+        name=rule_name("RULE-007"),
         inputs=inputs,
         triggered=False,
         reason="; ".join(passed) + ".",

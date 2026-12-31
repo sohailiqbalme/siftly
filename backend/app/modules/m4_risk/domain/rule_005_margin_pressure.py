@@ -10,7 +10,7 @@ from datetime import date
 from app.contracts.risk import RiskFinding
 from app.modules.m4_risk.domain.inputs import RuleInputs
 from app.modules.m4_risk.domain.outcome import build_finding, metric_source, threshold_input
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 from app.modules.m4_risk.domain.threshold_distance import consecutive_declines
 
 
@@ -40,7 +40,7 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
     if periods_needed is None:
         return build_finding(
             rule_id="RULE-005",
-            name="Margin pressure",
+            name=rule_name("RULE-005"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -87,7 +87,7 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
             reason += " Not judged: " + "; ".join(missing) + "."
         return build_finding(
             rule_id="RULE-005",
-            name="Margin pressure",
+            name=rule_name("RULE-005"),
             inputs=inputs,
             triggered=True,
             reason=reason,
@@ -101,7 +101,7 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
     if missing and not passed:
         return build_finding(
             rule_id="RULE-005",
-            name="Margin pressure",
+            name=rule_name("RULE-005"),
             inputs=inputs,
             triggered=False,
             reason="Insufficient data: " + "; ".join(missing) + ".",
@@ -117,7 +117,7 @@ def evaluate_margin_pressure(inputs: RuleInputs) -> RiskFinding:
         reason += " Not judged: " + "; ".join(missing) + "."
     return build_finding(
         rule_id="RULE-005",
-        name="Margin pressure",
+        name=rule_name("RULE-005"),
         inputs=inputs,
         triggered=False,
         reason=reason,

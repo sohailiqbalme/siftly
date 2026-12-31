@@ -5072,6 +5072,11 @@
           "groq": {
             "type": "boolean",
             "title": "Groq"
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "default": false
           }
         },
         "type": "object",
@@ -5081,7 +5086,7 @@
           "groq"
         ],
         "title": "LlmSourceStatus",
-        "description": "Explanation source with per-provider key-presence flags."
+        "description": "Explanation source with per-provider configured flags.\n\n``local`` (AUD-048j) is the optional self-hosted provider: True\nonly when config/llm.yaml enables it with a model AND\nconfig/providers.yaml names it primary/backup \u2014 the same\nconditions under which M7 would actually use it. No URL or model\nname is reported, booleans only like every other source."
       },
       "LoginRequest": {
         "properties": {

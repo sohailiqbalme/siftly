@@ -438,26 +438,13 @@ function AppShell() {
             />
           ) : null}
           {view === "assistant" ? (
-            company ? (
-              <AssistantScreen
-                key={company.company_id}
-                company={company}
-                onBack={() => goTo("analysis")}
-                onOpenVoice={() => goTo("voice")}
-              />
-            ) : (
-              <View>
-                <Text style={styles.note}>{t("assistant.noCompany")}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("peers.chooseCompany")}
-                  onPress={() => goTo("company")}
-                  style={styles.button}
-                >
-                  <Text style={styles.buttonText}>{t("peers.chooseCompany")}</Text>
-                </Pressable>
-              </View>
-            )
+            <AssistantScreen
+              key={company?.company_id ?? "standalone"}
+              company={company}
+              onBack={() => goTo(company ? "analysis" : "cover")}
+              onOpenVoice={company ? () => goTo("voice") : undefined}
+              onChooseCompany={() => goTo("company")}
+            />
           ) : null}
           {view === "voice" && company ? (
             <VoicePanel

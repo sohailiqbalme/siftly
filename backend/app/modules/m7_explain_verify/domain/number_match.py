@@ -17,8 +17,9 @@ trace and block — formatting is allowed, changing the figure (or its
 unit) is not.
 """
 
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 
+from app.core.decimal_precision import ROUNDING_MODE
 from app.core.plain_format import DisplayContext, canonical_display_forms, normalize_display_form
 
 STORED_PRECISION = Decimal("0.000001")
@@ -31,8 +32,8 @@ def values_match_at_stored_precision(claim_value: str, evidence_result: str) -> 
     free-text evidence result can never support a number claim.
     """
     try:
-        claimed = Decimal(claim_value).quantize(STORED_PRECISION, rounding=ROUND_HALF_UP)
-        recorded = Decimal(evidence_result).quantize(STORED_PRECISION, rounding=ROUND_HALF_UP)
+        claimed = Decimal(claim_value).quantize(STORED_PRECISION, rounding=ROUNDING_MODE)
+        recorded = Decimal(evidence_result).quantize(STORED_PRECISION, rounding=ROUNDING_MODE)
     except InvalidOperation:
         return False
     return claimed == recorded

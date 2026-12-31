@@ -606,7 +606,6 @@ test("legal pages: footer Privacy opens the privacy draft with a last-updated da
 test("mobile 360px: signed-out mobile menu sheet and signed-in bottom bar navigate cleanly", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
   await mockApi(page, { signedIn: false, failCandidates: false });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
@@ -614,6 +613,12 @@ test("mobile 360px: signed-out mobile menu sheet and signed-in bottom bar naviga
   await expect(mainNav(page)).toBeHidden();
   const menuTrigger = page.getByRole("button", { name: "Menu", exact: true });
   await expect(menuTrigger).toBeVisible();
+  // Regression guard: the trigger once overflowed past the 360px viewport
+  // edge, so it was "visible" to the DOM but not actually clickable.
+  const menuBox = await menuTrigger.boundingBox();
+  expect(menuBox).not.toBeNull();
+  expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(360);
   await menuTrigger.click();
   const sheet = page.locator("#mobile-nav-sheet");
   await expect(sheet).toBeVisible();

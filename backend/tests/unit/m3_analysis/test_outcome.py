@@ -165,3 +165,40 @@ def test_cash_flow_unit_is_the_statement_currency_not_hardcoded_usd() -> None:
             None,
         )
         assert result.unit == "PKR"
+
+
+def test_non_price_metric_evidence_has_no_share_price_stamp() -> None:
+    """AUD-048g: withheld marker + provenance only on price metrics.
+
+    A non-price metric (MET-005 net margin) built while a priced close
+    exists must not claim a share_price input it never used; the price
+    metric (MET-020) keeps the withheld stamp.
+    """
+    non_price = build_computed_result(
+        _definition("MET-005"),
+        _statement(),
+        Decimal("0.12"),
+        EXAMPLE_CURRENT,
+        EXAMPLE_PRIOR,
+        Decimal("120"),
+    )
+    assert not any(key.startswith("share_price") for key in non_price.evidence.inputs)
+    unavailable = build_unavailable_result(
+        _definition("MET-005"),
+        _statement(),
+        "insufficient_data",
+        "test reason",
+        EXAMPLE_CURRENT,
+        EXAMPLE_PRIOR,
+        Decimal("120"),
+    )
+    assert not any(key.startswith("share_price") for key in unavailable.evidence.inputs)
+    price = build_computed_result(
+        _definition("MET-020"),
+        _statement(),
+        Decimal("10"),
+        EXAMPLE_CURRENT,
+        EXAMPLE_PRIOR,
+        Decimal("120"),
+    )
+    assert price.evidence.inputs["share_price"] == "withheld"

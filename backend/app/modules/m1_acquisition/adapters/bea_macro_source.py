@@ -26,11 +26,12 @@ import re
 import time
 from collections.abc import Callable
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 import httpx
 
 from app.contracts.macro import MacroIndicator, MacroSnapshot, MacroUnavailable
+from app.core.decimal_precision import ROUNDING_MODE
 from app.modules.m1_acquisition.adapters.payload_parsing import (
     as_dict,
     as_list,
@@ -347,7 +348,7 @@ class BeaMacroSource:
         if prior is None or prior <= 0 or monthly[(year, month)] <= 0:
             return None
         value = (((monthly[(year, month)] / prior) - 1) * 100).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
+            Decimal("0.01"), rounding=ROUNDING_MODE
         )
         return MacroIndicator(
             id=indicator_id,

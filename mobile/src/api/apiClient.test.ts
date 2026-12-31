@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   ApiError,
   askQuestion,
+  askStandaloneQuestion,
   fetchMacro,
   transcribeVoice,
   explainFinding,
@@ -297,6 +298,27 @@ describe("explain and assistant fetchers", () => {
       language: "en",
       peer_company_ids: null,
       speak_answer: true,
+    });
+  });
+
+  test("askStandaloneQuestion posts company_id null to /assistant/ask (P09-007)", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(testAnswer));
+    const answer = await askStandaloneQuestion({
+      question: "What is net margin?",
+      language: "ur",
+    });
+    expect(answer.history_id).toBe("hist-1");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/api/v1/assistant/ask");
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as Record<
+      string,
+      unknown
+    >;
+    expect(body).toEqual({
+      question: "What is net margin?",
+      language: "ur",
+      company_id: null,
+      peer_company_ids: null,
+      speak_answer: false,
     });
   });
 

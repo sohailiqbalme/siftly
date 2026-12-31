@@ -61,25 +61,28 @@ def save_findings(db: Session, company_id: str, findings: Sequence[RiskFinding])
             created_at=now,
         )
     )
+    # AUD-048e: bulk inserts — one executemany per table instead of two
+    # round-trips per finding. Evidence rows go first (findings carry
+    # their evidence_id), same rows, same single commit.
+    evidence_rows: list[dict[str, object]] = []
+    finding_rows: list[dict[str, object]] = []
     for finding in findings:
         evidence_id = str(uuid4())
-        db.execute(
-            tables["evidence_records"]
-            .insert()
-            .values(
-                id=evidence_id,
-                snapshot_id=snapshot_id,
-                source=finding.evidence.source,
-                filing_or_field=finding.evidence.filing_or_field,
-                formula=finding.evidence.formula,
-                inputs=dict(finding.evidence.inputs),
-                timestamp=_ensure_utc(finding.evidence.timestamp),
-                version=finding.evidence.version,
-                result=finding.evidence.result,
-                output_label=finding.evidence.output_label,
-                contract_version=finding.evidence.contract_version,
-                created_at=now,
-            )
+        evidence_rows.append(
+            {
+                "id": evidence_id,
+                "snapshot_id": snapshot_id,
+                "source": finding.evidence.source,
+                "filing_or_field": finding.evidence.filing_or_field,
+                "formula": finding.evidence.formula,
+                "inputs": dict(finding.evidence.inputs),
+                "timestamp": _ensure_utc(finding.evidence.timestamp),
+                "version": finding.evidence.version,
+                "result": finding.evidence.result,
+                "output_label": finding.evidence.output_label,
+                "contract_version": finding.evidence.contract_version,
+                "created_at": now,
+            }
         )
         finding_values: dict[str, object] = {
             "id": finding.finding_id,
@@ -105,7 +108,10 @@ def save_findings(db: Session, company_id: str, findings: Sequence[RiskFinding])
             finding_values["threshold_distances"] = [
                 distance.model_dump(mode="json") for distance in finding.threshold_distances
             ]
-        db.execute(tables["risk_findings"].insert().values(**finding_values))
+        finding_rows.append(finding_values)
+    if evidence_rows:
+        db.execute(tables["evidence_records"].insert(), evidence_rows)
+        db.execute(tables["risk_findings"].insert(), finding_rows)
     db.commit()
     return snapshot_id
 

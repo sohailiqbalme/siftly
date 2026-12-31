@@ -228,6 +228,30 @@ export async function askQuestion(
 }
 
 /**
+ * Standalone (no-company) ask (P09-007): POST /api/v1/assistant/ask with
+ * company_id null. The backend answers educational/methodology/product-help
+ * questions deterministically in English/Urdu (Roman Urdu included),
+ * honestly asks for a company on a company-specific question, and declines
+ * advice/prediction questions (scope_declined) — no LLM, no company figure,
+ * no advice. The answer is saved to history with a null company_id.
+ */
+export async function askStandaloneQuestion(input: {
+  question: string;
+  language: "en" | "ur";
+}): Promise<AssistantAnswer> {
+  return requestJson<AssistantAnswer>("/api/v1/assistant/ask", {
+    method: "POST",
+    body: JSON.stringify({
+      question: input.question,
+      language: input.language,
+      company_id: null,
+      peer_company_ids: null,
+      speak_answer: false,
+    }),
+  });
+}
+
+/**
  * Transcribe a recorded voice question WITHOUT asking it (the
  * transcript is shown editable and sent through askQuestion only when
  * the user confirms). Native recording is not in this build yet, so

@@ -2081,7 +2081,13 @@ export interface components {
         };
         /**
          * LlmSourceStatus
-         * @description Explanation source with per-provider key-presence flags.
+         * @description Explanation source with per-provider configured flags.
+         *
+         *     ``local`` (AUD-048j) is the optional self-hosted provider: True
+         *     only when config/llm.yaml enables it with a model AND
+         *     config/providers.yaml names it primary/backup — the same
+         *     conditions under which M7 would actually use it. No URL or model
+         *     name is reported, booleans only like every other source.
          */
         LlmSourceStatus: {
             /** Configured */
@@ -2090,6 +2096,11 @@ export interface components {
             gemini: boolean;
             /** Groq */
             groq: boolean;
+            /**
+             * Local
+             * @default false
+             */
+            local: boolean;
         };
         /**
          * LoginRequest

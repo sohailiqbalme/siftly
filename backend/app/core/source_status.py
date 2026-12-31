@@ -55,10 +55,18 @@ class MacroSourceStatus(SourceConfigured):
 
 
 class LlmSourceStatus(SourceConfigured):
-    """Explanation source with per-provider key-presence flags."""
+    """Explanation source with per-provider configured flags.
+
+    ``local`` (AUD-048j) is the optional self-hosted provider: True
+    only when config/llm.yaml enables it with a model AND
+    config/providers.yaml names it primary/backup — the same
+    conditions under which M7 would actually use it. No URL or model
+    name is reported, booleans only like every other source.
+    """
 
     gemini: bool
     groq: bool
+    local: bool = False
 
 
 class SourcesStatus(BaseModel):
@@ -99,6 +107,7 @@ def build_sources_status(
     bea_key_present: bool,
     gemini_key_present: bool,
     groq_key_present: bool,
+    local_llm_configured: bool = False,
     providers_config: Mapping[str, object] | None,
 ) -> SourcesStatus:
     """Derive configured-source booleans from settings + providers config.
@@ -153,9 +162,10 @@ def build_sources_status(
             bea=bea,
         ),
         llm=LlmSourceStatus(
-            configured=gemini_key_present or groq_key_present,
+            configured=gemini_key_present or groq_key_present or local_llm_configured,
             gemini=gemini_key_present,
             groq=groq_key_present,
+            local=local_llm_configured,
         ),
         # Voice transcription is Groq Whisper; read-aloud is the browser.
         voice=SourceConfigured(configured=groq_key_present),

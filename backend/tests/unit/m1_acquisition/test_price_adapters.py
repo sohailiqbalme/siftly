@@ -450,3 +450,16 @@ def test_get_market_data_source_default_is_unavailable_and_override_works(
         assert get_market_data_source() is fake
     finally:
         override_market_data_source(None)
+
+
+def test_parse_volume_missing_is_explicit_never_zero() -> None:
+    """AUD-048h: absent volume fails closed; a reported 0 stays 0."""
+    from app.modules.m1_acquisition.adapters.payload_parsing import parse_volume
+
+    for missing in (None, "", "   "):
+        with pytest.raises(ProviderFetchError, match="missing or invalid volume"):
+            parse_volume("test-provider", missing)
+    assert parse_volume("test-provider", 0) == 0
+    assert parse_volume("test-provider", "2500") == 2500
+    with pytest.raises(ProviderFetchError, match="negative volume"):
+        parse_volume("test-provider", -1)

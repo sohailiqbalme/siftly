@@ -41,3 +41,21 @@ def test_rule_name_rejects_unknown_rule() -> None:
     """An unknown rule id is an error, never a guessed name."""
     with pytest.raises(ValueError, match="Unknown rule id"):
         rule_name("RULE-999")
+
+
+def test_finding_names_come_from_config_not_rule_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AUD-048k: renaming a rule in config renames its findings.
+
+    The rule modules carry no display name of their own; the registry
+    (config/risk_rules.yaml) is the single source.
+    """
+    from app.modules.m4_risk.domain import registry
+    from app.modules.m4_risk.domain.engine import evaluate_all_rules
+    from tests.unit.m4_risk.example_inputs import make_inputs
+
+    renamed = {"rules": [{"id": f"RULE-00{i}", "name": f"Renamed rule {i}"} for i in range(1, 9)]}
+    monkeypatch.setattr(registry, "load_domain_config", lambda _name: renamed)
+    findings = evaluate_all_rules(make_inputs())
+    assert [f.name for f in findings] == [f"Renamed rule {i}" for i in range(1, 9)]

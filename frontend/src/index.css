@@ -3400,6 +3400,18 @@ html[dir="rtl"] .evidence-drawer {
 }
 
 @media (max-width: 560px) {
+  /* Brand + search + language + theme + menu overflow a 360px header and
+     pushed the menu trigger off-screen. Language stays reachable inside
+     the mobile sheet controls, so drop the header copy at this width. */
+  .header-inner {
+    gap: 10px;
+  }
+  .header-tools {
+    gap: 8px;
+  }
+  .lang-toggle {
+    display: none;
+  }
   .trace-composition {
     min-block-size: 0;
     display: grid;

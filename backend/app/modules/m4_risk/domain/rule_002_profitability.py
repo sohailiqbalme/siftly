@@ -12,7 +12,7 @@ from app.modules.m4_risk.domain.outcome import (
     metric_source,
     threshold_input,
 )
-from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT
+from app.modules.m4_risk.domain.registry import RULE_TEST_TEXT, rule_name
 
 
 def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
@@ -37,7 +37,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
         if net_income is None:
             return build_finding(
                 rule_id="RULE-002",
-                name="Profitability risk",
+                name=rule_name("RULE-002"),
                 inputs=inputs,
                 triggered=False,
                 reason=(
@@ -54,7 +54,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
         if net_income < 0:
             return build_finding(
                 rule_id="RULE-002",
-                name="Profitability risk",
+                name=rule_name("RULE-002"),
                 inputs=inputs,
                 triggered=True,
                 reason=(
@@ -71,7 +71,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
             )
         return build_finding(
             rule_id="RULE-002",
-            name="Profitability risk",
+            name=rule_name("RULE-002"),
             inputs=inputs,
             triggered=False,
             reason=(
@@ -107,7 +107,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
             reason += " Not judged: " + "; ".join(missing) + "."
         return build_finding(
             rule_id="RULE-002",
-            name="Profitability risk",
+            name=rule_name("RULE-002"),
             inputs=inputs,
             triggered=True,
             reason=reason,
@@ -121,7 +121,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
     if missing:
         return build_finding(
             rule_id="RULE-002",
-            name="Profitability risk",
+            name=rule_name("RULE-002"),
             inputs=inputs,
             triggered=False,
             reason="Insufficient data: " + "; ".join(missing) + ".",
@@ -134,7 +134,7 @@ def evaluate_profitability(inputs: RuleInputs) -> RiskFinding:
         )
     return build_finding(
         rule_id="RULE-002",
-        name="Profitability risk",
+        name=rule_name("RULE-002"),
         inputs=inputs,
         triggered=False,
         reason="; ".join(passed) + ".",

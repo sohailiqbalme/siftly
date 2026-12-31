@@ -33,7 +33,7 @@ from app.modules.m5_peers.api import PeerDomainError
 from app.modules.m5_peers.router import router as peers_router
 from app.modules.m6_evidence.api import ReportDomainError
 from app.modules.m6_evidence.router import router as evidence_router
-from app.modules.m7_explain_verify.api import ExplainDomainError
+from app.modules.m7_explain_verify.api import ExplainDomainError, local_llm_configured
 from app.modules.m7_explain_verify.router import router as explain_router
 from app.modules.m8_assistant.api import AssistantDomainError
 from app.modules.m8_assistant.router import router as assistant_router
@@ -170,6 +170,7 @@ def create_app() -> FastAPI:
                 bea_key_present=bool(settings.bea_api_key.get_secret_value().strip()),
                 gemini_key_present=bool(settings.gemini_api_key.get_secret_value().strip()),
                 groq_key_present=bool(settings.groq_api_key.get_secret_value().strip()),
+                local_llm_configured=local_llm_configured(),
                 providers_config=providers_config,
             ),
         )

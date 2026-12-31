@@ -200,3 +200,20 @@ def test_contract_rejects_dishonest_distance_shapes() -> None:
         )
     with pytest.raises(ValidationError):
         ThresholdDistance(status="no_limit_for_this_check", value=Decimal("2"))
+
+
+def test_percent_of_limit_rounds_half_up_not_half_even() -> None:
+    """AUD-048i: single ROUND_HALF_UP convention at exact halves.
+
+    Gap 0.987652 on an 8 limit is 12.34565% of the limit: half-up
+    gives 12.3457, the Decimal context default (half-even) 12.3456.
+    """
+    inputs = make_inputs(
+        metrics={
+            **{m: make_metric(m, v) for m, v in EXAMPLE_METRICS.items()},
+            "MET-009": make_metric("MET-009", Decimal("8.987652")),
+        },
+        thresholds=set_thresholds(min_current_ratio=Decimal("8")),
+    )
+    (current, _quick) = threshold_distances_for("RULE-001", inputs)
+    assert current.percent_of_limit == Decimal("12.3457")

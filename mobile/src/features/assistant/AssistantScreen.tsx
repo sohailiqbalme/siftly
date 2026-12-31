@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/Icon";
 import {
   askQuestion,
+  askStandaloneQuestion,
   fetchHistory,
   type AssistantAnswer,
   type AssistantHistoryEntry,
@@ -71,16 +72,23 @@ function makeStyles(palette: ThemePalette, fonts: ThemeFonts) {
   });
 }
 
-/** Assistant (FR-17): ask a question about one company, see the verified
- * answer with its cited evidence, and browse the saved history for it. */
+/** Assistant (FR-17, P09-007): with a company, ask about that company and
+ * see the verified answer with its cited evidence; without one (company
+ * null) the standalone assistant answers educational/methodology questions
+ * via POST /api/v1/assistant/ask and honestly asks for a company when the
+ * question needs one. Advice questions are declined by the backend; the
+ * guardrails line says so up front. History shows only the matching rows
+ * (this company, or standalone null-company rows). */
 export function AssistantScreen({
   company,
   onBack,
   onOpenVoice,
+  onChooseCompany,
 }: {
-  company: Company;
+  company: Company | null;
   onBack: () => void;
-  onOpenVoice?: (company: Company) => void;
+  onOpenVoice?: () => void;
+  onChooseCompany?: () => void;
 }) {
   const { palette, fonts } = useTheme();
   const styles = makeStyles(palette, fonts);
@@ -94,12 +102,16 @@ export function AssistantScreen({
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyAttempt, setHistoryAttempt] = useState(0);
 
+  const companyId = company?.company_id ?? null;
+  const matchingHistory = (entries: AssistantHistoryEntry[]) =>
+    entries.filter((entry) => (entry.company_id ?? null) === companyId);
+
   useEffect(() => {
     let active = true;
     void fetchHistory().then(
       (entries) => {
         if (active) {
-          setHistory(entries.filter((entry) => entry.company_id === company.company_id));
+          setHistory(matchingHistory(entries));
           setHistoryLoading(false);
         }
       },
@@ -115,7 +127,7 @@ export function AssistantScreen({
     };
     // t/i18n.language only localise error text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [company.company_id, historyAttempt]);
+  }, [companyId, historyAttempt]);
 
   const retryHistory = () => {
     setHistoryLoading(true);
@@ -130,17 +142,21 @@ export function AssistantScreen({
     setAskError("");
     // Keep the previous answer until the new one arrives; a failed
     // re-ask must not blank it.
-    void askQuestion(company.company_id, {
-      question: text,
-      language: i18n.language === "ur" ? "ur" : "en",
-      speakAnswer: false,
-    }).then(
+    const language = i18n.language === "ur" ? "ur" : "en";
+    const ask =
+      company === null
+        ? askStandaloneQuestion({ question: text, language })
+        : askQuestion(company.company_id, {
+            question: text,
+            language,
+            speakAnswer: false,
+          });
+    void ask.then(
       (data) => {
         setAnswer(data);
         setAsking(false);
         void fetchHistory().then(
-          (entries) =>
-            setHistory(entries.filter((entry) => entry.company_id === company.company_id)),
+          (entries) => setHistory(matchingHistory(entries)),
           (err: unknown) =>
             setHistoryError(loadErrorMessage(err, i18n.language, t("auth.genericError"))),
         );
@@ -166,14 +182,33 @@ export function AssistantScreen({
         </View>
       </Pressable>
       <Text accessibilityRole="header" style={styles.heading}>
-        {t("assistant.heading")} — {company.name}
+        {company ? `${t("assistant.heading")} — ${company.name}` : t("assistant.heading")}
       </Text>
       <Text>{t("app.educationalNotice")}</Text>
-      {onOpenVoice ? (
+      {company === null ? (
+        <>
+          <Text style={styles.hint}>{t("assistant.noCompany")}</Text>
+          <Text style={styles.hint}>{t("assistant.guardrails")}</Text>
+          {onChooseCompany ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("peers.chooseCompany")}
+              onPress={onChooseCompany}
+              style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
+            >
+              <View style={styles.buttonContent}>
+                <Icon name="search" />
+                <Text style={styles.buttonText}>{t("peers.chooseCompany")}</Text>
+              </View>
+            </Pressable>
+          ) : null}
+        </>
+      ) : null}
+      {company !== null && onOpenVoice ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("voice.heading")}
-          onPress={() => onOpenVoice(company)}
+          onPress={onOpenVoice}
           style={({ pressed }: { pressed: boolean }) => [styles.button, pressedStyle(pressed)]}
         >
           <View style={styles.buttonContent}>
@@ -188,7 +223,9 @@ export function AssistantScreen({
         accessibilityLabel={t("assistant.questionLabel")}
         value={question}
         onChangeText={setQuestion}
-        placeholder={t("assistant.questionPlaceholder")}
+        placeholder={t(
+          company ? "assistant.questionPlaceholder" : "assistant.questionPlaceholderStandalone",
+        )}
         placeholderTextColor={palette.textMuted}
         autoComplete="off"
         autoCapitalize="sentences"
