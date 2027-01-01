@@ -58,6 +58,22 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   unchanged across languages (FR-17). The classifier returns a
   module-local frozen dataclass (`QuestionClassification`: intent,
   metric ids, rule ids, period year); it is not a shared contract.
+  Meaning paraphrases resolve by mechanism before generic ingredient
+  tokens, in English, Urdu script and Roman Urdu: the share of sales
+  left after direct/operating/all costs is the gross/operating/net
+  margin, profit per share is EPS, profit against the owners' money
+  or assets is ROE/ROA, cash left after capital spending is free cash
+  flow, cash from running the business is operating cash flow (never
+  the cash balance), short-term cover is the current ratio, and
+  customers still owing is trade receivables. A derived-figure
+  framing whose mechanism cannot be resolved, and an unrelated topic,
+  fail closed with clarification/not-available — never an ingredient
+  line (revenue, net income, cash balance) and never a summary dump.
+  An explicit period type and period-end month are honoured exactly
+  (a June quarter is never answered from December); unspecified
+  prefers annual. Conversation referents ("what is it for the quarter
+  ending …?", "what is it for this company?" after a definition)
+  reuse the carried focal concepts.
 - **M8-02 (FR-12, D2):** Cited answers. The answer shape reuses the
   existing shared contract `VerifiedExplanation` in
   `backend/app/contracts/assistant.py` (it already carries `answer_text`,

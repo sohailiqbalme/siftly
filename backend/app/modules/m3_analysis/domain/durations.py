@@ -133,6 +133,37 @@ def resolve_statement_durations(
     for item, value in statement.items.items():
         duration = statement.item_durations.get(item)
         if duration is None:
+            # Safe span derivation: the statement's own recorded
+            # period bounds are one quarter long. period_start is
+            # the earliest winning fact start (parser contract), so
+            # no stored line can cover a longer year-to-date span
+            # than those bounds; a legacy cash-flow line on such a
+            # statement is a standalone quarter. Without recorded
+            # bounds, or with bounds longer than a quarter, the
+            # value stays ambiguous and fails closed below — a
+            # period_end alone never proves a duration.
+            if (
+                statement.period_type == "quarterly"
+                and item in LEGACY_AMBIGUOUS_QUARTERLY_ITEMS
+                and statement.period_start is not None
+                and 60 <= (statement.period_end - statement.period_start).days <= 120
+            ):
+                derivation = (
+                    "standalone quarter derived from the statement's "
+                    f"recorded period bounds {statement.period_start} to "
+                    f"{statement.period_end}; no longer span is recorded"
+                )
+                durations[item] = ItemDuration(
+                    kind="quarterly",
+                    period_start=statement.period_start,
+                    period_end=statement.period_end,
+                    duration_days=(statement.period_end - statement.period_start).days,
+                    derived=True,
+                    derivation=derivation,
+                )
+                derivations[item] = derivation
+                items[item] = value
+                continue
             durations[item] = ItemDuration(
                 kind="unknown", period_start=None, period_end=statement.period_end
             )

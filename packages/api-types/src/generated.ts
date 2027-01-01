@@ -3513,6 +3513,8 @@ export interface components {
              * @enum {string}
              */
             selection_mode: "manual" | "automatic";
+            /** Period Type */
+            period_type?: ("annual" | "quarterly") | null;
         };
         /**
          * PeerComparisonResponse

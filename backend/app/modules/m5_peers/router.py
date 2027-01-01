@@ -102,6 +102,7 @@ def run_peer_comparison(
         company_id,
         payload.peer_company_ids,
         selection_mode=payload.selection_mode,
+        period_type=payload.period_type,
     )
     return PeerComparisonResponse(snapshot_id=snapshot_id, comparison=comparison)
 

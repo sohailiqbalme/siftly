@@ -119,3 +119,18 @@ def test_csv_carries_source_url_and_plain_link_note() -> None:
     assert "not_available" not in csv_text
     assert "insufficient_data" not in csv_text
     assert "passed=True" not in csv_text
+
+
+def test_xlsx_cells_have_no_raw_machine_tokens() -> None:
+    """User-facing XLSX cells plain-render embedded machine statuses."""
+    xlsx = bundle_to_xlsx(_bundle())
+    with zipfile.ZipFile(io.BytesIO(xlsx)) as archive:
+        sheets = "".join(
+            archive.read(name).decode()
+            for name in archive.namelist()
+            if name.startswith("xl/worksheets/sheet") and name.endswith(".xml")
+        )
+    assert "not_available" not in sheets
+    assert "insufficient_data" not in sheets
+    assert "passed=True" not in sheets
+    assert "Not available" in sheets

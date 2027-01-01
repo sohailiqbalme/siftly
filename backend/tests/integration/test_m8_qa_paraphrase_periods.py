@@ -40,8 +40,29 @@ pytestmark = pytest.mark.integration
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 TARGET_ID = "sec:0000000001"
+PEER_IDS = ("sec:0000000002", "sec:0000000003", "sec:0000000004")
 NOSTMT_ID = "sec:0000000005"
+# Annual peer net incomes on revenue 1000: margins 6%, 10%, 20%.
+PEER_NET_INCOME = {
+    "sec:0000000002": Decimal("60"),
+    "sec:0000000003": Decimal("100"),
+    "sec:0000000004": Decimal("200"),
+}
 
+JUNE_QUARTERLY = {
+    **EXAMPLE_CURRENT,
+    "revenue": Decimal("200"),
+    "cost_of_goods_sold": Decimal("120"),
+    "gross_profit": Decimal("80"),
+    "operating_income": Decimal("40"),
+    "interest_expense": Decimal("5"),
+    "income_tax_expense": Decimal("8"),
+    "pre_tax_income": Decimal("35"),
+    "net_income": Decimal("10"),
+    "operating_cash_flow": Decimal("20"),
+    "capital_expenditure": Decimal("8"),
+    "cash_and_equivalents": Decimal("95"),
+}
 QUARTERLY = {
     **EXAMPLE_CURRENT,
     "revenue": Decimal("300"),
@@ -98,7 +119,11 @@ def qa_env(
 def _seed(db: Session) -> None:
     db.add(MarketRow(code="US", name="United States", currency="USD"))
     db.add(ExchangeRow(mic="XNAS", name="NASDAQ", market_code="US"))
-    for company_id, with_statements in ((TARGET_ID, True), (NOSTMT_ID, False)):
+    for company_id, with_statements in (
+        (TARGET_ID, True),
+        *((peer_id, True) for peer_id in PEER_IDS),
+        (NOSTMT_ID, False),
+    ):
         db.add(
             CompanyRow(
                 id=company_id,
@@ -120,11 +145,21 @@ def _seed(db: Session) -> None:
         )
         if not with_statements:
             continue
-        for period_end, items, period_type, suffix in (
+        annual_current = dict(EXAMPLE_CURRENT)
+        if company_id in PEER_NET_INCOME:
+            annual_current["net_income"] = PEER_NET_INCOME[company_id]
+        periods = [
             (date(2023, 9, 30), EXAMPLE_PRIOR, "annual", "2023"),
-            (date(2024, 9, 30), EXAMPLE_CURRENT, "annual", "2024"),
-            (date(2024, 12, 31), QUARTERLY, "quarterly", "2024q"),
-        ):
+            (date(2024, 9, 30), annual_current, "annual", "2024"),
+        ]
+        if company_id == TARGET_ID:
+            # Later quarters after the annual period: they must not
+            # replace annual answers or collapse peer comparison.
+            periods += [
+                (date(2024, 6, 30), JUNE_QUARTERLY, "quarterly", "2024q2"),
+                (date(2024, 12, 31), QUARTERLY, "quarterly", "2024q"),
+            ]
+        for period_end, items, period_type, suffix in periods:
             db.add(
                 FinancialStatementRow(
                     id=f"stmt-{suffix}-{company_id[-1]}",
@@ -147,9 +182,11 @@ def _seed(db: Session) -> None:
                         {
                             key: {
                                 "kind": "quarterly",
-                                "period_start": "2024-10-01",
-                                "period_end": "2024-12-31",
-                                "duration_days": 92,
+                                "period_start": (
+                                    "2024-04-01" if period_end.month == 6 else "2024-10-01"
+                                ),
+                                "period_end": period_end.isoformat(),
+                                "duration_days": 91,
                             }
                             for key in items
                         }
@@ -174,8 +211,9 @@ def _seed(db: Session) -> None:
             )
         )
     db.commit()
-    assert validate_company(db, TARGET_ID).passed is True
-    calculate_and_persist_metrics(db, TARGET_ID)
+    for company_id in (TARGET_ID, *PEER_IDS):
+        assert validate_company(db, company_id).passed is True
+        calculate_and_persist_metrics(db, company_id)
     evaluate_and_persist_rules(db, TARGET_ID)
 
 
@@ -289,3 +327,127 @@ def test_no_statements_value_question_answers_prerequisite(
 ) -> None:
     body = _ask(qa_client, "What is the net margin?", company_id=NOSTMT_ID)
     assert "no validated statements" in body["answer"]["answer_text"], body
+
+
+def test_peers_annual_despite_later_quarter(qa_client: TestClient) -> None:
+    """Peer comparison anchors annual-annual even with a later quarter."""
+    for payload in (
+        {"peer_company_ids": list(PEER_IDS)},
+        {"peer_company_ids": list(PEER_IDS), "period_type": "annual"},
+    ):
+        response = qa_client.post(f"/api/v1/peers/companies/{TARGET_ID}", json=payload)
+        assert response.status_code == 201, response.text
+        comparisons = response.json()["comparison"]["comparisons"]
+        margin = next(item for item in comparisons if item["metric_id"] == "MET-005")
+        assert margin["status"] == "comparable", margin
+        assert Decimal(margin["target_value"]) == Decimal("0.12")
+        assert Decimal(margin["peer_median"]) == Decimal("0.10")
+        assert Decimal(margin["peer_min"]) == Decimal("0.06")
+        assert Decimal(margin["peer_max"]) == Decimal("0.20")
+    text = _text(
+        qa_client,
+        "Compare annual net margin with peers",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "12.0%" in text and "10.0%" in text, text
+
+
+def test_explicit_quarter_month_and_quarterly_cash_lines(
+    qa_client: TestClient,
+) -> None:
+    """Explicit month selects that quarter; recorded quarterly
+    durations make OCF/capex/FCF available for that quarter."""
+    june = _text(qa_client, "What was net income in the quarter ending June 2024?")
+    assert "$10" in june and "$30" not in june, june
+    december_ocf = _text(qa_client, "Operating cash flow for the quarter ending December 2024?")
+    assert "$30" in december_ocf, december_ocf
+    december_capex = _text(qa_client, "Capital expenditure in the quarter ending December 2024?")
+    assert "$15" in december_capex, december_capex
+    december_fcf = _text(qa_client, "Free cash flow for the quarter ending December 2024?")
+    assert "$15" in december_fcf, december_fcf
+
+
+def test_fresh_meaning_paraphrases_resolve_concept(
+    qa_client: TestClient,
+) -> None:
+    """Meaning paraphrases answer their concept, never an ingredient."""
+    cases = (
+        (
+            "For each dollar of sales, how much stayed after the direct "
+            "cost of making what was sold?",
+            "40.0%",
+            "$1,000",
+        ),
+        (
+            "How much of revenue remained after everyday running expenses?",
+            "20.0%",
+            "$1,000",
+        ),
+        ("farokht ke har hisse mein se kitna saaf munafa bacha?", "12.0%", "$120"),
+        ("Kitna munafa har share ke hisse mein aata hai?", "$12", "$120"),
+        (
+            "Malikan ke lagaye hue paisay ke muqable mein munafa kitna hai?",
+            "21.1%",
+            None,
+        ),
+        ("Kul asason ke muqable munafa kitna banta hai?", "8.3%", None),
+        ("Saz o saman khareedne ke baad kitni naqdi bach gayi?", "$120", "$100"),
+        (
+            "What cash did the everyday business bring in during the full financial year?",
+            "$180",
+            "$100",
+        ),
+        (
+            "Short-term bills ada karne ke liye assets kitne hain, ratio mein batao?",
+            "2",
+            None,
+        ),
+        ("Grahakon ne abhi kitna udhaar dena hai?", "$120", None),
+    )
+    for question, expected, forbidden in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+        if forbidden is not None:
+            assert forbidden not in text, (question, text)
+
+
+def test_urdu_roman_value_paraphrases_and_script(
+    qa_client: TestClient,
+) -> None:
+    urdu_ocf = _text(qa_client, "روزمرہ کاروبار سے کتنی نقدی اندر آئی؟")
+    assert "180" in urdu_ocf, urdu_ocf
+    urdu_revenue = _text(qa_client, "پورے سال کی کل فروخت کتنی رہی؟")
+    assert "1,000" in urdu_revenue, urdu_revenue
+    roman_ocf = _text(qa_client, "aam karobar chalane se kitni naqdi andar aayi?")
+    assert "$180" in roman_ocf, roman_ocf
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman_ocf), roman_ocf
+    roman_balance = _text(qa_client, "bank mein kitni naqdi mojood hai?")
+    assert "$100" in roman_balance, roman_balance
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman_balance), roman_balance
+
+
+def test_unrelated_and_ambiguous_questions_do_not_dump(
+    qa_client: TestClient,
+) -> None:
+    unrelated = _text(qa_client, "What were its water usage figures last year?")
+    assert "$1,000" not in unrelated and "12.0%" not in unrelated, unrelated
+    ambiguous = _text(qa_client, "Cash left after paying suppliers - how much?")
+    assert "$100" not in ambiguous and "$180" not in ambiguous, ambiguous
+
+
+def test_conversation_period_switch_and_definition_referent(
+    qa_client: TestClient,
+) -> None:
+    first = _ask(qa_client, "What is the operating cash flow?")
+    assert "$180" in first["answer"]["answer_text"]
+    switched = _ask(
+        qa_client,
+        "What is it for the quarter ending December 2024?",
+        conversation_id=first["conversation"]["conversation_id"],
+    )
+    assert "$30" in switched["answer"]["answer_text"], switched
+    definition = qa_client.post("/api/v1/assistant/ask", json={"question": "What is net margin?"})
+    assert definition.status_code == 200, definition.text
+    conversation_id = definition.json()["conversation"]["conversation_id"]
+    value = _ask(qa_client, "What is it for this company?", conversation_id=conversation_id)
+    assert "12.0%" in value["answer"]["answer_text"], value

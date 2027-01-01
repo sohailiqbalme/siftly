@@ -46,7 +46,7 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "revenue",
         "Revenue",
         "کل آمدنی",
-        ("total revenue", "total sales", "revenue", "کل آمدنی"),
+        ("total revenue", "total sales", "revenue", "کل آمدنی", "کل فروخت", "فروخت", "farokht"),
     ),
     LineItem(
         "net_income",
@@ -61,6 +61,8 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "net earnings",
             "خالص آمدنی",
             "خالص منافع",
+            "saaf munafa",
+            "khalis munafa",
         ),
     ),
     LineItem(
@@ -127,6 +129,9 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "cash on hand",
             "cash held",
             "cash balance",
+            "نقدی موجود",
+            "naqdi mojood",
+            "naqdi maujood",
             "cash",
         ),
     ),
@@ -164,7 +169,7 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "trade_receivables",
         "Trade receivables",
         "تجارتی وصولیاں",
-        ("trade receivables", "receivables"),
+        ("trade receivables", "receivables", "گاہکوں سے وصولیاں", "grahakon se wasooliyan"),
     ),
     LineItem(
         "operating_expenses",
@@ -194,7 +199,7 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "capital_expenditure",
         "Capital expenditure",
         "سرمایہ جاتی اخراجات",
-        ("capital expenditure", "capex"),
+        ("capital expenditure", "capex", "سرمایہ جاتی اخراجات", "sarmaya jati kharch"),
     ),
     LineItem(
         "depreciation_and_amortisation",

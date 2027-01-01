@@ -131,6 +131,17 @@ def test_matched_result_uses_the_index() -> None:
     assert other is not None and other.value == Decimal("3")
     # AUD-022: a missing metric excludes that peer, never aborts.
     assert m5_api._matched_result(index, "MET-999", date(2024, 9, 30)) is None
+    # A later quarter never displaces the annual peer figure, and an
+    # explicit quarterly anchor picks the quarter.
+    annual = make_metric("MET-005", Decimal("2"), period_end=date(2024, 9, 30))
+    annual = annual.model_copy(update={"period_type": "annual"})
+    quarter = make_metric("MET-005", Decimal("7"), period_end=date(2024, 12, 31))
+    quarter = quarter.model_copy(update={"period_type": "quarterly"})
+    typed_index = m5_api._index_peer_results([quarter, annual])
+    assert m5_api._matched_result(typed_index, "MET-005", date(2024, 9, 30), "annual") is annual
+    assert (
+        m5_api._matched_result(typed_index, "MET-005", date(2024, 12, 31), "quarterly") is quarter
+    )
 
 
 def test_matched_result_keeps_the_first_result_on_a_duplicate_period() -> None:

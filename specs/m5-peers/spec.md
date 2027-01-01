@@ -56,22 +56,27 @@ range, position against the median, and its Evidence record (FR-9).
   other than `not_comparable`. Check order per metric: target unavailable
   → `not_comparable`; peer count below the minimum → `insufficient_peers`;
   any peer unavailable → `not_comparable`.
-- **M5-07 (FR-8, D3):** Period matching and date flags. The target is
-  compared at its latest `period_end` (latest period type only, as M4
-  does — annual and quarterly periods never mix). Each peer is matched on
+- **M5-07 (FR-8, D3):** Period matching and date flags. The comparison
+  anchors on one period type: an explicit `period_type`
+  (`annual`/`quarterly`) is honoured for target and peers, and
+  unspecified prefers the target's latest annual statement whenever one
+  exists, so a later quarterly slice never collapses an annual peer
+  comparison (falling back to the latest statement only for a company
+  with no annual data). Each peer is matched within that period type:
   the same `period_end` where it has a result for that metric, otherwise
-  on its latest available period for that metric (previous-available
-  reading — the same reading as D21 for M4; a gap does not break the
-  match). `TODO(supervisor)`: confirm the previous-available reading
-  (D21). `fiscal_year_mismatch_flagged` is set on a metric comparison
-  when any peer's fiscal year-end month differs from the target's, or its
-  matched `period_end` differs from the target's, or its market-data date
-  differs from the target's. The market-data date is the latest valid
-  price-bar trade date on or before the company's matched period end
-  (read through the M2 API); no stored price bar means no market-data
-  date and the flag is set. Matching is by `period_end` only: as in M4
-  (D14), annual and quarterly filings sharing one period-end date are not
-  distinguished, because `MetricResult` carries no period type.
+  its latest available period of that type (previous-available reading —
+  the same reading as D21 for M4; a gap does not break the match). A peer
+  with no result of the anchored type is excluded with the period-type
+  reason named; annual and quarterly results never mix, including when
+  they share one period-end date (`MetricResult` carries period type and
+  duration kind). `TODO(supervisor)`: confirm the previous-available
+  reading (D21). `fiscal_year_mismatch_flagged` is set on a metric
+  comparison when any peer's fiscal year-end month differs from the
+  target's, or its matched `period_end` differs from the target's, or its
+  market-data date differs from the target's. The market-data date is the
+  latest valid price-bar trade date on or before the company's matched
+  period end (read through the M2 API); no stored price bar means no
+  market-data date and the flag is set.
 - **M5-08 (FR-8, FR-9):** Evidence. Every `PeerMetricComparison` carries
   an `Evidence` record (output label `system_calculated`, version
   `1.0.0`): source and filing/field from the target metric's Evidence,

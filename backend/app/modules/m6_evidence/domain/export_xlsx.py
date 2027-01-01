@@ -18,7 +18,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from app.contracts.export_bundle import EvidenceBundle
 from app.modules.m6_evidence.domain.export_csv import _PLAIN_NUMBER
-from app.modules.m6_evidence.domain.plain_labels import plain_label
+from app.modules.m6_evidence.domain.plain_labels import plain_label, plain_text
 
 Cell = str | None
 
@@ -38,7 +38,9 @@ def _cell_xml(row: int, column: int, value: Cell, *, numeric: bool = False) -> s
         return f'<c r="{ref}"/>'
     if numeric and _PLAIN_NUMBER.match(value):
         return f'<c r="{ref}"><v>{escape(value)}</v></c>'
-    cleaned = re.sub(r"\b(?:MET|RULE|FR|AUD|RM)-\d+:\s*|\b(?:MET|RULE|FR|AUD|RM)-\d+\b", "", value)
+    cleaned = plain_text(
+        re.sub(r"\b(?:MET|RULE|FR|AUD|RM)-\d+:\s*|\b(?:MET|RULE|FR|AUD|RM)-\d+\b", "", value)
+    )
     return f'<c r="{ref}" t="inlineStr"><is><t xml:space="preserve">{escape(cleaned)}</t></is></c>'
 
 

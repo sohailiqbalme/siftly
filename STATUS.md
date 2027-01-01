@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA paraphrase/period fixes (candidate 7d47cea)
+Last updated: 2027-01-01 by black-box QA re-test fixes (candidate 3f5ae9c)
+
+## Black-box QA re-test fixes 2027-01-01
+
+- Independent QA on 3f5ae9c (appendix 24/25; held-out paraphrases 17/42) found: peer comparison collapsed when the target had a later quarter, quarterly OCF/capex/FCF unavailable, explicit quarter month ignored, wrong-metric substitution on meaning paraphrases, Urdu/Roman value paraphrases and script mismatch, conversation referent loss, raw `not_available` in XLSX cells. Fixed at shared mechanisms, no QA question hard-coded: peer comparison anchors annual target/peers by default with explicit `period_type` honoured (API + assistant); explicit period month selects that period end; quarterly cash lines answer when a quarterly duration is recorded, or when the statement's recorded period bounds are one quarter (no longer span can be stored), otherwise fail-closed (RM-06); semantic mechanism resolution (sales-share margins by qualifier, profit-per-share EPS, profit-on-owners/assets ROE/ROA, cash-after-capex FCF, running-business OCF, short-term-cover current ratio, customers-owe receivables) across EN/Urdu/Roman before generic ingredient tokens, ambiguous derived framings clarify instead of substituting, unrelated topics never summary-dump, amount questions never answered by retrieved education text; conversation referent follow-ups (period switch, definition -> "for this company") reuse carried focal concepts; Roman Urdu answers stay Roman including not-available/unmatched; XLSX cells plain-render embedded machine tokens.
+- Regressions: fresh paraphrases + peers/explicit-month/quarterly-cash/conversation/script cases in `test_m8_qa_paraphrase_periods.py`, duration derivation/fail-closed in `test_rm06_rm07_regression.py`, XLSX plain cells in `test_export_source_links.py`. Ledger counts unchanged (PASS 363/TODO 55/BLOCKED 30/FAIL 4 historical/N/A 31); `make check` backend 1,994 passed/6 skipped, frontend 842/842, mobile 136/136 (drift step flags only the regenerated OpenAPI/types until committed); fresh held-out QA re-test still required before new features.
 
 ## Black-box QA paraphrase/period fixes 2027-01-01
 

@@ -1,6 +1,7 @@
 """M8 assistant public Python facade. Other modules import only this file."""
 
 import logging
+import re
 from dataclasses import dataclass
 from dataclasses import replace as _replace
 from datetime import UTC, date, datetime
@@ -210,12 +211,16 @@ def _resolve_language(requested_language: str | None, user: User) -> AssistantLa
 
 
 def _not_available(
-    language: AssistantLanguage, reason: str = "", evidence: list[Evidence] | None = None
+    language: AssistantLanguage,
+    reason: str = "",
+    evidence: list[Evidence] | None = None,
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
-    """A not-available answer in the requested language, never a guess."""
+    """A not-available answer in the requested language/script, never a guess."""
     cited: list[Evidence] = list(evidence) if evidence is not None else []
     return VerifiedExplanation(
-        answer_text=templates.not_available_text(language, reason),
+        answer_text=templates.not_available_text(language, reason, roman=roman),
         mode="deterministic_fallback",
         language=language,
         claims=[],
@@ -279,10 +284,12 @@ def _verify(draft: CitedDraft, language: AssistantLanguage) -> VerifiedExplanati
     return _localize(verified, language).model_copy(update={"mode": "deterministic_fallback"})
 
 
-def _unmatched_explanation(language: AssistantLanguage) -> VerifiedExplanation:
+def _unmatched_explanation(
+    language: AssistantLanguage, *, roman: bool = False
+) -> VerifiedExplanation:
     """Deterministic fallback reply when a question matches no intent or evidence."""
     return VerifiedExplanation(
-        answer_text=templates.unmatched_text(language),
+        answer_text=templates.unmatched_text(language, roman=roman),
         mode="deterministic_fallback",
         language=language,
         claims=[],
@@ -455,6 +462,7 @@ def _select_results(
     period_year: int | None,
     period_types: dict[int, str | None] | None = None,
     period_type: str | None = None,
+    period_month: int | None = None,
 ) -> tuple[list[MetricResult], list[str]]:
     """Pick the latest result per named metric (that year when given).
 
@@ -470,6 +478,10 @@ def _select_results(
         matches = [result for result in results if result.metric_id == metric_id]
         if period_year is not None:
             matches = [result for result in matches if result.period_end.year == period_year]
+        if period_month is not None:
+            # An explicit month selects that period end exactly: a
+            # June quarter is never answered from December.
+            matches = [result for result in matches if result.period_end.month == period_month]
         picked = _latest_result(matches, period_types, period_type) if matches else None
         if picked is None:
             missing.append(metric_id)
@@ -485,6 +497,7 @@ def _period_types_if_needed(
     metric_ids: tuple[str, ...],
     period_year: int | None,
     period_type: str | None,
+    period_month: int | None = None,
 ) -> dict[int, str | None] | None:
     """Statement typing only when selection could actually mix types.
 
@@ -497,6 +510,8 @@ def _period_types_if_needed(
         matches = [r for r in results if r.metric_id == metric_id]
         if period_year is not None:
             matches = [r for r in matches if r.period_end.year == period_year]
+        if period_month is not None:
+            matches = [r for r in matches if r.period_end.month == period_month]
         if len(matches) > 1 or (period_type is not None and matches):
             return result_period_types(db, company_id, results)
     return None
@@ -537,6 +552,7 @@ def _answer_metrics(
         classification.metric_ids,
         classification.period_year,
         classification.period_type,
+        classification.period_month,
     )
     selected, missing = _select_results(
         results,
@@ -544,6 +560,7 @@ def _answer_metrics(
         classification.period_year,
         period_types,
         classification.period_type,
+        classification.period_month,
     )
     if not selected:
         reason = "no result for that figure has been saved"
@@ -596,7 +613,10 @@ def _answer_metrics(
 
 
 def _line_item_candidates(
-    results: list[MetricResult], key: str, period_year: int | None
+    results: list[MetricResult],
+    key: str,
+    period_year: int | None,
+    period_month: int | None = None,
 ) -> list[tuple[MetricResult, Decimal]]:
     """Results whose Evidence inputs report `key` for the period asked.
 
@@ -607,6 +627,8 @@ def _line_item_candidates(
     candidates: list[tuple[MetricResult, Decimal]] = []
     for result in results:
         if period_year is not None and result.period_end.year != period_year:
+            continue
+        if period_month is not None and result.period_end.month != period_month:
             continue
         if key == "earnings_per_share":
             # EPS is the one derived per-share figure: net income over
@@ -641,6 +663,7 @@ def _resolve_line_item(
     period_year: int | None,
     period_types: dict[int, str | None] | None,
     period_type: str | None = None,
+    period_month: int | None = None,
 ) -> LineItemAnswer:
     """Resolve one reported line to its latest verified value, or unavailable.
 
@@ -652,7 +675,7 @@ def _resolve_line_item(
     metric's unit when one exists; it is never guessed.
     """
     item = line_item(key)
-    candidates = _line_item_candidates(results, key, period_year)
+    candidates = _line_item_candidates(results, key, period_year, period_month)
     if not candidates:
         return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
     eligible = {
@@ -703,7 +726,12 @@ def _answer_line_items(
     period_types = result_period_types(db, company_id, results)
     answers = [
         _resolve_line_item(
-            results, key, classification.period_year, period_types, classification.period_type
+            results,
+            key,
+            classification.period_year,
+            period_types,
+            classification.period_type,
+            classification.period_month,
         )
         for key in classification.line_item_keys
     ]
@@ -852,12 +880,29 @@ def _answer_comparison(
     if not peer_ids:
         return _not_available(language, reason="no peer companies are available for comparison")
     comparison = None
-    if not peer_company_ids:
-        comparison = _latest_persisted_comparison(db, company_id, peer_ids)
+    if not peer_company_ids and classification.period_type is None:
+        persisted = _latest_persisted_comparison(db, company_id, peer_ids)
+        # A persisted run with nothing comparable may predate the
+        # annual-anchor fix (a later quarter collapsed it); recompute
+        # rather than repeat a collapsed comparison. An explicit
+        # annual/quarterly request always computes for that type.
+        if persisted is not None and any(
+            item.status == "comparable" for item in persisted.comparisons
+        ):
+            comparison = persisted
     if comparison is None:
         try:
-            comparison = compare_peers(db, company_id, peer_ids)
+            comparison = compare_peers(
+                db, company_id, peer_ids, period_type=classification.period_type
+            )
         except PeerDomainError as exc:
+            if exc.code == "insufficient_data" and classification.period_type is not None:
+                return _not_available(
+                    language,
+                    reason="no statement of the requested period type is saved "
+                    "for this company yet",
+                    roman=standalone.detect_script(question) == "roman",
+                )
             raise AssistantDomainError(exc.code, exc.status_code) from exc
     comparisons = comparison.comparisons
     if classification.metric_ids:
@@ -878,7 +923,7 @@ def _answer_comparison(
     target_results = {
         metric_id: picked
         for metric_id, group in grouped.items()
-        if (picked := _latest_result(group, period_types)) is not None
+        if (picked := _latest_result(group, period_types, classification.period_type)) is not None
     }
     draft = draft_builder.draft_for_comparison(language, comparisons, target_results)
     return _answer_with_llm_or_fallback(
@@ -1028,7 +1073,7 @@ def _answer_unmatched(
     must not be answered with an unrelated summary dump when the LLM
     is unavailable, exhausted, fails or is blocked.
     """
-    fallback = _unmatched_explanation(language)
+    fallback = _unmatched_explanation(language, roman=standalone.detect_script(question) == "roman")
     if not has_llm_provider():
         return fallback
     metric_results, findings = _report_evidence_pack(db, company_id, classification.period_year)
@@ -1096,13 +1141,23 @@ def _answer_topic(
     if line_keys:
         answers = [
             _resolve_line_item(
-                results, key, classification.period_year, period_types, classification.period_type
+                results,
+                key,
+                classification.period_year,
+                period_types,
+                classification.period_type,
+                classification.period_month,
             )
             for key in line_keys
         ]
         drafts.append(draft_builder.draft_for_line_items(draft_language, answers))
     selected, _missing = _select_results(
-        results, metric_ids, classification.period_year, period_types, classification.period_type
+        results,
+        metric_ids,
+        classification.period_year,
+        period_types,
+        classification.period_type,
+        classification.period_month,
     )
     if selected:
         drafts.append(draft_builder.draft_for_metrics(draft_language, selected))
@@ -1221,6 +1276,7 @@ def _answer_source_of_value(
             classification.period_year,
             result_period_types(db, company_id, results),
             classification.period_type,
+            classification.period_month,
         )
         if answer.value is None or answer.period_end is None or answer.source_result is None:
             return _not_available(
@@ -1241,6 +1297,7 @@ def _answer_source_of_value(
             classification.period_year,
             result_period_types(db, company_id, results),
             classification.period_type,
+            classification.period_month,
         )
         if not selected:
             return _not_available(language, reason="no result for that figure has been saved")
@@ -1306,7 +1363,7 @@ def _answer_source_of_value(
     )
 
 
-def _answer_question(
+def _answer_question_inner(
     db: Session,
     company_id: str,
     question: str,
@@ -1367,7 +1424,18 @@ def _answer_question(
         # answer, never a generic knowledge paragraph (P09-035). A
         # named metric keeps the metric path below.
         return _answer_topic(db, company_id, question, classification, language, topic)
-    if classification.intent in ("definition", "unmatched") and not classification.metric_ids:
+    amount_question = any(
+        word in lowered_question
+        for word in ("how much", "how many", "kitna", "kitni", "کتنا", "کتنی")
+    )
+    if (
+        classification.intent in ("definition", "unmatched")
+        and not classification.metric_ids
+        and not amount_question
+    ):
+        # An amount question about this company is a value question:
+        # retrieved education text must never stand in for its figure
+        # (or for an honest not-available).
         knowledge = _knowledge_answer(
             tool_results or [], language, roman=standalone.detect_script(question) == "roman"
         )
@@ -1388,6 +1456,51 @@ def _answer_question(
     if classification.intent == "summary":
         return _answer_summary(db, company_id, question, classification, language)
     return _answer_unmatched(db, company_id, question, classification, language)
+
+
+def _script_match(explanation: VerifiedExplanation, question: str) -> VerifiedExplanation:
+    """Roman Urdu question, Roman Urdu answer — never Urdu script.
+
+    Draft answers already render Roman; this catches the plain
+    not-available/unmatched fallbacks built deep in a path that only
+    received the stored language ("ur"). Only claim-free fallback
+    text is replaced, so no verified figure or citation is touched.
+    """
+    if standalone.detect_script(question) != "roman":
+        return explanation
+    if explanation.claims or not re.search(r"[\u0600-\u06FF]", explanation.answer_text):
+        return explanation
+    if "دستیاب نہیں" in explanation.answer_text:
+        text = templates.not_available_text("ur", roman=True)
+    else:
+        text = templates.unmatched_text("ur", roman=True)
+    return explanation.model_copy(update={"answer_text": text})
+
+
+def _answer_question(
+    db: Session,
+    company_id: str,
+    question: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+    peer_company_ids: list[str] | None,
+    tool_results: list[ToolResult] | None = None,
+    scope_checked: bool = False,
+) -> VerifiedExplanation:
+    """Answer one classified question, script-matched to the question."""
+    return _script_match(
+        _answer_question_inner(
+            db,
+            company_id,
+            question,
+            classification,
+            language,
+            peer_company_ids,
+            tool_results=tool_results,
+            scope_checked=scope_checked,
+        ),
+        question,
+    )
 
 
 # --- Round 2 live wiring: planner+tools, conversation persistence,
@@ -1891,6 +2004,103 @@ def _save_answer(
     )
 
 
+_BARE_PERIOD_WORDS = frozenset(
+    {
+        "what",
+        "about",
+        "and",
+        "for",
+        "in",
+        "the",
+        "a",
+        "an",
+        "of",
+        "last",
+        "previous",
+        "prior",
+        "next",
+        "following",
+        "year",
+        "quarter",
+        "quarterly",
+        "annual",
+        "annually",
+        "instead",
+        "now",
+        "then",
+        "please",
+        "show",
+        "me",
+        "it",
+        "that",
+        "this",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
+        "pichla",
+        "pichlay",
+        "agla",
+        "saal",
+        "mein",
+        "aur",
+        "kya",
+        "hai",
+        "tha",
+        "thi",
+        "seh",
+        "mahi",
+    }
+)
+
+
+def _is_bare_period_followup(question: str) -> bool:
+    """True when the question only moves the period ("what about last year?").
+
+    A substantive question that merely mentions a period ("carbon
+    emissions last year") is not a bare follow-up and must never be
+    answered with a generic summary dump.
+    """
+    words = re.findall(r"[a-z']+", question.lower())
+    if not words:
+        return False
+    return all(word in _BARE_PERIOD_WORDS or word.isdigit() for word in words)
+
+
+def _is_referent_followup(question: str) -> bool:
+    """True when the question points back at the carried concept.
+
+    "What is it for the quarter ending December 2024?", "What is it
+    for this company?", Urdu/Roman equivalents, or a bare period
+    move. A new substantive topic is not a referent follow-up.
+    """
+    lowered = question.lower()
+    if any(
+        word in lowered for word in ("source", "filing", "evidence", "saboot", "ماخذ", "فائلنگ")
+    ):
+        return False
+    if _is_bare_period_followup(question):
+        return True
+    if re.search(r"\b(?:it|that|this)\b", lowered) and re.search(
+        r"\b(?:for|in|quarter|year|company|now)\b", lowered
+    ):
+        return True
+    if any(phrase in question for phrase in ("اس کمپنی", "یہ کتنا", "یہ کتنی", "اس کا", "اس کی")):
+        return True
+    return bool(
+        re.search(r"\b(?:yeh|ye|woh|wohi)\b.*\b(?:kitna|kitni|company)\b", lowered)
+        or "is company ke liye" in lowered
+    )
+
+
 def _answer_turn(
     db: Session,
     user: User,
@@ -1947,6 +2157,50 @@ def _answer_turn(
             tool_results=turn.tool_results,
             scope_checked=scope_checked,
         )
+    # Referent follow-up: "What is it for the quarter ending
+    # December 2024?" after a value answer, or "What is it for this
+    # company?" after a definition, asks the carried concept's value
+    # for the new period/company. The carried focal concepts are the
+    # referent; a new substantive topic never takes this branch.
+    if (
+        turn.company_id is not None
+        and turn.carried_concepts
+        and turn.classification.intent == "unmatched"
+        and _is_referent_followup(question)
+        and query_guard.classify_non_stock_query(question) is None
+    ):
+        carried = turn.carried_concepts
+        metric_ids = tuple(
+            dict.fromkeys(
+                "MET-014" if concept == "operating_cash_flow" else concept
+                for concept in carried
+                if concept.startswith("MET-") or concept == "operating_cash_flow"
+            )
+        )
+        line_keys = tuple(
+            concept
+            for concept in carried
+            if not concept.startswith("MET-") and concept != "operating_cash_flow"
+        )
+        if metric_ids or line_keys:
+            followup = _replace(
+                turn.classification,
+                intent="metric" if metric_ids else "line_item",
+                answer_kind="value",
+                metric_ids=metric_ids,
+                line_item_keys=line_keys,
+                concept_ids=carried,
+            )
+            return _answer_question(
+                db,
+                turn.company_id,
+                question,
+                followup,
+                language,
+                turn.peer_company_ids or None,
+                tool_results=turn.tool_results,
+                scope_checked=scope_checked,
+            )
     if query_guard.classify_non_stock_query(question) is None and (
         scope_checked or check_question_scope(question) is None
     ):
@@ -2010,10 +2264,18 @@ def _answer_turn(
         if turn.action == "compare" and classification.intent != "comparison":
             classification = _replace(classification, intent="comparison")
         elif (
-            turn.action in ("switch", "correction", "followup_date")
-            and classification.intent == "unmatched"
+            classification.intent == "unmatched"
             and not _is_profit_change_question(question)
+            and (
+                turn.action in ("switch", "correction")
+                or (turn.action == "followup_date" and _is_bare_period_followup(question))
+            )
         ):
+            # A bare company switch/correction or a bare period move
+            # summarises the new context. A substantive unmatched
+            # question that merely mentions a period ("carbon
+            # emissions last year") falls through to the honest
+            # unmatched answer, never a summary dump.
             classification = _replace(classification, intent="summary")
         return _answer_question(
             db,

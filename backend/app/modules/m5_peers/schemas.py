@@ -22,6 +22,9 @@ class PeerComparisonRequest(BaseModel):
         default_factory=list, max_length=50
     )
     selection_mode: Literal["manual", "automatic"] = "manual"
+    # Anchor target and peers on this period type; omitted prefers
+    # annual whenever the target has an annual statement.
+    period_type: Literal["annual", "quarterly"] | None = None
 
 
 class PeerComparisonResponse(BaseModel):

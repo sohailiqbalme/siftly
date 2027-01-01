@@ -42,6 +42,7 @@ def _stmt(
     durations: dict[str, ItemDuration] | None = None,
     version: int = 1,
     currency: str = "USD",
+    period_start: date | None = None,
 ) -> FinancialStatement:
     return FinancialStatement(
         statement_id=f"stmt-{period_end}-{version}",
@@ -55,6 +56,7 @@ def _stmt(
         filed_at=datetime(period_end.year, period_end.month, 28, tzinfo=UTC),
         items=dict(items),
         item_durations=durations or {},
+        period_start=period_start,
         version=version,
     )
 
@@ -168,6 +170,55 @@ def test_cumulative_without_predecessor_is_insufficient() -> None:
     ocf = _metric(results, "MET-014", date(2024, 6, 30))
     assert ocf.status == "insufficient_data"
     assert "cumulative" in ocf.reason.lower()
+
+
+def test_quarterly_cash_flow_duration_recorded_or_bounds_derived() -> None:
+    """Quarterly OCF/FCF compute with a recorded quarterly duration,
+    and with no item duration when the statement's recorded bounds
+    are one quarter; without bounds it fails closed, never guessed."""
+    items = dict(BASE, operating_cash_flow=D("45"), capital_expenditure=D("15"))
+    recorded = _stmt(
+        date(2024, 12, 31),
+        items,
+        period_type="quarterly",
+        durations={
+            key: ItemDuration(
+                kind="quarterly",
+                period_start=date(2024, 10, 1),
+                period_end=date(2024, 12, 31),
+                duration_days=91,
+            )
+            for key in ("operating_cash_flow", "capital_expenditure")
+        },
+    )
+    results = calculate_company_metrics(_company(), [recorded], [])
+    assert _metric(results, "MET-014", date(2024, 12, 31)).value == D("45")
+    assert _metric(results, "MET-015", date(2024, 12, 31)).value == D("30")
+
+    bounded = _stmt(
+        date(2024, 12, 31),
+        items,
+        period_type="quarterly",
+        period_start=date(2024, 10, 1),
+    )
+    results = calculate_company_metrics(_company(), [bounded], [])
+    assert _metric(results, "MET-014", date(2024, 12, 31)).value == D("45")
+    assert _metric(results, "MET-015", date(2024, 12, 31)).value == D("30")
+
+    unbounded = _stmt(date(2024, 12, 31), items, period_type="quarterly")
+    results = calculate_company_metrics(_company(), [unbounded], [])
+    ocf = _metric(results, "MET-014", date(2024, 12, 31))
+    assert ocf.status == "insufficient_data"
+    assert "duration" in ocf.reason.lower()
+
+    long_bounds = _stmt(
+        date(2024, 12, 31),
+        items,
+        period_type="quarterly",
+        period_start=date(2024, 1, 1),
+    )
+    results = calculate_company_metrics(_company(), [long_bounds], [])
+    assert _metric(results, "MET-014", date(2024, 12, 31)).status == "insufficient_data"
 
 
 def test_balance_sheet_item_never_subtracted() -> None:

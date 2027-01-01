@@ -1563,20 +1563,23 @@ def plain_reason(language: str, reason: str) -> str:
     return _text(language, key)
 
 
-def not_available_text(language: str, reason: str = "") -> str:
+def not_available_text(language: str, reason: str = "", *, roman: bool = False) -> str:
     """The not-available answer, with the reason when there is one.
 
     The reason is plain wording supplied by the caller; internal
     reasons go through `plain_reason` first and are never quoted raw.
+    A Roman Urdu question gets the Roman Urdu wording, never Urdu
+    script (script matching is part of the answer).
     """
+    effective = "roman" if roman else language
     if reason:
-        return _text(language, "not_available_reason").format(reason=reason)
-    return _text(language, "not_available")
+        return _text(effective, "not_available_reason").format(reason=reason)
+    return _text(effective, "not_available")
 
 
-def unmatched_text(language: str) -> str:
-    """The answer for a question matching no intent."""
-    return _text(language, "unmatched")
+def unmatched_text(language: str, *, roman: bool = False) -> str:
+    """The answer for a question matching no intent (script-matched)."""
+    return _text("roman" if roman else language, "unmatched")
 
 
 def greeting_text(language: str) -> str:

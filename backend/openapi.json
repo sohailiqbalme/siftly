@@ -8149,6 +8149,21 @@
             ],
             "title": "Selection Mode",
             "default": "manual"
+          },
+          "period_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "annual",
+                  "quarterly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Type"
           }
         },
         "additionalProperties": false,

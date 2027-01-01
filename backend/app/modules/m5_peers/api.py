@@ -108,47 +108,82 @@ def _latest_price_date(price_bars: list[PriceBar], period_end: date) -> date | N
 
 @dataclass
 class _PeerResultsIndex:
-    """One peer's metric results indexed once by (metric_id, period_end).
+    """One peer's metric results grouped by metric id.
 
-    `by_metric` maps each metric to its results by period end (first result
-    wins on a duplicate period); `latest` maps each metric to its latest
-    result overall, so matching is an O(1) lookup instead of a full scan
-    per metric.
+    A peer can hold an annual and a quarterly result for the same
+    metric (even the same period end), so matching must choose by
+    period type, never by whichever row was indexed first or ends
+    latest overall.
     """
 
-    by_metric: dict[str, dict[date, MetricResult]]
-    latest: dict[str, MetricResult]
+    by_metric: dict[str, list[MetricResult]]
 
 
 def _index_peer_results(results: list[MetricResult]) -> _PeerResultsIndex:
-    """Index peer results once by (metric_id, period_end) plus latest per metric."""
-    by_metric: dict[str, dict[date, MetricResult]] = {}
-    latest: dict[str, MetricResult] = {}
+    """Group peer results by metric id for period-aware matching."""
+    by_metric: dict[str, list[MetricResult]] = {}
     for result in results:
-        by_metric.setdefault(result.metric_id, {}).setdefault(result.period_end, result)
-        current = latest.get(result.metric_id)
-        if current is None or result.period_end > current.period_end:
-            latest[result.metric_id] = result
-    return _PeerResultsIndex(by_metric=by_metric, latest=latest)
+        by_metric.setdefault(result.metric_id, []).append(result)
+    return _PeerResultsIndex(by_metric=by_metric)
 
 
 def _matched_result(
-    index: _PeerResultsIndex, metric_id: str, target_period_end: date
+    index: _PeerResultsIndex,
+    metric_id: str,
+    target_period_end: date,
+    target_period_type: str = "annual",
 ) -> MetricResult | None:
-    """Match one metric to the target period, else the latest available period.
+    """Match one metric to the target's period type and period.
 
-    Previous-available reading (spec M5-07, D21): a gap does not break the
-    match, and the period difference is flagged on the comparison. A peer
-    with no result for the metric returns None and is excluded with a
-    reason instead of aborting the comparison (AUD-022).
+    Same period type first: the exact period end when the peer has
+    it, else the peer's latest result of that type (previous-
+    available reading, spec M5-07/D21; the period difference is
+    flagged on the comparison). A later quarter therefore never
+    displaces the annual peer figure in an annual comparison, and
+    vice versa. Only when the peer has no result of the target's
+    type at all is its latest other-type result returned, so the
+    comparison excludes it with the period-type reason named. A
+    peer with no result for the metric returns None and is excluded
+    with a reason instead of aborting the comparison (AUD-022).
+    Legacy results with no recorded period type stay eligible for
+    either type: their type cannot be disproved.
     """
-    by_period = index.by_metric.get(metric_id)
-    if by_period is None:
+    candidates = index.by_metric.get(metric_id)
+    if not candidates:
         return None
-    exact = by_period.get(target_period_end)
-    if exact is not None:
-        return exact
-    return index.latest[metric_id]
+    same_type = [
+        result for result in candidates if result.period_type in (None, target_period_type)
+    ]
+    pool = same_type or candidates
+    exact = [result for result in pool if result.period_end == target_period_end]
+    if exact:
+        typed = [result for result in exact if result.period_type == target_period_type]
+        return (typed or exact)[0]
+    latest_end = max(result.period_end for result in pool)
+    at_latest = [result for result in pool if result.period_end == latest_end]
+    typed = [result for result in at_latest if result.period_type == target_period_type]
+    return (typed or at_latest)[0]
+
+
+def _target_statement(
+    statements: list[FinancialStatement], period_type: str | None
+) -> FinancialStatement | None:
+    """The statement a peer comparison is anchored on.
+
+    An explicit annual/quarterly request anchors on the latest
+    statement of that type only. Unspecified prefers the latest
+    annual statement whenever one exists — a later quarterly slice
+    must not collapse an annual peer comparison into a quarterly
+    target no annual peer can match — and falls back to the latest
+    statement for a company with only quarterly data.
+    """
+    if period_type is not None:
+        pool = [s for s in statements if s.period_type == period_type]
+    else:
+        pool = [s for s in statements if s.period_type == "annual"] or list(statements)
+    if not pool:
+        return None
+    return max(pool, key=lambda s: (s.period_end, s.filed_at))
 
 
 def suggest_peers(db: Session, company_id: str) -> list[Company]:
@@ -251,14 +286,20 @@ def compare_peers(
     peer_company_ids: list[str],
     *,
     selection_mode: str = "manual",
+    period_type: str | None = None,
 ) -> PeerComparison:
     """Compare the target with the supplied peers on the M3 metric set (FR-8).
 
     `selection_mode="automatic"` is only accepted when the supplied ids
     are exactly the automatic cohort for this target — a manual list
-    can never be labelled automatic.
+    can never be labelled automatic. `period_type` ("annual" or
+    "quarterly") anchors target and peers on that period type;
+    unspecified prefers annual whenever the target has an annual
+    statement, so a later quarter never breaks the comparison.
     """
     if selection_mode not in ("manual", "automatic"):
+        raise PeerDomainError("validation_error", 422)
+    if period_type not in (None, "annual", "quarterly"):
         raise PeerDomainError("validation_error", 422)
     _validate_peer_list(target_company_id, peer_company_ids)
     target, target_results, target_bars, target_period_end, target_statements = (
@@ -323,11 +364,28 @@ def compare_peers(
             policy=policy,
         )
     cohort_json = json.dumps([member.model_dump(mode="json") for member in cohort])
-    target_statement = next(
-        (s for s in target_statements if s.period_end == target_period_end), None
-    )
+    target_statement = _target_statement(target_statements, period_type)
+    if target_statement is None:
+        raise PeerDomainError("insufficient_data", 422)
+    target_period_end = target_statement.period_end
+    target_period_type = target_statement.period_type
     target_period_results = [
-        result for result in target_results if result.period_end == target_period_end
+        result
+        for result in target_results
+        if result.period_end == target_period_end
+        and result.period_type in (None, target_period_type)
+    ]
+    # A typed result wins over a legacy untyped row for the same
+    # metric and period end.
+    typed_ids = {
+        result.metric_id
+        for result in target_period_results
+        if result.period_type == target_period_type
+    }
+    target_period_results = [
+        result
+        for result in target_period_results
+        if result.period_type == target_period_type or result.metric_id not in typed_ids
     ]
     metric_ids = sorted({result.metric_id for result in target_period_results})
     if not metric_ids:
@@ -343,7 +401,7 @@ def compare_peers(
         peer_inputs: list[PeerMetricInput] = []
         for peer, ticker, peer_index, peer_bars, unavailable_reason, peer_statements in peers:
             matched = (
-                _matched_result(peer_index, metric_id, target_period_end)
+                _matched_result(peer_index, metric_id, target_period_end, target_period_type)
                 if peer_index is not None
                 else None
             )
@@ -352,7 +410,9 @@ def compare_peers(
                     (
                         s
                         for s in peer_statements
-                        if matched is not None and s.period_end == matched.period_end
+                        if matched is not None
+                        and s.period_end == matched.period_end
+                        and s.period_type == (matched.period_type or target_period_type)
                     ),
                     None,
                 )
@@ -413,10 +473,15 @@ def compare_and_persist_peers(
     peer_company_ids: list[str],
     *,
     selection_mode: str = "manual",
+    period_type: str | None = None,
 ) -> tuple[str, PeerComparison]:
     """Compare the target with its peers and persist the run (new snapshot)."""
     comparison = compare_peers(
-        db, target_company_id, peer_company_ids, selection_mode=selection_mode
+        db,
+        target_company_id,
+        peer_company_ids,
+        selection_mode=selection_mode,
+        period_type=period_type,
     )
     snapshot_id = repository.save_comparison(db, comparison)
     return snapshot_id, comparison

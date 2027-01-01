@@ -37,6 +37,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Black-box QA re-test fixes (2027-01-01, candidate `3f5ae9c`): annual-anchored peer comparison despite a later quarter (explicit `period_type` honoured in API and assistant), explicit quarter-month selection, quarterly OCF/capex/FCF with recorded quarterly duration or quarter-length statement bounds (otherwise fail-closed), semantic meaning paraphrase resolution for margins/EPS/ROE/ROA/FCF/OCF/current-ratio/receivables across EN/Urdu/Roman Urdu with ambiguous/unrelated questions failing closed instead of substituting or dumping, conversation period-switch and definition-to-company referents, Roman Urdu script matching, plain XLSX cells with no raw machine tokens.
+
 - Black-box QA paraphrase/period fixes (2027-01-01, candidate `7d47cea`): action/meaning routing across EN/Urdu/Roman Urdu (no wrong-metric substitution for operations-cash, margin, sell-total, bottom-line, owe-lenders, EPS paraphrases), explicit annual-vs-quarterly period selection (quarterly no longer corrupts annual; latest quarter answers from the quarterly slice when its duration is recorded), Urdu/Roman advice decline in the question's script, profit-vs-cash polarity lead, Urdu follow-up keeping the value, exact money scale below 10,000, prerequisite answer instead of bare 422 for a known company with no validated statements, human evidence-status words. Regressions in `test_m8_qa_paraphrase_periods.py`.
 
 

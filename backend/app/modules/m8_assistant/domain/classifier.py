@@ -34,6 +34,8 @@ _METRIC_ALIASES: dict[str, tuple[str, ...]] = {
     "MET-008": ("roic", "return on invested capital"),
     "MET-011": ("debt to equity",),
     "MET-012": ("debt to assets",),
+    "MET-005": ("profit margin", "munafa margin", "منافع کا تناسب"),
+    "MET-009": ("liquidity ratio",),
     "MET-014": ("cash flow from operations", "operating cashflow"),
     "MET-015": ("fcf", "free cashflow"),
     "MET-020": ("p/e", "price to earnings", "pe ratio"),
@@ -141,21 +143,69 @@ _ANNUAL_WORDS = (
     "annual",
     "full year",
     "full-year",
+    "full financial year",
+    "financial year",
     "year ended",
     "year ending",
     "fiscal year",
     "سالانہ",
     "پورا سال",
+    "پورا مالی سال",
+    "پورے سال",
+    "مالی سال",
     "saalana",
+    "poora saal",
+    "mukammal saal",
 )
 _QUARTERLY_WORDS = (
     "quarter",
     "quarterly",
+    "three months",
     "سہ ماہی",
     "تین ماہ",
+    "تین مہینے",
     "seh mahi",
     "teen mah",
+    "teen mahine",
 )
+
+_MONTHS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (1, ("january", "jan", "جنوری")),
+    (2, ("february", "feb", "فروری")),
+    (3, ("march", "mar", "مارچ")),
+    (4, ("april", "apr", "اپریل")),
+    (5, ("may", "مئی")),
+    (6, ("june", "jun", "جون")),
+    (7, ("july", "jul", "جولائی")),
+    (8, ("august", "aug", "اگست")),
+    (9, ("september", "sept", "sep", "ستمبر")),
+    (10, ("october", "oct", "اکتوبر")),
+    (11, ("november", "nov", "نومبر")),
+    (12, ("december", "dec", "دسمبر")),
+)
+
+
+def _period_month(question: str) -> int | None:
+    """The explicitly named period-end month, or None.
+
+    A month counts only in a period context ("quarter ending June
+    2024", "June quarter", "year ended September 2024", "in June
+    2024"), so a modal "may" or a verb "march" is never a period.
+    The named month then selects that period end exactly: a June
+    quarter must never be answered from the December quarter.
+    """
+    lowered = question.lower()
+    for month, names in _MONTHS:
+        for name in names:
+            pattern = (
+                r"(?:quarter|ended|ending|month of|in|for|of)\s+"
+                r"(?:\d{1,2}\s+)?" + re.escape(name) + r"(?!\w)"
+                r"|(?<!\w)" + re.escape(name) + r"\s+(?:quarter|\d{4}\b)"
+                r"|(?:ended|ending)\s+\d{1,2}\s+" + re.escape(name) + r"(?!\w)"
+            )
+            if re.search(pattern, lowered):
+                return month
+    return None
 
 
 def _period_type(question: str) -> str | None:
@@ -196,6 +246,8 @@ class QuestionClassification:
     concept_ids: tuple[str, ...] = ()
     # Explicitly requested period type ("annual"/"quarterly"), if any.
     period_type: str | None = None
+    # Explicitly named period-end month (1-12), if any.
+    period_month: int | None = None
 
 
 def _metric_phrases() -> list[tuple[str, str]]:
@@ -319,6 +371,7 @@ def classify_question(question: str) -> QuestionClassification:
     lowered = question.lower()
     period_year = _period_year(lowered)
     period_type = _period_type(question)
+    period_month = _period_month(question)
     metric_ids = _match_metrics(lowered, _metric_phrases())
     # A margin named by qualifier + margin word in any language
     # ("خالص منافع مارجن") is that margin metric; it replaces any
@@ -344,6 +397,34 @@ def classify_question(question: str) -> QuestionClassification:
     for concept_id in concepts.action_concepts(question):
         if concept_id not in line_concepts:
             line_concepts = (*line_concepts, concept_id)
+    # Meaning resolution before generic tokens: a paraphrase's
+    # ingredient words ("sales", "profit", "cash") are not the
+    # answer. Semantic metrics join the named metrics; semantic
+    # lines join the line concepts/keys; generic ingredient lines
+    # are suppressed unless explicitly named by catalogue name
+    # ("net income and profit per share" asks for both).
+    semantic = concepts.semantic_concepts(question)
+    if semantic:
+        semantic_metrics = tuple(c for c in semantic if c.startswith("MET-"))
+        semantic_lines = tuple(c for c in semantic if not c.startswith("MET-"))
+        metric_ids = tuple(dict.fromkeys([*semantic_metrics, *metric_ids]))
+        explicit_lines = {
+            key
+            for key, names in (
+                ("revenue", ("revenue", "total revenue")),
+                ("net_income", ("net income", "net profit", "خالص آمدنی")),
+                ("cash_and_equivalents", ("cash balance", "cash on hand")),
+            )
+            if any(_contains_word(lowered, name) for name in names)
+        }
+        generic = {"revenue", "net_income", "cash", "cash_and_equivalents"}
+        line_concepts = tuple(c for c in line_concepts if c not in generic or c in explicit_lines)
+        line_keys = tuple(k for k in line_keys if k not in generic or k in explicit_lines)
+        for concept_id in semantic_lines:
+            if concept_id not in line_concepts:
+                line_concepts = (*line_concepts, concept_id)
+            if concept_id not in line_keys:
+                line_keys = (*line_keys, concept_id)
     if margin_ids:
         # The profit line inside a margin phrase is not also asked.
         line_concepts = tuple(c for c in line_concepts if c not in ("net_income", "cash"))
@@ -363,6 +444,7 @@ def classify_question(question: str) -> QuestionClassification:
             "answer_kind": kind,
             "concept_ids": concept_ids,
             "period_type": period_type,
+            "period_month": period_month,
         }
         fields.update(overrides)
         return QuestionClassification(**fields)  # type: ignore[arg-type]
@@ -406,17 +488,24 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=tuple(k for k in line_keys if k in named_concepts),
             concept_ids=tuple(named_concepts),
         )
+    if not metric_ids and concepts.ambiguous_derived_question(question):
+        # A derived-figure framing whose mechanism cannot be
+        # resolved: clarify/fail closed, never substitute the
+        # ingredient line (revenue, net income, cash balance).
+        return make("unmatched", "unmatched", metric_ids=(), line_item_keys=(), concept_ids=())
     if concepts.is_source_of_value(question) and (metric_ids or line_keys):
         intent: Intent = "metric" if metric_ids else "line_item"
         return make(intent, "source_of_value", line_item_keys=line_keys)
     # Cash semantics: action/meaning phrases win over the bare token.
-    if "operating_cash_flow" in line_concepts and "MET-015" not in metric_ids:
+    if "operating_cash_flow" in line_concepts and not any(
+        mid in metric_ids for mid in ("MET-015", "MET-016")
+    ):
         return make(
             "metric",
             "value",
-            metric_ids=("MET-014",),
+            metric_ids=tuple(dict.fromkeys(["MET-014", *metric_ids])),
             line_item_keys=(),
-            concept_ids=("MET-014",),
+            concept_ids=tuple(dict.fromkeys(["MET-014", *concept_ids])),
         )
     if "cash_and_equivalents" in line_concepts and not metric_ids:
         return make(
@@ -451,8 +540,8 @@ def classify_question(question: str) -> QuestionClassification:
         return make(
             "line_item",
             "value",
-            line_item_keys=("earnings_per_share",),
-            concept_ids=("earnings_per_share",),
+            line_item_keys=tuple(dict.fromkeys(["earnings_per_share", *line_keys])),
+            concept_ids=tuple(dict.fromkeys(["earnings_per_share", *concept_ids])),
         )
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
         return make("comparison", "peer_comparison")
