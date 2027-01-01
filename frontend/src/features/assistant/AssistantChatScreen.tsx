@@ -416,8 +416,16 @@ export function AssistantChatScreen({
                       setSelectedEntryId(entry.id);
                       setDrawerDetail({
                         title: `${ticker ?? t("assistant.heading")} · ${t("assistant.citationsHeading")} #${index + 1}`,
-                        source: figure.source,
-                        filingOrField: figure.filedDate ?? t("analysis.notAvailable"),
+                        source: figure.evidence?.source ?? figure.source,
+                        filingOrField:
+                          figure.evidence?.filingOrField ??
+                          figure.filedDate ??
+                          t("analysis.notAvailable"),
+                        exactLocation: figure.evidence?.filingOrField ?? null,
+                        formula: figure.evidence?.formula ?? null,
+                        inputs: figure.evidence?.inputs,
+                        sourceUrl: figure.evidence?.sourceUrl ?? null,
+                        linkReason: figure.evidence?.linkReason ?? null,
                         periodEnd: figure.filedDate ?? null,
                         statusLabel: entry.answer?.verifierPassed
                           ? t("assistant.evidenceStatusSupported")

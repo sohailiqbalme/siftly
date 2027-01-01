@@ -33,6 +33,8 @@ export interface EvidenceTraceDetail {
   fallbackUrl?: string | null;
   factKind?: string | null;
   linkLabel?: "access_restricted" | "provider_unavailable" | "deep_link_failed" | null;
+  /** Plain reason no source link is shown (unresolved/restricted). */
+  linkReason?: string | null;
 }
 
 const AUTHORIZED_EVIDENCE_HOSTS = ["sec.gov", "psx.com.pk", "treasury.gov", "bls.gov", "bea.gov"];
@@ -203,11 +205,17 @@ export function EvidenceDrawer({
           const fallbackUrl = safeUrl ? null : isSafeEvidenceUrl(detail.fallbackUrl);
           const href = safeUrl ?? fallbackUrl;
           if (!href) {
-            return detail.sourceUrl ? (
+            return (
               <p role="status" className="small muted">
-                {t("evidence.linkFallbackNote")}
+                {detail.linkReason
+                  ? t("evidence.noLinkNote", { reason: detail.linkReason })
+                  : detail.sourceUrl
+                    ? t("evidence.linkFallbackNote")
+                    : t("evidence.noLinkNote", {
+                        reason: t("evidence.noLinkReasonDefault"),
+                      })}
               </p>
-            ) : null;
+            );
           }
           const noteKey =
             detail.linkLabel === "access_restricted"

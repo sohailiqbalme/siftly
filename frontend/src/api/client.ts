@@ -678,6 +678,9 @@ function mapEvidence(
         formula?: string;
         inputs?: Record<string, string>;
         fact_kind?: string | null;
+        source_url?: string;
+        link_status?: string;
+        link_reason?: string;
       }
     | undefined,
 ): FigureEvidence {
@@ -703,6 +706,9 @@ function mapEvidence(
         ([key]) => key !== "share_price" && !key.endsWith(".share_price"),
       ),
     ),
+    sourceUrl: raw?.source_url ?? "",
+    linkStatus: raw?.link_status ?? "",
+    linkReason: raw?.link_reason ?? "",
   };
 }
 
@@ -877,7 +883,12 @@ function mapAssistantAnswer(data: {
     cited_evidence?: {
       source: string;
       filing_or_field: string;
+      formula?: string;
       inputs?: Record<string, string>;
+      fact_kind?: string | null;
+      source_url?: string;
+      link_status?: string;
+      link_reason?: string;
     }[];
   };
   history_id: string;
@@ -904,6 +915,7 @@ function mapAssistantAnswer(data: {
       value: Number.isNaN(parsed) ? null : parsed,
       source: `${evidence.source} · ${evidence.filing_or_field}`,
       filedDate: null,
+      evidence: mapEvidence(evidence),
     };
   });
   return {

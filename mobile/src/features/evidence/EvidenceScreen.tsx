@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { ThemedText as Text } from "../../theme/ThemedText";
 import { useTheme } from "../../theme/ThemeContext";
 import type { ThemeFonts } from "../../theme/ThemeContext";
@@ -184,6 +184,22 @@ export function EvidenceScreen({
           <Text style={styles.fieldValue}>
             {plainBackendText(evidence.filing_or_field, plainTextLabels(t))}
           </Text>
+          {evidence.source_url ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t("cover.fe06ConceptOpenOriginal")}
+              onPress={() => void Linking.openURL(evidence.source_url as string)}
+              style={({ pressed }: { pressed: boolean }) => pressedStyle(pressed)}
+            >
+              <Text style={styles.fieldValue}>{t("cover.fe06ConceptOpenOriginal")}</Text>
+            </Pressable>
+          ) : (
+            <Text accessibilityLiveRegion="polite" style={styles.fieldValue}>
+              {t("evidence.noLinkNote", {
+                reason: evidence.link_reason || t("evidence.noLinkReasonDefault"),
+              })}
+            </Text>
+          )}
           <Text style={styles.fieldLabel}>{t("evidence.formula")}</Text>
           <Text style={styles.fieldValue}>
             {plainBackendText(evidence.formula, plainTextLabels(t))}

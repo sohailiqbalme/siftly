@@ -13,6 +13,8 @@ export interface Figure {
   /** ISO date the filing was made, e.g. "2025-11-03". Null when the
    * backend gives no filing date — never an invented date. */
   filedDate: string | null;
+  /** Full evidence trace for the drawer, when the backend cited it. */
+  evidence?: FigureEvidence;
 }
 
 export interface CompanyListItem {
@@ -55,6 +57,10 @@ export interface FigureEvidence {
   inputs: Record<string, string>;
   /** RM-08: reported fact vs derived vs rule vs assumption vs explanation. */
   factKind?: FactKind | null;
+  /** Verified source link, or empty with a plain reason (never guessed). */
+  sourceUrl?: string;
+  linkStatus?: string;
+  linkReason?: string;
 }
 
 export interface ComputedMetric {

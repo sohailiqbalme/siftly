@@ -27,6 +27,8 @@ export function CompanyEvidenceModal({
         filingOrField: evidenceModal.evidence.filingOrField,
         exactLocation: evidenceModal.evidence.filingOrField,
         formula: evidenceModal.evidence.formula,
+        sourceUrl: evidenceModal.evidence.sourceUrl ?? null,
+        linkReason: evidenceModal.evidence.linkReason ?? null,
         inputs: evidenceModal.evidence.inputs,
         factKind: evidenceModal.evidence.factKind
           ? {
