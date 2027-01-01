@@ -327,6 +327,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "figure. The evidence shows the period and version used."
         ),
         "line_item_value": "{name} for the period ended {period_end}: {value}.",
+        "line_item_difference": "Difference between {first} and {second}: {value}.",
         "line_item_citation": "Reported in the filing. Source: {source}.",
         "line_item_unavailable": (
             "{name}: not available — this figure was not reported for the period checked."
@@ -769,6 +770,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "مدت اور ورژن دکھاتے ہیں۔"
         ),
         "line_item_value": "{name} برائے مدت اختتام {period_end}: {value}۔",
+        "line_item_difference": "{first} اور {second} کے درمیان فرق: {value}۔",
         "line_item_citation": "فائلنگ میں رپورٹ شدہ۔ ماخذ: {source}۔",
         "line_item_unavailable": (
             "{name}: دستیاب نہیں — یہ عدد جانچی گئی مدت کے لیے رپورٹ نہیں ہوا۔"
@@ -1124,6 +1126,7 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "Yeh mafrooza durust nahi hai — tasdeeq shuda shawahid darj zail hain."
         ),
         "line_item_value": "{name} baraye period ended {period_end}: {value}.",
+        "line_item_difference": "{first} aur {second} ke darmiyan farq: {value}.",
         "line_item_citation": "Filing mein reported. Source: {source}.",
         "line_item_unavailable": (
             "{name}: not available — yeh figure check kiye gaye period ke liye report nahi hua."
@@ -1919,6 +1922,25 @@ def line_item_value_line(
     return _text(language, "line_item_value").format(
         name=item.label(language),
         period_end=plain_date(period_end, language),
+        value=shown,
+    )
+
+
+def line_item_difference_line(
+    language: str,
+    first: LineItem,
+    second: LineItem,
+    difference: Decimal,
+    currency: str,
+) -> str:
+    """The number-statement line for the gap between two reported lines."""
+    if first.kind in ("money", "per_share") and currency:
+        shown = format_currency(difference, currency, language)
+    else:
+        shown = format_plain_number(difference)
+    return _text(language, "line_item_difference").format(
+        first=first.label(language),
+        second=second.label(language),
         value=shown,
     )
 

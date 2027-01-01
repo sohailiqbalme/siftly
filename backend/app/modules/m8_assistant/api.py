@@ -804,6 +804,15 @@ def _answer_line_items(
                 )
     roman = roman or standalone.detect_script(question) == "roman"
     draft = draft_builder.draft_for_line_items("roman" if roman else language, answers)
+    if len(answers) == 2 and concepts.wants_numeric_difference(question):
+        # Both figures and their gap: the difference is deterministic
+        # arithmetic on the two reported values of the same
+        # period/filing, never a third substituted figure.
+        difference = draft_builder.draft_for_line_item_difference(
+            "roman" if roman else language, answers[0], answers[1]
+        )
+        if difference is not None:
+            draft = draft_builder.merge_drafts(draft, difference)
     if len(answers) == 1:
         draft = _with_premise_correction(
             draft,
@@ -2315,6 +2324,50 @@ def _sibling_concept(question: str, carried: tuple[str, ...]) -> str | None:
     return None
 
 
+def _is_after_capex_followup(question: str) -> bool:
+    """True for a bare "after capex?" style follow-up.
+
+    In an operating-cash-flow thread that asks for the cash left
+    after capital spending (free cash flow), never the capex
+    amount itself. A question asking how much was spent is the
+    capex line and is not this follow-up.
+    """
+    lowered = question.lower()
+    if len(lowered.split()) > 7 or any(char.isdigit() for char in lowered):
+        return False
+    if any(word in lowered for word in ("spent", "kharcha kitna")) or re.search(
+        r"\bspend\b", lowered
+    ):
+        return False
+    after = any(word in lowered for word in ("after", "baad", "بعد"))
+    capex = any(
+        word in lowered
+        for word in (
+            "capex",
+            "capital expenditure",
+            "capital spending",
+            "equipment",
+            "machinery",
+            "مشینری",
+            "سرمایہ جاتی",
+            "saz o saman",
+        )
+    )
+    return after and capex
+
+
+def _is_source_followup(question: str, classification: QuestionClassification) -> bool:
+    """True when the question asks for the carried figure's source."""
+    if classification.answer_kind == "reference_followup":
+        return True
+    if concepts.is_source_of_value(question):
+        return True
+    lowered = question.lower()
+    return any(
+        word in lowered for word in ("source", "filing", "reference", "ماخذ", "حوالہ")
+    ) and any(word in lowered for word in ("it", "that", "this", "support", "اس", "یہ"))
+
+
 def _answer_turn(
     db: Session,
     user: User,
@@ -2334,6 +2387,40 @@ def _answer_turn(
             claims=[],
             cited_evidence=[],
             generated_at=datetime.now(UTC),
+        )
+    # After-capex follow-up in a cash-flow thread: the cash left
+    # after capital spending is free cash flow, never the capex
+    # amount. Without that carried context the bare question
+    # clarifies below instead of substituting capex.
+    if (
+        turn.company_id is not None
+        and _is_after_capex_followup(question)
+        and any(
+            concept in turn.carried_concepts
+            for concept in ("MET-014", "operating_cash_flow", "MET-015", "MET-016")
+        )
+    ):
+        turn.conversation.focal_concepts = ["MET-015"]
+        turn.conversation.topic = "metric"
+        repository.save_conversation(db, turn.conversation)
+        followup = _replace(
+            turn.classification,
+            intent="metric",
+            answer_kind="value",
+            metric_ids=("MET-015",),
+            line_item_keys=(),
+            concept_ids=("MET-015",),
+        )
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            followup,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+            roman=roman,
         )
     if turn.classification.answer_kind == "clarification":
         return VerifiedExplanation(
@@ -2515,6 +2602,50 @@ def _answer_turn(
             scope_checked=scope_checked,
             roman=roman,
         )
+    # Source follow-up: after a *value* answer it names that
+    # figure's actual filing locator; after a *definition* the
+    # educational path below names the verified reference for the
+    # carried formula. Neither is a generic evidence description.
+    if (
+        turn.company_id is not None
+        and turn.carried_concepts
+        and turn.conversation.topic in ("metric", "line_item")
+        and _is_source_followup(question, turn.classification)
+        and turn.classification.answer_kind != "source_of_value"
+    ):
+        carried = turn.carried_concepts
+        metric_ids = tuple(
+            dict.fromkeys(
+                "MET-014" if concept == "operating_cash_flow" else concept
+                for concept in carried
+                if concept.startswith("MET-") or concept == "operating_cash_flow"
+            )
+        )
+        line_keys = tuple(
+            concept
+            for concept in carried
+            if not concept.startswith("MET-") and concept != "operating_cash_flow"
+        )
+        if metric_ids or line_keys:
+            followup = _replace(
+                turn.classification,
+                intent="metric" if metric_ids else "line_item",
+                answer_kind="source_of_value",
+                metric_ids=metric_ids,
+                line_item_keys=line_keys,
+                concept_ids=carried,
+            )
+            return _answer_question(
+                db,
+                turn.company_id,
+                question,
+                followup,
+                language,
+                turn.peer_company_ids or None,
+                tool_results=turn.tool_results,
+                scope_checked=scope_checked,
+                roman=roman,
+            )
     if query_guard.classify_non_stock_query(question) is None and (
         scope_checked or check_question_scope(question) is None
     ):

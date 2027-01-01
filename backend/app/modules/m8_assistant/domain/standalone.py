@@ -180,6 +180,28 @@ _ROMAN_WORDS: frozenset[str] = frozenset(
         "ka",
         "ki",
         "ke",
+        "har",
+        "par",
+        "mila",
+        "mili",
+        "diya",
+        "gaya",
+        "gayi",
+        "baqi",
+        "wasooliyan",
+        "zimme",
+        "cheezon",
+        "bechi",
+        "seedhi",
+        "laagat",
+        "aakhri",
+        "darmiyan",
+        "upar",
+        "neeche",
+        "zyada",
+        "kamaya",
+        "saalon",
+        "pichle",
     }
 )
 # "select"/"company" alone are English too; they only count with the
@@ -760,7 +782,7 @@ def answer_educational_question(
         ]
         return _educational_answer(lines, evidence, language)
     if kind == "reference_followup":
-        targets = [c for c in (concepts or list(carried_concepts)) if c.startswith("MET-")]
+        targets = list(concepts or carried_concepts)
         if not targets:
             return _answer(
                 templates.standalone_text(language, "reference_followup_missing", roman=roman),
@@ -772,6 +794,19 @@ def answer_educational_question(
         for concept_id in targets:
             entry = catalogue.get(concept_id)
             if entry is None:
+                # Reported-line concept: its definition evidence
+                # carries the verified accounting-element reference.
+                line_evidence = _line_concept_evidence(concept_id, language, roman=roman)
+                if line_evidence is None:
+                    continue
+                ref_lines.append(
+                    templates.standalone_text(language, "reference_followup", roman=roman).format(
+                        name=_concept_name(language, concept_id, roman=roman),
+                        formula=line_evidence.formula,
+                        reference=line_evidence.inputs.get("verified_reference", ""),
+                    )
+                )
+                ref_evidence.append(line_evidence)
                 continue
             record_evidence = methodology_evidence(concept_id, entry.formula, entry.name)
             reference = (

@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA line-item/Urdu/peer fixes (candidate 8f23aa4)
+Last updated: 2027-01-01 by black-box QA resolve-or-clarify fixes (candidate 8720eef)
+
+## Black-box QA resolve-or-clarify fixes 2027-01-01
+
+- Independent QA on 8720eef (appendix 25/25, NO-GO: 5 fresh substitutions + peer dump + incomplete both-figures/after-capex/source follow-ups + Urdu OCF/receivables and June-quarter gaps) fixed at the shared mechanism, no QA sentence hard-coded: retained-earnings paraphrase (earlier-years profit still in equity, not paid out) is the retained line and ROE needs ratio wording (slice/fraction of owners' money); per-share contrast primary decides EPS vs DPS; direct cost of making what was sold is COGS; book/equity-per-share multiple is P/B before P/E; peer paraphrased metric (final-profit share) anchors to net margin and a specific unanchored peer figure clarifies instead of dumping; two figures compared numerically show both plus their verified difference; bare after-capex in an OCF thread is FCF; source follow-up names the actual filing after a value and the verified reference after a definition; Urdu OCF/receivables (incl. bare وصولیاں) and June-quarter receivables/margin EN/Urdu/Roman resolve to that exact period.
+- Regressions: fresh retained/ROE/contrast/COGS/book-multiple, peer-anchor, both-figures-difference, after-capex/source follow-up, Urdu/Roman and June-quarter cases in `test_m8_qa_paraphrase_periods.py`. Ledger counts unchanged.
 
 ## Black-box QA line-item/Urdu/peer fixes 2027-01-01
 

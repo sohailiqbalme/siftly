@@ -115,6 +115,25 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   figures. Line aliases (top line, COGS, tax charge, assets in
   total, share count) and Urdu OCF/June-revenue/ROE-definition
   wording resolve with the same parity as English/Roman Urdu.
+  Resolve-or-clarify is shared, never sentence-matched: profit from
+  earlier years still held in equity instead of paid out is retained
+  earnings (not ROE, which needs ratio wording such as a slice or
+  fraction of the owners' money); in a per-share contrast the figure
+  named before "as opposed to / rather than" is primary (earned is
+  EPS, paid out is DPS); the direct cost of making what was sold,
+  asked as an amount, is cost of goods sold (a share-of-sales
+  framing is the gross margin); a price multiple of book value or
+  equity per share is price-to-book, checked before price-to-
+  earnings; a peer question anchors to its paraphrased metric (a
+  final-profit share is net margin) and a specific unanchored peer
+  figure clarifies instead of dumping every metric; two figures
+  compared numerically show both and their verified difference; a
+  bare after-capex follow-up in an operating-cash-flow thread is
+  free cash flow; a source follow-up names the actual filing after
+  a value answer and the verified reference after a definition;
+  Urdu operating-cash-flow and receivables paraphrases (including
+  bare وصولیاں) and June-quarter receivables/margin in EN/Urdu/
+  Roman (including "June-2024") resolve to that exact period.
 - **M8-02 (FR-12, D2):** Cited answers. The answer shape reuses the
   existing shared contract `VerifiedExplanation` in
   `backend/app/contracts/assistant.py` (it already carries `answer_text`,

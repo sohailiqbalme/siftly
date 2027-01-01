@@ -173,10 +173,24 @@ def _apply_turn(state: ConversationState, question: str) -> TurnOutcome:
         )
         return TurnOutcome(switched, "correction" if correction else "switch", plan)
     year_match = _YEAR.search(clean)
-    if any(word in lowered for word in _LAST_YEAR_WORDS) and state.period_year is not None:
+    # Word-boundary match: "profits from previous years" names a
+    # retained-earnings mechanism, not a move to the previous period.
+    if (
+        any(
+            re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered)
+            for word in _LAST_YEAR_WORDS
+        )
+        and state.period_year is not None
+    ):
         followed = replace(state, period_year=state.period_year - 1, carried_claims=())
         return TurnOutcome(followed, "followup_date", plan)
-    if any(word in lowered for word in _NEXT_YEAR_WORDS) and state.period_year is not None:
+    if (
+        any(
+            re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered)
+            for word in _NEXT_YEAR_WORDS
+        )
+        and state.period_year is not None
+    ):
         followed = replace(state, period_year=state.period_year + 1, carried_claims=())
         return TurnOutcome(followed, "followup_date", plan)
     if correction and year_match is not None:

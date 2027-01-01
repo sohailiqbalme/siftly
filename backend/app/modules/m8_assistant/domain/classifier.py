@@ -91,6 +91,15 @@ _COMPARISON_WORDS: tuple[str, ...] = (
     "کمپنیوں کے مقابلے",
     "companiyon ke muqable",
     "ہم عصروں",
+    "middle peer",
+    "median peer",
+    "middle company",
+    "median company",
+    "typical peer",
+    "darmiyan wale peer",
+    "darmiyan wali company",
+    "وسط والی کمپنی",
+    "درمیانی کمپنی",
 )
 
 _DEFINITION_WORDS: tuple[str, ...] = (
@@ -246,7 +255,7 @@ def _period_month(question: str) -> int | None:
             pattern = (
                 r"(?:quarter|ended|ending|month of|in|for|of)\s+"
                 r"(?:\d{1,2}\s+)?" + re.escape(name) + r"(?!\w)"
-                r"|(?<!\w)" + re.escape(name) + r"\s+(?:quarter|\d{4}\b)"
+                r"|(?<!\w)" + re.escape(name) + r"[\s\-/]+(?:quarter|\d{4}\b)"
                 r"|(?:ended|ending)\s+\d{1,2}\s+" + re.escape(name) + r"(?!\w)"
                 # Urdu parity: "جون والی سہ ماہی", "2024 کے جون والی",
                 # "سہ ماہی جو جون میں ختم ہوئی" name the same period
@@ -494,6 +503,31 @@ def _has_amount_word(lowered: str) -> bool:
     return any(_contains_word(lowered, word) for word in _AMOUNT_WORDS)
 
 
+def _numeric_comparison_wording(lowered: str) -> bool:
+    """True when a comparison asks for figures and their gap.
+
+    "Both figures and the gap" / "by how much" is a value
+    comparison of two reported figures, not a definition of how
+    the concepts differ.
+    """
+    return _has_amount_word(lowered) or any(
+        _contains_word(lowered, word)
+        for word in (
+            "both",
+            "gap",
+            "more than",
+            "less than",
+            "farq kitna",
+            "kitna farq",
+            "kitna zyada",
+            "kitna kam",
+            "فرق کتنا",
+            "کتنا زیادہ",
+            "کتنا کم",
+        )
+    )
+
+
 def classify_question(question: str) -> QuestionClassification:
     """Classify a question into an intent, answer kind and concepts.
 
@@ -571,8 +605,16 @@ def classify_question(question: str) -> QuestionClassification:
                         "held at year end",
                         "cash in the bank",
                         "cash in bank",
+                        "sitting in the bank",
+                        "in the bank at",
+                        "bank at year end",
+                        "year-end bank",
+                        "closing cash",
+                        "ending cash",
                         "نقدی موجود",
                         "بینک میں نقدی",
+                        "بینک میں موجود",
+                        "سال کے آخر میں نقدی",
                     ),
                 ),
             )
@@ -616,6 +658,14 @@ def classify_question(question: str) -> QuestionClassification:
     if concepts.is_product_help(question):
         return make("unmatched", "product_help", metric_ids=(), line_item_keys=())
     if concepts.is_reference_followup(question):
+        if (metric_ids or line_keys) and not any(
+            _contains_word(lowered, word)
+            for word in ("book", "page", "formula", "kitab", "safha", "کتاب", "صفحہ", "فارمولا")
+        ):
+            # A named figure's source is its filing locator, not a
+            # methodology reference.
+            intent_named: Intent = "metric" if metric_ids else "line_item"
+            return make(intent_named, "source_of_value", line_item_keys=line_keys)
         return make("unmatched", "reference_followup")
     if concepts.is_language_followup(question):
         return make("unmatched", "language_followup")
@@ -694,15 +744,26 @@ def classify_question(question: str) -> QuestionClassification:
         ("operating_cash_flow" in line_concepts or "MET-014" in metric_ids)
         and ("cash_and_equivalents" in line_concepts or "cash_and_equivalents" in line_keys)
         and not peer_wording
-        and _has_amount_word(lowered)
+        and _numeric_comparison_wording(lowered)
     ):
         pair = ("cash_and_equivalents", "operating_cash_flow")
         return make("line_item", "value", metric_ids=(), line_item_keys=pair, concept_ids=pair)
+    # Two reported lines compared numerically ("receivables versus
+    # cash in the bank, by how much") show both figures; "versus"
+    # alone does not make it a peer comparison.
+    if (
+        not peer_wording
+        and _numeric_comparison_wording(lowered)
+        and len(line_keys) >= 2
+        and not metric_ids
+    ):
+        return make("line_item", "value", line_item_keys=line_keys[:2], concept_ids=line_keys[:2])
     named_concepts = [c for c in concept_ids if c != "cash"]
     pronoun_referent = bool(re.search(r"\b(?:it|that|this)\b", lowered))
     if (
         concepts.has_difference_wording(question)
         and not peer_wording
+        and not _numeric_comparison_wording(lowered)
         and (len(named_concepts) >= 2 or (len(named_concepts) == 1 and pronoun_referent))
     ):
         # Order concepts as the user named them, not by phrase length.
@@ -779,7 +840,11 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=(),
             concept_ids=tuple(dict.fromkeys(["MET-014", *concept_ids])),
         )
-    if "cash_and_equivalents" in line_concepts and not metric_ids:
+    if (
+        "cash_and_equivalents" in line_concepts
+        and not metric_ids
+        and set(line_keys) <= {"cash_and_equivalents"}
+    ):
         return make(
             "line_item",
             "value",
@@ -827,6 +892,14 @@ def classify_question(question: str) -> QuestionClassification:
                     "peer_comparison",
                     metric_ids=anchor,
                     concept_ids=tuple(dict.fromkeys([*anchor, *concept_ids])),
+                )
+            specific = [c for c in concept_ids if c != "cash"]
+            if specific:
+                # A peer question naming a specific figure that no
+                # peer metric anchors clarifies; it never dumps
+                # every compared metric as if that were the answer.
+                return make(
+                    "unmatched", "clarification", metric_ids=(), line_item_keys=(), concept_ids=()
                 )
         return make("comparison", "peer_comparison")
     if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):

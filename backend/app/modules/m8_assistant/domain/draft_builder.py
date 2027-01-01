@@ -279,6 +279,62 @@ def draft_for_line_items(language: str, answers: list[LineItemAnswer]) -> CitedD
     )
 
 
+def draft_for_line_item_difference(
+    language: str, first: LineItemAnswer, second: LineItemAnswer
+) -> CitedDraft | None:
+    """The verified gap between two reported lines of one period/filing.
+
+    Deterministic arithmetic on the two reported values only, with
+    both inputs in its Evidence record. Different periods or
+    filings never produce a gap: the caller then shows the two
+    figures alone rather than a misleading difference.
+    """
+    if (
+        first.value is None
+        or second.value is None
+        or first.period_end is None
+        or first.period_end != second.period_end
+        or first.source_result is None
+        or second.source_result is None
+        or first.source_result.evidence.filing_or_field
+        != second.source_result.evidence.filing_or_field
+    ):
+        return None
+    difference = abs(first.value - second.value)
+    source = first.source_result.evidence
+    evidence = Evidence(
+        source=source.source,
+        filing_or_field=source.filing_or_field,
+        formula=f"absolute difference between {first.item.key} and {second.item.key}",
+        inputs={
+            f"current.{first.item.key}": str(first.value),
+            f"current.{second.item.key}": str(second.value),
+        },
+        timestamp=source.timestamp,
+        version=source.version,
+        result=str(difference),
+        output_label="system_calculated",
+    )
+    currency = first.currency or second.currency
+    return CitedDraft(
+        statements=[
+            ExplanationStatement(
+                kind="number",
+                text=templates.line_item_difference_line(
+                    language, first.item, second.item, difference, currency
+                ),
+                value=str(difference),
+                evidence_index=0,
+            )
+        ],
+        evidence=[evidence],
+        contexts=[
+            DisplayContext(unit=currency, currency=currency, metric_name=first.item.label_en)
+        ],
+        periods=[first.period_end],
+    )
+
+
 def draft_for_definitions(language: str, results: list[MetricResult]) -> CitedDraft:
     """One definition line per metric, from its Evidence formula (no number claim)."""
     statements: list[ExplanationStatement] = []

@@ -227,7 +227,17 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "trade_receivables",
         "Trade receivables",
         "تجارتی وصولیاں",
-        ("trade receivables", "receivables", "گاہکوں سے وصولیاں", "grahakon se wasooliyan"),
+        (
+            "trade receivables",
+            "receivables",
+            "تجارتی وصولیاں",
+            "گاہکوں سے وصولیاں",
+            "وصولیاں",
+            "وصول ہونے والی رقم",
+            "grahakon se wasooliyan",
+            "wasooliyan",
+            "tijarati wasooliyan",
+        ),
     ),
     LineItem(
         "operating_expenses",

@@ -63,6 +63,7 @@ JUNE_QUARTERLY = {
     "operating_cash_flow": Decimal("20"),
     "capital_expenditure": Decimal("8"),
     "cash_and_equivalents": Decimal("95"),
+    "trade_receivables": Decimal("88"),
 }
 QUARTERLY = {
     **EXAMPLE_CURRENT,
@@ -839,3 +840,129 @@ def test_peer_anchor_gate_gross_expenses_and_profit_bills(qa_client: TestClient)
     text = general.json()["answer"]["answer_text"]
     assert "cash" in text.lower(), text
     assert "select" not in text.lower(), text
+
+
+def test_retained_roe_contrast_cogs_book_multiple_fresh(qa_client: TestClient) -> None:
+    """Fresh paraphrases: retained/ROE/EPS-contrast/COGS/P-B exact.
+
+    Fixture annual: retained 300, ROE 21.1%, EPS 12, DPS 3,
+    COGS 600, revenue 1000, price-to-book 2.00x, price-to-earnings
+    10.00x. The neighbouring figure must never substitute.
+    """
+    retained = _text(
+        qa_client,
+        "Profits accumulated over previous years and still held inside "
+        "the company instead of being distributed total how much?",
+    )
+    assert "$300" in retained and "21.1%" not in retained, retained
+    urdu_retained = _text(
+        qa_client, "پچھلے سالوں کا منافع ایکویٹی میں موجود ہے، تقسیم نہیں ہوا، کتنا ہے؟"
+    )
+    assert "300" in urdu_retained and "21.1%" not in urdu_retained, urdu_retained
+    roe = _text(qa_client, "Earnings were what fraction of shareholder capital?")
+    assert "21.1%" in roe and "$120" not in roe, roe
+    eps = _text(qa_client, "Per share, what was earned rather than distributed?")
+    assert "$12" in eps and "$3" not in eps, eps
+    dps = _text(qa_client, "What was paid out for each share, rather than earned?")
+    assert "$3" in dps and "$12" not in dps, dps
+    cogs = _text(qa_client, "How much did producing the goods that were sold cost directly?")
+    assert "$600" in cogs and "$1,000" not in cogs, cogs
+    book = _text(qa_client, "The share price is how many times equity per share?")
+    assert "2.00" in book and "10.00" not in book, book
+    earnings_multiple = _text(qa_client, "The share price is what multiple of earnings per share?")
+    assert "10.00" in earnings_multiple and "2.00" not in earnings_multiple, earnings_multiple
+
+
+def test_peer_paraphrased_metric_anchor_no_dump(qa_client: TestClient) -> None:
+    """Paraphrased peer metric anchors one metric; unanchored clarifies."""
+    peers = _text(
+        qa_client,
+        "Versus rival firms, is the bottom-line profit slice above the median?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in peers, peers
+    assert "Revenue growth" not in peers and "Gross margin" not in peers, peers
+    urdu = _text(
+        qa_client,
+        "حتمی منافع کا حصہ ساتھی کمپنیوں کے وسط سے اوپر ہے یا نیچے؟",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "10.0%" in urdu, urdu
+    unanchored = _text(qa_client, "Compare receivables with peers", peer_company_ids=list(PEER_IDS))
+    assert "Revenue growth" not in unanchored and "peer median" not in unanchored, unanchored
+
+
+def test_both_figures_and_difference(qa_client: TestClient) -> None:
+    """Two figures compared numerically show both and their gap."""
+    pair = _text(
+        qa_client,
+        "Operating cash inflow compared with year-end bank cash: show both and the gap.",
+    )
+    assert "$180" in pair and "$100" in pair and "$80" in pair, pair
+    assert "Difference between" in pair, pair
+    receivables = _text(qa_client, "Receivables versus cash in the bank, by how much?")
+    assert "$120" in receivables and "$100" in receivables and "$20" in receivables, receivables
+
+
+def test_after_capex_and_source_followups(qa_client: TestClient) -> None:
+    """After-capex in an OCF thread is FCF; source names the actual
+    filing after a value and the verified reference after a definition."""
+    first = _ask(qa_client, "What was the operating cash flow?")
+    assert "$180" in first["answer"]["answer_text"]
+    conversation_id = first["conversation"]["conversation_id"]
+    followup = _ask(qa_client, "And after capital spending?", conversation_id=conversation_id)
+    text = followup["answer"]["answer_text"]
+    assert "$120" in text and "$60" not in text, text
+    value_source = _ask(
+        qa_client, "Which source supports that figure?", conversation_id=conversation_id
+    )
+    source_text = value_source["answer"]["answer_text"]
+    assert "filing" in source_text.lower() and "accn-stmt-2024-1" in source_text, source_text
+    definition = qa_client.post("/api/v1/assistant/ask", json={"question": "What is net margin?"})
+    assert definition.status_code == 200, definition.text
+    definition_id = definition.json()["conversation"]["conversation_id"]
+    reference = qa_client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "Which source supports it?", "conversation_id": definition_id},
+    )
+    assert reference.status_code == 200, reference.text
+    reference_text = reference.json()["answer"]["answer_text"]
+    assert (
+        "Net margin" in reference_text and "Securities and Exchange Commission" in reference_text
+    ), reference_text
+
+
+def test_urdu_ocf_receivables_and_roman_script_fresh(qa_client: TestClient) -> None:
+    """Urdu OCF/receivables paraphrases resolve; Roman stays Roman."""
+    ocf = _text(qa_client, "کاروبار چلانے سے کتنی نقدی بنی؟")
+    assert "180" in ocf and "100" not in ocf, ocf
+    receivables = _text(qa_client, "خریداروں کے ذمے کتنا ادھار ہے؟")
+    assert "120" in receivables, receivables
+    bare = _text(qa_client, "وصولیاں کتنی باقی ہیں؟")
+    assert "120" in bare, bare
+    roman = _text(qa_client, "grahakon se kitni wasooliyan baqi hain?")
+    assert "$120" in roman, roman
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman), roman
+    roman_dps = _text(qa_client, "dividend har share par kitna mila?")
+    assert "$3" in roman_dps, roman_dps
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman_dps), roman_dps
+
+
+def test_june_quarter_receivables_and_margin(qa_client: TestClient) -> None:
+    """June quarter selects June (receivables 88, margin 5.0%), never
+    December (receivables 120, margin 10.0%) or the annual figure."""
+    for question in (
+        "Receivables for the quarter ended June 2024?",
+        "جون والی سہ ماہی میں وصولیاں کتنی تھیں؟",
+        "June wali seh mahi mein wasooliyan kitni theen?",
+    ):
+        text = _text(qa_client, question)
+        assert "$88" in text, (question, text)
+        assert "$120" not in text, (question, text)
+    for question in (
+        "Net margin for the June-2024 quarter?",
+        "جون والی سہ ماہی میں خالص منافع کی شرح کتنی تھی؟",
+    ):
+        text = _text(qa_client, question)
+        assert "5.0%" in text, (question, text)
+        assert "10.0%" not in text and "12.0%" not in text, (question, text)
