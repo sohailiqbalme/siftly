@@ -966,3 +966,163 @@ def test_june_quarter_receivables_and_margin(qa_client: TestClient) -> None:
         text = _text(qa_client, question)
         assert "5.0%" in text, (question, text)
         assert "10.0%" not in text and "12.0%" not in text, (question, text)
+
+
+def test_balance_lines_urdu_roman_fresh(qa_client: TestClient) -> None:
+    """Balance-sheet lines in Urdu/Roman: cash resources on a date
+    are the cash balance (100, not total assets 1500), goods held
+    for sale are inventory (150, not revenue), and past profit
+    kept inside is retained earnings (300, not net income 120)."""
+    cases = (
+        ("بیلنس شیٹ کی تاریخ پر نقد وسائل کتنے تھے؟", "100", "1,500"),
+        ("Balance sheet ki tareekh par naqad wasail kitne thay?", "$100", "$1,500"),
+        ("فروخت کے لیے رکھا ہوا مال کتنی مالیت کا ہے؟", "150", "1,000"),
+        ("Bikri ke liye rakha hua maal kitni qeemat ka hai?", "$150", "$1,000"),
+        ("گزشتہ منافع جو کمپنی کے اندر رہ گیا، وہ کتنا ہے؟", "300", "120"),
+        ("Pichla munafa jo company ke andar reh gaya, woh kitna hai?", "$300", "$120"),
+    )
+    for question, expected, forbidden in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+        assert forbidden not in text, (question, text)
+
+
+def test_arithmetic_operands_fcf_and_margins_fresh(qa_client: TestClient) -> None:
+    """X-minus-Y arithmetic: operating inflow minus capital
+    spending is FCF (120, never total assets), sales minus direct
+    costs in dollars is gross profit (400, not 40.0%), and the
+    same operands as a share/percent are the margins."""
+    fcf = _text(
+        qa_client,
+        "Receipts from operations less outlay on long-lived plant gives what amount?",
+    )
+    assert "$120" in fcf and "$1,500" not in fcf, fcf
+    gross_dollars = _text(qa_client, "Sales less direct making costs, in dollars, is what?")
+    assert "$400" in gross_dollars and "40.0%" not in gross_dollars, gross_dollars
+    gross_share = _text(
+        qa_client,
+        "Turnover minus cost of goods sold as a share of turnover is what percent?",
+    )
+    assert "40.0%" in gross_share and "$400" not in gross_share, gross_share
+    net_share = _text(qa_client, "Revenue minus all expenses divided by revenue is what percent?")
+    assert "12.0%" in net_share and "$120" not in net_share, net_share
+
+
+def test_peer_trigger_only_explicit_companies_fresh(qa_client: TestClient) -> None:
+    """Compared-with-sales is the own-company margin with no peer
+    cohort invented; an explicit peer spread with peers supplied
+    shows the labelled median/range."""
+    for question in (
+        "فروخت کے مقابلے میں حتمی منافع کا تناسب کیا ہے؟",
+        "Farokht ke muqable mein aakhri munafe ka tanasub kya hai?",
+        "Net profit compared with sales is what percent?",
+    ):
+        text = _text(qa_client, question)
+        assert "12.0%" in text, (question, text)
+        assert "peer median" not in text.lower(), (question, text)
+        assert "ہم عصر" not in text, (question, text)
+    spread = _text(
+        qa_client,
+        "How wide is the spread from lowest to highest peer net margin?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in spread, spread
+    assert "peer range minimum Net margin is 6.0%" in spread, spread
+    assert "peer range maximum Net margin is 20.0%" in spread, spread
+
+
+def test_cover_turnover_obligations_and_amounts_fresh(qa_client: TestClient) -> None:
+    """Interest multiple is cover (10x), bare turnover is revenue,
+    unqualified turnover ratio clarifies, obligations due within
+    a year are current liabilities (250, not the 2.0x ratio), and
+    liquid funds / uncollected buyer amounts / tax / interest
+    amounts resolve to their lines."""
+    cover = _text(qa_client, "Operating earnings are how many times the interest bill?")
+    assert "10" in cover and "$200" not in cover, cover
+    urdu_cover = _text(qa_client, "عملی منافع سود کے خرچ کا کتنا گنا ہے؟")
+    assert "10" in urdu_cover, urdu_cover
+    turnover = _text(qa_client, "Turnover for the year was how much?")
+    assert "$1,000" in turnover, turnover
+    ambiguous = _text(qa_client, "Turnover ratio kitna hai?")
+    assert "calculated figure" in ambiguous, ambiguous
+    obligations = _text(qa_client, "Amounts payable within the next twelve months total how much?")
+    assert "$250" in obligations and "2.0" not in obligations, obligations
+    roman_obligations = _text(qa_client, "Ek saal ke andar dene wale wajbat kitne hain?")
+    assert "$250" in roman_obligations, roman_obligations
+    ratio = _text(qa_client, "Can short-term assets cover bills due within a year, ratio?")
+    assert "2.0" in ratio, ratio
+    liquid = _text(qa_client, "How much in liquid funds does it hold?")
+    assert "$100" in liquid and "$1,500" not in liquid, liquid
+    uncollected = _text(qa_client, "Uncollected amounts from buyers total how much?")
+    assert "$120" in uncollected, uncollected
+    tax = _text(qa_client, "Income tax charged for the year was how much?")
+    assert "$40" in tax, tax
+    interest = _text(qa_client, "Interest cost for the year was how much?")
+    assert "$20" in interest, interest
+
+
+def test_negative_ocf_wording_and_profit_no_cash_ungated(qa_client: TestClient) -> None:
+    """Operations consuming cash is the operating cash flow, and
+    the profit-yet-no-cash mechanism answers with no company
+    selected in EN/Urdu/Roman."""
+    for question in (
+        "Did day-to-day trading consume cash overall?",
+        "Kya asal karobar ne naqdi kha li?",
+        "کیا بنیادی کاروبار نے نقدی استعمال کر لی؟",
+    ):
+        text = _text(qa_client, question)
+        assert "180" in text, (question, text)
+        assert "$100" not in text, (question, text)
+    for question in (
+        "How can earnings be positive while the bank account is empty?",
+        "Munafa hai lekin bank khaali hai, aisa kyun hota hai?",
+        "منافع ہے لیکن بینک خالی ہے، ایسا کیوں ہوتا ہے؟",
+    ):
+        response = qa_client.post("/api/v1/assistant/ask", json={"question": question})
+        assert response.status_code == 200, response.text
+        text = response.json()["answer"]["answer_text"]
+        assert "cash" in text.lower() or "نقد" in text, (question, text)
+        assert "select a company" not in text.lower(), (question, text)
+
+
+def test_conversation_minus_capex_bank_balance_and_switch_fresh(
+    qa_client: TestClient,
+) -> None:
+    """Minus-capex in an OCF thread is FCF; bank balance resolves;
+    switching company with the same bank-balance question answers
+    the new company's cash, never the stale capex referent.
+    Margin siblings swap by cost scope."""
+    first = _ask(qa_client, "What was the operating cash flow?")
+    conversation_id = first["conversation"]["conversation_id"]
+    minus = _ask(qa_client, "Minus equipment spending?", conversation_id=conversation_id)
+    text = minus["answer"]["answer_text"]
+    assert "$120" in text and "$60" not in text, text
+    bank = _ask(qa_client, "Bank balance instead?", conversation_id=conversation_id)
+    bank_text = bank["answer"]["answer_text"]
+    assert "$100" in bank_text, bank_text
+    switched = _ask(
+        qa_client,
+        "Same bank-balance question for this company?",
+        company_id=PEER_IDS[0],
+        conversation_id=conversation_id,
+    )
+    switched_text = switched["answer"]["answer_text"]
+    assert "$100" in switched_text, switched_text
+    assert "Capital expenditure" not in switched_text, switched_text
+    margin_first = _ask(qa_client, "What was the gross margin?")
+    margin_id = margin_first["conversation"]["conversation_id"]
+    after_all = _ask(qa_client, "And after all costs?", conversation_id=margin_id)
+    assert "12.0%" in after_all["answer"]["answer_text"], after_all
+    before_tax = _ask(qa_client, "Share before interest and tax?", conversation_id=margin_id)
+    assert "20.0%" in before_tax["answer"]["answer_text"], before_tax
+
+
+def test_june_quarter_fresh_phrasings(qa_client: TestClient) -> None:
+    """June-quarter phrasings in any order/script select June
+    (revenue 200, margin 5.0%, receivables 88), never December."""
+    revenue = _text(qa_client, "2024 June quarter ki farokht kitni thi?")
+    assert "$200" in revenue and "$300" not in revenue, revenue
+    margin = _text(qa_client, "June-2024 quarter net margin?")
+    assert "5.0%" in margin and "10.0%" not in margin, margin
+    receivables = _text(qa_client, "2024 جون سہ ماہی میں وصولیاں کتنی تھیں؟")
+    assert "$88" in receivables and "$120" not in receivables, receivables

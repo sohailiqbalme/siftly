@@ -90,18 +90,30 @@ class ConversationStore:
         return self._states.pop((owner_id, thread_id), None) is not None
 
 
-def _focal_after_turn(state: ConversationState, plan: QueryPlan, action: str) -> tuple[str, ...]:
+def _focal_after_turn(
+    state: ConversationState, plan: QueryPlan, action: str, question: str = ""
+) -> tuple[str, ...]:
     """Focal concepts after one turn: explicit concepts win, follow-ups keep.
 
     A concept comparison naming one new concept keeps the carried one
     first ("how is it different from ROA" after ROE). Reference and
     language follow-ups keep the carried concepts untouched. Clearing
     the company or switching to product help drops stale concepts; a
-    new named concept replaces the old topic.
+    new named concept replaces the old topic. Switching company with
+    no named concept and no explicit referent ("same question / what
+    is it for this company") also drops the old company's referent,
+    so a stale metric can never answer for the new company.
     """
     if action == "clear" or plan.answer_intent == "product_help":
         return ()
     named = tuple(c for c in plan.concept_ids if c != "cash")
+    if action in ("switch", "correction", "compare") and not named:
+        lowered = question.lower()
+        referent = bool(re.search(r"\b(?:same|it|that|this|yehi|wohi)\b", lowered)) or any(
+            word in question for word in ("یہی", "اسی", "وہی")
+        )
+        if not referent:
+            return ()
     if plan.answer_intent in ("reference_followup", "language_followup"):
         return state.focal_concepts
     if plan.answer_intent == "concept_comparison" and len(named) == 1:
@@ -115,7 +127,7 @@ def _focal_after_turn(state: ConversationState, plan: QueryPlan, action: str) ->
 def apply_turn(state: ConversationState, question: str) -> TurnOutcome:
     """Apply one turn and update the focal concepts (see _apply_turn)."""
     outcome = _apply_turn(state, question)
-    focal = _focal_after_turn(state, outcome.plan, outcome.action)
+    focal = _focal_after_turn(state, outcome.plan, outcome.action, question)
     language_kind = outcome.state.language_kind
     if outcome.plan.answer_intent == "language_followup":
         requested = concepts.requested_language(question)

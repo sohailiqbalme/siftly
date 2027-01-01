@@ -1947,11 +1947,29 @@ def _resolve_turn(
     conversation = _load_conversation(db, user, conversation_id)
     carried_company_id = conversation.company_id
     carried_label = conversation.company_label
+    ui_switched = (
+        request_company_id is not None
+        and carried_company_id is not None
+        and request_company_id != carried_company_id
+    )
     if request_company_id is not None and request_company_id != carried_company_id:
         # The UI selection changed: it becomes the carried company
         # unless the question itself names another one.
         carried_company_id = request_company_id
         carried_label = _company_label(db, request_company_id)
+    # A company switch drops the old company's referent and peer
+    # cohort unless the question explicitly carries it over ("same
+    # question for this company") or names a new concept itself.
+    # A stale focal metric must never answer for the new company.
+    focal_concepts = tuple(conversation.focal_concepts or [])
+    if ui_switched:
+        named = tuple(c for c in classify_question(question).concept_ids if c != "cash")
+        lowered_q = question.lower()
+        referent = bool(re.search(r"\b(?:same|it|that|this|yehi|wohi)\b", lowered_q)) or any(
+            word in question for word in ("یہی", "اسی", "وہی")
+        )
+        if not named and not referent:
+            focal_concepts = ()
     carried_period = conversation.period_year
     if carried_period is None and carried_company_id is not None:
         try:
@@ -1973,14 +1991,18 @@ def _resolve_turn(
         topic=conversation.topic,
         language_kind=conversation.language_kind,
         expertise=conversation.expertise,
-        focal_concepts=tuple(conversation.focal_concepts or []),
+        focal_concepts=focal_concepts,
     )
     outcome = apply_turn(state, question)
     plan = outcome.plan
     action = outcome.action
     company_id: str | None = carried_company_id
     label: str | None = carried_label
-    peer_ids: list[str] = list(request_peer_ids or conversation.peer_company_ids)
+    peer_ids: list[str] = list(
+        request_peer_ids
+        if request_peer_ids is not None
+        else ([] if ui_switched else conversation.peer_company_ids)
+    )
     named_unstored: str | None = None
     if action == "clear":
         company_id = None
@@ -2008,6 +2030,11 @@ def _resolve_turn(
     period_year = classification.period_year or outcome.state.period_year
     if classification.period_type == "quarterly" and classification.period_year is None:
         # "Latest quarter" means the newest quarter there is; the
+        # carried annual year must not filter it away.
+        period_year = None
+    if classification.period_month is not None and classification.period_year is None:
+        # An explicit period-end month with no year ("June
+        # quarter") selects the latest such period end; the
         # carried annual year must not filter it away.
         period_year = None
     if _is_profit_change_question(question) and classification.period_year is None:
@@ -2281,12 +2308,50 @@ def _sibling_concept(question: str, carried: tuple[str, ...]) -> str | None:
         return None
     if not any(
         word in lowered
-        for word in ("one", "wala", "wali", "about", "aur", "والا", "والی", "اب", "what")
+        for word in (
+            "one",
+            "wala",
+            "wali",
+            "about",
+            "aur",
+            "والا",
+            "والی",
+            "اب",
+            "what",
+            "and",
+            "after",
+            "share",
+            "before",
+            "baad",
+            "بعد",
+            "پہلے",
+        )
     ):
         return None
     qualifier: str | None = None
     for name, cues in (
-        ("gross", ("gross", "majmooi", "مجموعی")),
+        # Cost-scope qualifiers swap the margin family member:
+        # after all costs is net, before interest/tax is
+        # operating, direct costs only is gross.
+        (
+            "net",
+            (
+                "after all costs",
+                "after all expenses",
+                "تمام اخراجات کے بعد",
+                "tamam kharchon ke baad",
+            ),
+        ),
+        (
+            "operating",
+            (
+                "before interest and tax",
+                "before interest",
+                "سود اور ٹیکس سے پہلے",
+                "sood aur tax se pehle",
+            ),
+        ),
+        ("gross", ("direct costs", "direct cost", "gross", "majmooi", "مجموعی")),
         ("operating", ("operating", "amli", "عملی", "آپریٹنگ")),
         ("net", ("net", "khalis", "خالص")),
         ("free", ("free", "aazad", "آزاد")),
@@ -2339,7 +2404,10 @@ def _is_after_capex_followup(question: str) -> bool:
         r"\bspend\b", lowered
     ):
         return False
-    after = any(word in lowered for word in ("after", "baad", "بعد"))
+    after = any(
+        word in lowered
+        for word in ("after", "baad", "بعد", "minus", "less", "subtract", "ghata", "منہا")
+    )
     capex = any(
         word in lowered
         for word in (
@@ -2563,6 +2631,52 @@ def _answer_turn(
             scope_checked=scope_checked,
             roman=roman,
         )
+    # Spread/range/median asked with a peer cohort supplied in the
+    # request is that cohort's comparison for the anchored metric
+    # ("spread lowest to highest for final margin"), never an
+    # own-company dump. Without supplied peers or an explicit
+    # peer trigger, a spread question stays own-company.
+    if (
+        turn.company_id is not None
+        and turn.peer_company_ids
+        and turn.classification.intent in ("metric", "definition", "unmatched")
+        and any(
+            word in question.lower()
+            for word in (
+                "spread",
+                "range",
+                "median",
+                "lowest to highest",
+                "highest to lowest",
+                "above or below",
+                "وسط",
+                "darmiyan",
+            )
+        )
+    ):
+        anchor = turn.classification.metric_ids or concepts.peer_anchor_metric_ids(question)
+        if not anchor:
+            anchor = tuple(c for c in turn.carried_concepts if c.startswith("MET-"))
+        if anchor:
+            followup = _replace(
+                turn.classification,
+                intent="comparison",
+                answer_kind="peer_comparison",
+                metric_ids=anchor,
+                line_item_keys=(),
+                concept_ids=anchor,
+            )
+            return _answer_question(
+                db,
+                turn.company_id,
+                question,
+                followup,
+                language,
+                turn.peer_company_ids or None,
+                tool_results=turn.tool_results,
+                scope_checked=scope_checked,
+                roman=roman,
+            )
     # Bare "what is <metric>?" with a company selected asks that
     # company's figure (free cash flow included), not a definition
     # alone. An explicit meaning/formula question stays a definition.

@@ -404,3 +404,13 @@ real-company seed data beyond the test fixtures.
   (D37), classification (D38), cited answers (D39), scope-guard wiring
   (D40), history (D41), voice (D42), languages (D43), API shape (D44).
   All `TODO(supervisor)`.
+
+- **Resolve-or-clarify (7018856 QA).** Balance-sheet lines in Urdu/Roman,
+  X-minus-Y arithmetic operands (FCF, gross/net dollars vs margin share),
+  explicit peer/compare-companies trigger only (compared-with-sales is the
+  own-company margin), stale-referent clearing on company switch,
+  interest cover vs amount, turnover revenue vs ratio clarification,
+  negative-OCF wording, current liabilities vs ratio, liquid
+  funds/receivables/tax/interest amounts, ungated profit-no-cash
+  mechanism, and June-quarter month-year parity resolve the exact
+  concept or clarify — never a neighbouring line or an invented cohort.

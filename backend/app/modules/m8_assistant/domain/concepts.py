@@ -114,6 +114,12 @@ LINE_CONCEPTS: tuple[Concept, ...] = (
             "نقدی کتنی موجود",
             "پاس کتنی نقدی",
             "بینک میں کتنی نقدی",
+            "bank balance",
+            "liquid funds",
+            "cash resources",
+            "بینک بیلنس",
+            "نقد وسائل",
+            "naqad wasail",
         ),
     ),
     Concept(
@@ -301,8 +307,32 @@ _POSSESSIVE_VALUE = re.compile(
 )
 
 
+def _phrase_pattern(phrase: str) -> str:
+    """Whole-phrase pattern, tolerant of Urdu plural/oblique suffixes.
+
+    Urdu nouns take attached suffixes (حصص دار → حصص داروں, کمپنی →
+    کمپنیوں, گاہک → گاہکوں); a strict word boundary after the stem
+    would miss every possessive/plural form, which is how the
+    owners'-money and peer-company cues failed in Urdu script.
+    """
+    suffix = r"(?:وں|اں|یں|ؤں)?" if re.search(r"[\u0600-\u06FF]", phrase) else ""
+    body = re.escape(phrase).replace(r"\ ", r"[\s\-]+")
+    return r"(?<!\w)" + body + suffix + r"(?!\w)"
+
+
+_PATTERN_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _compiled(phrase: str) -> re.Pattern[str]:
+    pattern = _PATTERN_CACHE.get(phrase)
+    if pattern is None:
+        pattern = re.compile(_phrase_pattern(phrase))
+        _PATTERN_CACHE[phrase] = pattern
+    return pattern
+
+
 def _contains(lowered: str, phrase: str) -> bool:
-    return re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", lowered) is not None
+    return _compiled(phrase).search(lowered) is not None
 
 
 def match_line_concepts(question: str) -> tuple[str, ...]:
@@ -325,8 +355,7 @@ def match_line_concepts(question: str) -> tuple[str, ...]:
             continue
         if _contains(remaining, phrase):
             matched.append(concept_id)
-            remaining = re.sub(
-                r"(?<!\w)" + re.escape(phrase) + r"(?!\w)",
+            remaining = _compiled(phrase).sub(
                 lambda m: " " * len(m.group(0)),
                 remaining,
             )
@@ -355,7 +384,19 @@ def is_profit_cash_explanation(question: str) -> bool:
         return True
     lowered = question.lower()
     profit_word = _has_any(
-        lowered, ("profit", "profitable", "earnings", "منافع", "munafa", "munafe")
+        lowered,
+        (
+            "profit",
+            "profitable",
+            "earnings",
+            "positive earnings",
+            "in profit",
+            "منافع",
+            "munafa",
+            "munafe",
+            "kamai",
+            "کمائی",
+        ),
     )
     cash_trouble = _has_any(
         lowered,
@@ -363,6 +404,7 @@ def is_profit_cash_explanation(question: str) -> bool:
             "pay its bills",
             "pay the bills",
             "pay bills",
+            "pay suppliers",
             "struggle to pay",
             "struggling to pay",
             "cannot pay",
@@ -376,10 +418,29 @@ def is_profit_cash_explanation(question: str) -> bool:
             "short of cash",
             "cash shortage",
             "cash crunch",
+            "empty bank",
+            "bank account is empty",
+            "bank is empty",
+            "bank empty",
+            "no money in the bank",
+            "nothing in the bank",
+            "cashless",
             "بل ادا",
             "نقدی کی کمی",
+            "نقدی نہیں",
+            "پیسہ نہیں",
+            "بینک خالی",
+            "خالی بینک",
+            "ادا نہیں کر",
             "bill ada",
             "naqdi ki kami",
+            "naqdi nahi",
+            "paisa nahi",
+            "bank khaali",
+            "bank khali",
+            "khaali bank",
+            "ada nahi kar",
+            "suppliers ko ada",
         ),
     )
     return profit_word and cash_trouble
@@ -540,6 +601,16 @@ _OPERATIONS_WORDS = (
     "rozana ka karobar",
     "bunyadi kaam",
     "asal kaam kaj",
+    "roz ke karobar",
+    "rozana ke karobar",
+    "daily business",
+    "ordinary business",
+    "core trading activities",
+    "trading operations",
+    "business operations",
+    "main operations",
+    "اصل کام کاج",
+    "روز کے کاروبار",
 )
 _FLOW_WORDS = (
     "generated",
@@ -644,14 +715,56 @@ _FLOW_WORDS = (
     "paida hua",
     "nikli",
     "nikla",
+    # Negative-flow wording: operations consuming/using up cash is
+    # the operating cash flow's sign, never the cash balance.
+    "use up",
+    "used up",
+    "uses up",
+    "consume",
+    "consumed",
+    "consumes",
+    "eat up",
+    "ate up",
+    "eaten",
+    "outflow",
+    "cash outflow",
+    "went out",
+    "gone out",
+    "kha gayi",
+    "kha gaya",
+    "kha li",
+    "istemal kar li",
+    "istemal kiya",
+    "bana",
+    "bani",
+    "کھا گئی",
+    "کھا گیا",
+    "استعمال کر لی",
+    "استعمال کیا",
+    "باہر چلی گئی",
+    "ختم کر دی",
 )
 _MARGIN_QUALIFIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("MET-016", ("free cash flow", "آزاد نقد بہاؤ")),
-    ("MET-005", ("net", "خالص", "bottom line", "bottom-line", "khalis", "saaf")),
+    (
+        "MET-005",
+        (
+            "net",
+            "خالص",
+            "حتمی",
+            "bottom line",
+            "bottom-line",
+            "khalis",
+            "saaf",
+            "final",
+            "aakhri",
+            "aakhir",
+        ),
+    ),
     ("MET-003", ("gross", "مجموعی", "majmooi")),
-    ("MET-004", ("operating", "عملی", "آپریٹنگ")),
+    ("MET-004", ("operating", "عملی", "آپریٹنگ", "amli")),
 )
-_MARGIN_WORDS = ("margin", "مارجن", "تناسب", "حاشیہ")
+_MARGIN_WORDS = ("margin", "مارجن", "تناسب", "حاشیہ", "tanasub", "nisbat", "نسبت")
 # A profit *rate* (شرح / sharah) is a margin, exactly like the word
 # margin: "خالص منافع کی شرح" is the net margin, never the net-income
 # line inside it. The rate word only counts beside a profit word, so
@@ -779,11 +892,53 @@ def action_concepts(question: str) -> tuple[str, ...]:
         "سال کے آخر میں",
         "مدت کے آخر میں",
         "بینک میں موجود",
+        # Balance-sheet-date / resources wording: cash resources on
+        # a date are the cash balance, never total assets.
+        "balance sheet",
+        "balance-sheet",
+        "on that date",
+        "at that date",
+        "resources",
+        "liquid funds",
+        "readily available",
+        "bank balance",
+        "بیلنس شیٹ",
+        "تاریخ پر",
+        "وسائل",
+        "بینک بیلنس",
+        "balance sheet ki tareekh",
+        "tareekh par",
+        "wasail",
+        "bank balance kitna",
+    )
+    explicit_balance = _has_any(
+        lowered,
+        (
+            "on hand",
+            "in hand",
+            "held",
+            "in the bank",
+            "bank balance",
+            "at year end",
+            "year-end",
+            "closing cash",
+            "ending cash",
+            "موجود",
+            "بینک میں",
+            "بینک بیلنس",
+            "mojood",
+            "maujood",
+            "bank mein",
+        ),
     )
     if (
         (_has_any(lowered, _CASH_WORDS) or _has_any(lowered, _MONEY_WORDS))
         and _has_any(lowered, balance_cues)
         and not _has_any(lowered, _CAPEX_CUES)
+        # A flow question that merely mentions resources/a date is
+        # the flow; only an explicit held/bank balance beside the
+        # flow asks for both figures.
+        and ("operating_cash_flow" not in found or explicit_balance)
     ):
         found.append("cash_and_equivalents")
     return tuple(found)
@@ -918,6 +1073,19 @@ _SHARE_OF_WORDS = (
     "har 100",
     "fi sad",
     "فیصد حصہ",
+    "تناسب",
+    "tanasub",
+    "divided by",
+    "over sales",
+    "over revenue",
+    "over turnover",
+    "تقسیم",
+    "batta",
+    "ke muqable",
+    "کے مقابلے",
+    "compared with sales",
+    "compared to sales",
+    "relative to sales",
 )
 _LEFT_WORDS = (
     "left",
@@ -1029,6 +1197,8 @@ _NET_MARGIN_CUES = (
     "after tax",
     "after interest",
     "all costs",
+    "all expenses",
+    "total expenses",
     "final profit",
     "saaf munafa",
     "khalis munafa",
@@ -1088,6 +1258,37 @@ _CAPEX_CUES = (
     "equipment purchases",
     "plant purchases",
     "new machinery",
+    # Arithmetic operand wording: spending/outlay/purchases on
+    # long-lived or fixed assets is the capex leg of free cash
+    # flow, never total assets.
+    "long-lived assets",
+    "long lived assets",
+    "long-term assets",
+    "long term assets",
+    "durable assets",
+    "asset purchases",
+    "purchases of assets",
+    "spending on assets",
+    "outlay on assets",
+    "investment in assets",
+    "spending on plant",
+    "outlay on plant",
+    "spending on equipment",
+    "outlay on equipment",
+    "purchases of plant",
+    "purchases of equipment",
+    "equipment spending",
+    "plant spending",
+    "machinery spending",
+    "طویل مدتی اثاثے",
+    "طویل مدتی اثاثوں",
+    "اثاثوں پر خرچ",
+    "مشینری پر خرچ",
+    "taweel mudati asase",
+    "taweel mudati asason",
+    "asason par kharcha",
+    "machinery par kharcha",
+    "saz o saman par kharcha",
 )
 _AFTER_WORDS = (
     "after",
@@ -1190,6 +1391,20 @@ _ASSET_CUES = (
     "وسائل جو کمپنی کے پاس ہیں",
     "wasail jo company ke paas hain",
     "everything owned",
+    "everything the firm owns",
+    "everything the business owns",
+    "everything the firm controls",
+    "everything the business controls",
+    "all the firm owns",
+    "what the firm owns",
+    "what the company owns",
+    "سب کچھ جو کمپنی کے پاس ہے",
+    "جو کچھ بھی کمپنی کے پاس ہے",
+    "sab kuch jo company ke paas hai",
+    "jo kuch bhi company ke paas hai",
+    "اثاثوں",
+    "اثاث",
+    "asason ki kul",
 )
 _INVESTED_CAPITAL_CUES = (
     "invested capital",
@@ -1267,11 +1482,24 @@ _SHORT_TERM_CUES = (
     "short term",
     "due within a year",
     "due within one year",
+    "due within twelve months",
+    "due within 12 months",
+    "within twelve months",
+    "within the next year",
+    "within a year",
+    "payable within",
     "bills due",
     "obligations due",
     "current liabilities",
     "qaleel mudati",
     "قلیل مدتی",
+    "ایک سال کے اندر",
+    "بارہ مہینوں کے اندر",
+    "ek saal ke andar",
+    "barah mahinon ke andar",
+    "maujooda wajbat",
+    "mojooda wajbat",
+    "موجودہ واجبات",
 )
 _COVER_WORDS = (
     "cover",
@@ -1326,21 +1554,48 @@ _OWE_WORDS = (
     "wasooliyan",
     "وصولیاں",
     "وصولی",
+    "uncollected",
+    "not yet collected",
+    "not yet received",
+    "still to receive",
+    "yet to receive",
+    "due from",
+    "pending from",
+    "abhi tak na mili",
+    "abhi tak nahi mili",
+    "wasool nahi hui",
+    "wasool nahi hua",
+    "milni baqi",
+    "wasool hone wali",
+    "wasool honay wali",
+    "wasool hone wala",
+    "ابھی تک نہ ملی",
+    "ابھی تک نہیں ملی",
+    "وصول نہیں ہوئی",
+    "ملنی باقی",
 )
 
 
 _SUBTRACT_WORDS = (
     "subtract",
+    "subtracted",
     "minus",
+    "less",
     "take off",
     "taken off",
     "deduct",
+    "deducted",
+    "after deducting",
+    "after subtracting",
     "nikaal",
     "nikal",
     "ghata",
+    "kam kar ke",
+    "kam karke",
     "منہا",
     "نکال",
     "کم کر",
+    "گھٹا",
 )
 _COST_WORDS = (
     "cost",
@@ -1377,6 +1632,46 @@ def _margin_semantic(lowered: str) -> str | None:
         lowered, _LEFT_WORDS + _SUBTRACT_WORDS
     )
     if not (share_framing or subtract_costs or percent_left):
+        return None
+    # "Sales minus direct cost equals what dollar amount" asks the
+    # gross-profit *line*, not the margin: an explicit money amount
+    # with no ratio framing (percent/share/margin/rate/divided-by)
+    # is resolved as a line below, never as a percentage.
+    explicit_ratio = _has_any(
+        lowered,
+        _MARGIN_WORDS
+        + _RATE_WORDS
+        + (
+            "percent",
+            "percentage",
+            "%",
+            "فیصد",
+            "share of",
+            "portion of",
+            "fraction of",
+            "per dollar",
+            "per rupee",
+            "divided by",
+            "out of every",
+            "hissa",
+            "حصہ",
+        ),
+    )
+    money_amount = _has_any(
+        lowered,
+        (
+            "dollar amount",
+            "dollars",
+            "in dollars",
+            "money amount",
+            "in money",
+            "rupee amount",
+            "raqam kitni",
+            "رقم کتنی",
+            "کتنی رقم",
+        ),
+    )
+    if subtract_costs and money_amount and not explicit_ratio:
         return None
     if not (
         _has_any(lowered, _LEFT_WORDS)
@@ -1424,7 +1719,7 @@ def _first_position(lowered: str, words: tuple[str, ...]) -> int | None:
     """Earliest whole-phrase position of any cue, or None."""
     positions = []
     for word in words:
-        match = re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered)
+        match = _compiled(word).search(lowered)
         if match is not None:
             positions.append(match.start())
     return min(positions) if positions else None
@@ -1614,8 +1909,10 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             "total",
             "kitna",
             "kitni",
+            "kitne",
             "کتنا",
             "کتنی",
+            "کتنے",
             "رقم",
             "raqam",
             "what was",
@@ -1628,6 +1925,102 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         or _has_any(lowered, ("percent", "percentage", "%", "فیصد"))
         or (_has_any(lowered, _SALES_WORDS) and _has_any(lowered, _SHARE_OF_WORDS))
     )
+    # X-minus-Y arithmetic: the operands decide the concept. An
+    # operating-inflow leg minus a capital-spending leg is free
+    # cash flow even with no word "cash" ("operating inflow minus
+    # spending on long-lived assets"), and never total assets —
+    # the assets named are the spending's object. Sales minus a
+    # stated cost scope, asked as a money amount, is that profit
+    # line (direct costs → gross profit, all costs → net income);
+    # asked as a share/percent it is the margin below.
+    subtract = _has_any(lowered, _SUBTRACT_WORDS)
+    operating_leg = _has_any(
+        lowered,
+        (
+            "operating inflow",
+            "operations inflow",
+            "cash inflow from operations",
+            "inflow from operations",
+            "inflow from trading",
+            "receipts from operations",
+            "operating receipts",
+            "cash from operations",
+            "cash generated by operations",
+            "operating cash",
+            "عملی نقد بہاؤ",
+            "کاروبار سے نقدی",
+            "operations se cash",
+            "karobar se naqdi",
+        ),
+    ) or (
+        (cash or _has_any(lowered, _MONEY_WORDS))
+        and _has_any(lowered, _OPERATIONS_WORDS)
+        and _has_any(lowered, _FLOW_WORDS + ("inflow", "receipts", "aayi", "آئی"))
+    )
+    capex_leg = _has_any(lowered, _CAPEX_CUES) or (
+        _has_any(
+            lowered,
+            (
+                "spending",
+                "outlay",
+                "purchases",
+                "purchase",
+                "investment",
+                "kharcha",
+                "خرچ",
+            ),
+        )
+        and _has_any(
+            lowered,
+            (
+                "assets",
+                "plant",
+                "equipment",
+                "machinery",
+                "property",
+                "اثاثے",
+                "اثاثوں",
+                "asase",
+                "asason",
+            ),
+        )
+    )
+    if subtract and operating_leg and capex_leg:
+        add("MET-015")
+    if subtract and _has_any(lowered, _SALES_WORDS) and not ratio_framing:
+        if _has_any(
+            lowered,
+            (
+                "direct cost",
+                "direct costs",
+                "direct production",
+                "production cost",
+                "cost of goods",
+                "cost of sales",
+                "making cost",
+                "making costs",
+                "direct making",
+                "براہ راست لاگت",
+                "پیداواری لاگت",
+                "seedhi laagat",
+            ),
+        ):
+            add("gross_profit")
+        elif _has_any(
+            lowered,
+            (
+                "all costs",
+                "all expenses",
+                "total costs",
+                "total expenses",
+                "every cost",
+                "تمام اخراجات",
+                "تمام لاگت",
+                "tamam kharchay",
+                "sab kharchay",
+            ),
+        ):
+            add("net_income")
     if profit and not ratio_framing:
         before_running = _has_any(lowered, ("before", "پہلے", "pehle")) and _has_any(
             lowered,
@@ -1710,14 +2103,29 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             "guzishta saalon ka munafa",
             "jama shuda munafa",
             "mahfooz munafa",
+            "گزشتہ منافع",
+            "پرانا منافع",
+            "purana munafa",
+            "guzishta munafa",
         ),
     ) or (
         profit
         and _has_any(
             lowered,
-            ("earlier", "previous", "prior", "past", "accumulated", "پچھلے", "گزشتہ", "pichle"),
+            (
+                "earlier",
+                "previous",
+                "prior",
+                "past",
+                "accumulated",
+                "پچھلے",
+                "پچھلا",
+                "گزشتہ",
+                "pichle",
+                "pichla",
+                "guzishta",
+            ),
         )
-        and _has_any(lowered, ("year", "years", "سال", "saal", "saalon"))
     )
     kept_inside = _has_any(
         lowered,
@@ -1756,30 +2164,75 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             "company mein rakha",
             "equity mein mojood",
             "taqseem nahi",
+            "اندر رہ گیا",
+            "اندر رہا",
+            "کمپنی کے اندر",
+            "کاروبار کے اندر",
+            "اندر موجود",
+            "andar reh gaya",
+            "andar raha",
+            "company ke andar",
+            "karobar ke andar",
+            "andar mojood",
+            "andar maujood",
         ),
     )
     if profit and past_profit and kept_inside:
         add("retained_earnings")
-    if profit and _has_any(
-        lowered,
-        (
-            "kept inside",
-            "kept in the business",
-            "kept in the company",
-            "held inside the business",
-            "profits kept",
-            "earnings kept",
-            "منافع کمپنی میں رکھا",
-            "منافع کاروبار میں رکھا",
-            "munafa company mein rakha",
-        ),
+    # Profit kept/held inside the business or equity, or not paid
+    # out, is retained earnings by meaning even when the past
+    # period is implied rather than stated — unless a ratio
+    # framing makes it a return on equity.
+    if (
+        profit
+        and kept_inside
+        and not _has_any(
+            lowered,
+            ("return", "percent", "percentage", "%", "فیصد", "واپسی", "rate", "شرح"),
+        )
+        and _has_any(
+            lowered,
+            (
+                "kept",
+                "held",
+                "inside",
+                "within",
+                "undistributed",
+                "not distributed",
+                "not paid out",
+                "اندر",
+                "محفوظ",
+                "تقسیم نہیں",
+                "andar",
+                "rakha",
+                "mahfooz",
+                "taqseem nahi",
+            ),
+        )
     ):
         add("retained_earnings")
     # Tax amount asked plainly is the reported income-tax expense
-    # line; a tax *rate* or profit before/after tax is not.
+    # line; a tax *rate* or profit before/after tax is not. The
+    # word "income" inside "income tax" is not a profit context.
+    tax_named = _has_any(
+        lowered,
+        (
+            "income tax",
+            "tax expense",
+            "tax charge",
+            "tax charged",
+            "tax bill",
+            "tax cost",
+            "tax paid",
+            "ٹیکس خرچ",
+            "ٹیکس کی رقم",
+            "tax kharcha",
+            "tax ki raqam",
+        ),
+    )
     if (
         _has_any(lowered, ("tax", "ٹیکس"))
-        and amount_framing
+        and (amount_framing or tax_named)
         and not _has_any(
             lowered,
             (
@@ -1792,9 +2245,10 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
                 "ٹیکس کی شرح",
                 "ٹیکس سے پہلے",
                 "ٹیکس کے بعد",
+                "tax ki sharah",
             ),
         )
-        and not profit
+        and not (profit and not tax_named)
     ):
         add("income_tax_expense")
     # Direct cost of what was sold, asked as an amount, is the
@@ -1833,12 +2287,58 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             ("sold", "goods", "products", "bechi", "بیچی", "فروخت شدہ", "اشیا", "cheezon"),
         )
     )
-    if direct_cost and amount_framing and not ratio_framing:
+    if (
+        direct_cost
+        and amount_framing
+        and not ratio_framing
+        # Sales minus direct cost is the gross-profit result, not
+        # the cost leg itself.
+        and "gross_profit" not in found
+    ):
         add("cost_of_goods_sold")
     # Margins by sales-share meaning.
     margin = _margin_semantic(lowered)
     if margin is not None and "MET-016" not in found:
         add(margin)
+    # A share/portion framed by its cost scope alone ("share
+    # before interest and tax", "after all costs, what share")
+    # is that margin; the sales base is implied by the share.
+    if not any(metric in found for metric in ("MET-003", "MET-004", "MET-005", "MET-016")):
+        share_framing = _has_any(
+            lowered,
+            (
+                "share",
+                "portion",
+                "fraction",
+                "percent",
+                "percentage",
+                "%",
+                "حصہ",
+                "hissa",
+                "فیصد",
+            ),
+        )
+        if share_framing and _has_any(
+            lowered,
+            (
+                "before interest and tax",
+                "before interest",
+                "سود اور ٹیکس سے پہلے",
+                "sood aur tax se pehle",
+            ),
+        ):
+            add("MET-004")
+        elif share_framing and _has_any(
+            lowered,
+            (
+                "after all costs",
+                "after all expenses",
+                "تمام اخراجات کے بعد",
+                "tamam kharchon ke baad",
+                "sab kharchon ke baad",
+            ),
+        ):
+            add("MET-005")
     # Per-share profit is EPS, never total net income — unless a
     # paid/given/dividend cue makes it dividends per share above.
     if (
@@ -1913,7 +2413,8 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
     # against assets.
     if _has_any(lowered, ("debt", "borrowed", "borrowings", "owe", "owes", "qarz", "قرض")):
         if _has_any(lowered, _EQUITY_CUES) and _has_any(
-            lowered, ("compared", "relative", "against", "muqabla", "مقابلے")
+            lowered,
+            ("compared", "relative", "against", "muqabla", "muqable", "divided by", "مقابلے"),
         ):
             add("MET-011")
         elif _has_any(lowered, _ASSET_CUES) and _has_any(
@@ -1928,17 +2429,101 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
                 "حصہ",
                 "حصے",
                 "مقابلے",
+                "divided by",
+                "muqable",
             ),
         ):
             add("MET-012")
-    # Interest coverage: operating profit covering the interest bill.
-    if _has_any(lowered, ("interest", "sood", "سود")) and _has_any(
-        lowered, ("cover", "covers", "covered", "times", "daffa", "بار", "پورا")
-    ):
+    # Interest coverage: profit as a multiple of the interest
+    # bill/cost, in any script. The multiple/cover framing decides
+    # the ratio; a plain interest amount is the expense line below.
+    interest_word = _has_any(lowered, ("interest", "sood", "سود"))
+    interest_multiple = _has_any(
+        lowered,
+        (
+            "cover",
+            "covers",
+            "covered",
+            "coverage",
+            "times",
+            "multiple",
+            "multiples",
+            "how many times",
+            "daffa",
+            "guna",
+            "kitna guna",
+            "kitne guna",
+            "divided by",
+            "بار",
+            "پورا",
+            "گنا",
+            "کتنا گنا",
+            "کتنے گنا",
+        ),
+    )
+    if interest_word and interest_multiple:
         add("MET-013")
-    # Liquidity: short-term obligations covered by short-term assets;
-    # without stock/inventory it is the quick ratio.
-    if _has_any(lowered, _SHORT_TERM_CUES) and _has_any(lowered, _COVER_WORDS):
+    elif interest_word and (
+        amount_framing
+        or _has_any(
+            lowered,
+            (
+                "interest expense",
+                "interest cost",
+                "interest bill",
+                "interest charge",
+                "interest paid",
+                "cost of interest",
+                "سود کا خرچ",
+                "سود کی رقم",
+                "sood ka kharcha",
+                "sood ki raqam",
+                "sood kitna",
+                "سود کتنا",
+            ),
+        )
+    ):
+        add("interest_expense")
+    # Liquidity ratio vs the current-liabilities line: obligations
+    # due within a year asked as an amount are the line; only a
+    # cover/ratio framing (assets covering bills, can it pay) is
+    # the current/quick ratio.
+    obligations_amount = _has_any(lowered, _SHORT_TERM_CUES) and _has_any(
+        lowered,
+        (
+            "obligations",
+            "liabilities",
+            "payable",
+            "amounts payable",
+            "wajbat",
+            "wajibaat",
+            "واجبات",
+            "دینے والے",
+            "ادا کرنے والے",
+            "dene wale",
+            "ada karne wale",
+        ),
+    )
+    ratio_cover = _has_any(
+        lowered,
+        (
+            "ratio",
+            "تناسب",
+            "tanasub",
+            "cover",
+            "covers",
+            "can it pay",
+            "can pay",
+            "meet its",
+            "meet the",
+            "assets cover",
+            "ada kar sakti",
+            "ادا کر سکتی",
+        ),
+    )
+    if obligations_amount and amount_framing and not ratio_cover:
+        add("current_liabilities")
+    elif _has_any(lowered, _SHORT_TERM_CUES) and _has_any(lowered, _COVER_WORDS):
         if _has_any(
             lowered,
             (
@@ -1947,6 +2532,8 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
                 "excluding inventory",
                 "baghair inventory",
                 "انوینٹری کے بغیر",
+                "quick assets",
+                "quick ratio",
             ),
         ):
             add("MET-010")
@@ -1958,9 +2545,23 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
     # repeatedly is inventory turnover.
     if (
         _has_any(lowered, _CUSTOMER_CUES)
-        and _has_any(lowered, ("collect", "collects", "collecting", "wasool", "وصول"))
         and _has_any(
-            lowered, ("often", "quickly", "fast", "times", "daffa", "kitni baar", "بار", "جلدی")
+            lowered, ("collect", "collects", "collecting", "wasool", "wasooli", "وصول", "وصولی")
+        )
+        and _has_any(
+            lowered,
+            (
+                "often",
+                "quickly",
+                "fast",
+                "times",
+                "daffa",
+                "kitni baar",
+                "baar",
+                "jaldi",
+                "بار",
+                "جلدی",
+            ),
         )
     ):
         add("MET-019")
@@ -1972,10 +2573,51 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         add("MET-017")
     if (
         _has_any(lowered, ("inventory", "stock", "انوینٹری", "اسٹاک"))
-        and _has_any(lowered, ("sell", "sells", "replace", "replaces", "turn over", "bech", "بیچ"))
-        and _has_any(lowered, ("often", "times", "daffa", "kitni baar", "بار"))
+        and _has_any(
+            lowered,
+            (
+                "sell",
+                "sells",
+                "replace",
+                "replaces",
+                "turn over",
+                "bech",
+                "bikti",
+                "bikta",
+                "بیچ",
+                "بکتی",
+                "بکتا",
+            ),
+        )
+        and _has_any(
+            lowered, ("often", "times", "daffa", "kitni baar", "baar", "kitni daffa", "بار")
+        )
     ):
         add("MET-018")
+    # Bare "turnover" asked as a year's amount is revenue (the
+    # ordinary British meaning); a qualified turnover (asset /
+    # inventory / receivables) or an explicit ratio is a turnover
+    # ratio, and an unqualified "turnover ratio" clarifies via the
+    # derived gate instead of dumping all three ratios.
+    if (
+        _has_any(lowered, ("turnover",))
+        and not _has_any(
+            lowered,
+            (
+                "ratio",
+                "asset turnover",
+                "inventory turnover",
+                "receivables turnover",
+                "growth",
+                "margin",
+                "share",
+                "percent",
+                "%",
+            ),
+        )
+        and not any(metric in found for metric in ("MET-003", "MET-004", "MET-005", "MET-017"))
+    ):
+        add("revenue")
     # Customers still owing the company is the receivables line,
     # never a generic balance-sheet paragraph.
     if _has_any(lowered, _CUSTOMER_CUES) and _has_any(lowered, _OWE_WORDS):
@@ -1991,6 +2633,8 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         "انوینٹری",
         "ذخیرہ شدہ مال",
         "گودام میں مال",
+        "مال",
+        "اشیا",
     )
     held_words = (
         "warehouse",
@@ -1998,16 +2642,24 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         "sitting",
         "held",
         "hold",
+        "for sale",
         "godam",
         "para hua",
         "para",
         "rakha hua",
+        "rakha",
+        "ke liye rakha",
         "موجود",
         "گودام",
         "ذخیرہ",
+        "رکھا",
+        "رکھا ہوا",
+        "کے لیے رکھا",
+        "مالیت",
         "value",
         "worth",
         "qeemat",
+        "maliyat",
         "قیمت",
         "how much",
         "kitna",
@@ -2021,7 +2673,17 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         # cost how much" is COGS, never inventory as well.
         and "cost_of_goods_sold" not in found
         and not _has_any(
-            lowered, ("cost of goods", "goods sold", "sold goods", "cost of sales", "cogs")
+            lowered,
+            (
+                "cost of goods",
+                "goods sold",
+                "sold goods",
+                "cost of sales",
+                "cogs",
+                "maal ki laagat",
+                "مال کی لاگت",
+                "اشیا کی لاگت",
+            ),
         )
         and (
             _has_any(lowered, inventory_words)
@@ -2067,12 +2729,32 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         ),
     ) and not _has_any(lowered, ("ebitda", "enterprise value")):
         add("depreciation_and_amortisation")
+    # Liquid funds / cash resources held are the cash balance,
+    # never total assets. (Bare "liquid assets" is not a stored
+    # line and clarifies via the derived gate.)
+    if _has_any(
+        lowered,
+        (
+            "liquid funds",
+            "cash resources",
+            "readily available funds",
+            "readily available cash",
+            "نقد وسائل",
+            "naqad wasail",
+            "naqdi wasail",
+        ),
+    ):
+        add("cash_and_equivalents")
     # Everything owned/controlled asked as an amount (no profit
     # outcome, which is ROA above; no debt/sales base) is total
-    # assets; owners' money asked as an amount is equity.
+    # assets; owners' money asked as an amount is equity. Cash
+    # resources and capex operands are not total assets.
     if (
         _has_any(lowered, _ASSET_CUES)
         and not profit
+        and "cash_and_equivalents" not in found
+        and "MET-015" not in found
+        and not cash
         and not _has_any(lowered, ("debt", "qarz", "قرض", "sales", "farokht", "فروخت"))
         and _has_any(
             lowered,
@@ -2170,7 +2852,10 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
     if (
         _has_any(lowered, ("dividend", "ڈیویڈنڈ", "منافع حصص"))
         and _has_any(lowered, ("share price", "price of the share", "qeemat", "قیمت"))
-        and _has_any(lowered, ("per", "each", "every", "har", "ہر", "فی", "yield", "شرح"))
+        and _has_any(
+            lowered,
+            ("per", "each", "every", "har", "ہر", "فی", "yield", "شرح", "percent", "فیصد"),
+        )
     ):
         add("MET-023")
     # Valuation multiple: the base decides, checked book-first.
@@ -2221,9 +2906,19 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             add("MET-021")
         elif _has_any(lowered, _PER_SHARE_CUES) and profit:
             add("MET-020")
-        elif _has_any(
-            lowered, ("yearly profit", "annual profit", "saalana munafa", "earnings", "profit")
-        ) and _has_any(lowered, ("multiple", "times", "guna", "گنا")):
+        elif profit and _has_any(
+            lowered,
+            (
+                "multiple",
+                "times",
+                "guna",
+                "گنا",
+                "divided by",
+                "years of",
+                "saalon ka munafa",
+                "سالوں کا منافع",
+            ),
+        ):
             add("MET-020")
     return tuple(found)
 
@@ -2237,6 +2932,98 @@ _PEER_ANCHORS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("valuation", "valued", "قیمت کا جائزہ"), ("MET-020",)),
     (("growth", "growing", "بڑھوتری", "barhotri"), ("MET-001",)),
 )
+
+
+_EXPLICIT_PEER_WORDS = (
+    "peer",
+    "peers",
+    "peer companies",
+    "peer firms",
+    "similar companies",
+    "similar firms",
+    "other companies",
+    "other firms",
+    "rival companies",
+    "rival firms",
+    "competitor companies",
+    "competitors",
+    "compare companies",
+    "compare with companies",
+    "compared with companies",
+    "comparison with companies",
+    "companies compared",
+    "stack up against",
+    "benchmark against",
+    "median peer",
+    "middle peer",
+    "typical peer",
+    "doosri companies",
+    "dusri companies",
+    "doosri companiyan",
+    "dusri companiyan",
+    "doosri companiyon",
+    "companiyon ke muqable",
+    "companiyon se muqabla",
+    "ham asar",
+    "ہم عصر",
+    "ساتھی کمپنیاں",
+    "ساتھی کمپنیوں",
+    "حریف کمپنیاں",
+    "حریف کمپنیوں",
+    "مقابل کمپنیاں",
+    "مقابل کمپنیوں",
+    "کمپنیوں کے مقابلے",
+    "کمپنیوں کا موازنہ",
+    "کمپنیوں سے موازنہ",
+    "دوسری کمپنیاں",
+    "دوسری کمپنیوں",
+)
+
+
+def has_explicit_peer_trigger(question: str) -> bool:
+    """True only for an explicit peer/compare-companies request.
+
+    A generic comparison word is not a peer request: "net profit
+    compared with sales", "فروخت کے مقابلے میں منافع کا تناسب" and
+    "farokht ke muqable mein munafa" compare two figures of the
+    same company and must never invent a peer cohort. Only peer /
+    similar / rival / other *companies* (or their Urdu/Roman
+    equivalents) trigger a peer comparison.
+    """
+    lowered = question.lower()
+    if _has_any(lowered, _EXPLICIT_PEER_WORDS):
+        return True
+    comparison_word = _has_any(
+        lowered,
+        ("compare", "comparison", "versus", "vs", "muqabla", "موازنہ", "مقابلہ"),
+    )
+    if not comparison_word:
+        return False
+    # A bare comparison imperative ("موازنہ کریں", "muqabla karo")
+    # carries no sales/figure denominator; it is a peer request in
+    # the carried context.
+    tokens = [token.strip("۔؟،.") for token in re.findall(r"[a-z']+|[\u0600-\u06FF]+", lowered)]
+    if tokens and set(tokens) <= {
+        "compare",
+        "comparison",
+        "muqabla",
+        "karo",
+        "karein",
+        "karen",
+        "please",
+        "موازنہ",
+        "مقابلہ",
+        "کریں",
+        "کرین",
+    }:
+        return True
+    # Compare/versus naming companies or two proper-named firms
+    # ("compare Apple and Microsoft") is a company comparison;
+    # compared with sales/revenue/profit is not.
+    if _has_any(lowered, ("companies", "firms", "companiyon", "companiyan", "کمپنیوں", "کمپنیاں")):
+        return True
+    proper_names = re.findall(r"\b[A-Z][a-z]{2,}\b", question)
+    return len(proper_names) >= 2
 
 
 def peer_anchor_metric_ids(question: str) -> tuple[str, ...]:
@@ -2287,6 +3074,34 @@ def peer_anchor_metric_ids(question: str) -> tuple[str, ...]:
         # An unqualified profit share against peers is the headline
         # (net) profit margin, never an all-metric dump.
         return ("MET-005",)
+    # A qualified margin named without the word profit ("spread
+    # lowest to highest for final margin") anchors to that margin.
+    margin_ids = margin_metric_ids(question)
+    if margin_ids:
+        return margin_ids[:1]
+    # Bare profit asked above/below the peer middle is the
+    # headline profitability (net margin) comparison, in any
+    # script — never a clarification or an all-metric dump.
+    if _has_any(lowered, _PROFIT_WORDS) and _has_any(
+        lowered,
+        (
+            "above",
+            "below",
+            "median",
+            "middle",
+            "range",
+            "spread",
+            "lowest",
+            "highest",
+            "اوپر",
+            "نیچے",
+            "وسط",
+            "oopar",
+            "neeche",
+            "darmiyan",
+        ),
+    ):
+        return ("MET-005",)
     for words, metric_ids in _PEER_ANCHORS:
         if _has_any(lowered, words):
             return metric_ids
@@ -2312,7 +3127,9 @@ _DERIVED_COVERAGE: dict[str, frozenset[str]] = {
             "MET-002",
         }
     ),
-    "sales_share": frozenset({"MET-003", "MET-004", "MET-005", "MET-016", "MET-017"}),
+    "sales_share": frozenset(
+        {"MET-003", "MET-004", "MET-005", "MET-016", "MET-017", "gross_profit", "net_income"}
+    ),
     "per_hundred": frozenset({"MET-003", "MET-004", "MET-005", "MET-016"}),
     "before_interest_tax": frozenset({"MET-004", "operating_income", "pre_tax_income"}),
     "per_share": frozenset(
@@ -2342,6 +3159,8 @@ _DERIVED_COVERAGE: dict[str, frozenset[str]] = {
         {f"MET-{number:03d}" for number in range(1, 27)}
         | {"earnings_per_share", "dividends_per_share"}
     ),
+    "turnover_ratio": frozenset({"MET-017", "MET-018", "MET-019"}),
+    "liquid_assets": frozenset({"cash_and_equivalents", "current_assets"}),
 }
 
 
@@ -2613,6 +3432,29 @@ def derived_cues(question: str) -> frozenset[str]:
         and (_has_any(lowered, _LEFT_WORDS) or percent)
     ):
         cues.add("profit_relative")
+    # An unqualified "turnover ratio" could be any of the three
+    # turnover ratios; it clarifies instead of dumping all three
+    # (bare "turnover" as an amount is revenue, resolved above).
+    if _has_any(lowered, ("turnover ratio", "turnover ratios")):
+        cues.add("turnover_ratio")
+    # "Liquid assets" is not a stored line (it spans cash,
+    # receivables and short-term investments); it clarifies
+    # instead of substituting total assets. Liquid *funds*
+    # resolve to the cash balance above.
+    if _has_any(lowered, ("liquid assets", "liquid asset", "نقد اثاثے", "naqad asase")):
+        cues.add("liquid_assets")
+    # A bare "minus equipment spending?" is a derived follow-up
+    # (free cash flow in an operating-cash thread, handled in the
+    # conversation layer) or a clarification without that
+    # context — never the capex amount itself.
+    if (
+        len(lowered.split()) <= 7
+        and _has_any(lowered, _SUBTRACT_WORDS)
+        and _has_any(lowered, _CAPEX_CUES)
+        and not cash
+        and not any(char.isdigit() for char in lowered)
+    ):
+        cues.add("cash_after")
     return frozenset(cues)
 
 

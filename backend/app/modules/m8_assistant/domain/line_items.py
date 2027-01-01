@@ -113,6 +113,8 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "ٹیکس کی رقم",
             "tax kharcha",
             "tax ki raqam",
+            "income tax charged",
+            "tax charged",
         ),
     ),
     LineItem(
@@ -165,7 +167,14 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "current_liabilities",
         "Current liabilities",
         "موجودہ واجبات",
-        ("current liabilities", "موجودہ واجبات"),
+        (
+            "current liabilities",
+            "موجودہ واجبات",
+            "maujooda wajbat",
+            "mojooda wajbat",
+            "qaleel mudati wajbat",
+            "قلیل مدتی واجبات",
+        ),
     ),
     LineItem(
         "cash_and_equivalents",
@@ -177,6 +186,11 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "cash on hand",
             "cash held",
             "cash balance",
+            "bank balance",
+            "liquid funds",
+            "cash resources",
+            "بینک بیلنس",
+            "نقد وسائل",
             "نقدی موجود",
             "naqdi mojood",
             "naqdi maujood",
@@ -215,13 +229,25 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "محفوظ منافع",
             "جمع شدہ منافع",
             "mahfooz munafa",
+            "pichla munafa",
+            "گزشتہ منافع",
+            "پچھلا منافع",
         ),
     ),
     LineItem(
         "inventory",
         "Inventory",
         "انوینٹری",
-        ("inventory", "انوینٹری", "ذخیرہ شدہ مال", "godam mein maal", "inventory ki qeemat"),
+        (
+            "inventory",
+            "انوینٹری",
+            "ذخیرہ شدہ مال",
+            "godam mein maal",
+            "inventory ki qeemat",
+            "فروخت کے لیے رکھا مال",
+            "farokht ke liye rakha maal",
+            "bikri ke liye rakha maal",
+        ),
     ),
     LineItem(
         "trade_receivables",
@@ -237,6 +263,9 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "grahakon se wasooliyan",
             "wasooliyan",
             "tijarati wasooliyan",
+            "uncollected amounts",
+            "amounts owed by customers",
+            "amounts owed by buyers",
         ),
     ),
     LineItem(
@@ -261,7 +290,14 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "interest_expense",
         "Interest expense",
         "سود کا خرچ",
-        ("interest expense",),
+        (
+            "interest expense",
+            "interest cost",
+            "interest bill",
+            "interest charge",
+            "سود کا خرچ",
+            "sood ka kharcha",
+        ),
     ),
     LineItem(
         "capital_expenditure",
@@ -358,13 +394,29 @@ def line_item(key: str) -> LineItem:
     return _BY_KEY[key]
 
 
+def _phrase_pattern(phrase: str) -> str:
+    suffix = r"(?:وں|اں|یں|ؤں)?" if re.search(r"[\u0600-\u06FF]", phrase) else ""
+    body = re.escape(phrase).replace(r"\ ", r"[\s\-]+")
+    return r"(?<!\w)" + body + suffix + r"(?!\w)"
+
+
+_PATTERN_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _compiled(phrase: str) -> re.Pattern[str]:
+    pattern = _PATTERN_CACHE.get(phrase)
+    if pattern is None:
+        pattern = re.compile(_phrase_pattern(phrase))
+        _PATTERN_CACHE[phrase] = pattern
+    return pattern
+
+
 def _contains_phrase(lowered: str, phrase: str) -> bool:
-    return re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", lowered) is not None
+    return _compiled(phrase).search(lowered) is not None
 
 
 def _blank_phrase(lowered: str, phrase: str) -> str:
-    pattern = re.compile(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)")
-    return pattern.sub(lambda match: " " * len(match.group(0)), lowered)
+    return _compiled(phrase).sub(lambda match: " " * len(match.group(0)), lowered)
 
 
 def match_line_items(question: str) -> tuple[str, ...]:

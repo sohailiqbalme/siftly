@@ -47,60 +47,10 @@ _METRIC_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 # Single words that, on their own, name a family of metrics (every
-# catalogue metric whose name contains the word matches).
-_BARE_WORD_FAMILIES: tuple[str, ...] = ("margin", "turnover", "growth")
-
-_COMPARISON_WORDS: tuple[str, ...] = (
-    "compare",
-    "comparison",
-    "versus",
-    "vs",
-    "peer",
-    "peers",
-    "median",
-    "similar companies",
-    "other companies",
-    "doosri companies",
-    "dusri companies",
-    "doosri companiyon",
-    "موازنہ",
-    "کے مقابلے میں",
-    "مقابلے میں",
-    "ہم عصر",
-    "ساتھی کمپنیاں",
-    # Roman Urdu: "muqabla" (comparison), "peers se compare karo".
-    "muqabla",
-    "muqabla karo",
-    "similar firms",
-    "rival companies",
-    "competitors",
-    "competitor companies",
-    "stack up",
-    "benchmark against",
-    "ham asar",
-    "muqable mein",
-    "ke muqable",
-    "doosri companiyon",
-    "dusri companiyan",
-    "ساتھی کمپنیاں",
-    "ساتھی کمپنیوں",
-    "حریف کمپنیاں",
-    "حریف کمپنیوں",
-    "مقابل کمپنیاں",
-    "مقابل کمپنیوں",
-    "کمپنیوں کے مقابلے",
-    "companiyon ke muqable",
-    "ہم عصروں",
-    "middle peer",
-    "median peer",
-    "middle company",
-    "median company",
-    "typical peer",
-    "darmiyan wale peer",
-    "darmiyan wali company",
-    "وسط والی کمپنی",
-    "درمیانی کمپنی",
-)
+# catalogue metric whose name contains the word matches). Bare
+# "turnover" is not a family: as an amount it is revenue, and an
+# unqualified "turnover ratio" clarifies (see concepts).
+_BARE_WORD_FAMILIES: tuple[str, ...] = ("margin", "growth")
 
 _DEFINITION_WORDS: tuple[str, ...] = (
     "what is",
@@ -179,6 +129,20 @@ _YEAR_PATTERN = re.compile(
     # the year, so the plain preposition rule above misses it.
     r"|\b(?:ended|ending|september|december|march|june|january|february|april|may|"
     r"july|august|october|november)\s+(?:\d{1,2}\s+)?(19\d{2}|20\d{2})\b"
+    # Month-year adjacency in either order, hyphenated or not, and
+    # a quarter named with its year ("June quarter 2024",
+    # "2024 June quarter", "جون 2024 کی سہ ماہی").
+    r"|\b(?:january|february|march|april|may|june|july|august|september|october|"
+    r"november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)"
+    r"[\s\-/,]+(19\d{2}|20\d{2})\b"
+    r"|\b(19\d{2}|20\d{2})[\s\-/,]+(?:january|february|march|april|may|june|july|"
+    r"august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|"
+    r"sept|oct|nov|dec)\b"
+    r"|\bquarter\s+(19\d{2}|20\d{2})\b"
+    r"|(?:جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)"
+    r"[\s\-/,]+(19\d{2}|20\d{2})\b"
+    r"|\b(19\d{2}|20\d{2})[\s\-/,]+"
+    r"(?:جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)"
 )
 
 # Explicit period type: an annual/full-year question must never be
@@ -268,6 +232,11 @@ def _period_month(question: str) -> int | None:
                 # quarter", "seh mahi jo June mein khatam hui".
                 r"|(?<!\w)" + re.escape(name) + r"\s+(?:wali|wala|ki|ke|mein|tak)\b"
                 r"|(?:seh mahi|quarter)\s+(?:jo\s+)?" + re.escape(name) + r"(?!\w)"
+                # Year-month adjacency in either order ("2024 June
+                # quarter", "2024 جون سہ ماہی") names the same
+                # period end.
+                r"|\b\d{4}[\s\-/,]+" + re.escape(name) + r"(?!\w)"
+                r"|(?<!\w)" + re.escape(name) + r"[\s\-/,]+\d{4}\b"
             )
             if re.search(pattern, lowered):
                 return month
@@ -370,8 +339,25 @@ def _metric_phrases() -> list[tuple[str, str]]:
 
 
 def _contains_word(lowered: str, word: str) -> bool:
-    """Return True when `word` appears as a whole word or phrase."""
-    return re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered) is not None
+    """Return True when `word` appears as a whole word or phrase.
+
+    Urdu phrases tolerate attached plural/oblique suffixes
+    (کمپنی → کمپنیوں, حصص دار → حصص داروں).
+    """
+    return _compiled_word(word).search(lowered) is not None
+
+
+_WORD_PATTERN_CACHE: dict[str, re.Pattern[str]] = {}
+
+
+def _compiled_word(word: str) -> re.Pattern[str]:
+    pattern = _WORD_PATTERN_CACHE.get(word)
+    if pattern is None:
+        suffix = r"(?:وں|اں|یں|ؤں)?" if re.search(r"[\u0600-\u06FF]", word) else ""
+        body = re.escape(word).replace(r"\ ", r"[\s\-]+")
+        pattern = re.compile(r"(?<!\w)" + body + suffix + r"(?!\w)")
+        _WORD_PATTERN_CACHE[word] = pattern
+    return pattern
 
 
 def _contains_word_or_plural(lowered: str, word: str) -> bool:
@@ -381,8 +367,7 @@ def _contains_word_or_plural(lowered: str, word: str) -> bool:
 
 def _blank_phrase(lowered: str, phrase: str) -> str:
     """Blank out every occurrence of `phrase` so shorter phrases inside it cannot match."""
-    pattern = re.compile(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)")
-    return pattern.sub(lambda match: " " * len(match.group(0)), lowered)
+    return _compiled_word(phrase).sub(lambda match: " " * len(match.group(0)), lowered)
 
 
 def _match_metrics(lowered: str, phrases: list[tuple[str, str]]) -> tuple[str, ...]:
@@ -600,6 +585,8 @@ def classify_question(question: str) -> QuestionClassification:
                     "cash_and_equivalents",
                     (
                         "cash balance",
+                        "bank balance",
+                        "liquid funds",
                         "cash on hand",
                         "cash held",
                         "held at year end",
@@ -677,48 +664,16 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=(),
             concept_ids=("net_income", "operating_cash_flow", "cash_and_equivalents"),
         )
-    peer_wording = any(
-        _contains_word(lowered, word)
-        for word in (
-            "peer",
-            "peers",
-            "median",
-            "similar companies",
-            "other companies",
-            "doosri companies",
-            "dusri companies",
-            "موازنہ",
-            "ہم عصر",
-            "ہم عصروں",
-            "ساتھی کمپنیاں",
-            "ساتھی کمپنیوں",
-            "حریف کمپنیاں",
-            "حریف کمپنیوں",
-            "کمپنیوں کے مقابلے",
-            "کے مقابلے میں",
-            "مقابلے میں",
-            "ہم عصروں کے",
-            "ساتھیوں سے",
-            "muqabla",
-            "muqable mein",
-            "ke muqable",
-            "similar firms",
-            "similar companies",
-            "rival companies",
-            "competitors",
-            "stack up",
-            "doosri companies",
-            "dusri companies",
-            "ham asar",
-        )
-    )
+    # Peer comparison needs an explicit peer/compare-companies
+    # trigger; a generic comparison word ("compared with sales",
+    # "فروخت کے مقابلے میں", "farokht ke muqable mein") compares
+    # two figures of the same company and never invents a cohort.
+    peer_wording = concepts.has_explicit_peer_trigger(question)
     # Anchor a peer topic question to its headline metric up front,
     # so the derived-framing gate below sees the resolved metric
     # ("profitability compared with peer companies") instead of
     # clarifying, and the answer is never an all-metric dump.
-    if not metric_ids and (
-        peer_wording or any(_contains_word(lowered, word) for word in _COMPARISON_WORDS)
-    ):
+    if not metric_ids and peer_wording:
         anchor = concepts.peer_anchor_metric_ids(question)
         if anchor:
             metric_ids = anchor
@@ -760,9 +715,19 @@ def classify_question(question: str) -> QuestionClassification:
         return make("line_item", "value", line_item_keys=line_keys[:2], concept_ids=line_keys[:2])
     named_concepts = [c for c in concept_ids if c != "cash"]
     pronoun_referent = bool(re.search(r"\b(?:it|that|this)\b", lowered))
+    # A margin asked against its sales denominator ("net profit
+    # compared with sales, what percent") is that margin's value,
+    # not a definition of how two concepts differ.
+    margin_against_sales = bool(
+        set(metric_ids) & {"MET-003", "MET-004", "MET-005", "MET-016"}
+    ) and any(
+        _contains_word(lowered, word)
+        for word in ("percent", "percentage", "%", "share", "تناسب", "tanasub", "فیصد")
+    )
     if (
         concepts.has_difference_wording(question)
         and not peer_wording
+        and not margin_against_sales
         and not _numeric_comparison_wording(lowered)
         and (len(named_concepts) >= 2 or (len(named_concepts) == 1 and pronoun_referent))
     ):
@@ -880,7 +845,7 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=tuple(dict.fromkeys(["earnings_per_share", *line_keys])),
             concept_ids=tuple(dict.fromkeys(["earnings_per_share", *concept_ids])),
         )
-    if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
+    if peer_wording:
         if not metric_ids:
             # Anchor a topic peer question to its headline metric so
             # the answer is that metric against peers, never an
