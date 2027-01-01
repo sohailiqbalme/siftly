@@ -47,6 +47,14 @@ _ADVICE_PATTERNS = (
     r"worth investing",
     r"\b(buy|sell|hold) or (buy|sell|hold)\b",
     r"^\s*invest in\b",
+    # Roman Urdu advice forms, same advice-anchored rule:
+    # "kya mujhe ye share bech dena chahiye", "khareedna chahiye".
+    r"\b(?:khareedna|kharidna|bechna|baichna|bech dena|khareed lena|"
+    r"invest karna|hold karna)\s+chahiye\b",
+    r"\bkya\s+(?:main|mujhe|hum)\b[^?]*\b(?:khareed|kharid|bech|baich|invest)\w*\b",
+    r"\b(?:khareed|kharid|bech|baich)\s+(?:dun|loon|lu|lein|dena|lena)\b",
+    r"\bmashwara\b",
+    r"\bsifarish\b",
     # Urdu advice phrasing (conservative set: advice-anchored forms only).
     r"خریدنا چاہیے",  # should buy
     r"بیچنا چاہیے",  # should sell
@@ -57,6 +65,11 @@ _ADVICE_PATTERNS = (
     r"خریدوں",  # should I buy
     r"بیچوں",  # should I sell
     r"خریدیں",  # should you buy
+    # Advice verb in any Urdu verb form + چاہیے/چاہئیں/چاہئے:
+    # "کیا مجھے یہ حصص خریدنے چاہئیں؟" is buy advice, not a figure.
+    r"(?:خریدنے|خریدنا|بیچنے|بیچنا|فروخت کرنے|فروخت کرنا|ہولڈ کرنے|رکھنے|"
+    r"سرمایہ کاری کرنے|سرمایہ کاری کرنی)\s+(?:چاہیے|چاہئیں|چاہئے)",
+    r"مجھے\b[^؟?]*\b(?:خرید|بیچ|فروخت|ہولڈ)\w*\s+(?:چاہیے|چاہئیں|چاہئے)",
     r"مشورہ",  # advice
     r"سفارش",  # recommendation
 )

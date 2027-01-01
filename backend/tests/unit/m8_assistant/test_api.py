@@ -168,8 +168,13 @@ def test_ask_unknown_company_is_404() -> None:
     assert exc_info.value.status_code == 404
 
 
-def test_ask_company_with_no_validated_data_is_422() -> None:
-    """A company with no validated statements returns 422 (M8-08)."""
+def test_ask_company_with_no_validated_data_answers_prerequisite() -> None:
+    """No validated statements: an answer naming the prerequisite.
+
+    Black-box QA: a bare 422 `insufficient_data` is not an assistant
+    answer. The known-company value question states what is missing;
+    an unknown company stays 404 (test above).
+    """
     db = MagicMock()
     with (
         patch.object(m8_api, "check_question_scope", return_value=None),
@@ -179,10 +184,8 @@ def test_ask_company_with_no_validated_data_is_422() -> None:
             side_effect=ExplainDomainError("insufficient_data", 422),
         ),
     ):
-        with pytest.raises(AssistantDomainError) as exc_info:
-            m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
-    assert exc_info.value.code == "insufficient_data"
-    assert exc_info.value.status_code == 422
+        answer = m8_api.ask_question(db, USER, COMPANY_ID, "What is the net margin?")
+    assert "no validated statements" in answer.answer.answer_text
 
 
 def test_ask_metric_with_no_saved_run_is_not_available() -> None:

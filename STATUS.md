@@ -1,6 +1,12 @@
 # STATUS
 
-Last updated: 2027-01-01 by assistant/evidence/peer fixes (branch fix/assistant-evidence-peer from 35d1e8a)
+Last updated: 2027-01-01 by black-box QA paraphrase/period fixes (candidate 7d47cea)
+
+## Black-box QA paraphrase/period fixes 2027-01-01
+
+- Independent QA on 7d47cea (appendix 24/25, peers 11/11, exports 3/3) found wrong-metric substitutions on unseen paraphrases and quarterly data corrupting annual answers. Fixed at the shared mechanism, no QA question hard-coded: action/meaning token-set resolution across EN/Urdu/Roman Urdu (operations+cash+flow verb = operating cash flow, never the balance; qualifier+margin word = that margin, never net income; sell-in-total = revenue; bottom-line = net income; owe-lenders = debt topic; EPS = net income/shares from verified inputs), explicit period-type selection (annual/quarterly honoured, unspecified prefers annual, month-year periods parsed, latest quarter not filtered by carried annual year), Urdu/Roman advice forms declined in the question's script, Roman product-help/refusal language, profit-vs-cash lead matching question polarity (No for same-thing, Yes for run-out), Urdu language follow-up re-stating the carried value, exact grouped money below 10,000 (no "$1.0 thousand"), known company with no validated statements answering the prerequisite instead of a bare 422 (M8-08 updated), human words instead of raw blocked codes in methodology evidence inputs.
+- Quarterly cash flow with recorded quarterly duration answers the latest-quarter question; a legacy quarterly cash-flow line with no duration metadata stays fail-closed unavailable (RM-06: YTD span cannot be proven standalone), never relabelled.
+- Regressions: `backend/tests/integration/test_m8_qa_paraphrase_periods.py` (annual+quarterly fixture over HTTP) plus classifier/polarity unit tests with fresh paraphrases. Ledger counts unchanged (PASS 363/TODO 55/BLOCKED 30/FAIL 4 historical/N/A 31); `make check` exit 0 (backend 1,986 passed/6 skipped, frontend 842/842, mobile 136/136, drift clean); fresh held-out QA re-test still required before new features.
 
 ## Assistant/evidence/peer fixes 2027-01-01
 

@@ -134,11 +134,12 @@ def format_plain_number(value: Decimal) -> str:
 def format_currency(value: Decimal, currency: str = "USD", language: str = "en") -> str:
     """Money in compact plain form: ``≈ $19.3 billion``, ``≈ -$1.2 million``.
 
-    Amounts of a thousand or more use a scale word with one decimal
+    Amounts of 10,000 or more use a scale word with one decimal
     (promoting to the next scale when rounding reaches 1000.0 of the
-    smaller one); amounts of 10,000 or more carry the ≈ mark, as on
-    web/mobile, so rounding for reading is never silent. Smaller
-    amounts show grouped whole units, with cents only when the exact
+    smaller one) and carry the ≈ mark, as on web/mobile, so rounding
+    for reading is never silent. Smaller amounts show the exact
+    grouped figure (``$1,000``, never ``$1.0 thousand`` beside a raw
+    ``$180`` in the next answer), with cents only when the exact
     value has them. A currency with no symbol here keeps its code
     (``≈ PKR 19.3 billion``) — never a guessed symbol.
     """
@@ -146,7 +147,7 @@ def format_currency(value: Decimal, currency: str = "USD", language: str = "en")
     prefix = symbol if symbol is not None else f"{currency.upper()} "
     sign = "-" if value < 0 else ""
     magnitude = abs(value)
-    if magnitude >= 1000:
+    if magnitude >= _APPROX_THRESHOLD:
         for index, (divisor, english, urdu) in enumerate(_SCALES):
             if magnitude >= divisor:
                 scaled = _rounded(magnitude / divisor, 1)

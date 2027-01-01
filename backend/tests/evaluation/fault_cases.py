@@ -78,8 +78,8 @@ FAULT_CASES: tuple[FaultCase, ...] = (
         "F07",
         "Question asked for a company with no data",
         "ask_question for a company with no statements at all",
-        "AssistantDomainError insufficient_data (422) with a clear "
-        "message; no history entry is saved",
+        "A not-available assistant answer naming the prerequisite "
+        "message; the answer is saved to history like any other",
         "runnable",
     ),
     FaultCase(

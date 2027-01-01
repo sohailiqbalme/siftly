@@ -151,3 +151,54 @@ def test_reference_followup_without_topic_says_so() -> None:
     answer = answer_educational_question("Which book and page support that formula?", "en")
     assert answer is not None
     assert "cannot name its reference" in answer.answer_text
+
+
+def test_action_paraphrases_resolve_by_meaning_across_languages() -> None:
+    """QA: unseen paraphrases substituted the cash balance / net income.
+
+    Resolution is by action+meaning token sets, so word order and
+    language vary freely; the balance wording stays the balance.
+    """
+    for question in (
+        "operations se kitni cash aayi?",
+        "How much cash came in from day-to-day operations?",
+        "آپریٹنگ کیش فلو کتنا تھا؟",
+        "Operating activities se cash kitna aya?",
+        "Cash jo operations se mila woh kitna tha?",
+    ):
+        result = classify_question(question)
+        assert result.metric_ids == ("MET-014",), question
+        assert "cash_and_equivalents" not in result.line_item_keys, question
+    assert classify_question("اس کمپنی کا خالص منافع مارجن کتنا ہے؟").metric_ids == ("MET-005",)
+    assert classify_question("مجموعی منافع مارجن کتنا ہے؟").metric_ids == ("MET-003",)
+    assert classify_question("How much did the company sell in total?").line_item_keys == (
+        "revenue",
+    )
+    assert classify_question("What was the bottom-line profit?").line_item_keys == ("net_income",)
+    assert classify_question("What are earnings per share?").line_item_keys == (
+        "earnings_per_share",
+    )
+    # A second named metric is not dropped by margin resolution.
+    both = classify_question("What is the net margin and ROE?")
+    assert set(both.metric_ids) == {"MET-005", "MET-006"}
+
+
+def test_explicit_period_type_and_month_year_are_parsed() -> None:
+    annual = classify_question(
+        "What was the operating cash flow for the year ended September 2024?"
+    )
+    assert (annual.period_year, annual.period_type) == (2024, "annual")
+    quarter = classify_question("What was the operating cash flow in the latest quarter?")
+    assert quarter.period_type == "quarterly"
+    assert classify_question("What was the net margin in 2024?").period_type is None
+
+
+def test_profit_cash_lead_matches_question_polarity() -> None:
+    same = answer_educational_question("کیا منافع اور نقد رقم ایک ہی چیز ہیں؟", "ur")
+    assert same is not None and same.answer_text.startswith("نہیں")
+    run_out = answer_educational_question("Can a profitable business run out of cash?", "en")
+    assert run_out is not None and run_out.answer_text.startswith("Yes")
+    # Evidence inputs carry human words, never raw catalogue codes.
+    assert same.cited_evidence
+    for evidence in same.cited_evidence:
+        assert "blocked_" not in str(evidence.inputs.values())

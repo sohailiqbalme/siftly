@@ -127,7 +127,45 @@ _YEAR_PATTERN = re.compile(
     # period just as plainly (Urdu questions carry both).
     r"|\b(19\d{2}|20\d{2})-\d{2}-\d{2}\b"
     r"|(?:مالی سال|سال)\s*(19\d{2}|20\d{2})\b"
+    # "year ended September 2024" / "quarter ended 31 December 2024":
+    # the month (and optional day) sits between the period word and
+    # the year, so the plain preposition rule above misses it.
+    r"|\b(?:ended|ending|september|december|march|june|january|february|april|may|"
+    r"july|august|october|november)\s+(?:\d{1,2}\s+)?(19\d{2}|20\d{2})\b"
 )
+
+# Explicit period type: an annual/full-year question must never be
+# answered from a quarterly slice and vice versa. Unspecified stays
+# None; selection then prefers the annual figure (see api.py).
+_ANNUAL_WORDS = (
+    "annual",
+    "full year",
+    "full-year",
+    "year ended",
+    "year ending",
+    "fiscal year",
+    "سالانہ",
+    "پورا سال",
+    "saalana",
+)
+_QUARTERLY_WORDS = (
+    "quarter",
+    "quarterly",
+    "سہ ماہی",
+    "تین ماہ",
+    "seh mahi",
+    "teen mah",
+)
+
+
+def _period_type(question: str) -> str | None:
+    """The explicitly requested period type, or None when unspecified."""
+    lowered = question.lower()
+    if any(_contains_word(lowered, word) for word in _QUARTERLY_WORDS):
+        return "quarterly"
+    if any(_contains_word(lowered, word) for word in _ANNUAL_WORDS):
+        return "annual"
+    return None
 
 
 def _period_year(question: str) -> int | None:
@@ -156,6 +194,8 @@ class QuestionClassification:
     # keys off these first; `intent` stays for the legacy paths.
     answer_kind: AnswerKind = "unmatched"
     concept_ids: tuple[str, ...] = ()
+    # Explicitly requested period type ("annual"/"quarterly"), if any.
+    period_type: str | None = None
 
 
 def _metric_phrases() -> list[tuple[str, str]]:
@@ -278,10 +318,36 @@ def classify_question(question: str) -> QuestionClassification:
     """
     lowered = question.lower()
     period_year = _period_year(lowered)
+    period_type = _period_type(question)
     metric_ids = _match_metrics(lowered, _metric_phrases())
+    # A margin named by qualifier + margin word in any language
+    # ("خالص منافع مارجن") is that margin metric; it replaces any
+    # bare-word margin family the catalogue match may have produced.
+    margin_ids = concepts.margin_metric_ids(question)
+    if margin_ids:
+        # Replace only other margin-family matches (a bare "margin"
+        # family); a second named metric ("net margin and ROE")
+        # stays asked.
+        margin_family = {"MET-003", "MET-004", "MET-005", "MET-016"}
+        metric_ids = tuple(
+            dict.fromkeys(
+                [m for m in metric_ids if m not in margin_family or m in margin_ids]
+                + list(margin_ids)
+            )
+        )
     rule_ids = _match_rules(lowered)
     line_keys = match_line_items(question)
     line_concepts = concepts.match_line_concepts(question)
+    # Action/meaning paraphrases ("cash came in from operations",
+    # "operations se kitni cash aayi", "sell in total") resolve to
+    # their concept before generic tokens can claim them.
+    for concept_id in concepts.action_concepts(question):
+        if concept_id not in line_concepts:
+            line_concepts = (*line_concepts, concept_id)
+    if margin_ids:
+        # The profit line inside a margin phrase is not also asked.
+        line_concepts = tuple(c for c in line_concepts if c not in ("net_income", "cash"))
+        line_keys = tuple(k for k in line_keys if k != "net_income")
     # The generic "cash" concept never rides along with a specific
     # cash-flow metric: the flow and the balance are different things.
     if any(mid in metric_ids for mid in ("MET-014", "MET-015", "MET-016")):
@@ -296,6 +362,7 @@ def classify_question(question: str) -> QuestionClassification:
             "period_year": period_year,
             "answer_kind": kind,
             "concept_ids": concept_ids,
+            "period_type": period_type,
         }
         fields.update(overrides)
         return QuestionClassification(**fields)  # type: ignore[arg-type]
@@ -367,6 +434,26 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=(),
             concept_ids=("MET-014", "MET-015", "MET-016"),
         )
+    if "earnings_per_share" in line_concepts and not metric_ids:
+        # EPS is a derived per-share figure (net income / shares).
+        # "What are earnings per share?" with a company asks its
+        # value; a meaning question stays a definition.
+        if _has_definition_word(lowered) and any(
+            _contains_word(lowered, word)
+            for word in ("meaning of", "define", "کیا مطلب ہے", "ka matlab", "matlab kya")
+        ):
+            return make(
+                "definition",
+                "definition",
+                line_item_keys=(),
+                concept_ids=("earnings_per_share",),
+            )
+        return make(
+            "line_item",
+            "value",
+            line_item_keys=("earnings_per_share",),
+            concept_ids=("earnings_per_share",),
+        )
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
         return make("comparison", "peer_comparison")
     if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):
@@ -394,6 +481,18 @@ def classify_question(question: str) -> QuestionClassification:
         return make("definition", "definition")
     if metric_ids:
         return make("metric", "value")
+    # A named reported line asked by paraphrase ("bottom-line profit",
+    # "sell in total") is that line's value, like its catalogue name.
+    named_lines = tuple(
+        c for c in line_concepts if c in ("revenue", "net_income") and c not in line_keys
+    )
+    if named_lines and not line_keys:
+        return make(
+            "line_item",
+            "value",
+            line_item_keys=named_lines[:1],
+            concept_ids=named_lines[:1],
+        )
     if _has_rule_words(lowered):
         return make("finding", "finding")
     if line_keys:

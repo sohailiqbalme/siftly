@@ -529,6 +529,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "point in time, such as the period end. It is a balance, "
             "not a flow over a period."
         ),
+        "concept_earnings_per_share": (
+            "Earnings per share is net income divided by the shares "
+            "outstanding: the profit belonging to each share."
+        ),
+        "basis_earnings_per_share": "net income for each share outstanding",
         "concept_operating_cash_flow": (
             "Operating cash flow is the cash the business itself "
             "generated from its normal work over a period, before "
@@ -542,6 +547,16 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         ),
         "profit_cash_explanation": (
             "Yes. Profit and cash are different things. Profit records "
+            "a sale when it is earned, even if the customer has not paid "
+            "yet; that unpaid amount sits in receivables. A business can "
+            "show a profit while its cash falls, because wages, stock "
+            "and tax may need paying before customers settle their "
+            "bills. Operating cash flow shows the cash that actually "
+            "moved in the period, and cash on hand is the balance left "
+            "at the period end."
+        ),
+        "profit_cash_explanation_no": (
+            "No. Profit and cash are different things. Profit records "
             "a sale when it is earned, even if the customer has not paid "
             "yet; that unpaid amount sits in receivables. A business can "
             "show a profit while its cash falls, because wages, stock "
@@ -888,6 +903,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "نقد اور مساوی وہ نقد رقم ہے جو کمپنی کے پاس کسی وقت، مثلاً مدت کے "
             "اختتام پر، موجود ہوتی ہے۔ یہ بیلنس ہے، مدت کا بہاؤ نہیں۔"
         ),
+        "concept_earnings_per_share": (
+            "فی حصص آمدنی خالص منافع کو جاری حصص کی تعداد سے تقسیم کر کے "
+            "ملتی ہے: ہر حصے کے حصے کا منافع۔"
+        ),
+        "basis_earnings_per_share": "ہر جاری حصے کے لیے خالص منافع",
         "concept_operating_cash_flow": (
             "عملی نقد بہاؤ وہ نقد رقم ہے جو کاروبار نے اپنی معمول کی سرگرمیوں "
             "سے ایک مدت میں پیدا کی، سرمایہ کاری اور قرض سے پہلے۔"
@@ -899,6 +919,15 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         ),
         "profit_cash_explanation": (
             "جی ہاں۔ منافع اور نقد رقم مختلف چیزیں ہیں۔ منافع فروخت کو اس وقت "
+            "ریکارڈ کرتا ہے جب وہ حاصل ہو، چاہے گاہک نے ابھی ادائیگی نہ کی ہو؛ "
+            "وہ غیر ادا شدہ رقم وصولیوں میں رہتی ہے۔ کاروبار منافع دکھا سکتا ہے "
+            "جبکہ اس کی نقد رقم گھٹ رہی ہو، کیونکہ اجرت، اسٹاک اور ٹیکس گاہکوں "
+            "کی ادائیگی سے پہلے دینا پڑ سکتا ہے۔ عملی نقد بہاؤ وہ نقد رقم دکھاتا "
+            "ہے جو مدت میں واقعی حرکت میں آئی، اور موجود نقد رقم مدت کے اختتام "
+            "پر بچا ہوا بیلنس ہے۔"
+        ),
+        "profit_cash_explanation_no": (
+            "نہیں۔ منافع اور نقد رقم مختلف چیزیں ہیں۔ منافع فروخت کو اس وقت "
             "ریکارڈ کرتا ہے جب وہ حاصل ہو، چاہے گاہک نے ابھی ادائیگی نہ کی ہو؛ "
             "وہ غیر ادا شدہ رقم وصولیوں میں رہتی ہے۔ کاروبار منافع دکھا سکتا ہے "
             "جبکہ اس کی نقد رقم گھٹ رہی ہو، کیونکہ اجرت، اسٹاک اور ٹیکس گاہکوں "
@@ -1232,6 +1261,11 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "masalan period end par, mojood hoti hai. Yeh balance hai, "
         "period ka flow nahi."
     ),
+    "concept_earnings_per_share": (
+        "Earnings per share net income ko shares outstanding se taqseem "
+        "kar ke milti hai: har share ke hissay ka munafa."
+    ),
+    "basis_earnings_per_share": "har share outstanding ke liye net income",
     "concept_operating_cash_flow": (
         "Operating cash flow woh cash hai jo business ne apne aam kaam "
         "se ek period mein paida ki, investing aur udhaar se pehle."
@@ -1244,6 +1278,16 @@ _ROMAN_TEMPLATES: dict[str, str] = {
     ),
     "profit_cash_explanation": (
         "Ji haan. Munafa aur cash mukhtalif cheezein hain. Munafa sale "
+        "ko us waqt record karta hai jab woh hasil ho, chahe customer ne "
+        "abhi payment na ki ho; woh unpaid raqam receivables mein rehti "
+        "hai. Business munafa dikha sakta hai jabke us ki cash ghat rahi "
+        "ho, kyunke wages, stock aur tax customers ki payment se pehle "
+        "dena par sakta hai. Operating cash flow woh cash dikhata hai jo "
+        "period mein waqai move hui, aur cash on hand period end par "
+        "bacha hua balance hai."
+    ),
+    "profit_cash_explanation_no": (
+        "Nahi. Munafa aur cash mukhtalif cheezein hain. Munafa sale "
         "ko us waqt record karta hai jab woh hasil ho, chahe customer ne "
         "abhi payment na ki ho; woh unpaid raqam receivables mein rehti "
         "hai. Business munafa dikha sakta hai jabke us ki cash ghat rahi "
@@ -1603,12 +1647,15 @@ def unit_label(language: str, unit: str, *, roman: bool = False) -> str:
     return labels.get(unit, unit)
 
 
-def decline_text(language: str) -> str:
-    """The Urdu scope decline.
+def decline_text(language: str, *, roman: bool = False) -> str:
+    """The Urdu (or Roman Urdu) scope decline.
 
     English declines come from M7's scope guard unchanged — there is
-    only one source of truth for that text — so this raises for "en".
+    only one source of truth for that text — so this raises for "en"
+    unless Roman Urdu wording is asked for.
     """
+    if roman:
+        return _ROMAN_TEMPLATES["standalone_decline"]
     if language != "ur":
         raise ValueError("English declines come from the M7 scope guard, not M8 templates")
     return _text(language, "decline")

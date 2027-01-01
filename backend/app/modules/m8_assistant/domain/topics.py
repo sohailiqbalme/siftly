@@ -75,6 +75,17 @@ _TOPIC_PHRASES: tuple[tuple[Topic, tuple[str, ...]], ...] = (
             "qarz ki surat",
             "قرض کتنا",
             "قرض کی صورتحال",
+            # Owing lenders/banks is the debt topic asked by meaning.
+            "owe its lenders",
+            "owe the lenders",
+            "owe lenders",
+            "owes its lenders",
+            "owed to lenders",
+            "borrowed from banks",
+            "borrowed from lenders",
+            "قرض خواہوں کو",
+            "lenders ko kitna dena",
+            "bankon ka qarz",
         ),
     ),
     (

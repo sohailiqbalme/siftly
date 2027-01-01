@@ -37,6 +37,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Black-box QA paraphrase/period fixes (2027-01-01, candidate `7d47cea`): action/meaning routing across EN/Urdu/Roman Urdu (no wrong-metric substitution for operations-cash, margin, sell-total, bottom-line, owe-lenders, EPS paraphrases), explicit annual-vs-quarterly period selection (quarterly no longer corrupts annual; latest quarter answers from the quarterly slice when its duration is recorded), Urdu/Roman advice decline in the question's script, profit-vs-cash polarity lead, Urdu follow-up keeping the value, exact money scale below 10,000, prerequisite answer instead of bare 422 for a known company with no validated statements, human evidence-status words. Regressions in `test_m8_qa_paraphrase_periods.py`.
+
+
 - CI restoration + ledger re-baseline (2026-12-31; integrated to main, push-authorized): `@redocly/openapi-core` 1.34.25 (js-yaml 4.3.3, GHSA-2xrw-5p2q-h55j), 360px mobile Menu trigger kept inside viewport (Playwright bounding-box guard, 60s timeout removed), mobile standalone assistant (P09-007), and `docs/master-implementation-ledger.md` re-baselined honestly (403 TODO / 41 PASS / 31 BLOCKED / 4 FAIL historical / 4 N/A of 483; partials not counted as done).
 
 - AUD-048e–k backend hygiene (2026-12-31; integrated to main 2026-12-31): M4 bulk inserts, cached filing-event table inspect (positive only), share_price withheld stamp only on price metrics, missing volume explicit fail-closed (never silent 0), single ROUND_HALF_UP rounding convention, local LLM reported in `/health` (`sources.llm.local`), M4 rule names from config/catalogue only.

@@ -28,6 +28,7 @@ from app.contracts.evidence import Evidence
 from app.core.config import load_domain_config
 from app.modules.m3_analysis.api import MetricCatalogueEntry, list_metric_catalogue
 from app.modules.m7_explain_verify.api import check_question_scope
+from app.modules.m8_assistant.domain import concepts as concept_catalogue
 from app.modules.m8_assistant.domain import query_guard, templates
 from app.modules.m8_assistant.domain.classifier import classify_question
 from app.modules.m8_assistant.domain.entity_aliases import resolve_entities
@@ -38,6 +39,7 @@ from app.modules.m8_assistant.domain.retrieval import (
     bounded_claim,
     search,
 )
+from app.modules.m8_assistant.domain.topics import detect_topic
 
 Script = Literal["roman", "ur"]
 
@@ -117,6 +119,27 @@ _ROMAN_WORDS: frozenset[str] = frozenset(
         "ho",
         "select",
         "company",
+        # Verb forms that mark Roman Urdu product-help / advice /
+        # value questions ("download karoon", "bech dena",
+        # "operations se kitni cash aayi").
+        "karoon",
+        "karun",
+        "karna",
+        "bech",
+        "bechna",
+        "khareed",
+        "khareedna",
+        "dena",
+        "lena",
+        "aayi",
+        "aaya",
+        "thi",
+        "tha",
+        "se",
+        "ko",
+        "ka",
+        "ki",
+        "ke",
     }
 )
 # "select"/"company" alone are English too; they only count with the
@@ -504,9 +527,14 @@ def methodology_evidence(metric_id: str, formula: str, name: str) -> Evidence | 
             "units": str(record.get("units", "")),
             "period_rule": str(record.get("period_rule", "")),
             "limitations": str(record.get("limitations", "")),
-            "reference_status": str(record.get("reference_status", "")),
+            # Human words only: raw catalogue codes
+            # (blocked_book_edition_pages) never reach the reader.
+            "reference_status": (
+                "book edition and page not verified; none claimed"
+                if blocked
+                else "verified reference recorded"
+            ),
             "verified_reference": _verified_reference_text(record),
-            "blocked_references": ", ".join(blocked),
             "book_edition_page": "not verified; none claimed" if blocked else "",
         },
         timestamp=datetime.now(UTC),
@@ -599,7 +627,7 @@ def _line_concept_evidence(
         inputs={
             "concept_id": concept_id,
             "verified_reference": _verified_reference_text(record),
-            "reference_status": "verified_unpaginated",
+            "reference_status": "verified reference recorded",
         },
         timestamp=datetime.now(UTC),
         version=str(record.get("_formula_version", "") or "1.0.0"),
@@ -654,7 +682,14 @@ def answer_educational_question(
             key = "standalone_select_help"
         return _answer(templates.standalone_text(language, key, roman=roman), language)
     if kind == "concept_explanation":
-        lines = [templates.standalone_text(language, "profit_cash_explanation", roman=roman)]
+        # Polarity: "are they the same thing" takes a No lead, "can a
+        # profitable business run out of cash" takes Yes.
+        key = (
+            "profit_cash_explanation_no"
+            if concept_catalogue.profit_cash_same_thing(question)
+            else "profit_cash_explanation"
+        )
+        lines = [templates.standalone_text(language, key, roman=roman)]
         evidence = [
             item
             for item in (
@@ -718,6 +753,9 @@ def answer_educational_question(
                 language,
             )
         return _concept_comparison_answer(targets[:2], language, roman=roman)
+    if kind == "definition" and "earnings_per_share" in concepts:
+        lines, eps_evidence = _concept_definition_lines("earnings_per_share", language, roman=roman)
+        return _educational_answer(lines, [eps_evidence] if eps_evidence else [], language)
     if kind == "definition" and classification.metric_ids and not classification.rule_ids:
         catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
         entries = [catalogue[mid] for mid in classification.metric_ids if mid in catalogue]
@@ -966,6 +1004,18 @@ def answer_standalone_question(
     if entries:
         return _definition_answer(entries, language, roman=roman, needs_company_first=True)
 
+    if "earnings_per_share" in classification.concept_ids:
+        # No company: explain EPS and ask for a company for its value.
+        lines, eps_evidence = _concept_definition_lines("earnings_per_share", language, roman=roman)
+        lines.append(templates.standalone_text(language, "standalone_needs_company", roman=roman))
+        return _educational_answer(lines, [eps_evidence] if eps_evidence else [], language)
+    if detect_topic(clean) is not None and classification.intent == "unmatched":
+        # A whole-topic company question (debt owed to lenders, ...)
+        # needs a selected company; never a generic retrieved text.
+        return _answer(
+            templates.standalone_text(language, "standalone_needs_company", roman=roman),
+            language,
+        )
     if classification.line_item_keys:
         item = line_item(classification.line_item_keys[0])
         if any(word in lowered for word in _RULE_MEANING_WORDS):

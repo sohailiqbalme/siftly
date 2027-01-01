@@ -30,7 +30,6 @@ from app.modules.m3_analysis.api import (
 )
 from app.modules.m7_explain_verify.api import verify_statements
 from app.modules.m8_assistant.api import (
-    AssistantDomainError,
     ask_question,
     get_history_entry,
     list_history,
@@ -208,11 +207,12 @@ def test_nfr4_fault_set_shows_clear_messages_and_saves_nothing_half_finished(
         )
         db.commit()
         before = len(list_history(db, eval_env.user))
-        with pytest.raises(AssistantDomainError) as exc_info_m8:
-            ask_question(db, eval_env.user, empty_company_id, "What is the net margin?")
-        assert exc_info_m8.value.code == "insufficient_data"
-        assert len(list_history(db, eval_env.user)) == before
-        results.append(("F07", "insufficient_data 422; no history entry saved"))
+        # A known company with no validated statements gets a
+        # prerequisite answer (not a bare 422), saved like any answer.
+        answer = ask_question(db, eval_env.user, empty_company_id, "What is the net margin?")
+        assert "no validated statements" in answer.answer.answer_text
+        assert len(list_history(db, eval_env.user)) == before + 1
+        results.append(("F07", "prerequisite answer; history entry saved"))
 
     runnable = [case for case in FAULT_CASES if case.status == "runnable"]
     covered = {case_id.split("-")[0] for case_id, _ in results}

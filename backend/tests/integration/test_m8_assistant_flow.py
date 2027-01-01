@@ -348,10 +348,10 @@ def test_ask_comparison_end_to_end(
     assert "12.0%" in body["answer"]["answer_text"]
 
 
-def test_ask_company_with_no_validated_data_is_422(
+def test_ask_company_with_no_validated_data_answers_prerequisite(
     m8_env: tuple[TestClient, sessionmaker[Session]],
 ) -> None:
-    """A company with no validated statements returns 422 (M8-08)."""
+    """No validated statements: prerequisite answer, not a bare 422."""
     client, testing_session = m8_env
     with testing_session() as db:
         _seed_all(db)
@@ -360,8 +360,8 @@ def test_ask_company_with_no_validated_data_is_422(
         f"/api/v1/assistant/companies/{NOSTMT_ID}/ask",
         json={"question": "What is the net margin?"},
     )
-    assert response.status_code == 422
-    assert response.json()["error"] == "insufficient_data"
+    assert response.status_code == 200, response.text
+    assert "no validated statements" in response.json()["answer"]["answer_text"]
 
 
 def test_ask_unknown_company_is_404(

@@ -198,8 +198,9 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   Domain errors use `AssistantDomainError` (code + status), registered
   in `main.py` like the other modules' errors.
 - **M8-08 (FR-24, fail closed):** An unknown company returns 404, a
-  company with no validated statements returns 422
-  `insufficient_data` with a reason, a history entry that does not
+  known company with no validated statements gets a "not available"
+  assistant answer naming the prerequisite (a validated filing is
+  needed first) rather than a bare 422, a history entry that does not
   exist (or belongs to another user) returns 404, an unknown peer
   company returns 404, and a question with no supporting evidence
   returns a "not available" answer — never a guessed answer. The

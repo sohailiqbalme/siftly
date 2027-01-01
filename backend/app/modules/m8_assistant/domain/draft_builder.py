@@ -199,6 +199,23 @@ def _line_item_evidence(answer: LineItemAnswer) -> Evidence:
     assert answer.source_result is not None  # only called for reported lines
     assert answer.value is not None
     source = answer.source_result.evidence
+    if answer.item.key == "earnings_per_share":
+        # The one derived figure: both verified inputs travel, the
+        # formula is stated, and the record is system-calculated.
+        return Evidence(
+            source=source.source,
+            filing_or_field=source.filing_or_field,
+            formula="Net income / Shares outstanding",
+            inputs={
+                "current.net_income": source.inputs.get("current.net_income", ""),
+                "current.shares_outstanding": source.inputs.get("current.shares_outstanding", ""),
+                "current.earnings_per_share": str(answer.value),
+            },
+            timestamp=source.timestamp,
+            version=source.version,
+            result=str(answer.value),
+            output_label="system_calculated",
+        )
     inputs = {f"current.{answer.item.key}": str(answer.value)}
     concept = source.inputs.get(f"current.{answer.item.key}_source")
     if concept:

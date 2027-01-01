@@ -2,6 +2,7 @@
 
 import logging
 from dataclasses import dataclass
+from dataclasses import replace as _replace
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal
@@ -223,16 +224,25 @@ def _not_available(
     )
 
 
-def _localize(explanation: VerifiedExplanation, language: AssistantLanguage) -> VerifiedExplanation:
+def _localize(
+    explanation: VerifiedExplanation,
+    language: AssistantLanguage,
+    *,
+    roman: bool = False,
+) -> VerifiedExplanation:
     """Set the answer language, rendering the Urdu decline when declined.
 
     Deterministic summary and template text is built in the answer
     language; only the scope decline needs rendering here, since the
-    English decline comes from M7's scope guard unchanged.
+    English decline comes from M7's scope guard unchanged. A Roman
+    Urdu question gets the Roman Urdu decline, never Urdu script.
     """
-    if language == "ur" and explanation.mode == "scope_declined":
+    if explanation.mode == "scope_declined" and (language == "ur" or roman):
         return explanation.model_copy(
-            update={"language": "ur", "answer_text": templates.decline_text("ur")}
+            update={
+                "language": "ur",
+                "answer_text": templates.decline_text("ur", roman=roman),
+            }
         )
     return explanation.model_copy(update={"language": language})
 
@@ -394,45 +404,49 @@ def _load_latest_metrics_or_none(db: Session, company_id: str) -> list[MetricRes
         raise AssistantDomainError(exc.code, exc.status_code) from exc
 
 
-def _has_shared_latest_period(
-    results: list[MetricResult], metric_ids: tuple[str, ...], period_year: int | None
-) -> bool:
-    """Return True when two results for one requested metric share the latest period_end.
+def _pick_period_pool(
+    candidates: list[MetricResult],
+    period_types: dict[int, str | None] | None,
+    period_type: str | None,
+) -> list[MetricResult]:
+    """The candidates eligible under the requested period type.
 
-    Only then can annual and quarterly figures mix, so only then is the
-    statement load that recovers each result's period_type needed.
+    An explicit annual/quarterly request only ever draws from that
+    type: a quarterly slice never answers a full-year question and
+    the annual figure never answers a latest-quarter question. When
+    no candidate is typed at all the type cannot be disproved, so
+    all stay eligible. Unspecified prefers the annual (full-year)
+    figure whenever one exists — a later quarterly slice must not
+    corrupt the annual answer — and falls back to whatever exists
+    for a company with only quarterly data.
     """
-    for metric_id in metric_ids:
-        matches = [result for result in results if result.metric_id == metric_id]
-        if period_year is not None:
-            matches = [result for result in matches if result.period_end.year == period_year]
-        if len(matches) < 2:
-            continue
-        latest_end = max(result.period_end for result in matches)
-        if sum(1 for result in matches if result.period_end == latest_end) >= 2:
-            return True
-    return False
+    if period_types is None:
+        return candidates
+    typed = {period_types.get(id(result)) for result in candidates}
+    if period_type is not None:
+        pool = [r for r in candidates if period_types.get(id(r)) == period_type]
+        if pool:
+            return pool
+        return [] if typed - {None} else candidates
+    annual = [r for r in candidates if period_types.get(id(r)) == "annual"]
+    return annual or candidates
 
 
 def _latest_result(
-    matches: list[MetricResult], period_types: dict[int, str | None] | None
-) -> MetricResult:
-    """Pick the latest result within one period_type.
+    matches: list[MetricResult],
+    period_types: dict[int, str | None] | None,
+    period_type: str | None = None,
+) -> MetricResult | None:
+    """Pick the latest result within the requested period type.
 
-    The greatest period_end wins. When annual and quarterly results share
-    that date, the annual (full-year) figure wins: the quarterly slice
-    for the same date is not the year's figure. Without typing, the first
-    result at the latest date wins (the previous behaviour).
+    The greatest period_end wins inside the eligible pool (see
+    `_pick_period_pool`); None when the requested type has no result.
     """
-    latest_end = max(result.period_end for result in matches)
-    at_latest = [result for result in matches if result.period_end == latest_end]
-    if period_types is not None:
-        types = {period_types.get(id(result)) for result in at_latest}
-        if "annual" in types and "quarterly" in types:
-            annual = [result for result in at_latest if period_types.get(id(result)) == "annual"]
-            if annual:
-                return annual[0]
-    return at_latest[0]
+    pool = _pick_period_pool(matches, period_types, period_type)
+    if not pool:
+        return None
+    latest_end = max(result.period_end for result in pool)
+    return next(result for result in pool if result.period_end == latest_end)
 
 
 def _select_results(
@@ -440,16 +454,15 @@ def _select_results(
     metric_ids: tuple[str, ...],
     period_year: int | None,
     period_types: dict[int, str | None] | None = None,
+    period_type: str | None = None,
 ) -> tuple[list[MetricResult], list[str]]:
     """Pick the latest result per named metric (that year when given).
 
-    Selection stays within one period_type: the latest period wins, and
-    an annual and a quarterly result sharing that date resolve to the
-    annual (full-year) figure. `period_types` maps each result to its
-    statement period_type when known; without it the first result at
-    the latest date wins, as before.
-
-    Returns the selected results and the ids with no result at all.
+    Selection honours the requested period type and otherwise
+    prefers the annual figure (see `_pick_period_pool`), so a
+    quarterly result with a later period_end never replaces the
+    full-year answer. Returns the selected results and the ids with
+    no eligible result.
     """
     selected: list[MetricResult] = []
     missing: list[str] = []
@@ -457,11 +470,36 @@ def _select_results(
         matches = [result for result in results if result.metric_id == metric_id]
         if period_year is not None:
             matches = [result for result in matches if result.period_end.year == period_year]
-        if not matches:
+        picked = _latest_result(matches, period_types, period_type) if matches else None
+        if picked is None:
             missing.append(metric_id)
             continue
-        selected.append(_latest_result(matches, period_types))
+        selected.append(picked)
     return selected, missing
+
+
+def _period_types_if_needed(
+    db: Session,
+    company_id: str,
+    results: list[MetricResult],
+    metric_ids: tuple[str, ...],
+    period_year: int | None,
+    period_type: str | None,
+) -> dict[int, str | None] | None:
+    """Statement typing only when selection could actually mix types.
+
+    One candidate per metric (or an explicit type with candidates to
+    check) decides: a single result answers without the statement
+    load, as before; several periods or an explicit annual/quarterly
+    request need each result's type.
+    """
+    for metric_id in metric_ids:
+        matches = [r for r in results if r.metric_id == metric_id]
+        if period_year is not None:
+            matches = [r for r in matches if r.period_end.year == period_year]
+        if len(matches) > 1 or (period_type is not None and matches):
+            return result_period_types(db, company_id, results)
+    return None
 
 
 def _with_premise_correction(
@@ -492,13 +530,20 @@ def _answer_metrics(
         return _not_available(
             language, reason="no metric results have been saved for this company yet"
         )
-    period_types = (
-        result_period_types(db, company_id, results)
-        if _has_shared_latest_period(results, classification.metric_ids, classification.period_year)
-        else None
+    period_types = _period_types_if_needed(
+        db,
+        company_id,
+        results,
+        classification.metric_ids,
+        classification.period_year,
+        classification.period_type,
     )
     selected, missing = _select_results(
-        results, classification.metric_ids, classification.period_year, period_types
+        results,
+        classification.metric_ids,
+        classification.period_year,
+        period_types,
+        classification.period_type,
     )
     if not selected:
         reason = "no result for that figure has been saved"
@@ -563,6 +608,23 @@ def _line_item_candidates(
     for result in results:
         if period_year is not None and result.period_end.year != period_year:
             continue
+        if key == "earnings_per_share":
+            # EPS is the one derived per-share figure: net income over
+            # shares outstanding, both from the same verified result
+            # (the P/E formula's own definition). Missing either input
+            # stays not available; nothing is estimated.
+            income = result.evidence.inputs.get("current.net_income")
+            shares = result.evidence.inputs.get("current.shares_outstanding")
+            if income is None or shares is None:
+                continue
+            try:
+                share_count = Decimal(shares)
+                if share_count == 0:
+                    continue
+                candidates.append((result, Decimal(income) / share_count))
+            except InvalidOperation:
+                continue
+            continue
         raw = result.evidence.inputs.get(f"current.{key}")
         if raw is None:
             continue
@@ -578,13 +640,14 @@ def _resolve_line_item(
     key: str,
     period_year: int | None,
     period_types: dict[int, str | None] | None,
+    period_type: str | None = None,
 ) -> LineItemAnswer:
     """Resolve one reported line to its latest verified value, or unavailable.
 
-    The latest period wins; when annual and quarterly results share
-    that date with different values, the annual (full-year) figure
-    wins, mirroring metric selection. Values that still disagree at
-    the latest date fail closed as not available rather than picking
+    Selection mirrors metric selection: the requested period type
+    only, otherwise the annual figure preferred over a later
+    quarterly slice. Values that still disagree at the latest
+    eligible date fail closed as not available rather than picking
     one. The statement currency is taken from a same-period currency
     metric's unit when one exists; it is never guessed.
     """
@@ -592,12 +655,17 @@ def _resolve_line_item(
     candidates = _line_item_candidates(results, key, period_year)
     if not candidates:
         return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
+    eligible = {
+        id(result)
+        for result in _pick_period_pool(
+            [result for result, _ in candidates], period_types, period_type
+        )
+    }
+    candidates = [(r, v) for r, v in candidates if id(r) in eligible]
+    if not candidates:
+        return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
     latest_end = max(result.period_end for result, _ in candidates)
     at_latest = [(r, v) for r, v in candidates if r.period_end == latest_end]
-    if len({value for _, value in at_latest}) > 1 and period_types is not None:
-        annual = [(r, v) for r, v in at_latest if period_types.get(id(r)) == "annual"]
-        if annual:
-            at_latest = annual
     if len({value for _, value in at_latest}) > 1:
         return LineItemAnswer(item=item, value=None, period_end=None, source_result=None)
     source_result, value = at_latest[0]
@@ -632,32 +700,32 @@ def _answer_line_items(
             language, reason="no metric results have been saved for this company yet"
         )
 
-    # Statement typing is only needed when one line has conflicting
-    # values at its latest date (annual vs quarterly sharing a date).
-    def _conflicts_at_latest(key: str) -> bool:
-        candidates = _line_item_candidates(results, key, classification.period_year)
-        if not candidates:
-            return False
-        latest_end = max(result.period_end for result, _ in candidates)
-        return len({v for r, v in candidates if r.period_end == latest_end}) > 1
-
-    needs_types = any(_conflicts_at_latest(key) for key in classification.line_item_keys)
-    period_types = result_period_types(db, company_id, results) if needs_types else None
+    period_types = result_period_types(db, company_id, results)
     answers = [
-        _resolve_line_item(results, key, classification.period_year, period_types)
+        _resolve_line_item(
+            results, key, classification.period_year, period_types, classification.period_type
+        )
         for key in classification.line_item_keys
     ]
-    # Semantic guard: a reported line's evidence must carry that line.
+    # Semantic guard: a reported line's evidence must carry that line
+    # (EPS: both of its verified inputs).
     for answer in answers:
         if answer.value is not None and answer.source_result is not None:
-            if not concepts.evidence_matches_concept(
-                answer.item.key, evidence_inputs=answer.source_result.evidence.inputs
-            ):
+            inputs = answer.source_result.evidence.inputs
+            matches = concepts.evidence_matches_concept(
+                answer.item.key, evidence_inputs=inputs
+            ) or (
+                answer.item.key == "earnings_per_share"
+                and "current.net_income" in inputs
+                and "current.shares_outstanding" in inputs
+            )
+            if not matches:
                 return _not_available(
                     language,
                     reason="the retrieved evidence does not match the figure asked about",
                 )
-    draft = draft_builder.draft_for_line_items(language, answers)
+    roman = standalone.detect_script(question) == "roman"
+    draft = draft_builder.draft_for_line_items("roman" if roman else language, answers)
     if len(answers) == 1:
         draft = _with_premise_correction(
             draft,
@@ -719,11 +787,7 @@ def _answer_definitions(
         return _not_available(
             language, reason="no metric results have been saved for this company yet"
         )
-    period_types = (
-        result_period_types(db, company_id, results)
-        if _has_shared_latest_period(results, classification.metric_ids, None)
-        else None
-    )
+    period_types = result_period_types(db, company_id, results)
     selected, missing = _select_results(results, classification.metric_ids, None, period_types)
     if not selected:
         return _not_available(language, reason="no result for that figure has been saved")
@@ -810,13 +874,11 @@ def _answer_comparison(
     grouped: dict[str, list[MetricResult]] = {}
     for result in results:
         grouped.setdefault(result.metric_id, []).append(result)
-    period_types = (
-        result_period_types(db, company_id, results)
-        if _has_shared_latest_period(results, tuple(grouped), None)
-        else None
-    )
+    period_types = result_period_types(db, company_id, results)
     target_results = {
-        metric_id: _latest_result(group, period_types) for metric_id, group in grouped.items()
+        metric_id: picked
+        for metric_id, group in grouped.items()
+        if (picked := _latest_result(group, period_types)) is not None
     }
     draft = draft_builder.draft_for_comparison(language, comparisons, target_results)
     return _answer_with_llm_or_fallback(
@@ -842,11 +904,7 @@ def _report_evidence_pack(
         raise AssistantDomainError(exc.code, exc.status_code) from exc
     all_metrics = list(report.metrics.results) if report.metrics.status == "available" else []
     metric_ids = tuple(dict.fromkeys(result.metric_id for result in all_metrics))
-    period_types = (
-        result_period_types(db, company_id, all_metrics)
-        if all_metrics and _has_shared_latest_period(all_metrics, metric_ids, period_year)
-        else None
-    )
+    period_types = result_period_types(db, company_id, all_metrics) if all_metrics else None
     metric_results, _ = (
         _select_results(all_metrics, metric_ids, period_year, period_types)
         if all_metrics
@@ -1034,12 +1092,18 @@ def _answer_topic(
         )
     line_keys, metric_ids = _TOPIC_PARTS[topic]
     drafts: list[CitedDraft] = [draft_builder.draft_for_note(intro)]
+    period_types = result_period_types(db, company_id, results)
     if line_keys:
         answers = [
-            _resolve_line_item(results, key, classification.period_year, None) for key in line_keys
+            _resolve_line_item(
+                results, key, classification.period_year, period_types, classification.period_type
+            )
+            for key in line_keys
         ]
         drafts.append(draft_builder.draft_for_line_items(draft_language, answers))
-    selected, _missing = _select_results(results, metric_ids, classification.period_year, None)
+    selected, _missing = _select_results(
+        results, metric_ids, classification.period_year, period_types, classification.period_type
+    )
     if selected:
         drafts.append(draft_builder.draft_for_metrics(draft_language, selected))
     expertise_note = templates.expertise_text(
@@ -1151,7 +1215,13 @@ def _answer_source_of_value(
         )
     if classification.line_item_keys:
         key = classification.line_item_keys[0]
-        answer = _resolve_line_item(results, key, classification.period_year, None)
+        answer = _resolve_line_item(
+            results,
+            key,
+            classification.period_year,
+            result_period_types(db, company_id, results),
+            classification.period_type,
+        )
         if answer.value is None or answer.period_end is None or answer.source_result is None:
             return _not_available(
                 language, reason="that figure was not reported for the period checked"
@@ -1166,7 +1236,11 @@ def _answer_source_of_value(
         )
     else:
         selected, _missing = _select_results(
-            results, classification.metric_ids, classification.period_year, None
+            results,
+            classification.metric_ids,
+            classification.period_year,
+            result_period_types(db, company_id, results),
+            classification.period_type,
         )
         if not selected:
             return _not_available(language, reason="no result for that figure has been saved")
@@ -1252,9 +1326,23 @@ def _answer_question(
     non_stock = query_guard.classify_non_stock_query(question)
     if non_stock is not None:
         return _non_stock_explanation(non_stock, language)
-    declined = _scope_check(db, company_id, question, scope_checked=scope_checked)
+    try:
+        declined = _scope_check(db, company_id, question, scope_checked=scope_checked)
+    except AssistantDomainError as exc:
+        if exc.code != "insufficient_data":
+            raise
+        # A known company with no validated statements gets an
+        # assistant answer naming the prerequisite, not a bare 422.
+        # (Unknown company stays 404.)
+        return _not_available(
+            language,
+            reason=(
+                "no validated statements have been saved for this company yet; "
+                "a validated filing is needed before its figures can be answered"
+            ),
+        )
     if declined is not None:
-        return _localize(declined, language)
+        return _localize(declined, language, roman=standalone.detect_script(question) == "roman")
     lowered_question = question.lower()
     if "psx" in lowered_question or "pakistan stock exchange" in lowered_question:
         roman = standalone.detect_script(question) == "roman"
@@ -1321,7 +1409,6 @@ _PROFIT_CHANGE_WORDS = (
     "munafa kam",
     "munafa kyun",
     "profit kyun",
-    "operating expenses",
     "منافع کم",
     "منافع کیوں",
 )
@@ -1676,6 +1763,10 @@ def _resolve_turn(
                 named_unstored = plan.entities[1].name
     classification = classify_question(question)
     period_year = classification.period_year or outcome.state.period_year
+    if classification.period_type == "quarterly" and classification.period_year is None:
+        # "Latest quarter" means the newest quarter there is; the
+        # carried annual year must not filter it away.
+        period_year = None
     if _is_profit_change_question(question) and classification.period_year is None:
         # "Why did profit fall last year?" asks about the latest
         # change, not a move to the previous period: the walk needs
@@ -1684,15 +1775,7 @@ def _resolve_turn(
         if action == "followup_date":
             action = "ask"
     if period_year != classification.period_year:
-        classification = QuestionClassification(
-            intent=classification.intent,
-            metric_ids=classification.metric_ids,
-            rule_ids=classification.rule_ids,
-            period_year=period_year,
-            line_item_keys=classification.line_item_keys,
-            answer_kind=classification.answer_kind,
-            concept_ids=classification.concept_ids,
-        )
+        classification = _replace(classification, period_year=period_year)
     # Persist the carried context (never claim text).
     conversation.company_id = company_id
     conversation.company_label = label
@@ -1833,6 +1916,37 @@ def _answer_turn(
     # unstored or ambiguous company must still be declined, and a
     # "what does X mean / how is X calculated" question must still be
     # explained, instead of hitting the named-company gate below.
+    # A language follow-up after a *value* answer re-states that
+    # value in the requested language; it must not drop the figure
+    # and fall back to a definition. After a definition it stays a
+    # definition (the educational path below).
+    if (
+        turn.classification.answer_kind == "language_followup"
+        and turn.company_id is not None
+        and turn.conversation.topic in ("metric", "line_item")
+        and turn.carried_concepts
+    ):
+        carried = turn.carried_concepts
+        metric_ids = tuple(c for c in carried if c.startswith("MET-"))
+        line_keys = tuple(c for c in carried if not c.startswith("MET-"))
+        followup = _replace(
+            turn.classification,
+            intent="metric" if metric_ids else "line_item",
+            answer_kind="value",
+            metric_ids=metric_ids,
+            line_item_keys=line_keys,
+            concept_ids=carried,
+        )
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            followup,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+        )
     if query_guard.classify_non_stock_query(question) is None and (
         scope_checked or check_question_scope(question) is None
     ):
@@ -1894,29 +2008,13 @@ def _answer_turn(
     if turn.company_id is not None:
         classification = turn.classification
         if turn.action == "compare" and classification.intent != "comparison":
-            classification = QuestionClassification(
-                intent="comparison",
-                metric_ids=classification.metric_ids,
-                rule_ids=classification.rule_ids,
-                period_year=classification.period_year,
-                line_item_keys=classification.line_item_keys,
-                answer_kind=classification.answer_kind,
-                concept_ids=classification.concept_ids,
-            )
+            classification = _replace(classification, intent="comparison")
         elif (
             turn.action in ("switch", "correction", "followup_date")
             and classification.intent == "unmatched"
             and not _is_profit_change_question(question)
         ):
-            classification = QuestionClassification(
-                intent="summary",
-                metric_ids=classification.metric_ids,
-                rule_ids=classification.rule_ids,
-                period_year=classification.period_year,
-                line_item_keys=classification.line_item_keys,
-                answer_kind=classification.answer_kind,
-                concept_ids=classification.concept_ids,
-            )
+            classification = _replace(classification, intent="summary")
         return _answer_question(
             db,
             turn.company_id,
@@ -2017,7 +2115,11 @@ def ask_question(
         request_peer_ids=peer_company_ids,
     )
     if declined is not None:
-        explanation = _localize(declined, resolved_language)
+        explanation = _localize(
+            declined,
+            resolved_language,
+            roman=standalone.detect_script(clean_question) == "roman" and language is None,
+        )
         return _save_answer(
             db,
             user,
