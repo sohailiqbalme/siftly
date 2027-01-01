@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.contracts.canonical import Company, FinancialStatement
+from app.contracts.export_bundle import EvidenceBundle
 from app.modules.m6_evidence.domain.export_bundle import build_evidence_bundle
 from app.modules.m6_evidence.domain.export_csv import bundle_to_csv
 from app.modules.m6_evidence.domain.export_pdf import bundle_to_pdf
@@ -44,7 +45,7 @@ def _statement(statement_id: str, reference: str, year: int) -> FinancialStateme
     )
 
 
-def _bundle():  # type: ignore[no-untyped-def]
+def _bundle() -> EvidenceBundle:
     company = Company(
         company_id=COMPANY_ID,
         name="Test Synthetic Corp",
