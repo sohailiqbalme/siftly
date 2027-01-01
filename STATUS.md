@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by slice-4 agent (branch overnight/2027-01-01, local commits only, not pushed)
+Last updated: 2027-01-01 by assistant/evidence/peer fixes (branch fix/assistant-evidence-peer from 35d1e8a)
+
+## Assistant/evidence/peer fixes 2027-01-01
+
+- Reproduced 25 appendix questions + 3 controls over HTTP before editing; before/after transcripts in `docs/qa/assistant-fixes-2027-01-01/`. Fixed: answer-kind routing (definition/comparison/product-help/profit-vs-cash/source/follow-ups), operating-cash-flow vs cash-balance semantics, possessive/named-subject values with workings, definitions citing methodology evidence (verified SEC/FASB references; Graham & Dodd pages still blocked, none invented), conversation focal concepts (migration 0019) keeping ROE/ROA topic into Urdu script, peer gap + cohort note, source-link resolution (verified URL / accession+CIK / unresolved locator+reason) across assistant, report evidence, PDF/XLSX/CSV/JSON and web/mobile drawers, plain export labels. Fallback reason logging is privacy-safe (mode/intent/kind/provider-configured only); no provider key in this environment, verifier unchanged.
+- Ledger: contradicted Phase 03/05/06/08/09 PASS rows reopened on reproduction and re-closed with after evidence; counts unchanged by parsing (PASS 363/TODO 55/BLOCKED 30/FAIL 4 historical/N/A 31). Independent QA separate after publication. PSX/price/native/screen-reader/human gates unchanged.
 
 ## Slice 4 overnight 2027-01-01 (fixes/parity, local only)
 
