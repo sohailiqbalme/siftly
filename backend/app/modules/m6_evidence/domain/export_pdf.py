@@ -30,6 +30,7 @@ import zlib
 from dataclasses import dataclass, field
 
 from app.contracts.export_bundle import EvidenceBundle
+from app.modules.m6_evidence.domain.plain_labels import plain_label
 from app.modules.m6_evidence.domain.urdu_pdf_font import ShapedGlyph, UrduFont, find_urdu_font
 
 _PAGE_W, _PAGE_H = 595, 842  # A4 points
@@ -148,7 +149,7 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
     if bundle.sections:
         for section in bundle.sections:
             add(
-                f"{section.title_en} [{section.kind}] - {section.status}",
+                f"{section.title_en} [{plain_label(section.kind)}] - {plain_label(section.status)}",
                 size=13,
                 bold=True,
                 bookmark=section.title_en,
@@ -182,7 +183,7 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
         value = metric.value if metric.value is not None else "not available"
         add(
             f"{metric.name} | {metric.period_end.isoformat()} | "
-            f"{value} {metric.unit} | {metric.status} | formula {metric.formula}"
+            f"{value} {metric.unit} | {plain_label(metric.status)} | formula {metric.formula}"
             + (f" | {metric.reason}" if metric.reason else "")
         )
     add("")
@@ -206,7 +207,8 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
     for finding in bundle.findings:
         add(
             f"{finding.name} | {finding.period_end.isoformat()} | "
-            f"{'triggered' if finding.triggered else 'not triggered'} | {finding.reason}"
+            f"{plain_label('triggered' if finding.triggered else 'not_triggered')} "
+            f"| {finding.reason}"
         )
     add("")
 
@@ -233,7 +235,7 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
                 f"range {comparison.peer_min} to {comparison.peer_max} | "
                 f"eligible {comparison.eligible_peer_count} excluded "
                 f"{comparison.excluded_peer_count} (minimum {comparison.min_peers}) | "
-                f"{comparison.status}"
+                f"{plain_label(comparison.status)}"
             )
             if comparison.normalization:
                 add(f"Normalisation: {comparison.normalization}")
@@ -241,7 +243,7 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
                 add(comparison.driver_note)
             for peer_value in comparison.peer_values:
                 add(
-                    f"  {peer_value.ticker} {peer_value.status} value "
+                    f"  {peer_value.ticker} {plain_label(peer_value.status)} value "
                     f"{peer_value.value} period {peer_value.period_end} "
                     f"{peer_value.reason}"
                 )
@@ -252,11 +254,14 @@ def _bundle_lines(bundle: EvidenceBundle, language: str, urdu_font: UrduFont | N
     for section in bundle.sections:
         refs.update(re.sub(r" v[0-9][0-9.]*$", "", ref) for ref in section.evidence_refs)
     for statement in bundle.validation.statements:
+        suffix = statement.source_url or (
+            f"(no permitted source link: {statement.link_reason})" if statement.link_reason else ""
+        )
         refs.add(
             f"{statement.provider} {statement.filing_type} "
             f"{statement.filing_reference} period "
             f"{statement.period_end.isoformat()} filed "
-            f"{statement.filed_at.date().isoformat()}"
+            f"{statement.filed_at.date().isoformat()} {suffix}".strip()
         )
     if not refs:
         add("Not available: no source reference is stored in this snapshot")

@@ -1455,6 +1455,21 @@ export interface components {
              * @enum {string}
              */
             provenance_state: "known" | "unknown";
+            /**
+             * Source Url
+             * @default
+             */
+            source_url: string;
+            /**
+             * Link Status
+             * @default
+             */
+            link_status: string;
+            /**
+             * Link Reason
+             * @default
+             */
+            link_reason: string;
         };
         /**
          * BundleMetric
@@ -1560,6 +1575,21 @@ export interface components {
              * @default
              */
             source_id: string;
+            /**
+             * Source Url
+             * @default
+             */
+            source_url: string;
+            /**
+             * Link Status
+             * @default
+             */
+            link_status: string;
+            /**
+             * Link Reason
+             * @default
+             */
+            link_reason: string;
         };
         /**
          * BundleValidation
@@ -2099,6 +2129,24 @@ export interface components {
              * @description RM-08 fact kind; derived from output_label when omitted.
              */
             fact_kind?: ("provider_fact" | "derived" | "project_rule" | "user_assumption" | "explanation") | null;
+            /**
+             * Source Url
+             * @description Verified permitted source link, or empty when unresolved.
+             * @default
+             */
+            source_url: string;
+            /**
+             * Link Status
+             * @description verified_url | filing_index | unresolved | empty.
+             * @default
+             */
+            link_status: string;
+            /**
+             * Link Reason
+             * @description Plain reason no source link is shown; never a guessed link.
+             * @default
+             */
+            link_reason: string;
         };
         /**
          * EvidenceBundle
@@ -2585,6 +2633,21 @@ export interface components {
              * @default
              */
             source_id: string;
+            /**
+             * Source Url
+             * @default
+             */
+            source_url: string;
+            /**
+             * Link Status
+             * @default
+             */
+            link_status: string;
+            /**
+             * Link Reason
+             * @default
+             */
+            link_reason: string;
             /** Item Sources */
             item_sources?: {
                 [key: string]: string;
@@ -4079,6 +4142,16 @@ export interface components {
              * @default
              */
             canonical_url: string;
+            /**
+             * Link Status
+             * @default
+             */
+            link_status: string;
+            /**
+             * Link Reason
+             * @default
+             */
+            link_reason: string;
             /** Published At */
             published_at?: string | null;
             /** Retrieved At */

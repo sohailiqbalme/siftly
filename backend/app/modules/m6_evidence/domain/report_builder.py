@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 
 from app.contracts.canonical import Company, DataQualityReport, FinancialStatement
+from app.contracts.evidence import Evidence
 from app.contracts.filing_events import FilingEventCheck
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
@@ -15,6 +16,7 @@ from app.contracts.report import (
     PeerSection,
 )
 from app.contracts.risk import RiskFinding
+from app.core.evidence_links import resolve_source_link
 from app.modules.m6_evidence.domain.chart_series import build_chart_series
 from app.modules.m6_evidence.domain.provenance import collect_provenance_gaps
 from app.modules.m6_evidence.domain.provenance_freeze import freeze_provenance
@@ -79,6 +81,35 @@ def build_report(
         or any(_in_range(period) for period in peer_periods)
     )
     effective_comparison = comparison if comparison_in_range else None
+    # Bind each figure's evidence to its verified source link (or the
+    # plain reason none is shown) from the stored filing reference.
+    issuer_id = company.external_ids.get("sec_cik", "") if company else ""
+    link_by_reference: dict[str, tuple[str, str, str]] = {}
+    for statement in statements:
+        link_by_reference[statement.filing_reference] = resolve_source_link(
+            provider=statement.provider,
+            filing_reference=statement.filing_reference,
+            issuer_id=issuer_id,
+        )
+
+    def _with_link(evidence: Evidence) -> Evidence:
+        link = link_by_reference.get(evidence.filing_or_field)
+        if link is None:
+            link = resolve_source_link(
+                provider=evidence.source,
+                filing_reference=evidence.filing_or_field,
+                issuer_id=issuer_id,
+            )
+        return evidence.model_copy(
+            update={"source_url": link[0], "link_status": link[1], "link_reason": link[2]}
+        )
+
+    metric_rows = [
+        row.model_copy(update={"evidence": _with_link(row.evidence)}) for row in metric_rows
+    ]
+    finding_rows = [
+        row.model_copy(update={"evidence": _with_link(row.evidence)}) for row in finding_rows
+    ]
     gaps = collect_provenance_gaps(metric_rows, finding_rows, effective_comparison)
     # A section is available only when its run exists AND produced rows: an
     # empty run is not_available with a reason, never "available" with
@@ -167,7 +198,7 @@ def build_report(
             findings=finding_rows,
         ),
         quality_note=(
-            f"validation passed={data_quality.passed}, "
+            f"validation {'passed' if data_quality.passed else 'did not pass'}, "
             f"{len(data_quality.flags)} flag(s), "
             f"missing {len(data_quality.missing_inputs)}, "
             f"stale {len(data_quality.stale_inputs)}, "

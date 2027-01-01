@@ -32,6 +32,7 @@ from app.contracts.provenance import (
     unknown_provenance,
 )
 from app.contracts.risk import RiskFinding
+from app.core.evidence_links import resolve_source_link
 from app.modules.m6_evidence.domain.figure_ids import finding_figure_id, metric_figure_id
 
 
@@ -82,11 +83,19 @@ def freeze_provenance(
         supersedes_source = (
             f"source:{stmt.supersedes_statement_id}" if stmt.supersedes_statement_id else None
         )
+        source_url, link_status, link_reason = resolve_source_link(
+            provider=stmt.provider,
+            filing_reference=stmt.filing_reference,
+            issuer_id=(company.external_ids.get("sec_cik", "") if company else ""),
+        )
         source = SourceEntity(
             source_id=source_id,
             publisher=stmt.provider,
             title=f"{stmt.filing_type} {stmt.period_end.isoformat()}",
             document_id=stmt.filing_reference,
+            canonical_url=source_url,
+            link_status=link_status,
+            link_reason=link_reason,
             published_at=stmt.acceptance_at or stmt.filed_at,
             retrieved_at=stmt.retrieved_at,
             license="unknown",
@@ -113,6 +122,9 @@ def freeze_provenance(
                 version=stmt.version,
                 supersedes_statement_id=stmt.supersedes_statement_id,
                 source_id=source_id,
+                source_url=source_url,
+                link_status=link_status,
+                link_reason=link_reason,
                 item_sources=dict(stmt.item_sources),
             )
         )

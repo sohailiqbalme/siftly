@@ -75,6 +75,9 @@ class SourceEntity(BaseModel):
     title: str = ""
     document_id: str = ""
     canonical_url: str = ""
+    # verified_url | filing_index | unresolved (defaults for old snapshots)
+    link_status: str = ""
+    link_reason: str = ""
     published_at: UtcDatetime | None = None
     retrieved_at: UtcDatetime | None = None
     license: str = "unknown"
@@ -257,6 +260,9 @@ class FrozenStatement(BaseModel):
     version: int = Field(default=1, ge=1)
     supersedes_statement_id: str | None = None
     source_id: str = ""
+    source_url: str = ""
+    link_status: str = ""
+    link_reason: str = ""
     item_sources: dict[str, str] = Field(default_factory=dict)
     validation_status: Literal["valid"] = "valid"
 

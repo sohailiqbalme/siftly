@@ -99,8 +99,10 @@ def test_builder_calculates_nothing() -> None:
     finding = make_finding()
     comparison = make_comparison()
     report = _build(metrics=[metric], findings=[finding], comparison=comparison)
-    assert report.metrics.results == [metric]
-    assert report.findings.findings == [finding]
+    # Values unchanged; evidence gains only its link resolution.
+    assert report.metrics.results[0].value == metric.value
+    assert report.metrics.results[0].evidence.link_status == "unresolved"
+    assert report.findings.findings[0].rule_id == finding.rule_id
     assert report.peers.comparison == comparison
 
 
@@ -141,7 +143,10 @@ def test_builder_lists_provenance_gaps_in_the_data_quality_section() -> None:
     assert [gap.figure_id for gap in report.data_quality.provenance_gaps] == [
         "metric:MET-005:2024-09-30"
     ]
-    assert report.metrics.results == [wrong]
+    assert len(report.metrics.results) == 1
+    assert report.metrics.results[0].value == wrong.value
+    # Evidence is enriched with its link resolution (unresolved here).
+    assert report.metrics.results[0].evidence.link_status == "unresolved"
     assert report.metrics.results[0].evidence.result == "0.990000"
 
 

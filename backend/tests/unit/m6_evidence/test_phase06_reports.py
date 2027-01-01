@@ -208,7 +208,7 @@ def test_pdf_render_inspect_agrees_with_snapshot() -> None:
     assert "median 0.100000" in text
     assert "accn-test-2024" in text
     assert "Page 1 of" in text
-    assert "Scenarios [scenario] - not_available" in text
+    assert "Scenarios [Scenario] - Not available" in text
     assert "PSX data is not licensed" in text
     assert "no investment advice" in text.lower()
     # No advice/ranking language as a recommendation.

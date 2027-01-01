@@ -174,3 +174,50 @@ def fallback_for(link: EvidenceLink, classification: str) -> dict[str, str]:
         "provider_outage": "provider_unavailable_canonical_only",
     }.get(classification, "deep_link_failed_canonical_only")
     return {"url": link.fallback_url, "locator": link.locator, "label": label}
+
+
+def resolve_source_link(
+    *, provider: str, filing_reference: str, issuer_id: str = ""
+) -> tuple[str, str, str]:
+    """Resolve one stored filing reference to a permitted source link.
+
+    Returns ``(url, link_status, link_reason)``. Three cases:
+    a verified explicit https URL on an authorised host; an SEC
+    accession resolved through the issuer's own CIK to the filing
+    index (the accession prefix is the filer's, never assumed to be
+    the issuer); and an unresolvable/restricted reference, which
+    returns no URL and a human-readable reason with the locator kept
+    by the caller. Synthetic references never become links.
+    """
+    reference = filing_reference.strip()
+    if reference.startswith("https://"):
+        problems = validate_evidence_url(reference)
+        if not problems:
+            return reference, "verified_url", ""
+        return (
+            "",
+            "unresolved",
+            ("the stored source address is not on a permitted publisher site, so no link is shown"),
+        )
+    cik_digits = "".join(ch for ch in issuer_id if ch.isdigit())
+    if _ACCESSION_PATTERN.fullmatch(reference):
+        if not cik_digits:
+            return (
+                "",
+                "unresolved",
+                (
+                    "the issuer identifier needed to resolve this filing "
+                    "reference is not stored, so no link is shown"
+                ),
+            )
+        link = build_sec_filing_link(cik=cik_digits, accession=reference, primary_document=None)
+        if link is not None:
+            return link.url, "filing_index", ""
+    return (
+        "",
+        "unresolved",
+        (
+            "this filing reference does not resolve to a permitted source "
+            "link, so the locator is shown without a link"
+        ),
+    )

@@ -135,6 +135,9 @@ def _statement_inputs(
                 source_concept=concept,
                 fact_kind="provider_fact",
                 provenance_state="known" if statement else "unknown",
+                source_url=statement.source_url if statement else "",
+                link_status=statement.link_status if statement else "",
+                link_reason=statement.link_reason if statement else "",
             )
         )
     return inputs
@@ -497,6 +500,9 @@ def build_evidence_bundle(
                     supersedes_statement_id=stmt.supersedes_statement_id,
                     jurisdiction=stmt.jurisdiction,
                     source_id=stmt.source_id,
+                    source_url=stmt.source_url,
+                    link_status=stmt.link_status,
+                    link_reason=stmt.link_reason,
                 )
                 for stmt in ordered_statements
             ],

@@ -68,6 +68,21 @@ class Evidence(BaseModel):
         default=None,
         description="RM-08 fact kind; derived from output_label when omitted.",
     )
+    source_url: str = Field(
+        default="",
+        max_length=2_000,
+        description="Verified permitted source link, or empty when unresolved.",
+    )
+    link_status: str = Field(
+        default="",
+        max_length=64,
+        description="verified_url | filing_index | unresolved | empty.",
+    )
+    link_reason: str = Field(
+        default="",
+        max_length=1_000,
+        description="Plain reason no source link is shown; never a guessed link.",
+    )
 
     @model_validator(mode="after")
     def _fact_kind(self) -> "Evidence":

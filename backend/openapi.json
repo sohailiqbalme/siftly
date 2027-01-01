@@ -4032,6 +4032,21 @@
             ],
             "title": "Provenance State",
             "default": "unknown"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": ""
+          },
+          "link_status": {
+            "type": "string",
+            "title": "Link Status",
+            "default": ""
+          },
+          "link_reason": {
+            "type": "string",
+            "title": "Link Reason",
+            "default": ""
           }
         },
         "type": "object",
@@ -4262,6 +4277,21 @@
           "source_id": {
             "type": "string",
             "title": "Source Id",
+            "default": ""
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": ""
+          },
+          "link_status": {
+            "type": "string",
+            "title": "Link Status",
+            "default": ""
+          },
+          "link_reason": {
+            "type": "string",
+            "title": "Link Reason",
             "default": ""
           }
         },
@@ -5396,6 +5426,27 @@
             ],
             "title": "Fact Kind",
             "description": "RM-08 fact kind; derived from output_label when omitted."
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Source Url",
+            "description": "Verified permitted source link, or empty when unresolved.",
+            "default": ""
+          },
+          "link_status": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Link Status",
+            "description": "verified_url | filing_index | unresolved | empty.",
+            "default": ""
+          },
+          "link_reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Link Reason",
+            "description": "Plain reason no source link is shown; never a guessed link.",
+            "default": ""
           }
         },
         "type": "object",
@@ -6395,6 +6446,21 @@
           "source_id": {
             "type": "string",
             "title": "Source Id",
+            "default": ""
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url",
+            "default": ""
+          },
+          "link_status": {
+            "type": "string",
+            "title": "Link Status",
+            "default": ""
+          },
+          "link_reason": {
+            "type": "string",
+            "title": "Link Reason",
             "default": ""
           },
           "item_sources": {
@@ -9423,6 +9489,16 @@
           "canonical_url": {
             "type": "string",
             "title": "Canonical Url",
+            "default": ""
+          },
+          "link_status": {
+            "type": "string",
+            "title": "Link Status",
+            "default": ""
+          },
+          "link_reason": {
+            "type": "string",
+            "title": "Link Reason",
             "default": ""
           },
           "published_at": {

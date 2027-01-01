@@ -55,6 +55,9 @@ class BundleInput(BaseModel):
     # "unknown" = legacy snapshot: filed date/statement list were never
     # frozen, so they stay honestly unknown instead of a live join.
     provenance_state: ProvenanceState = "unknown"
+    source_url: str = ""
+    link_status: str = ""
+    link_reason: str = ""
 
     @model_validator(mode="after")
     def _withhold_raw_close(self) -> "BundleInput":
@@ -165,6 +168,9 @@ class BundleStatement(BaseModel):
     supersedes_statement_id: str | None = None
     jurisdiction: str = "unknown"
     source_id: str = ""
+    source_url: str = ""
+    link_status: str = ""
+    link_reason: str = ""
 
 
 class BundleValidation(BaseModel):

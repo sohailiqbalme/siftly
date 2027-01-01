@@ -21,6 +21,7 @@ from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison
 from app.contracts.report import ReportSection
 from app.contracts.risk import RiskFinding
+from app.core.evidence_links import resolve_source_link
 from app.modules.m6_evidence.domain.figure_ids import (
     finding_figure_id,
     metric_figure_id,
@@ -424,7 +425,7 @@ def build_sections(
     quality = ""
     if data_quality is not None:
         quality = (
-            f" Data quality passed={data_quality.passed}, "
+            f" Data quality {'passed' if data_quality.passed else 'did not pass'}, "
             f"{len(data_quality.flags)} flag(s), "
             f"missing {len(data_quality.missing_inputs)}, "
             f"stale {len(data_quality.stale_inputs)}."
@@ -468,7 +469,15 @@ def build_sections(
     # methodology references the product and docs cite (P04-046), with
     # blocked book edition/pages named as a gap, never filled in.
     refs = _evidence_refs(list(metrics))
-    refs += sorted({f"{s.provider} {s.filing_type} {s.filing_reference}" for s in statements})
+    for stmt in statements:
+        url, _status, reason = resolve_source_link(
+            provider=stmt.provider,
+            filing_reference=stmt.filing_reference,
+            issuer_id=(company.external_ids.get("sec_cik", "") if company else ""),
+        )
+        suffix = url if url else f"(no permitted source link: {reason})"
+        refs.append(f"{stmt.provider} {stmt.filing_type} {stmt.filing_reference} {suffix}")
+    refs = sorted(set(refs))
     add(
         "references",
         status="available",

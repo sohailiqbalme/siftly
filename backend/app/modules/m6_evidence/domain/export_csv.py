@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from _csv import Writer as CsvWriter
 
 from app.contracts.export_bundle import EvidenceBundle
+from app.modules.m6_evidence.domain.plain_labels import plain_label
 
 # Human/machine-readable download: internal figure/metric/rule ids
 # and versions never print (P03-044); the JSON bundle behind login
@@ -42,6 +43,8 @@ CSV_COLUMNS = (
     "filed_at",
     "provider",
     "source_concept",
+    "source_url",
+    "link_note",
 )
 
 # A plain signed decimal, and nothing else: "-1000", "-0.12", "-.5",
@@ -93,13 +96,13 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
             "metric",
             metric.name,
             metric.period_end.isoformat(),
-            metric.status,
+            plain_label(metric.status),
             metric.value or "",
             metric.unit,
             metric.formula,
         ]
         if not metric.inputs:
-            _write_row(writer, base + ["", "", "", "", "", "", "", ""])
+            _write_row(writer, base + ["", "", "", "", "", "", "", "", "", ""])
         for item in metric.inputs:
             _write_row(
                 writer,
@@ -113,6 +116,8 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     item.filed_at.isoformat() if item.filed_at else "",
                     item.provider,
                     item.source_concept,
+                    item.source_url,
+                    item.link_reason,
                 ],
             )
     for finding in bundle.findings:
@@ -120,13 +125,13 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
             "finding",
             finding.name,
             finding.period_end.isoformat(),
-            finding.label,
-            "triggered" if finding.triggered else "not_triggered",
+            plain_label(finding.label),
+            plain_label("triggered" if finding.triggered else "not_triggered"),
             "",
             finding.evidence.formula,
         ]
         if not finding.inputs:
-            _write_row(writer, base + ["", "", "", "", "", "", "", ""])
+            _write_row(writer, base + ["", "", "", "", "", "", "", "", "", ""])
         for item in finding.inputs:
             _write_row(
                 writer,
@@ -140,6 +145,8 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     item.filed_at.isoformat() if item.filed_at else "",
                     item.provider,
                     item.source_concept,
+                    item.source_url,
+                    item.link_reason,
                 ],
             )
     # Peer comparisons (downloadable comparison with evidence, P05-031):
@@ -150,13 +157,13 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                 "peer",
                 comparison.name,
                 "",
-                comparison.status,
+                plain_label(comparison.status),
                 str(comparison.peer_median) if comparison.peer_median is not None else "",
                 "",
                 comparison.evidence.formula,
             ]
             if not comparison.peer_values:
-                _write_row(writer, base + ["", "", "", "", "", "", "", ""])
+                _write_row(writer, base + ["", "", "", "", "", "", "", "", "", ""])
             for peer_value in comparison.peer_values:
                 _write_row(
                     writer,
@@ -164,12 +171,14 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                     + [
                         peer_value.ticker,
                         str(peer_value.value) if peer_value.value is not None else "",
-                        peer_value.status,
+                        plain_label(peer_value.status),
                         peer_value.reason,
                         peer_value.period_end.isoformat() if peer_value.period_end else "",
                         "",
                         peer_value.sector,
                         ",".join(peer_value.flags),
+                        "",
+                        "",
                     ],
                 )
     # Report sections (P06): status/reason per section, fact vs scenario.
@@ -180,11 +189,11 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                 "report_section",
                 section.title_en,
                 section.freshness_as_of.isoformat() if section.freshness_as_of else "",
-                section.status,
+                plain_label(section.status),
                 "",
                 "",
                 section.summary or section.reason,
-                section.kind,
+                plain_label(section.kind),
                 "",
                 "",
                 "; ".join(section.evidence_refs),
@@ -192,6 +201,8 @@ def bundle_to_csv(bundle: EvidenceBundle) -> str:
                 "",
                 "",
                 section.title_ur,
+                "",
+                "",
             ],
         )
     return buffer.getvalue()

@@ -18,6 +18,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from app.contracts.export_bundle import EvidenceBundle
 from app.modules.m6_evidence.domain.export_csv import _PLAIN_NUMBER
+from app.modules.m6_evidence.domain.plain_labels import plain_label
 
 Cell = str | None
 
@@ -158,15 +159,17 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
         section_rows.append(
             [
                 section.title_ur if urdu else section.title_en,
-                section.kind,
-                section.status,
+                plain_label(section.kind),
+                plain_label(section.status),
                 section.summary or section.reason,
                 "; ".join(re.sub(r" v[0-9][0-9.]*$", "", ref) for ref in section.evidence_refs),
                 section.freshness_as_of.isoformat() if section.freshness_as_of else "",
             ]
         )
     if len(section_rows) == 1:
-        section_rows.append(["snapshot predates section records", "", "not_available", "", "", ""])
+        section_rows.append(
+            ["snapshot predates section records", "", plain_label("not_available"), "", "", ""]
+        )
     sheets.append(("Sections", section_rows, set(), []))
 
     metric_rows: list[list[Cell]] = [
@@ -177,7 +180,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
             [
                 metric.name,
                 metric.period_end.isoformat(),
-                metric.status,
+                plain_label(metric.status),
                 metric.value or "",
                 metric.unit,
                 metric.formula,
@@ -200,7 +203,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
             [
                 finding.name,
                 finding.period_end.isoformat(),
-                "triggered" if finding.triggered else "not_triggered",
+                plain_label("triggered" if finding.triggered else "not_triggered"),
                 finding.reason,
             ]
         )
@@ -228,7 +231,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
         for comparison in bundle.peers.comparisons:
             base: list[Cell] = [
                 comparison.name,
-                comparison.status,
+                plain_label(comparison.status),
                 str(comparison.target_value) if comparison.target_value is not None else "",
                 str(comparison.peer_median) if comparison.peer_median is not None else "",
                 str(comparison.peer_min) if comparison.peer_min is not None else "",
@@ -245,7 +248,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
                     + [
                         peer_value.ticker,
                         str(peer_value.value) if peer_value.value is not None else "",
-                        peer_value.status,
+                        plain_label(peer_value.status),
                         peer_value.reason,
                         comparison.normalization,
                     ]
@@ -254,7 +257,7 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
             peer_rows.append(
                 [
                     member.name,
-                    "included" if member.included else "excluded",
+                    plain_label("included" if member.included else "excluded"),
                     "",
                     "",
                     "",
@@ -275,10 +278,13 @@ def bundle_to_xlsx(bundle: EvidenceBundle, *, language: str = "en") -> bytes:
     for section in bundle.sections:
         refs.update(re.sub(r" v[0-9][0-9.]*$", "", ref) for ref in section.evidence_refs)
     for statement in bundle.validation.statements:
+        suffix = statement.source_url or (
+            f"(no permitted source link: {statement.link_reason})" if statement.link_reason else ""
+        )
         refs.add(
             f"{statement.provider} {statement.filing_type} {statement.filing_reference} "
             f"period {statement.period_end.isoformat()} filed "
-            f"{statement.filed_at.date().isoformat()}"
+            f"{statement.filed_at.date().isoformat()} {suffix}".strip()
         )
     reference_rows: list[list[Cell]] = [["reference"]]
     reference_links: list[tuple[str, str, str]] = []
