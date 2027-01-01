@@ -74,10 +74,11 @@ def test_comparison_draft_verifies_target_and_median() -> None:
     comparison = make_peer_metric("MET-005")
     target = make_metric("MET-005", Decimal("0.120000"))
     draft = draft_builder.draft_for_comparison("en", [comparison], {"MET-005": target})
-    # Target, median, range minimum, range maximum, then the citation.
-    assert len(draft.statements) == 5
-    assert all(statement.kind == "number" for statement in draft.statements[:4])
-    assert draft.statements[4].kind == "plain"
+    # Target, median, range min/max, gap, citation, cohort note.
+    assert len(draft.statements) == 7
+    assert all(statement.kind == "number" for statement in draft.statements[:5])
+    assert draft.statements[5].kind == "plain"
+    assert "2.0% (percentage points)" in draft.statements[4].text
     explanation = m7_api.verify_statements(
         draft.statements, draft.evidence, None, list(draft.contexts)
     )
@@ -86,6 +87,7 @@ def test_comparison_draft_verifies_target_and_median() -> None:
     assert "10.0%" in explanation.answer_text
     assert "6.0%" in explanation.answer_text
     assert "20.0%" in explanation.answer_text
+    assert "gap to the peer median is 2.0% (percentage points)" in explanation.answer_text
 
 
 def test_comparison_draft_with_a_wrong_range_is_not_comparable() -> None:

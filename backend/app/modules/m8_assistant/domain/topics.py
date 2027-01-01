@@ -54,7 +54,9 @@ _TOPIC_PHRASES: tuple[tuple[Topic, tuple[str, ...]], ...] = (
     (
         "cash_flow",
         (
+            "cash flows",
             "cash flow",
+            "cashflows",
             "cashflow",
             "cash generated",
             "نقد بہاؤ",

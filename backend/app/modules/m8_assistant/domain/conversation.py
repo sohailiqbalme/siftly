@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
+from app.modules.m8_assistant.domain import concepts
 from app.modules.m8_assistant.domain.entity_aliases import resolve_entities
 from app.modules.m8_assistant.domain.planner import QueryPlan, plan_query
 
@@ -49,6 +50,9 @@ class ConversationState:
     language_kind: str = "en"
     expertise: str = "general"
     carried_claims: tuple[str, ...] = ()
+    # Canonical concepts the thread is about; an intent label alone
+    # cannot identify the prior metric for a follow-up.
+    focal_concepts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -86,7 +90,47 @@ class ConversationStore:
         return self._states.pop((owner_id, thread_id), None) is not None
 
 
+def _focal_after_turn(state: ConversationState, plan: QueryPlan, action: str) -> tuple[str, ...]:
+    """Focal concepts after one turn: explicit concepts win, follow-ups keep.
+
+    A concept comparison naming one new concept keeps the carried one
+    first ("how is it different from ROA" after ROE). Reference and
+    language follow-ups keep the carried concepts untouched. Clearing
+    the company or switching to product help drops stale concepts; a
+    new named concept replaces the old topic.
+    """
+    if action == "clear" or plan.answer_intent == "product_help":
+        return ()
+    named = tuple(c for c in plan.concept_ids if c != "cash")
+    if plan.answer_intent in ("reference_followup", "language_followup"):
+        return state.focal_concepts
+    if plan.answer_intent == "concept_comparison" and len(named) == 1:
+        carried = tuple(c for c in state.focal_concepts if c not in named)
+        return (*carried[:1], *named) if carried else named
+    if named:
+        return named
+    return state.focal_concepts
+
+
 def apply_turn(state: ConversationState, question: str) -> TurnOutcome:
+    """Apply one turn and update the focal concepts (see _apply_turn)."""
+    outcome = _apply_turn(state, question)
+    focal = _focal_after_turn(state, outcome.plan, outcome.action)
+    language_kind = outcome.state.language_kind
+    if outcome.plan.answer_intent == "language_followup":
+        requested = concepts.requested_language(question)
+        if requested is not None:
+            language_kind = {"ur": "ur", "roman": "roman_ur", "en": "en"}[requested]
+    if focal == outcome.state.focal_concepts and language_kind == outcome.state.language_kind:
+        return outcome
+    return TurnOutcome(
+        replace(outcome.state, focal_concepts=focal, language_kind=language_kind),
+        outcome.action,
+        outcome.plan,
+    )
+
+
+def _apply_turn(state: ConversationState, question: str) -> TurnOutcome:
     """Apply one user turn to carried context and return the new state.
 
     Order: clear, then a named-company switch/compare, then a date

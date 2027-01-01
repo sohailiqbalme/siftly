@@ -71,7 +71,7 @@ def test_ask_metric_definition_returns_the_formula_text() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does net margin mean?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "test formula" in answer.answer.answer_text
+    assert "Net income / Revenue" in answer.answer.answer_text
     assert "Net margin" in answer.answer.answer_text
 
 
@@ -245,7 +245,7 @@ def test_ask_finding_load_failure_other_than_not_found_is_raised() -> None:
 
 
 def test_ask_definition_with_no_saved_metrics_is_not_available() -> None:
-    """M26: a metric definition with no saved run is 'not available'."""
+    """A definition is educational: catalogue answer, no saved run needed."""
     db = MagicMock()
     with (
         patch.object(m8_api, "check_question_scope", return_value=None),
@@ -258,11 +258,12 @@ def test_ask_definition_with_no_saved_metrics_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does net margin mean?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no metric results have been saved" in answer.answer.answer_text
+    assert "Net income / Revenue" in answer.answer.answer_text
+    assert answer.answer.cited_evidence
 
 
 def test_ask_definition_with_no_selected_metric_is_not_available() -> None:
-    """M26: a metric definition with no result for that metric is 'not available'."""
+    """A definition needs no result for that metric; catalogue answers."""
     db = MagicMock()
     with (
         patch.object(m8_api, "check_question_scope", return_value=None),
@@ -275,7 +276,7 @@ def test_ask_definition_with_no_selected_metric_is_not_available() -> None:
     ):
         answer = m8_api.ask_question(db, USER, COMPANY_ID, "What does net margin mean?")
     assert answer.answer.mode == "deterministic_fallback"
-    assert "no result for that figure has been saved" in answer.answer.answer_text
+    assert "Net income / Revenue" in answer.answer.answer_text
 
 
 def test_ask_merged_definition_without_saved_findings_still_answers_the_metric() -> None:

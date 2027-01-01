@@ -338,6 +338,15 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "comparison_min": "The peer range minimum is {minimum}.",
         "comparison_max": "The peer range maximum is {maximum}.",
         "comparison_citation": "Formula: {formula}. Source: {source}.",
+        "comparison_gap": "The gap to the peer median is {gap}.",
+        "comparison_cohort": (
+            "Peer group: similar companies with a comparable figure for "
+            "the same period type. The median is the middle peer value "
+            "and the range is the lowest to highest; there is no "
+            "ranking. Peers without a comparable figure are excluded "
+            "from the median and range, and different currencies are "
+            "never mixed for money amounts."
+        ),
         "comparison_unavailable": "{name}: not comparable — {reason}.",
         "reason_price": "no price source is connected yet",
         "reason_missing_data": "some data needed for this figure was not reported",
@@ -507,6 +516,103 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "verified figures. Without a selected company, I can still explain "
             "what figures mean and how the checks work."
         ),
+        "concept_revenue": (
+            "Revenue is the money from sales before costs are taken off. "
+            "It is the top line of the income statement."
+        ),
+        "concept_net_income": (
+            "Profit (net income) is what is left after direct costs, "
+            "operating costs, interest and tax are taken off revenue."
+        ),
+        "concept_cash_and_equivalents": (
+            "Cash and equivalents is the cash the company holds at a "
+            "point in time, such as the period end. It is a balance, "
+            "not a flow over a period."
+        ),
+        "concept_operating_cash_flow": (
+            "Operating cash flow is the cash the business itself "
+            "generated from its normal work over a period, before "
+            "investing and borrowing."
+        ),
+        "concept_difference": (
+            "The difference is the basis each one uses: {first_name} is "
+            "based on {first_basis}, while {second_name} is based on "
+            "{second_basis}. They can move differently, so one is never "
+            "a substitute for the other."
+        ),
+        "profit_cash_explanation": (
+            "Yes. Profit and cash are different things. Profit records "
+            "a sale when it is earned, even if the customer has not paid "
+            "yet; that unpaid amount sits in receivables. A business can "
+            "show a profit while its cash falls, because wages, stock "
+            "and tax may need paying before customers settle their "
+            "bills. Operating cash flow shows the cash that actually "
+            "moved in the period, and cash on hand is the balance left "
+            "at the period end."
+        ),
+        "product_help_export_pdf": (
+            "To export a PDF report: 1) Log in. 2) Search for the "
+            "company and open its page. 3) Use Save analysis if you "
+            "want a saved report first. 4) Choose Report (PDF) in the "
+            "company header to download the PDF built from the saved "
+            "analysis; Export PDF report prints the page you are "
+            "viewing. The download needs a saved analysis, so if the "
+            "Report (PDF) button is not shown, save the analysis first."
+        ),
+        "product_help_compare": (
+            "To compare two companies here: 1) Log in and open the "
+            "Peers screen. 2) Pick the main company. 3) Tick the "
+            "companies to compare with it; the main company is never in "
+            "its own peer group. 4) Run the comparison. You will see "
+            "the peer median and range only, with no ranking. You can "
+            "also open a company and use its Peers tab, or select a "
+            "company here and ask to compare a figure with peers."
+        ),
+        "definition_group_note": "It is a {group} figure, shown as {unit}.",
+        "value_company_context": "For the selected company, {company}:",
+        "basis_revenue": "sales before costs",
+        "basis_net_income": "what is left after all costs, interest and tax",
+        "basis_cash_and_equivalents": "cash held at a point in time",
+        "basis_operating_cash_flow": "cash generated over a period",
+        "basis_denominator": "{denominator}",
+        "definition_reference": "Reference: {reference}.",
+        "reference_followup": (
+            "For {name}, the formula used here is {formula}. The "
+            "verified reference recorded for it is {reference}. No "
+            "verified book edition, chapter or page is recorded for "
+            "this formula, so no book page is claimed; the reference "
+            "above is the support that was actually checked."
+        ),
+        "reference_followup_missing": (
+            "I do not have a carried formula topic in this "
+            "conversation yet, so I cannot name its reference. Ask "
+            "what a figure means first, then ask which reference "
+            "supports it."
+        ),
+        "followup_missing_topic": (
+            "I do not have a carried topic in this conversation yet. "
+            "Ask about a figure first, then ask me to explain it in "
+            "another language."
+        ),
+        "cash_flow_topic_note": (
+            "Investing and financing cash flows are shown only when "
+            "the filing reports those lines in the stored statements; "
+            "where they are not stored they stay not available and are "
+            "never replaced by the cash balance."
+        ),
+        "source_of_value": (
+            "The {name} figure comes from the {field} line reported "
+            "for the period ended {period_end}, in filing "
+            "{filing_reference} from {source}. The value shown is "
+            "copied as reported; it is not calculated from other lines."
+        ),
+        "source_of_value_unresolved": (
+            "The {name} figure comes from the {field} line reported "
+            "for the period ended {period_end} ({source}). The stored "
+            "filing reference is {filing_reference}; it does not "
+            "resolve to a permitted source link, so no link is shown "
+            "rather than a guessed one."
+        ),
     },
     "ur": {
         "not_available": "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں۔",
@@ -603,6 +709,14 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "comparison_min": "ہم عصر کمپنیوں کی حد کی کم سے کم قدر {minimum} ہے۔",
         "comparison_max": "ہم عصر کمپنیوں کی حد کی زیادہ سے زیادہ قدر {maximum} ہے۔",
         "comparison_citation": "فارمولا: {formula}۔ ماخذ: {source}۔",
+        "comparison_gap": "ہم عصروں کے وسط سے فرق {gap} ہے۔",
+        "comparison_cohort": (
+            "ہم عصر گروپ: ملتی جلتی کمپنیاں جن کا اسی مدت کی قسم کے لیے موازنہ "
+            "کے قابل عدد ہو۔ وسط درمیانی ہم عصر قدر ہے اور حد کم سے کم سے زیادہ "
+            "تک؛ کوئی درجہ بندی نہیں۔ جن ہم عصروں کا موازنہ کے قابل عدد نہ ہو "
+            "وہ وسط اور حد سے خارج رہتے ہیں، اور مختلف کرنسیاں رقوم کے لیے کبھی "
+            "نہیں ملائی جاتیں۔"
+        ),
         "comparison_unavailable": "{name}: موازنہ ممکن نہیں — {reason}۔",
         "reason_price": "قیمت کا کوئی ذریعہ ابھی منسلک نہیں ہے",
         "reason_missing_data": "اس عدد کے لیے درکار کچھ ڈیٹا رپورٹ نہیں ہوا",
@@ -762,6 +876,93 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "پوچھیں — جوابات اس کمپنی کے تصدیق شدہ اعداد سے ملیں گے۔ بغیر منتخب "
             "کمپنی کے بھی میں اعداد کا مطلب اور جانچ کا طریقہ سمجھا سکتا ہوں۔"
         ),
+        "concept_revenue": (
+            "کل آمدنی فروخت سے حاصل ہونے والی رقم ہے، اخراجات نکالنے سے پہلے۔ "
+            "یہ آمدنی کے گوشوارے کی پہلی سطر ہے۔"
+        ),
+        "concept_net_income": (
+            "منافع (خالص آمدنی) وہ رقم ہے جو براہ راست اخراجات، عملی اخراجات، "
+            "سود اور ٹیکس نکالنے کے بعد بچتی ہے۔"
+        ),
+        "concept_cash_and_equivalents": (
+            "نقد اور مساوی وہ نقد رقم ہے جو کمپنی کے پاس کسی وقت، مثلاً مدت کے "
+            "اختتام پر، موجود ہوتی ہے۔ یہ بیلنس ہے، مدت کا بہاؤ نہیں۔"
+        ),
+        "concept_operating_cash_flow": (
+            "عملی نقد بہاؤ وہ نقد رقم ہے جو کاروبار نے اپنی معمول کی سرگرمیوں "
+            "سے ایک مدت میں پیدا کی، سرمایہ کاری اور قرض سے پہلے۔"
+        ),
+        "concept_difference": (
+            "فرق اس بنیاد کا ہے جس پر ہر ایک کھڑا ہے: {first_name} کی بنیاد "
+            "{first_basis} ہے، جبکہ {second_name} کی بنیاد {second_basis} ہے۔ "
+            "دونوں مختلف سمت میں جا سکتے ہیں، اس لیے ایک دوسرے کا متبادل نہیں۔"
+        ),
+        "profit_cash_explanation": (
+            "جی ہاں۔ منافع اور نقد رقم مختلف چیزیں ہیں۔ منافع فروخت کو اس وقت "
+            "ریکارڈ کرتا ہے جب وہ حاصل ہو، چاہے گاہک نے ابھی ادائیگی نہ کی ہو؛ "
+            "وہ غیر ادا شدہ رقم وصولیوں میں رہتی ہے۔ کاروبار منافع دکھا سکتا ہے "
+            "جبکہ اس کی نقد رقم گھٹ رہی ہو، کیونکہ اجرت، اسٹاک اور ٹیکس گاہکوں "
+            "کی ادائیگی سے پہلے دینا پڑ سکتا ہے۔ عملی نقد بہاؤ وہ نقد رقم دکھاتا "
+            "ہے جو مدت میں واقعی حرکت میں آئی، اور موجود نقد رقم مدت کے اختتام "
+            "پر بچا ہوا بیلنس ہے۔"
+        ),
+        "product_help_export_pdf": (
+            "PDF رپورٹ برآمد کرنے کے لیے: 1) لاگ ان کریں۔ 2) کمپنی تلاش کر کے "
+            "اس کا صفحہ کھولیں۔ 3) محفوظ رپورٹ چاہیے تو پہلے تجزیہ محفوظ کریں۔ "
+            "4) کمپنی ہیڈر میں Report (PDF) منتخب کریں تاکہ محفوظ تجزیے سے بنی "
+            "PDF ڈاؤن لوڈ ہو؛ Export PDF report موجودہ صفحہ پرنٹ کرتا ہے۔ ڈاؤن "
+            "لوڈ کے لیے محفوظ تجزیہ درکار ہے، اس لیے اگر Report (PDF) بٹن نظر نہ "
+            "آئے تو پہلے تجزیہ محفوظ کریں۔"
+        ),
+        "product_help_compare": (
+            "یہاں دو کمپنیوں کا موازنہ کرنے کے لیے: 1) لاگ ان کر کے ہم عصر "
+            "اسکرین کھولیں۔ 2) اصل کمپنی منتخب کریں۔ 3) موازنے کے لیے کمپنیوں "
+            "پر نشان لگائیں؛ اصل کمپنی اپنے گروپ میں شامل نہیں ہوتی۔ 4) موازنہ "
+            "چلائیں۔ صرف ہم عصروں کا وسط اور حد دکھے گی، کوئی درجہ بندی نہیں۔ "
+            "آپ کمپنی کھول کر اس کا ہم عصر ٹیب بھی استعمال کر سکتے ہیں، یا یہاں "
+            "کمپنی منتخب کر کے کسی عدد کا ہم عصروں سے موازنہ پوچھ سکتے ہیں۔"
+        ),
+        "definition_group_note": "یہ {group} کا عدد ہے، {unit} کے طور پر دکھایا جاتا ہے۔",
+        "value_company_context": "منتخب کمپنی {company} کے لیے:",
+        "basis_revenue": "اخراجات سے پہلے کی فروخت",
+        "basis_net_income": "تمام اخراجات، سود اور ٹیکس کے بعد بچنے والی رقم",
+        "basis_cash_and_equivalents": "کسی وقت موجود نقد رقم",
+        "basis_operating_cash_flow": "ایک مدت میں پیدا ہونے والی نقد رقم",
+        "basis_denominator": "{denominator}",
+        "definition_reference": "حوالہ: {reference}۔",
+        "reference_followup": (
+            "{name} کے لیے یہاں استعمال ہونے والا فارمولا {formula} ہے۔ اس کے "
+            "لیے ریکارڈ شدہ تصدیق شدہ حوالہ {reference} ہے۔ اس فارمولے کے لیے "
+            "کوئی تصدیق شدہ کتابی ایڈیشن، باب یا صفحہ ریکارڈ نہیں، اس لیے کتاب "
+            "کے صفحے کا دعویٰ نہیں کیا جاتا؛ اوپر والا حوالہ وہی ہے جو واقعی "
+            "جانچا گیا تھا۔"
+        ),
+        "reference_followup_missing": (
+            "اس گفتگو میں ابھی کوئی فارمولا موضوع محفوظ نہیں، اس لیے اس کا "
+            "حوالہ نہیں بتا سکتا۔ پہلے کسی عدد کا مطلب پوچھیں، پھر اس کا حوالہ "
+            "پوچھیں۔"
+        ),
+        "followup_missing_topic": (
+            "اس گفتگو میں ابھی کوئی موضوع محفوظ نہیں۔ پہلے کسی عدد کے بارے "
+            "میں پوچھیں، پھر دوسری زبان میں وضاحت مانگیں۔"
+        ),
+        "cash_flow_topic_note": (
+            "سرمایہ کاری اور مالی نقد بہاؤ صرف اس وقت دکھائے جاتے ہیں جب "
+            "فائلنگ ان سطروں کو محفوظ گوشواروں میں رپورٹ کرے؛ جہاں یہ محفوظ "
+            "نہیں وہاں دستیاب نہیں رہتے اور نقد بیلنس سے کبھی نہیں بدلے جاتے۔"
+        ),
+        "source_of_value": (
+            "{name} کا عدد مدت اختتام {period_end} کے لیے رپورٹ شدہ {field} "
+            "سطر سے آیا ہے، فائلنگ {filing_reference} میں، ماخذ {source}۔ "
+            "دکھائی گئی قدر جیسے رپورٹ ہوئی ویسے ہی لی گئی ہے؛ یہ دوسری سطروں "
+            "سے حساب نہیں کی گئی۔"
+        ),
+        "source_of_value_unresolved": (
+            "{name} کا عدد مدت اختتام {period_end} کے لیے رپورٹ شدہ {field} "
+            "سطر سے آیا ہے ({source})۔ محفوظ فائلنگ حوالہ {filing_reference} "
+            "ہے؛ یہ کسی مجاز ماخذ لنک میں نہیں بدلتا، اس لیے اندازے کے لنک کے "
+            "بجائے کوئی لنک نہیں دکھایا جاتا۔"
+        ),
     },
     # Roman Urdu draft wording: same keys the draft builder needs,
     # Latin script. The stored answer language stays "ur".
@@ -795,6 +996,15 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "comparison_min": "Peer range ki kam se kam value {minimum} hai.",
         "comparison_max": "Peer range ki zyada se zyada value {maximum} hai.",
         "comparison_citation": "Formula: {formula}. Source: {source}.",
+        "comparison_gap": "Peer median se farq {gap} hai.",
+        "comparison_cohort": (
+            "Peer group: milti julti companies jin ka usi period type ke "
+            "liye muqable ke qaabil figure ho. Median darmiyani peer "
+            "value hai aur range kam se kam se zyada tak; koi ranking "
+            "nahi. Jin peers ka muqable ke qaabil figure na ho woh "
+            "median aur range se kharij rehte hain, aur mukhtalif "
+            "currencies raqam ke liye kabhi nahi milai jatin."
+        ),
         "comparison_unavailable": "{name}: muqabla mumkin nahi — {reason}.",
         "reason_price": "price ka koi source abhi connected nahi hai",
         "reason_missing_data": "is figure ke liye darkaar kuch data report nahi hua",
@@ -1008,6 +1218,101 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "phir yahan poochein — jawab us company ke verified figures se milenge. "
         "Baghair selected company ke bhi main figures ka matlab aur checks ka "
         "tareeqa samjha sakta hoon."
+    ),
+    "concept_revenue": (
+        "Revenue sales se milne wali raqam hai, costs nikaalne se pehle. "
+        "Yeh income statement ki pehli line hai."
+    ),
+    "concept_net_income": (
+        "Munafa (net income) woh raqam hai jo direct costs, operating "
+        "costs, interest aur tax nikaalne ke baad bachti hai."
+    ),
+    "concept_cash_and_equivalents": (
+        "Cash and equivalents woh cash hai jo company ke paas kisi waqt, "
+        "masalan period end par, mojood hoti hai. Yeh balance hai, "
+        "period ka flow nahi."
+    ),
+    "concept_operating_cash_flow": (
+        "Operating cash flow woh cash hai jo business ne apne aam kaam "
+        "se ek period mein paida ki, investing aur udhaar se pehle."
+    ),
+    "concept_difference": (
+        "Farq us bunyad ka hai jis par har ek khara hai: {first_name} ki "
+        "bunyad {first_basis} hai, jabke {second_name} ki bunyad "
+        "{second_basis} hai. Dono mukhtalif simt mein ja sakte hain, is "
+        "liye ek doosre ka mutabadil nahi."
+    ),
+    "profit_cash_explanation": (
+        "Ji haan. Munafa aur cash mukhtalif cheezein hain. Munafa sale "
+        "ko us waqt record karta hai jab woh hasil ho, chahe customer ne "
+        "abhi payment na ki ho; woh unpaid raqam receivables mein rehti "
+        "hai. Business munafa dikha sakta hai jabke us ki cash ghat rahi "
+        "ho, kyunke wages, stock aur tax customers ki payment se pehle "
+        "dena par sakta hai. Operating cash flow woh cash dikhata hai jo "
+        "period mein waqai move hui, aur cash on hand period end par "
+        "bacha hua balance hai."
+    ),
+    "product_help_export_pdf": (
+        "PDF report export karne ke liye: 1) Log in karein. 2) Company "
+        "search kar ke us ka page kholein. 3) Saved report chahiye to "
+        "pehle analysis save karein. 4) Company header mein Report "
+        "(PDF) select karein taake saved analysis se bani PDF download "
+        "ho; Export PDF report mojooda page print karta hai. Download "
+        "ke liye saved analysis darkaar hai, is liye agar Report (PDF) "
+        "button nazar na aaye to pehle analysis save karein."
+    ),
+    "product_help_compare": (
+        "Yahan do companies ka muqabla karne ke liye: 1) Log in kar ke "
+        "Peers screen kholein. 2) Main company select karein. 3) "
+        "Muqable ke liye companies par tick lagayein; main company apne "
+        "group mein shamil nahi hoti. 4) Comparison chalayein. Sirf "
+        "peer median aur range dikhe gi, koi ranking nahi. Aap company "
+        "khol kar us ka Peers tab bhi use kar sakte hain, ya yahan "
+        "company select kar ke kisi figure ka peers se muqabla pooch "
+        "sakte hain."
+    ),
+    "definition_group_note": "Yeh {group} figure hai, {unit} ke tor par dikhaya jata hai.",
+    "value_company_context": "Selected company {company} ke liye:",
+    "basis_revenue": "costs se pehle ki sales",
+    "basis_net_income": "tamam costs, interest aur tax ke baad bachne wali raqam",
+    "basis_cash_and_equivalents": "kisi waqt mojood cash",
+    "basis_operating_cash_flow": "ek period mein paida hone wali cash",
+    "basis_denominator": "{denominator}",
+    "definition_reference": "Reference: {reference}.",
+    "reference_followup": (
+        "{name} ke liye yahan use hone wala formula {formula} hai. Is "
+        "ke liye recorded verified reference {reference} hai. Is "
+        "formula ke liye koi verified book edition, chapter ya page "
+        "record nahi, is liye book page ka daawa nahi kiya jata; upar "
+        "wala reference wohi hai jo waqai check kiya gaya tha."
+    ),
+    "reference_followup_missing": (
+        "Is guftagu mein abhi koi formula topic save nahi, is liye us "
+        "ka reference nahi bata sakta. Pehle kisi figure ka matlab "
+        "poochein, phir us ka reference poochein."
+    ),
+    "followup_missing_topic": (
+        "Is guftagu mein abhi koi topic save nahi. Pehle kisi figure ke "
+        "baare mein poochein, phir doosri zuban mein wazahat mangein."
+    ),
+    "cash_flow_topic_note": (
+        "Investing aur financing cash flows sirf us waqt dikhaye jate "
+        "hain jab filing un lines ko saved statements mein report kare; "
+        "jahan yeh save nahi wahan not available rehte hain aur cash "
+        "balance se kabhi nahi badle jate."
+    ),
+    "source_of_value": (
+        "{name} ka figure period ended {period_end} ke liye reported "
+        "{field} line se aaya hai, filing {filing_reference} mein, "
+        "source {source}. Dikhai gayi value jaisi report hui waisi hi "
+        "li gayi hai; yeh doosri lines se calculate nahi ki gayi."
+    ),
+    "source_of_value_unresolved": (
+        "{name} ka figure period ended {period_end} ke liye reported "
+        "{field} line se aaya hai ({source}). Saved filing reference "
+        "{filing_reference} hai; yeh kisi authorised source link mein "
+        "nahi badalta, is liye andazay ke link ke bajaye koi link nahi "
+        "dikhaya jata."
     ),
 }
 
@@ -1547,3 +1852,40 @@ def comparison_citation_line(language: str, comparison: PeerMetricComparison) ->
         formula=plain_formula(evidence.formula),
         source=plain_source(evidence.source),
     )
+
+
+def concept_text(language: str, concept_id: str, *, roman: bool = False) -> str:
+    """Plain meaning of one non-metric concept, or empty when unknown."""
+    key = f"concept_{concept_id}"
+    try:
+        return standalone_text(language, key, roman=roman)
+    except ValueError:
+        return ""
+
+
+def comparison_gap_line(
+    language: str, comparison: PeerMetricComparison, target: MetricResult
+) -> str:
+    """Gap of the target value to the peer median, in plain form.
+
+    Ratio figures show percentage points; other units show the plain
+    signed difference. The gap is deterministic arithmetic on the two
+    verified values; its Evidence record is built by the draft builder.
+    """
+    assert comparison.peer_median is not None and target.value is not None
+    gap = target.value - comparison.peer_median
+    if target.unit == "ratio":
+        points = (gap * 100).quantize(Decimal("0.1"))
+        # Canonical percent form keeps one decimal (2.0%), which the
+        # claim verifier traces to the verified gap value.
+        shown = f"{points:.1f}% (percentage points)"
+        if language == "ur":
+            shown = f"{points:.1f}% (فیصد پوائنٹس)"
+    else:
+        shown = _formatted(language, comparison.metric_id, target.unit, gap)
+    return _text(language, "comparison_gap").format(gap=shown)
+
+
+def comparison_cohort_line(language: str) -> str:
+    """Plain cohort/exclusion explanation beside a peer comparison."""
+    return _text(language, "comparison_cohort")

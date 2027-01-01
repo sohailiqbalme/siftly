@@ -31,9 +31,10 @@ def test_definition_comes_from_catalogue() -> None:
     assert "Net income / Revenue" in answer.answer_text
     assert "left as profit after all costs" in answer.answer_text
     assert "No company is selected" in answer.answer_text
-    # No company figure: nothing cited, no claim to verify.
-    assert answer.cited_evidence == []
-    assert answer.claims == []
+    # No company figure; the definition cites its methodology record.
+    assert len(answer.cited_evidence) == 1
+    assert answer.cited_evidence[0].inputs["concept_id"] == "MET-005"
+    assert answer.claims and all(claim.supported for claim in answer.claims)
 
 
 def test_every_catalogue_formula_is_the_registry_formula() -> None:

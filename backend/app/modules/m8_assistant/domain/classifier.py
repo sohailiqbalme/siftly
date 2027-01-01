@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.core.config import load_domain_config
+from app.modules.m8_assistant.domain import concepts
+from app.modules.m8_assistant.domain.concepts import AnswerKind
 from app.modules.m8_assistant.domain.line_items import match_line_items
 from app.modules.m8_assistant.domain.templates import metric_labels
 
@@ -149,6 +151,11 @@ class QuestionClassification:
     rule_ids: tuple[str, ...] = ()
     period_year: int | None = None
     line_item_keys: tuple[str, ...] = ()
+    # What kind of answer the user needs (definition, value, product
+    # help, follow-up, ...) and the canonical concepts named. Routing
+    # keys off these first; `intent` stays for the legacy paths.
+    answer_kind: AnswerKind = "unmatched"
+    concept_ids: tuple[str, ...] = ()
 
 
 def _metric_phrases() -> list[tuple[str, str]]:
@@ -256,46 +263,137 @@ def _has_definition_word(lowered: str) -> bool:
 
 
 def classify_question(question: str) -> QuestionClassification:
-    """Classify a question into an intent with its relevant ids and period.
+    """Classify a question into an intent, answer kind and concepts.
 
-    Precedence: a comparison word always means `comparison` (carrying any
-    metric ids named, so "compare the net margin with peers" compares
-    MET-005); a definition word plus a metric/rule match is `definition`;
-    a metric match is `metric`; a reported line item named with no
-    metric match is `line_item` ("what was the revenue" — but "revenue
-    growth" and "net margin" stay metric questions, because the metric
-    match wins); a rule match is `finding`; a summary word is
-    `summary`; anything else is `unmatched`.
+    Precedence resolves meaning before generic tokens: product help,
+    reference/language follow-ups and the profit-versus-cash mechanism
+    need no company; a difference between two named concepts is a
+    concept comparison, not a peer comparison; "cash operations
+    generated" is the operating cash flow while "cash on hand" is the
+    balance and a broad "cash flows" asks for the flow summary; a
+    possessive ("my net margin") asks for the selected company's
+    value, while a bare "what is net margin" asks for the definition.
+    Peer comparison, definition, metric, finding, line-item and
+    summary keep their established precedence after that.
     """
     lowered = question.lower()
     period_year = _period_year(lowered)
     metric_ids = _match_metrics(lowered, _metric_phrases())
     rule_ids = _match_rules(lowered)
+    line_keys = match_line_items(question)
+    line_concepts = concepts.match_line_concepts(question)
+    # The generic "cash" concept never rides along with a specific
+    # cash-flow metric: the flow and the balance are different things.
+    if any(mid in metric_ids for mid in ("MET-014", "MET-015", "MET-016")):
+        line_concepts = tuple(c for c in line_concepts if c != "cash")
+    concept_ids = tuple(dict.fromkeys([*metric_ids, *line_concepts]))
+
+    def make(intent: Intent, kind: AnswerKind, **overrides: object) -> QuestionClassification:
+        fields: dict[str, object] = {
+            "intent": intent,
+            "metric_ids": metric_ids,
+            "rule_ids": rule_ids,
+            "period_year": period_year,
+            "answer_kind": kind,
+            "concept_ids": concept_ids,
+        }
+        fields.update(overrides)
+        return QuestionClassification(**fields)  # type: ignore[arg-type]
+
+    if concepts.is_product_help(question):
+        return make("unmatched", "product_help", metric_ids=(), line_item_keys=())
+    if concepts.is_reference_followup(question):
+        return make("unmatched", "reference_followup")
+    if concepts.is_language_followup(question):
+        return make("unmatched", "language_followup")
+    if concepts.is_profit_cash_explanation(question):
+        return make(
+            "unmatched",
+            "concept_explanation",
+            metric_ids=(),
+            line_item_keys=(),
+            concept_ids=("net_income", "operating_cash_flow", "cash_and_equivalents"),
+        )
+    peer_wording = any(
+        _contains_word(lowered, word) for word in ("peer", "peers", "median", "موازنہ", "muqabla")
+    )
+    named_concepts = [c for c in concept_ids if c != "cash"]
+    pronoun_referent = bool(re.search(r"\b(?:it|that|this)\b", lowered))
+    if (
+        concepts.has_difference_wording(question)
+        and not peer_wording
+        and (len(named_concepts) >= 2 or (len(named_concepts) == 1 and pronoun_referent))
+    ):
+        # Order concepts as the user named them, not by phrase length.
+        def _position(concept_id: str) -> int:
+            names = [concept_id.lower().replace("_", " ")]
+            names.extend(_METRIC_ALIASES.get(concept_id, ()))
+            found = [lowered.find(name) for name in names if lowered.find(name) >= 0]
+            return min(found) if found else len(lowered)
+
+        if all(_position(c) < len(lowered) for c in named_concepts):
+            named_concepts = sorted(named_concepts, key=_position)
+        return make(
+            "definition",
+            "concept_comparison",
+            line_item_keys=tuple(k for k in line_keys if k in named_concepts),
+            concept_ids=tuple(named_concepts),
+        )
+    if concepts.is_source_of_value(question) and (metric_ids or line_keys):
+        intent: Intent = "metric" if metric_ids else "line_item"
+        return make(intent, "source_of_value", line_item_keys=line_keys)
+    # Cash semantics: action/meaning phrases win over the bare token.
+    if "operating_cash_flow" in line_concepts and "MET-015" not in metric_ids:
+        return make(
+            "metric",
+            "value",
+            metric_ids=("MET-014",),
+            line_item_keys=(),
+            concept_ids=("MET-014",),
+        )
+    if "cash_and_equivalents" in line_concepts and not metric_ids:
+        return make(
+            "line_item",
+            "value",
+            line_item_keys=("cash_and_equivalents",),
+            concept_ids=("cash_and_equivalents",),
+        )
+    if concepts.is_broad_cash_flow(question) and not metric_ids:
+        # A general cash-flow question summarises the flows; it is
+        # never answered with the cash balance line.
+        return make(
+            "unmatched",
+            "topic",
+            line_item_keys=(),
+            concept_ids=("MET-014", "MET-015", "MET-016"),
+        )
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
-        return QuestionClassification(
-            intent="comparison",
-            metric_ids=metric_ids,
-            rule_ids=rule_ids,
-            period_year=period_year,
-        )
+        return make("comparison", "peer_comparison")
     if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):
-        return QuestionClassification(
-            intent="definition",
-            metric_ids=metric_ids,
-            rule_ids=rule_ids,
-            period_year=period_year,
-        )
+        phrases = tuple(phrase for phrase, mid in _metric_phrases() if mid in metric_ids)
+        if metric_ids and concepts.has_possessive_value_wording(question, phrases):
+            return make("metric", "value")
+        # "What is <company> net margin?" names a subject before the
+        # metric: that asks for that company's value, not a definition.
+        subject = re.match(r"\s*what (?:is|was) ([a-z0-9&.' -]+?)\s*$", lowered.rstrip("?"))
+        if subject and metric_ids:
+            words = subject.group(1).split()
+            metric_words = {word for phrase in phrases for word in phrase.split()}
+            lead = [w for w in words if w not in metric_words]
+            # Reconstruct: words before the metric phrase starts.
+            for phrase in sorted(phrases, key=len, reverse=True):
+                if subject.group(1).endswith(phrase):
+                    lead = subject.group(1)[: -len(phrase)].split()
+                    break
+            if lead and any(w not in ("the", "a", "an") for w in lead):
+                return make("metric", "value")
+        return make("definition", "definition")
     if metric_ids:
-        return QuestionClassification(
-            intent="metric", metric_ids=metric_ids, period_year=period_year
-        )
+        return make("metric", "value")
     if _has_rule_words(lowered):
-        return QuestionClassification(intent="finding", rule_ids=rule_ids, period_year=period_year)
-    line_item_keys = match_line_items(question)
-    if line_item_keys:
-        return QuestionClassification(
-            intent="line_item", period_year=period_year, line_item_keys=line_item_keys
-        )
+        return make("finding", "finding")
+    if line_keys:
+        return make("line_item", "value", line_item_keys=line_keys)
     if any(_contains_word(lowered, word) for word in _SUMMARY_WORDS):
-        return QuestionClassification(intent="summary", period_year=period_year)
-    return QuestionClassification(intent="unmatched", period_year=period_year)
+        return make("summary", "summary")
+    return make("unmatched", "unmatched")

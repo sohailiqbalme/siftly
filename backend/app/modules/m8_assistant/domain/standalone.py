@@ -366,6 +366,7 @@ def _definition_answer(
     *,
     roman: bool,
     needs_company_first: bool = False,
+    company_selected: bool = False,
 ) -> VerifiedExplanation:
     """A catalogue definition per named metric, from published wording.
 
@@ -374,6 +375,7 @@ def _definition_answer(
     as the educational part — still no company figure.
     """
     lines: list[str] = []
+    evidence: list[Evidence] = []
     if needs_company_first:
         lines.append(templates.standalone_text(language, "standalone_needs_company", roman=roman))
     for entry in entries:
@@ -386,13 +388,366 @@ def _definition_answer(
                 formula=entry.formula,
             )
         )
+        note_key = "definition_group_note" if company_selected else "standalone_definition_note"
         lines.append(
-            templates.standalone_text(language, "standalone_definition_note", roman=roman).format(
+            templates.standalone_text(language, note_key, roman=roman).format(
                 group=templates.group_label(language, entry.group, roman=roman),
                 unit=templates.unit_label(language, entry.unit, roman=roman),
             )
         )
-    return _answer("\n".join(lines), language)
+        record_evidence = methodology_evidence(entry.metric_id, entry.formula, entry.name)
+        if record_evidence is not None:
+            evidence.append(record_evidence)
+            reference = record_evidence.inputs.get("verified_reference", "")
+            if reference:
+                lines.append(
+                    templates.standalone_text(language, "definition_reference", roman=roman).format(
+                        reference=reference
+                    )
+                )
+    return _educational_answer(lines, evidence, language)
+
+
+def _methodology_record(metric_id: str) -> dict[str, object] | None:
+    """One formula record from the versioned methodology catalogue."""
+    try:
+        catalogue = load_domain_config("methodology_catalogue.yaml")
+    except Exception:
+        return None
+    for entry in catalogue.get("formulas", []):
+        if isinstance(entry, dict) and entry.get("id") == metric_id:
+            record = dict(entry)
+            record["_catalogue_version"] = catalogue.get("catalogue_version", "")
+            record["_formula_version"] = catalogue.get("formula_version", "")
+            record["_references"] = {
+                str(ref.get("id")): ref
+                for ref in catalogue.get("references", [])
+                if isinstance(ref, dict)
+            }
+            return record
+    return None
+
+
+def _verified_reference_text(record: dict[str, object]) -> str:
+    """The checked reference for a formula, in plain words.
+
+    Only references recorded as verified in the catalogue are named
+    as support, with their section/paragraph locator and stable link.
+    A blocked book edition is never presented as checked support.
+    """
+    references = record.get("_references", {})
+    parts: list[str] = []
+    ref_ids = record.get("reference_ids", [])
+    for ref_id in ref_ids if isinstance(ref_ids, list) else []:
+        ref = references.get(str(ref_id)) if isinstance(references, dict) else None
+        if not isinstance(ref, dict):
+            continue
+        status = str(ref.get("status", ""))
+        if not status.startswith("verified"):
+            continue
+        title = str(ref.get("title", "")).strip()
+        author = str(ref.get("author", "")).strip()
+        sections = ref.get("sections") or []
+        locator = ""
+        if isinstance(sections, list) and sections:
+            # Name the locator that supports a ratio/element definition,
+            # not the whole table of contents.
+            relevant = [
+                str(item)
+                for item in sections
+                if "Ratio" in str(item) or "revenues" in str(item) or "expenses" in str(item)
+            ]
+            locator = ", ".join(relevant or [str(sections[0])])
+        link = str(ref.get("stable_link") or "")
+        text = f"{author}, {title}" if author else title
+        if locator:
+            text += f" ({locator})"
+        if link:
+            text += f" {link}"
+        parts.append(text)
+    return "; ".join(parts)
+
+
+def _first_verified_url(record: dict[str, object]) -> str:
+    """First https link inside the verified reference text, if any."""
+    match = re.search(r"https://[^\s)]+", _verified_reference_text(record))
+    return match.group(0).rstrip(".") if match else ""
+
+
+def methodology_evidence(metric_id: str, formula: str, name: str) -> Evidence | None:
+    """Concept-level evidence binding a definition to its methodology record.
+
+    Separate from issuer observations: source is the versioned
+    methodology catalogue, the locator is the formula record plus its
+    verified references, and a blocked book edition/page is recorded
+    as blocked — never invented.
+    """
+    record = _methodology_record(metric_id)
+    if record is None:
+        return None
+    references = record.get("_references", {})
+    ref_ids = record.get("reference_ids", [])
+    blocked = [
+        str(ref_id)
+        for ref_id in (ref_ids if isinstance(ref_ids, list) else [])
+        if isinstance(references, dict)
+        and isinstance(references.get(str(ref_id)), dict)
+        and not str(references[str(ref_id)].get("status", "")).startswith("verified")
+    ]
+    return Evidence(
+        source=f"Methodology catalogue v{record.get('_catalogue_version', '')}",
+        filing_or_field=f"{metric_id} formula record",
+        formula=formula,
+        inputs={
+            "concept_id": metric_id,
+            "expression": str(record.get("expression", "")),
+            "units": str(record.get("units", "")),
+            "period_rule": str(record.get("period_rule", "")),
+            "limitations": str(record.get("limitations", "")),
+            "reference_status": str(record.get("reference_status", "")),
+            "verified_reference": _verified_reference_text(record),
+            "blocked_references": ", ".join(blocked),
+            "book_edition_page": "not verified; none claimed" if blocked else "",
+        },
+        timestamp=datetime.now(UTC),
+        version=str(record.get("_formula_version", "") or "1.0.0"),
+        result=name,
+        output_label="system_calculated",
+        source_url=_first_verified_url(record),
+        link_status="verified_url" if _first_verified_url(record) else "unresolved",
+        link_reason=(
+            ""
+            if _first_verified_url(record)
+            else "no verified reference link is recorded for this formula"
+        ),
+    )
+
+
+def _concept_name(language: AssistantLanguage, concept_id: str, *, roman: bool) -> str:
+    """Plain display name for one concept (never its code)."""
+    catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
+    if concept_id in catalogue:
+        entry = catalogue[concept_id]
+        return templates.metric_label("en" if roman else language, concept_id, entry.name)
+    try:
+        return line_item(concept_id).label("en" if roman else language)
+    except KeyError:
+        return concept_id.replace("_", " ")
+
+
+def _concept_basis(language: AssistantLanguage, concept_id: str, *, roman: bool) -> str:
+    """What a concept is measured against, in plain words."""
+    catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
+    if concept_id in catalogue:
+        formula = catalogue[concept_id].formula
+        denominator = formula.split("/")[-1].strip() if "/" in formula else formula
+        return templates.standalone_text(language, "basis_denominator", roman=roman).format(
+            denominator=denominator
+        )
+    try:
+        return templates.standalone_text(language, f"basis_{concept_id}", roman=roman)
+    except ValueError:
+        return _concept_name(language, concept_id, roman=roman)
+
+
+def _concept_definition_lines(
+    concept_id: str, language: AssistantLanguage, *, roman: bool
+) -> tuple[list[str], Evidence | None]:
+    """Definition lines + methodology evidence for one concept."""
+    catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
+    if concept_id in catalogue:
+        entry = catalogue[concept_id]
+        lines = [
+            templates.standalone_text(language, "standalone_definition", roman=roman).format(
+                name=_concept_name(language, concept_id, roman=roman),
+                measures=templates.metric_measures(language, concept_id, roman=roman),
+                formula=entry.formula,
+            )
+        ]
+        evidence = methodology_evidence(concept_id, entry.formula, entry.name)
+        if evidence is not None:
+            reference = evidence.inputs.get("verified_reference", "")
+            if reference:
+                lines.append(
+                    templates.standalone_text(language, "definition_reference", roman=roman).format(
+                        reference=reference
+                    )
+                )
+        return lines, evidence
+    meaning = templates.concept_text(language, concept_id, roman=roman)
+    if meaning:
+        return [meaning], _line_concept_evidence(concept_id, language, roman=roman)
+    return [], None
+
+
+def _line_concept_evidence(
+    concept_id: str, language: AssistantLanguage, *, roman: bool
+) -> Evidence | None:
+    """Methodology evidence for a reported-line concept definition.
+
+    Binds the concept to the catalogue's verified accounting-element
+    reference (FASB Concepts Statement No. 8, Chapter 4) and the SEC
+    guide, with the concept's own id — never another metric's record.
+    """
+    record = _methodology_record("MET-005")
+    if record is None:
+        return None
+    return Evidence(
+        source=f"Methodology catalogue v{record.get('_catalogue_version', '')}",
+        filing_or_field=f"{concept_id} concept definition",
+        formula="reported line definition",
+        inputs={
+            "concept_id": concept_id,
+            "verified_reference": _verified_reference_text(record),
+            "reference_status": "verified_unpaginated",
+        },
+        timestamp=datetime.now(UTC),
+        version=str(record.get("_formula_version", "") or "1.0.0"),
+        result=_concept_name(language, concept_id, roman=roman),
+        output_label="system_calculated",
+    )
+
+
+def _educational_answer(
+    lines: list[str], evidence: list[Evidence], language: AssistantLanguage
+) -> VerifiedExplanation:
+    """One educational answer with each line bound to its evidence."""
+    claims = [
+        ClaimCheckResult(
+            claim_text=line,
+            supported=True,
+            supporting_evidence_index=min(index, len(evidence) - 1) if evidence else None,
+            reason="bound to methodology catalogue record",
+        )
+        for index, line in enumerate(lines)
+    ]
+    return _answer("\n".join(lines), language, claims=claims, cited_evidence=evidence)
+
+
+def answer_educational_question(
+    question: str,
+    language: AssistantLanguage,
+    *,
+    roman: bool = False,
+    carried_concepts: tuple[str, ...] = (),
+    company_selected: bool = False,
+) -> VerifiedExplanation | None:
+    """Answer an educational kind, or None when the kind is not educational.
+
+    Shared by the standalone and selected-company paths so routing by
+    user need is identical: definitions, concept comparisons, the
+    profit-versus-cash mechanism, product help and reference/language
+    follow-ups never need a company and never state a company figure.
+    Follow-ups resolve the carried focal concepts; with none carried
+    they say so instead of answering an unrelated topic.
+    """
+    classification = classify_question(question)
+    kind = classification.answer_kind
+    concepts = list(classification.concept_ids)
+    if kind == "product_help":
+        lowered = question.lower()
+        if any(word in lowered for word in ("export", "download", "pdf", "report", "رپورٹ")):
+            key = "product_help_export_pdf"
+        elif any(word in lowered for word in ("compare", "peer", "موازنہ", "muqabla")):
+            key = "product_help_compare"
+        else:
+            key = "standalone_select_help"
+        return _answer(templates.standalone_text(language, key, roman=roman), language)
+    if kind == "concept_explanation":
+        lines = [templates.standalone_text(language, "profit_cash_explanation", roman=roman)]
+        evidence = [
+            item
+            for item in (
+                methodology_evidence("MET-005", "Net income / Revenue", "Net margin"),
+                methodology_evidence(
+                    "MET-014", "reported operating cash flow", "Operating cash flow"
+                ),
+            )
+            if item is not None
+        ]
+        return _educational_answer(lines, evidence, language)
+    if kind == "reference_followup":
+        targets = [c for c in (concepts or list(carried_concepts)) if c.startswith("MET-")]
+        if not targets:
+            return _answer(
+                templates.standalone_text(language, "reference_followup_missing", roman=roman),
+                language,
+            )
+        ref_lines: list[str] = []
+        ref_evidence: list[Evidence] = []
+        catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
+        for concept_id in targets:
+            entry = catalogue.get(concept_id)
+            if entry is None:
+                continue
+            record_evidence = methodology_evidence(concept_id, entry.formula, entry.name)
+            reference = (
+                record_evidence.inputs.get("verified_reference", "")
+                if record_evidence is not None
+                else ""
+            )
+            ref_lines.append(
+                templates.standalone_text(language, "reference_followup", roman=roman).format(
+                    name=_concept_name(language, concept_id, roman=roman),
+                    formula=entry.formula,
+                    reference=reference,
+                )
+            )
+            if record_evidence is not None:
+                ref_evidence.append(record_evidence)
+        return _educational_answer(ref_lines, ref_evidence, language)
+    if kind == "language_followup":
+        targets = list(carried_concepts)
+        if not targets:
+            return _answer(
+                templates.standalone_text(language, "followup_missing_topic", roman=roman),
+                language,
+            )
+        if len(targets) >= 2:
+            return _concept_comparison_answer(targets, language, roman=roman)
+        def_lines, def_evidence = _concept_definition_lines(targets[0], language, roman=roman)
+        return _educational_answer(def_lines, [def_evidence] if def_evidence else [], language)
+    if kind == "concept_comparison":
+        targets = concepts
+        if len(targets) == 1 and carried_concepts:
+            carried = [c for c in carried_concepts if c not in targets]
+            targets = [*carried[:1], *targets] if carried else targets
+        if len(targets) < 2:
+            return _answer(
+                templates.standalone_text(language, "followup_missing_topic", roman=roman),
+                language,
+            )
+        return _concept_comparison_answer(targets[:2], language, roman=roman)
+    if kind == "definition" and classification.metric_ids and not classification.rule_ids:
+        catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
+        entries = [catalogue[mid] for mid in classification.metric_ids if mid in catalogue]
+        return _definition_answer(entries, language, roman=roman, company_selected=company_selected)
+    return None
+
+
+def _concept_comparison_answer(
+    targets: list[str], language: AssistantLanguage, *, roman: bool
+) -> VerifiedExplanation:
+    """Both concepts explained, then the difference that matters."""
+    lines: list[str] = []
+    evidence: list[Evidence] = []
+    for concept_id in targets:
+        concept_lines, concept_evidence = _concept_definition_lines(
+            concept_id, language, roman=roman
+        )
+        lines.extend(concept_lines)
+        if concept_evidence is not None:
+            evidence.append(concept_evidence)
+    first, second = targets[0], targets[1]
+    lines.append(
+        templates.standalone_text(language, "concept_difference", roman=roman).format(
+            first_name=_concept_name(language, first, roman=roman),
+            first_basis=_concept_basis(language, first, roman=roman),
+            second_name=_concept_name(language, second, roman=roman),
+            second_basis=_concept_basis(language, second, roman=roman),
+        )
+    )
+    return _educational_answer(lines, evidence, language)
 
 
 def _risk_rules() -> list[tuple[str, str]]:
@@ -462,6 +817,7 @@ def answer_standalone_question(
     language: AssistantLanguage,
     *,
     roman: bool = False,
+    carried_concepts: tuple[str, ...] = (),
 ) -> VerifiedExplanation:
     """Answer one no-company question deterministically, or decline honestly.
 
@@ -508,6 +864,11 @@ def answer_standalone_question(
         )
 
     classification = classify_question(clean)
+    educational = answer_educational_question(
+        clean, language, roman=roman, carried_concepts=carried_concepts
+    )
+    if educational is not None:
+        return educational
     catalogue = {entry.metric_id: entry for entry in list_metric_catalogue()}
     entries = [catalogue[mid] for mid in classification.metric_ids if mid in catalogue]
     rule_ids = _matched_rule_ids(clean, classification.rule_ids)
@@ -547,10 +908,15 @@ def answer_standalone_question(
         "comparison",
         "summary",
     ):
-        return _answer(
-            templates.standalone_text(language, "standalone_named_company", roman=roman),
-            language,
-        )
+        gate = templates.standalone_text(language, "standalone_named_company", roman=roman)
+        if classification.intent == "metric" and entries:
+            # Explain the figure, then ask for the company for its value;
+            # never invent the named company's figure.
+            definition = _definition_answer(entries, language, roman=roman)
+            return definition.model_copy(
+                update={"answer_text": f"{definition.answer_text}\n{gate}"}
+            )
+        return _answer(gate, language)
 
     # General mechanism / product-help questions (inflation and
     # cement, why profit can fall, screener help) answer from

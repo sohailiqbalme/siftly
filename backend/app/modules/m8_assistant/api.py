@@ -24,6 +24,7 @@ from app.contracts.evidence import Evidence
 from app.contracts.metrics import MetricResult
 from app.contracts.peers import PeerComparison, PeerMetricComparison
 from app.contracts.risk import RiskFinding
+from app.core.evidence_links import resolve_source_link
 from app.core.plain_format import format_plain_number
 from app.modules.m2_validation.api import (
     ValidationDomainError,
@@ -62,6 +63,7 @@ from app.modules.m8_assistant.adapters.speech_factory import (
     voice_caps,
 )
 from app.modules.m8_assistant.domain import (
+    concepts,
     draft_builder,
     premise,
     query_guard,
@@ -503,8 +505,28 @@ def _answer_metrics(
         if classification.period_year is not None:
             reason += f" for {classification.period_year}"
         return _not_available(language, reason=reason)
+    # Semantic guard: evidence for a different metric than the one
+    # asked about must fail, however valid its source is.
+    if any(
+        not concepts.evidence_matches_concept(result.metric_id, metric_id=result.metric_id)
+        or result.metric_id not in classification.metric_ids
+        for result in selected
+    ):
+        return _not_available(
+            language, reason="the retrieved evidence does not match the figure asked about"
+        )
     roman = standalone.detect_script(question) == "roman"
     draft = draft_builder.draft_for_metrics("roman" if roman else language, selected)
+    if len(selected) == 1 and concepts.has_possessive_value_wording(question):
+        # "What is my net margin?" names the selected company and shows
+        # the verified inputs behind the value (120 / 1,000), each as
+        # its own cited figure.
+        label = _company_label(db, company_id)
+        workings = draft_builder.draft_for_value_workings(
+            "roman" if roman else language, selected[0], company_label=label or ""
+        )
+        if workings is not None:
+            draft = draft_builder.merge_drafts(workings, draft)
     draft = _with_premise_correction(
         draft, language, premise.premise_contradicted(question, selected)
     )
@@ -625,6 +647,16 @@ def _answer_line_items(
         _resolve_line_item(results, key, classification.period_year, period_types)
         for key in classification.line_item_keys
     ]
+    # Semantic guard: a reported line's evidence must carry that line.
+    for answer in answers:
+        if answer.value is not None and answer.source_result is not None:
+            if not concepts.evidence_matches_concept(
+                answer.item.key, evidence_inputs=answer.source_result.evidence.inputs
+            ):
+                return _not_available(
+                    language,
+                    reason="the retrieved evidence does not match the figure asked about",
+                )
     draft = draft_builder.draft_for_line_items(language, answers)
     if len(answers) == 1:
         draft = _with_premise_correction(
@@ -958,8 +990,14 @@ def _answer_unmatched(
 
 # Topic -> (reported line keys, metric ids) composed into one answer.
 _TOPIC_PARTS: dict[Topic, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "debt": (("long_term_debt", "short_term_debt"), ("MET-011", "MET-012", "MET-013")),
-    "cash_flow": ((), ("MET-014", "MET-015", "MET-016")),
+    "debt": (
+        ("interest_bearing_debt", "long_term_debt", "short_term_debt"),
+        ("MET-011", "MET-012", "MET-013"),
+    ),
+    "cash_flow": (
+        ("capital_expenditure", "investing_cash_flow", "financing_cash_flow"),
+        ("MET-014", "MET-015", "MET-016"),
+    ),
     "dividends": (("dividends_per_share", "dividends_paid"), ("MET-023",)),
     "valuation": ((), ("MET-020", "MET-021", "MET-022", "MET-023")),
     "profit": (("net_income", "operating_income"), ("MET-005", "MET-002")),
@@ -1012,6 +1050,12 @@ def _answer_topic(
     )
     if expertise_note:
         drafts.append(draft_builder.draft_for_note(expertise_note))
+    if topic == "cash_flow":
+        drafts.append(
+            draft_builder.draft_for_note(
+                templates.standalone_text(language, "cash_flow_topic_note", roman=roman)
+            )
+        )
     drafts.append(draft_builder.draft_for_note(templates.uncertainty_text(language, roman=roman)))
     draft = draft_builder.merge_drafts(*drafts)
     return _answer_with_llm_or_fallback(
@@ -1085,6 +1129,109 @@ def _answer_sources(
     )
 
 
+def _answer_source_of_value(
+    db: Session,
+    company_id: str,
+    question: str,
+    classification: QuestionClassification,
+    language: AssistantLanguage,
+) -> VerifiedExplanation:
+    """Where a stated figure came from: field, period, filing, source.
+
+    The locator is the stored filing reference; a reference that does
+    not resolve to a permitted source link is shown as a locator with
+    the reason, never dressed as a link. Synthetic references are
+    never presented as genuine filings.
+    """
+    roman = standalone.detect_script(question) == "roman"
+    results = _load_latest_metrics_or_none(db, company_id)
+    if not results:
+        return _not_available(
+            language, reason="no metric results have been saved for this company yet"
+        )
+    if classification.line_item_keys:
+        key = classification.line_item_keys[0]
+        answer = _resolve_line_item(results, key, classification.period_year, None)
+        if answer.value is None or answer.period_end is None or answer.source_result is None:
+            return _not_available(
+                language, reason="that figure was not reported for the period checked"
+            )
+        item = answer.item
+        evidence_record = answer.source_result.evidence
+        name = item.label("en" if roman else language)
+        field = evidence_record.inputs.get(f"current.{key}_source") or key.replace("_", " ")
+        period_end = answer.period_end
+        value_text = templates.line_item_value_line(
+            "roman" if roman else language, item, period_end, answer.value, answer.currency
+        )
+    else:
+        selected, _missing = _select_results(
+            results, classification.metric_ids, classification.period_year, None
+        )
+        if not selected:
+            return _not_available(language, reason="no result for that figure has been saved")
+        result = selected[0]
+        evidence_record = result.evidence
+        name = templates.metric_label(language, result.metric_id, result.name)
+        field = result.metric_id
+        period_end = result.period_end
+        value_text = templates.metric_value_line(language, result)
+    filing_reference = evidence_record.filing_or_field
+    source = templates.plain_source(evidence_record.source)
+    try:
+        issuer_id = get_company(db, company_id).external_ids.get("sec_cik", "")
+    except Exception:
+        issuer_id = ""
+    source_url, link_status, link_reason = resolve_source_link(
+        provider=evidence_record.source,
+        filing_reference=filing_reference,
+        issuer_id=issuer_id,
+    )
+    resolvable = bool(source_url)
+    template_key = "source_of_value" if resolvable else "source_of_value_unresolved"
+    text = templates.standalone_text(language, template_key, roman=roman).format(
+        name=name,
+        field=field,
+        period_end=period_end.isoformat(),
+        filing_reference=filing_reference,
+        source=source,
+    )
+    evidence = Evidence(
+        source=evidence_record.source,
+        filing_or_field=filing_reference,
+        formula="source locator for the reported figure",
+        inputs={
+            "field": field,
+            "period_end": period_end.isoformat(),
+            "link_status": link_status,
+        },
+        timestamp=datetime.now(UTC),
+        version=evidence_record.version,
+        result=filing_reference,
+        output_label="provider_retrieved",
+        source_url=source_url,
+        link_status=link_status,
+        link_reason=link_reason,
+    )
+    lines = [value_text, text]
+    return VerifiedExplanation(
+        answer_text="\n".join(lines),
+        mode="deterministic_fallback",
+        language=language,
+        claims=[
+            ClaimCheckResult(
+                claim_text=line,
+                supported=True,
+                supporting_evidence_index=0,
+                reason="bound to the stored filing locator",
+            )
+            for line in lines
+        ],
+        cited_evidence=[evidence],
+        generated_at=datetime.now(UTC),
+    )
+
+
 def _answer_question(
     db: Session,
     company_id: str,
@@ -1123,6 +1270,8 @@ def _answer_question(
         )
     if _is_profit_change_question(question):
         return _answer_profit_reconciliation(db, company_id, classification, language, question)
+    if classification.answer_kind == "source_of_value":
+        return _answer_source_of_value(db, company_id, question, classification, language)
     topic = detect_topic(question)
     if topic is not None and classification.intent == "unmatched":
         # A whole-topic question ("how much debt", "does it pay
@@ -1206,6 +1355,7 @@ def _load_conversation(
         peer_company_ids=[],
         period_year=None,
         topic=None,
+        focal_concepts=[],
         language_kind="en",
         expertise="general",
     )
@@ -1380,8 +1530,12 @@ def _answer_profit_reconciliation(
         note = "جہاں رپورٹ شدہ سطر موجود نہیں، وہاں حصہ بیان نہیں کیا گیا۔"
     else:
         intro = (
-            f"Net income changed by {format_plain_number(change)} {currency} "
-            f"from {previous.period_end.year} to {current.period_end.year}. "
+            f"Net income changed by {format_plain_number(change)} {currency}, "
+            f"from {format_plain_number(reconciliation.previous_net_income or change)} "
+            f"{currency} in {previous.period_end.year} to "
+            f"{format_plain_number(reconciliation.current_net_income or change)} "
+            f"{currency} "
+            f"in {current.period_end.year}. "
             "These are arithmetic contributions, not a claimed cause:"
         )
         note = (
@@ -1440,6 +1594,7 @@ class _TurnContext:
     classification: QuestionClassification
     tool_results: list[ToolResult]
     named_unstored: str | None = None
+    carried_concepts: tuple[str, ...] = ()
 
 
 def _resolve_turn(
@@ -1488,6 +1643,7 @@ def _resolve_turn(
         topic=conversation.topic,
         language_kind=conversation.language_kind,
         expertise=conversation.expertise,
+        focal_concepts=tuple(conversation.focal_concepts or []),
     )
     outcome = apply_turn(state, question)
     plan = outcome.plan
@@ -1534,6 +1690,8 @@ def _resolve_turn(
             rule_ids=classification.rule_ids,
             period_year=period_year,
             line_item_keys=classification.line_item_keys,
+            answer_kind=classification.answer_kind,
+            concept_ids=classification.concept_ids,
         )
     # Persist the carried context (never claim text).
     conversation.company_id = company_id
@@ -1555,6 +1713,7 @@ def _resolve_turn(
         except Exception:
             pass
     conversation.topic = outcome.state.topic
+    conversation.focal_concepts = list(outcome.state.focal_concepts)
     conversation.language_kind = outcome.state.language_kind
     conversation.expertise = outcome.state.expertise
     conversation = repository.save_conversation(db, conversation)
@@ -1570,6 +1729,7 @@ def _resolve_turn(
         classification=classification,
         tool_results=tool_results,
         named_unstored=named_unstored,
+        carried_concepts=outcome.state.focal_concepts,
     )
 
 
@@ -1614,6 +1774,19 @@ def _save_answer(
     speak_answer: bool,
 ) -> AssistantAnswer:
     """Save the answer to history in its thread and build the response."""
+    # Privacy-safe fallback accounting: reason codes only, never the
+    # question or answer text (section 4 audit).
+    try:
+        provider_configured = has_llm_provider()
+    except Exception:
+        provider_configured = False
+    logger.info(
+        "assistant_answer mode=%s intent=%s kind=%s provider_configured=%s",
+        explanation.mode,
+        turn.plan.intent,
+        turn.plan.answer_intent,
+        provider_configured,
+    )
     entry = new_history_entry(
         user_id=user.id,
         company_id=turn.company_id,
@@ -1660,10 +1833,24 @@ def _answer_turn(
     # unstored or ambiguous company must still be declined, and a
     # "what does X mean / how is X calculated" question must still be
     # explained, instead of hitting the named-company gate below.
+    if query_guard.classify_non_stock_query(question) is None and (
+        scope_checked or check_question_scope(question) is None
+    ):
+        educational = standalone.answer_educational_question(
+            question,
+            language,
+            roman=roman,
+            carried_concepts=turn.carried_concepts,
+            company_selected=turn.company_id is not None,
+        )
+        if educational is not None:
+            return educational
     if turn.company_id is None and (
         check_question_scope(question) is not None or turn.classification.intent == "definition"
     ):
-        return standalone.answer_standalone_question(question, language, roman=roman)
+        return standalone.answer_standalone_question(
+            question, language, roman=roman, carried_concepts=turn.carried_concepts
+        )
     # Altman applicability (QA-S3-07): with no stored/selected company,
     # state the Financials exclusion + insufficient verified inputs
     # instead of a bare clarification / not-stored line. No sector is
@@ -1713,6 +1900,8 @@ def _answer_turn(
                 rule_ids=classification.rule_ids,
                 period_year=classification.period_year,
                 line_item_keys=classification.line_item_keys,
+                answer_kind=classification.answer_kind,
+                concept_ids=classification.concept_ids,
             )
         elif (
             turn.action in ("switch", "correction", "followup_date")
@@ -1725,6 +1914,8 @@ def _answer_turn(
                 rule_ids=classification.rule_ids,
                 period_year=classification.period_year,
                 line_item_keys=classification.line_item_keys,
+                answer_kind=classification.answer_kind,
+                concept_ids=classification.concept_ids,
             )
         return _answer_question(
             db,
@@ -1736,7 +1927,30 @@ def _answer_turn(
             tool_results=turn.tool_results,
             scope_checked=scope_checked,
         )
-    return standalone.answer_standalone_question(question, language, roman=roman)
+    return standalone.answer_standalone_question(
+        question, language, roman=roman, carried_concepts=turn.carried_concepts
+    )
+
+
+def _followup_language(
+    question: str, language: AssistantLanguage, roman: bool
+) -> tuple[AssistantLanguage, bool]:
+    """Explicitly requested answer language/script for a follow-up.
+
+    "Explain it in Urdu" is written in English but asks for Urdu
+    script; Roman Urdu is a separate request. The requested form wins
+    over the question's own script for this turn.
+    """
+    if classify_question(question).answer_kind != "language_followup":
+        return language, roman
+    requested = concepts.requested_language(question)
+    if requested == "ur":
+        return "ur", False
+    if requested == "roman":
+        return "ur", True
+    if requested == "en":
+        return "en", False
+    return language, roman
 
 
 def _guarded(question: str) -> bool:
@@ -1845,8 +2059,10 @@ def ask_question(
             conversation=context,
             follow_ups=list(context.follow_ups),
         )
+    roman = standalone.detect_script(clean_question) == "roman" and language is None
+    resolved_language, roman = _followup_language(clean_question, resolved_language, roman)
     explanation = _answer_turn(
-        db, user, turn, clean_question, resolved_language, scope_checked=True
+        db, user, turn, clean_question, resolved_language, roman=roman, scope_checked=True
     )
     return _save_answer(
         db,
@@ -1925,6 +2141,7 @@ def ask_standalone_question(
         request_company_id=None,
         request_peer_ids=peer_company_ids,
     )
+    resolved_language, roman = _followup_language(clean_question, resolved_language, roman)
     explanation = _answer_turn(db, user, turn, clean_question, resolved_language, roman=roman)
     return _save_answer(
         db,

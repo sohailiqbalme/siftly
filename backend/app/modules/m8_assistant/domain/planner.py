@@ -50,6 +50,12 @@ class QueryPlan:
     needs_company: bool
     needs_clarification: bool
     compare: bool
+    # Explicit answer intent + canonical concepts + scope + evidence
+    # requirements, so routing is inspectable before execution.
+    answer_intent: str = "unmatched"
+    concept_ids: tuple[str, ...] = ()
+    entity_scope: str = "none"  # none|selected|named|peers|ambiguous
+    evidence_requirements: tuple[str, ...] = ()
 
 
 def detect_language_kind(question: str) -> LanguageKind:
@@ -98,7 +104,19 @@ def plan_query(question: str, *, selected_company_id: str | None = None) -> Quer
     tools: list[str] = []
     collections: list[str] = []
     intent = classification.intent
-    if intent == "definition":
+    if classification.answer_kind in (
+        "definition",
+        "concept_comparison",
+        "concept_explanation",
+        "reference_followup",
+        "language_followup",
+    ):
+        tools.append("education")
+        collections.extend(["education", "accounting_definitions", "bilingual_terminology"])
+    elif classification.answer_kind == "product_help":
+        tools.append("product_help")
+        collections.append("product_workflows")
+    elif intent == "definition":
         tools.append("education")
         if classification.metric_ids:
             tools.append("metrics")
@@ -132,7 +150,43 @@ def plan_query(question: str, *, selected_company_id: str | None = None) -> Quer
     tools = list(dict.fromkeys(tools))
     collections = list(dict.fromkeys(collections))
     company_specific = intent in ("metric", "line_item", "finding", "comparison", "summary")
-    needs_company = company_specific and not resolution.entities and selected_company_id is None
+    # Educational kinds never need a selected company, even when the
+    # legacy intent looks company-specific (concept comparison).
+    educational = classification.answer_kind in (
+        "definition",
+        "concept_comparison",
+        "concept_explanation",
+        "product_help",
+        "reference_followup",
+        "language_followup",
+    )
+    needs_company = (
+        company_specific
+        and not educational
+        and not resolution.entities
+        and selected_company_id is None
+    )
+    if resolution.ambiguous:
+        entity_scope = "ambiguous"
+    elif len(resolution.entities) >= 2 or classification.answer_kind == "peer_comparison":
+        entity_scope = "peers"
+    elif resolution.entities:
+        entity_scope = "named"
+    elif selected_company_id is not None and not educational:
+        entity_scope = "selected"
+    else:
+        entity_scope = "none"
+    evidence_requirements = {
+        "definition": ("methodology_reference",),
+        "concept_comparison": ("methodology_reference",),
+        "concept_explanation": ("methodology_reference",),
+        "product_help": ("product_workflow",),
+        "value": ("issuer_observation", "period", "unit", "source"),
+        "peer_comparison": ("issuer_observation", "peer_median_range", "cohort"),
+        "source_of_value": ("issuer_observation", "filing_locator"),
+        "reference_followup": ("methodology_reference",),
+        "language_followup": ("carried_concepts",),
+    }.get(classification.answer_kind, ())
     return QueryPlan(
         question=clean,
         language_kind=detect_language_kind(clean),
@@ -149,4 +203,8 @@ def plan_query(question: str, *, selected_company_id: str | None = None) -> Quer
         needs_company=needs_company,
         needs_clarification=resolution.needs_clarification,
         compare=compare,
+        answer_intent=classification.answer_kind,
+        concept_ids=classification.concept_ids,
+        entity_scope=entity_scope,
+        evidence_requirements=evidence_requirements,
     )

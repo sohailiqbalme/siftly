@@ -93,7 +93,7 @@ def test_standalone_definition_saved_to_history_without_company(
     assert response.status_code == 200, response.text
     body = response.json()
     assert "Net income / Revenue" in body["answer"]["answer_text"]
-    assert body["answer"]["cited_evidence"] == []
+    assert body["answer"]["cited_evidence"][0]["inputs"]["concept_id"] == "MET-005"
     assert body["history_id"]
 
     history = client.get("/api/v1/assistant/history")

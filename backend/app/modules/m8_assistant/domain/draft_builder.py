@@ -450,11 +450,51 @@ def draft_for_comparison(
                 evidence_index=max_index,
             )
         )
+        gap_index = len(evidence)
+        gap = (target.value or Decimal(0)) - comparison.peer_median
+        evidence.append(
+            Evidence(
+                source=comparison.evidence.source,
+                filing_or_field=comparison.evidence.filing_or_field,
+                formula="target value - peer median",
+                inputs={
+                    "target_value": str(target.value),
+                    "peer_median": str(comparison.peer_median),
+                    "eligible_peer_count": str(
+                        sum(
+                            1
+                            for peer in comparison.peer_values
+                            if peer.status == "comparable" and peer.value is not None
+                        )
+                    ),
+                    "excluded_peer_count": str(
+                        sum(1 for peer in comparison.peer_values if peer.status != "comparable")
+                    ),
+                },
+                timestamp=comparison.evidence.timestamp,
+                version=comparison.evidence.version,
+                result=str(gap),
+                output_label="system_calculated",
+            )
+        )
+        contexts.append(peer_context)
+        periods.append(target.period_end)
+        statements.append(
+            ExplanationStatement(
+                kind="number",
+                text=templates.comparison_gap_line(language, comparison, target),
+                value=str(gap),
+                evidence_index=gap_index,
+            )
+        )
         statements.append(
             ExplanationStatement(
                 kind="plain",
                 text=templates.comparison_citation_line(language, comparison),
             )
+        )
+        statements.append(
+            ExplanationStatement(kind="plain", text=templates.comparison_cohort_line(language))
         )
     return CitedDraft(
         statements=statements,
@@ -487,3 +527,94 @@ def _range_evidence(comparison: PeerMetricComparison, end: str, value: Decimal |
         result=str(value),
         output_label="system_calculated",
     )
+
+
+def draft_for_value_workings(
+    language: str, result: MetricResult, *, company_label: str = ""
+) -> CitedDraft | None:
+    """Company context + verified input figures behind one metric value.
+
+    Each input is its own cited number statement copied from the
+    metric Evidence inputs, so "120 / 1,000" is shown from evidence,
+    never recalculated in text. Returns None when no inputs are frozen.
+    """
+    from app.modules.m8_assistant.domain.line_items import LINE_ITEMS
+
+    by_key = {item.key: item for item in LINE_ITEMS}
+    # Only the formula's own variables are workings; other frozen
+    # inputs (cash flow lines beside a margin) are not shown.
+    variables: set[str] = set()
+    try:
+        from app.core.config import load_domain_config
+
+        for entry in load_domain_config("methodology_catalogue.yaml").get("formulas", []):
+            if isinstance(entry, dict) and entry.get("id") == result.metric_id:
+                variables = {str(v).removesuffix("_current") for v in entry.get("variables", [])}
+    except Exception:
+        variables = set()
+    inputs: list[tuple[str, Decimal]] = []
+    for key, raw in result.evidence.inputs.items():
+        if not key.startswith("current."):
+            continue
+        name = key.removeprefix("current.")
+        if name.endswith(("_source", "_duration", "_derivation")) or name == "share_price":
+            continue
+        if name not in by_key or (variables and name not in variables):
+            continue
+        try:
+            inputs.append((name, Decimal(raw)))
+        except InvalidOperation:
+            continue
+    if not inputs:
+        return None
+    order = {"net_income": 0, "revenue": 1, "operating_cash_flow": 0, "capital_expenditure": 1}
+    inputs.sort(key=lambda pair: (order.get(pair[0], 9), pair[0]))
+    inputs = inputs[:4]
+    currency = result.unit if len(result.unit) == 3 and result.unit.isalpha() else ""
+    statements: list[ExplanationStatement] = []
+    evidence: list[Evidence] = []
+    contexts: list[DisplayContext] = []
+    periods: list[date | str | None] = []
+    if company_label:
+        statements.append(
+            ExplanationStatement(
+                kind="plain",
+                text=templates.standalone_text(
+                    "ur" if language in ("ur", "roman") else "en",
+                    "value_company_context",
+                    roman=language == "roman",
+                ).format(company=company_label),
+            )
+        )
+    for name, value in inputs:
+        item = by_key[name]
+        index = len(evidence)
+        evidence.append(
+            Evidence(
+                source=result.evidence.source,
+                filing_or_field=result.evidence.filing_or_field,
+                formula="reported value from the filing",
+                inputs={f"current.{name}": str(value)},
+                timestamp=result.evidence.timestamp,
+                version=result.evidence.version,
+                result=str(value),
+                output_label="provider_retrieved",
+            )
+        )
+        contexts.append(DisplayContext(unit=currency, currency=currency, metric_name=item.label_en))
+        periods.append(result.period_end)
+        statements.append(
+            ExplanationStatement(
+                kind="number",
+                text=templates.line_item_value_line(
+                    "ur" if language == "roman" else language,
+                    item,
+                    result.period_end,
+                    value,
+                    currency,
+                ),
+                value=str(value),
+                evidence_index=index,
+            )
+        )
+    return CitedDraft(statements=statements, evidence=evidence, contexts=contexts, periods=periods)

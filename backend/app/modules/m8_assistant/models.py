@@ -86,6 +86,9 @@ class AssistantConversationRow(Base):
     )
     company_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
     peer_company_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Canonical concept ids the thread is about (migration 0019), so a
+    # follow-up resolves the prior metric. Ids only, never claim text.
+    focal_concepts: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     period_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     topic: Mapped[str | None] = mapped_column(String(64), nullable=True)
     language_kind: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
