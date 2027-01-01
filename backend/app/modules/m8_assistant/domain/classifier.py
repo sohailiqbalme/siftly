@@ -385,7 +385,11 @@ def classify_question(question: str) -> QuestionClassification:
                 if subject.group(1).endswith(phrase):
                     lead = subject.group(1)[: -len(phrase)].split()
                     break
-            if lead and any(w not in ("the", "a", "an") for w in lead):
+            if (
+                lead
+                and not any(w in ("meaning", "definition") for w in lead)
+                and any(w not in ("the", "a", "an") for w in lead)
+            ):
                 return make("metric", "value")
         return make("definition", "definition")
     if metric_ids:

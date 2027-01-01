@@ -80,7 +80,10 @@ def _number_is_backed(
         return True
     return any(
         token in record.formula
-        or any(values_match_at_stored_precision(token, value) for value in record.inputs.values())
+        or any(
+            values_match_at_stored_precision(token, value) or token in value
+            for value in record.inputs.values()
+        )
         for record in answer_evidence
     )
 
