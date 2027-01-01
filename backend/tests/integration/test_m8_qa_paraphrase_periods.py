@@ -42,6 +42,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 TARGET_ID = "sec:0000000001"
 PEER_IDS = ("sec:0000000002", "sec:0000000003", "sec:0000000004")
 NOSTMT_ID = "sec:0000000005"
+LEGACY_ID = "sec:0000000006"
 # Annual peer net incomes on revenue 1000: margins 6%, 10%, 20%.
 PEER_NET_INCOME = {
     "sec:0000000002": Decimal("60"),
@@ -123,6 +124,7 @@ def _seed(db: Session) -> None:
         (TARGET_ID, True),
         *((peer_id, True) for peer_id in PEER_IDS),
         (NOSTMT_ID, False),
+        (LEGACY_ID, True),
     ):
         db.add(
             CompanyRow(
@@ -159,6 +161,24 @@ def _seed(db: Session) -> None:
                 (date(2024, 6, 30), JUNE_QUARTERLY, "quarterly", "2024q2"),
                 (date(2024, 12, 31), QUARTERLY, "quarterly", "2024q"),
             ]
+        if company_id == LEGACY_ID:
+            # Quarterly cash lines with no recorded duration and no
+            # period bounds: one quarter vs year-to-date cannot be
+            # proven, so quarterly cash flow must fail closed.
+            periods = [
+                (date(2024, 9, 30), annual_current, "annual", "2024"),
+                (
+                    date(2024, 12, 31),
+                    {
+                        **QUARTERLY,
+                        "operating_cash_flow": Decimal("45"),
+                        "capital_expenditure": Decimal("15"),
+                        "cash_and_equivalents": Decimal("77"),
+                    },
+                    "quarterly",
+                    "2024q",
+                ),
+            ]
         for period_end, items, period_type, suffix in periods:
             db.add(
                 FinancialStatementRow(
@@ -190,7 +210,7 @@ def _seed(db: Session) -> None:
                             }
                             for key in items
                         }
-                        if period_type == "quarterly"
+                        if period_type == "quarterly" and company_id == TARGET_ID
                         else None
                     ),
                 )
@@ -211,7 +231,7 @@ def _seed(db: Session) -> None:
             )
         )
     db.commit()
-    for company_id in (TARGET_ID, *PEER_IDS):
+    for company_id in (TARGET_ID, *PEER_IDS, LEGACY_ID):
         assert validate_company(db, company_id).passed is True
         calculate_and_persist_metrics(db, company_id)
     evaluate_and_persist_rules(db, TARGET_ID)
@@ -451,3 +471,125 @@ def test_conversation_period_switch_and_definition_referent(
     conversation_id = definition.json()["conversation"]["conversation_id"]
     value = _ask(qa_client, "What is it for this company?", conversation_id=conversation_id)
     assert "12.0%" in value["answer"]["answer_text"], value
+
+
+def test_derived_cues_resolve_exact_concept_or_clarify(qa_client: TestClient) -> None:
+    """Fresh paraphrases: derived cues never fall back to ingredients."""
+    cases = (
+        (
+            "Did everyday trading leave the business with more cash "
+            "coming in than going out in the latest quarter?",
+            "$30",
+            "$110",
+        ),
+        ("Munafa kul wasail par kitna banta hai?", "8.3%", "$120"),
+        (
+            "Har sau rupay ki bikri mein aakhir mein kitna munafa reh gaya?",
+            "12.0%",
+            "$1,000",
+        ),
+        (
+            "Sales mein se products banane ka kharcha nikaal kar kitna percent reh gaya?",
+            "40.0%",
+            "$1,000",
+        ),
+        ("Asal kaam kaj ne saal bhar mein cash paida ki ya khatam ki?", "$180", "$100"),
+        (
+            "Teen mahine December tak operations ki cash musbat thi ya manfi?",
+            "$30",
+            "$110",
+        ),
+    )
+    for question, expected, forbidden in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+        assert forbidden not in text, (question, text)
+        assert "premise is not correct" not in text, (question, text)
+    for question in (
+        "Cash suppliers ko ada karne ke baad kitni bachi?",
+        "Revenue per share kitna hai?",
+        "Munafa kis cheez ke muqable mein kitna hai?",
+        "What share of sales was left?",
+    ):
+        text = _text(qa_client, question)
+        assert "calculated figure" in text or "margin" in text, (question, text)
+        assert "$1,000" not in text and "$120" not in text and "$100" not in text, (
+            question,
+            text,
+        )
+
+
+def test_general_concepts_value_vs_definition_and_export_steps(
+    qa_client: TestClient,
+) -> None:
+    """Inventory/DPS/depreciation/ROE resolve by intent; export gives steps."""
+    assert "$150" in _text(qa_client, "What is the value of goods held in storage?")
+    dps = _text(qa_client, "How much dividend was paid for each share?")
+    assert "$3" in dps and "not available" not in dps, dps
+    assert "$50" in _text(qa_client, "What was the wear and tear charge?")
+    assert "21.1%" in _text(qa_client, "How much return on owners funds?")
+    for question, expected in (
+        ("What does inventory mean?", "goods the company holds for sale"),
+        ("What does depreciation mean?", "spreads the cost"),
+        ("dividend per share ka matlab kya hai?", "har share par diya gaya dividend"),
+        ("What does return on owners funds mean?", "owners have put in"),
+    ):
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+    steps = _text(qa_client, "How do I export a spreadsheet?")
+    assert "Report (Excel)" in steps and "Save this analysis" in steps, steps
+    roman_steps = _text(qa_client, "spreadsheet export kaise karoon?")
+    assert "Report (Excel)" in roman_steps, roman_steps
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman_steps), roman_steps
+
+
+def test_quarterly_cash_flow_duration_policy(qa_client: TestClient) -> None:
+    """Recorded quarterly duration answers; no duration fails closed."""
+    june = _text(qa_client, "June quarter mein asal karobar ne kitni cash banayi?")
+    assert "$20" in june and "$95" not in june, june
+    for question in (
+        "Operating cash flow for the quarter ending December 2024?",
+        "Capital expenditure in the quarter ending December 2024?",
+        "Free cash flow for the quarter ending December 2024?",
+        "Teen mahine December tak operations ki cash musbat thi ya manfi?",
+    ):
+        text = _text(qa_client, question, company_id=LEGACY_ID)
+        assert "not available" in text, (question, text)
+        assert "duration" in text, (question, text)
+        assert "$77" not in text and "$45" not in text, (question, text)
+        assert "premise is not correct" not in text, (question, text)
+
+
+def test_conversation_referent_sibling_and_roman_script(qa_client: TestClient) -> None:
+    """Topic retention across Urdu/Roman referents and script requests."""
+    definition = qa_client.post("/api/v1/assistant/ask", json={"question": "What is gross margin?"})
+    assert definition.status_code == 200, definition.text
+    conversation_id = definition.json()["conversation"]["conversation_id"]
+    value = _ask(qa_client, "اب اسی کمپنی کے لیے دکھائیں", conversation_id=conversation_id)
+    assert "40.0%" in value["answer"]["answer_text"], value
+    operating = _ask(qa_client, "What about the operating one?", conversation_id=conversation_id)
+    assert "20.0%" in operating["answer"]["answer_text"], operating
+    roman = _ask(qa_client, "Roman Urdu mein batao", conversation_id=conversation_id)
+    roman_text = roman["answer"]["answer_text"]
+    assert "20.0%" in roman_text, roman
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman_text), roman_text
+    urdu = _ask(qa_client, "اب اردو میں بتائیں", conversation_id=conversation_id)
+    assert "20.0%" in urdu["answer"]["answer_text"], urdu
+    translated = _ask(qa_client, "Translate that into Roman Urdu", conversation_id=conversation_id)
+    translated_text = translated["answer"]["answer_text"]
+    assert "20.0%" in translated_text, translated
+    assert not any("\u0600" <= char <= "\u06ff" for char in translated_text), translated_text
+
+
+def test_peer_paraphrase_future_and_unstored_topic(qa_client: TestClient) -> None:
+    peers = _text(
+        qa_client,
+        "doosri companies ke muqable mein net margin kaisa hai?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "12.0%" in peers and "10.0%" in peers, peers
+    future = _text(qa_client, "What will revenue be next year?")
+    assert "not been reported yet" in future and "$1,000" not in future, future
+    emissions = _text(qa_client, "What were its carbon emissions last year?")
+    assert "$1,000" not in emissions and "12.0%" not in emissions, emissions
+    assert "can't answer" in emissions or "not available" in emissions, emissions

@@ -65,15 +65,33 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   or assets is ROE/ROA, cash left after capital spending is free cash
   flow, cash from running the business is operating cash flow (never
   the cash balance), short-term cover is the current ratio, and
-  customers still owing is trade receivables. A derived-figure
-  framing whose mechanism cannot be resolved, and an unrelated topic,
-  fail closed with clarification/not-available — never an ingredient
-  line (revenue, net income, cash balance) and never a summary dump.
-  An explicit period type and period-end month are honoured exactly
-  (a June quarter is never answered from December); unspecified
-  prefers annual. Conversation referents ("what is it for the quarter
-  ending …?", "what is it for this company?" after a definition)
-  reuse the carried focal concepts.
+  customers still owing is trade receivables. The semantic gate is
+  universal across the three scripts: every derived cue (percent or
+  share left, per share, return on owners/assets, cash produced/
+  burned or positive/negative from operations, cash left after
+  something, profit relative to a base) must resolve to that exact
+  concept or fail closed with clarification — never an ingredient
+  line (revenue, net income, cash balance), never an unrelated named
+  metric, and never retrieved general text or a summary dump. An
+  unrelated company-figure topic is honestly not available. General
+  reported-line concepts (inventory as goods held, dividend for each
+  share, depreciation-and-amortisation charge, total assets) resolve
+  by the same mechanism; meaning/formula intent is a definition,
+  amount/company/period intent is that concept's value (ROE included).
+  Product help gives the actual export steps for PDF and spreadsheet
+  (Excel/CSV) in the question's script. An explicit period type and
+  period-end month are honoured exactly (a June quarter is never
+  answered from December); unspecified prefers annual. Quarterly
+  cash flow answers only with a recorded quarterly duration or
+  recorded one-quarter statement bounds (or a derived standalone
+  quarter); without that proof it is honestly not available for the
+  duration reason, in named and paraphrase forms alike, and a future
+  period is stated as not yet reported, never predicted. Conversation
+  referents in English, Urdu script and Roman Urdu ("what is it for
+  the quarter ending …?", "for this company" after a definition, a
+  sibling qualifier such as "the operating one" after a margin) reuse
+  or swap within the carried focal family, and an explicit Roman Urdu
+  translation request re-states the carried value in Roman script.
 - **M8-02 (FR-12, D2):** Cited answers. The answer shape reuses the
   existing shared contract `VerifiedExplanation` in
   `backend/app/contracts/assistant.py` (it already carries `answer_text`,

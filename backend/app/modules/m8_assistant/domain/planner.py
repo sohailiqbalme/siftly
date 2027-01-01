@@ -113,6 +113,10 @@ def plan_query(question: str, *, selected_company_id: str | None = None) -> Quer
     ):
         tools.append("education")
         collections.extend(["education", "accounting_definitions", "bilingual_terminology"])
+    elif classification.answer_kind == "clarification":
+        # Fail closed with a clarification: no tool may substitute an
+        # ingredient figure or retrieved text for the unclear figure.
+        pass
     elif classification.answer_kind == "product_help":
         tools.append("product_help")
         collections.append("product_workflows")

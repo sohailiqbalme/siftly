@@ -132,6 +132,9 @@ LINE_ITEMS: tuple[LineItem, ...] = (
             "نقدی موجود",
             "naqdi mojood",
             "naqdi maujood",
+            "نقدی",
+            "کیش",
+            "naqdi",
             "cash",
         ),
     ),
@@ -163,7 +166,7 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "inventory",
         "Inventory",
         "انوینٹری",
-        ("inventory", "انوینٹری"),
+        ("inventory", "انوینٹری", "ذخیرہ شدہ مال", "godam mein maal", "inventory ki qeemat"),
     ),
     LineItem(
         "trade_receivables",
@@ -205,7 +208,15 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "depreciation_and_amortisation",
         "Depreciation and amortisation",
         "فرسودگی",
-        ("depreciation and amortisation", "depreciation and amortization"),
+        (
+            "depreciation and amortisation",
+            "depreciation and amortization",
+            "depreciation",
+            "amortisation",
+            "amortization",
+            "فرسودگی",
+            "ghisawat",
+        ),
     ),
     LineItem(
         "dividends_paid",
@@ -217,7 +228,13 @@ LINE_ITEMS: tuple[LineItem, ...] = (
         "dividends_per_share",
         "Dividends per share",
         "فی حصص منافع",
-        ("dividends per share", "dividend per share"),
+        (
+            "dividends per share",
+            "dividend per share",
+            "فی حصص منافع حصص",
+            "har share par dividend",
+            "share par dividend",
+        ),
         kind="per_share",
     ),
     LineItem(
@@ -300,6 +317,9 @@ def match_line_items(question: str) -> tuple[str, ...]:
         "cash from operations",
         "آپریٹنگ کیش فلو",
         "کیش فلو",
+        "نقد بہاؤ",
+        "آزاد نقد بہاؤ",
+        "عملی نقد بہاؤ",
     ):
         lowered = _blank_phrase(lowered, flow_phrase)
     phrases = sorted(

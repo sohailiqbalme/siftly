@@ -354,6 +354,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "reason_zero": "a figure needed for this calculation was zero",
         "reason_not_applicable": "this figure does not apply to this company",
         "reason_peers": "there are not enough comparable peer figures",
+        "reason_duration": (
+            "the recorded duration of this quarterly cash-flow figure is not "
+            "available, so it cannot be shown as one quarter rather than a "
+            "year-to-date amount"
+        ),
         "reason_generic": "the data needed was not available",
         # Standalone (no-company) assistant wording. No company figure
         # is ever stated here: definitions come from the published
@@ -583,6 +588,57 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "also open a company and use its Peers tab, or select a "
             "company here and ask to compare a figure with peers."
         ),
+        "derived_clarification": (
+            "That question points to a calculated figure, but it is not clear "
+            "which one, so I will not show sales, profit or the cash balance "
+            "instead. Please say whether you mean a margin, return on owners' "
+            "money or assets, a per-share figure, operating cash flow, or free "
+            "cash flow — then I will show that exact verified figure."
+        ),
+        "product_help_export_spreadsheet": (
+            "To export a spreadsheet: 1) Log in. 2) Search for the company and "
+            "open its page. 3) If there is no saved report yet, choose Save "
+            "this analysis first. 4) In the company header, choose Report "
+            "(Excel) to download the spreadsheet, or Evidence bundle (CSV) "
+            "if you want a CSV file. These buttons appear after an analysis "
+            "is saved; if they are not shown, save the analysis first."
+        ),
+        "concept_inventory": (
+            "Inventory is the goods the company holds for sale that have not "
+            "been sold yet. It is a reported balance-sheet line."
+        ),
+        "concept_dividends_per_share": (
+            "Dividends per share is the dividend paid for each share. It is "
+            "different from total dividends paid, which adds up all shares."
+        ),
+        "concept_depreciation_and_amortisation": (
+            "Depreciation and amortisation spreads the cost of long-lived "
+            "assets over the years they are used. The line shown here is the "
+            "reported depreciation and amortisation line, not depreciation alone."
+        ),
+        "concept_total_assets": (
+            "Total assets is everything the company owns or controls, shown "
+            "as the reported total on the balance sheet."
+        ),
+        "concept_shareholders_equity": (
+            "Shareholders' equity is the owners' share: what is left for the "
+            "owners after all liabilities are taken off total assets."
+        ),
+        "concept_trade_receivables": (
+            "Trade receivables is the money customers still owe the company "
+            "for sales already recorded."
+        ),
+        "concept_capital_expenditure": (
+            "Capital expenditure is money spent buying or improving plant, "
+            "machinery and other long-lived assets."
+        ),
+        "basis_inventory": "goods held for sale",
+        "basis_dividends_per_share": "dividend for each share",
+        "basis_depreciation_and_amortisation": "asset cost spread over years of use",
+        "basis_total_assets": "everything the company owns or controls",
+        "basis_shareholders_equity": "the owners' share",
+        "basis_trade_receivables": "money customers still owe",
+        "basis_capital_expenditure": "spending on long-lived assets",
         "definition_group_note": "It is a {group} figure, shown as {unit}.",
         "value_company_context": "For the selected company, {company}:",
         "basis_revenue": "sales before costs",
@@ -739,6 +795,10 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "reason_zero": "اس شمار کے لیے درکار ایک عدد صفر تھا",
         "reason_not_applicable": "یہ عدد اس کمپنی پر لاگو نہیں ہوتا",
         "reason_peers": "موازنہ کے قابل ہم عصر کمپنیوں کے اعداد کافی نہیں ہیں",
+        "reason_duration": (
+            "اس سہ ماہی نقد بہاؤ کے عدد کی ریکارڈ شدہ مدت موجود نہیں، اس لیے یہ "
+            "ثابت نہیں ہوتا کہ یہ صرف ایک سہ ماہی ہے یا سال کے آغاز سے جمع شدہ رقم"
+        ),
         "reason_generic": "درکار ڈیٹا دستیاب نہیں تھا",
         "standalone_greeting": (
             "السلام علیکم! میں آپ کا اسٹاک تجزیہ معاون ہوں۔\n"
@@ -951,6 +1011,56 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "آپ کمپنی کھول کر اس کا ہم عصر ٹیب بھی استعمال کر سکتے ہیں، یا یہاں "
             "کمپنی منتخب کر کے کسی عدد کا ہم عصروں سے موازنہ پوچھ سکتے ہیں۔"
         ),
+        "derived_clarification": (
+            "یہ سوال کسی شمار شدہ عدد کی طرف اشارہ کرتا ہے، لیکن یہ واضح نہیں کہ "
+            "کون سا عدد درکار ہے، اس لیے میں اس کی جگہ فروخت، منافع یا نقد بیلنس "
+            "نہیں دکھاؤں گا۔ واضح کریں کہ آپ مارجن، مالکان یا اثاثوں پر منافع، "
+            "فی حصص عدد، عملی نقد بہاؤ، یا آزاد نقد بہاؤ پوچھ رہے ہیں — پھر میں "
+            "وہی تصدیق شدہ عدد دکھاؤں گا۔"
+        ),
+        "product_help_export_spreadsheet": (
+            "اسپریڈشیٹ برآمد کرنے کے لیے: 1) لاگ ان کریں۔ 2) کمپنی تلاش کر کے اس "
+            "کا صفحہ کھولیں۔ 3) اگر محفوظ رپورٹ نہیں ہے تو پہلے تجزیہ محفوظ کریں۔ "
+            "4) کمپنی ہیڈر میں Report (Excel) منتخب کریں تاکہ اسپریڈشیٹ ڈاؤن لوڈ "
+            "ہو، یا Evidence bundle (CSV) منتخب کریں اگر CSV فائل چاہیے۔ یہ بٹن "
+            "محفوظ تجزیے کے بعد نظر آتے ہیں؛ اگر نظر نہ آئیں تو پہلے تجزیہ محفوظ کریں۔"
+        ),
+        "concept_inventory": (
+            "انوینٹری وہ مال ہے جو کمپنی نے بیچنے کے لیے رکھا ہوتا ہے اور ابھی بکا "
+            "نہیں ہوتا۔ یہ بیلنس شیٹ پر رپورٹ شدہ سطر ہے۔"
+        ),
+        "concept_dividends_per_share": (
+            "فی حصص منافع حصص ہر حصے پر دیا گیا منافع ہے۔ یہ کل ادا شدہ منافع حصص "
+            "سے مختلف ہے، جو تمام حصص کا مجموعہ ہوتا ہے۔"
+        ),
+        "concept_depreciation_and_amortisation": (
+            "فرسودگی طویل مدتی اثاثوں کی قدر کو ان کے استعمال کے سالوں میں خرچ کے "
+            "طور پر لکھنے کا طریقہ ہے۔ یہاں دکھائی گئی سطر رپورٹ شدہ فرسودگی ہے، "
+            "صرف ایک حصہ نہیں۔"
+        ),
+        "concept_total_assets": (
+            "کل اثاثے وہ سب کچھ ہے جو کمپنی کے پاس ہے یا جس پر اس کا کنٹرول ہے، "
+            "بیلنس شیٹ پر رپورٹ شدہ کل قدر کے طور پر۔"
+        ),
+        "concept_shareholders_equity": (
+            "حصص داروں کی سرمایہ کاری مالکان کا حصہ ہے: اثاثوں میں سے تمام واجبات "
+            "نکالنے کے بعد جو قدر مالکان کے لیے بچتی ہے۔"
+        ),
+        "concept_trade_receivables": (
+            "تجارتی وصولیاں وہ رقم ہے جو گاہکوں نے ابھی کمپنی کو دینی ہے، ان "
+            "فروخت کے لیے جو ریکارڈ ہو چکی ہیں۔"
+        ),
+        "concept_capital_expenditure": (
+            "سرمایہ جاتی اخراجات پلانٹ، مشینری اور دیگر طویل مدتی اثاثے خریدنے یا "
+            "بہتر کرنے پر خرچ کی گئی رقم ہے۔"
+        ),
+        "basis_inventory": "بیچنے کے لیے رکھا ہوا مال",
+        "basis_dividends_per_share": "ہر حصے پر منافع حصص",
+        "basis_depreciation_and_amortisation": "اثاثوں کی قدر کا سالوں میں خرچ",
+        "basis_total_assets": "کمپنی کے پاس موجود سب کچھ",
+        "basis_shareholders_equity": "مالکان کا حصہ",
+        "basis_trade_receivables": "گاہکوں کی دینی ہوئی رقم",
+        "basis_capital_expenditure": "طویل مدتی اثاثوں پر خرچ",
         "definition_group_note": "یہ {group} کا عدد ہے، {unit} کے طور پر دکھایا جاتا ہے۔",
         "value_company_context": "منتخب کمپنی {company} کے لیے:",
         "basis_revenue": "اخراجات سے پہلے کی فروخت",
@@ -1041,6 +1151,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "reason_zero": "is calculation ke liye darkaar ek figure zero tha",
         "reason_not_applicable": "yeh figure is company par laagu nahi hota",
         "reason_peers": "muqable ke qaabil peer figures kaafi nahi hain",
+        "reason_duration": (
+            "is quarterly cash-flow figure ki recorded duration mojood nahi, "
+            "is liye yeh sabit nahi hota ke yeh sirf ek quarter hai ya "
+            "saal ke aaghaz se jama shuda raqam"
+        ),
         "reason_generic": "darkaar data available nahi tha",
     },
 }
@@ -1315,6 +1430,60 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "company select kar ke kisi figure ka peers se muqabla pooch "
         "sakte hain."
     ),
+    "derived_clarification": (
+        "Yeh sawal kisi calculated figure ki taraf ishara karta hai, lekin "
+        "yeh wazeh nahi ke konsa figure darkaar hai, is liye main us ki jagah "
+        "sales, munafa ya cash balance nahi dikhaon ga. Wazeh karein ke aap "
+        "margin, owners ya assets par return, per-share figure, operating "
+        "cash flow, ya free cash flow pooch rahe hain — phir main wohi "
+        "verified figure dikhaon ga."
+    ),
+    "product_help_export_spreadsheet": (
+        "Spreadsheet export karne ke liye: 1) Log in karein. 2) Company "
+        "search kar ke us ka page kholein. 3) Agar saved report nahi hai to "
+        "pehle Save this analysis select karein. 4) Company header mein "
+        "Report (Excel) select karein taake spreadsheet download ho, ya "
+        "Evidence bundle (CSV) select karein agar CSV file chahiye. Yeh "
+        "buttons saved analysis ke baad nazar aate hain; agar nazar na "
+        "aayein to pehle analysis save karein."
+    ),
+    "concept_inventory": (
+        "Inventory woh maal hai jo company ne bechne ke liye rakha hota hai "
+        "aur abhi bika nahi hota. Yeh balance sheet par reported line hai."
+    ),
+    "concept_dividends_per_share": (
+        "Dividends per share har share par diya gaya dividend hai. Yeh kul "
+        "dividends paid se mukhtalif hai, jo tamam shares ka majmua hota hai."
+    ),
+    "concept_depreciation_and_amortisation": (
+        "Depreciation and amortisation lambi muddat ke assets ki qeemat ko "
+        "un ke istemal ke saalon mein kharch ke tor par likhne ka tareeqa hai. "
+        "Yahan dikhai gayi line reported depreciation and amortisation hai, "
+        "sirf depreciation nahi."
+    ),
+    "concept_total_assets": (
+        "Total assets woh sab kuch hai jo company ke paas hai ya jis par us "
+        "ka control hai, balance sheet par reported kul qeemat ke tor par."
+    ),
+    "concept_shareholders_equity": (
+        "Shareholders' equity owners ka hissa hai: assets mein se tamam "
+        "wajibaat nikaalne ke baad jo qeemat owners ke liye bachti hai."
+    ),
+    "concept_trade_receivables": (
+        "Trade receivables woh raqam hai jo customers ne abhi company ko "
+        "deni hai, un sales ke liye jo record ho chuki hain."
+    ),
+    "concept_capital_expenditure": (
+        "Capital expenditure plant, machinery aur doosre lambi muddat ke "
+        "assets khareedne ya behtar karne par kharch ki gayi raqam hai."
+    ),
+    "basis_inventory": "bechne ke liye rakha hua maal",
+    "basis_dividends_per_share": "har share par dividend",
+    "basis_depreciation_and_amortisation": "assets ki qeemat ka saalon mein kharch",
+    "basis_total_assets": "company ke paas mojood sab kuch",
+    "basis_shareholders_equity": "owners ka hissa",
+    "basis_trade_receivables": "customers ki deni hui raqam",
+    "basis_capital_expenditure": "lambi muddat ke assets par kharch",
     "definition_group_note": "Yeh {group} figure hai, {unit} ke tor par dikhaya jata hai.",
     "value_company_context": "Selected company {company} ke liye:",
     "basis_revenue": "costs se pehle ki sales",
@@ -1546,7 +1715,11 @@ def plain_reason(language: str, reason: str) -> str:
     than leaking.
     """
     lowered = reason.lower()
-    if "share_price" in lowered or "price_bars" in lowered or "price bar" in lowered:
+    if any(
+        word in lowered for word in ("duration", "cumulative", "standalone quarter", "year-to-date")
+    ):
+        key = "reason_duration"
+    elif "share_price" in lowered or "price_bars" in lowered or "price bar" in lowered:
         key = "reason_price"
     elif "prior" in lowered:
         key = "reason_missing_prior"

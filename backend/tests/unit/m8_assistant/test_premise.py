@@ -223,3 +223,14 @@ def test_line_item_premise() -> None:
         "What was the gross profit in fiscal 2024?",
         None,
     )
+
+
+def test_sign_alternative_question_is_not_a_premise() -> None:
+    """Asking positive-or-negative asserts neither sign."""
+    result = _result("MET-014", "-50", "USD", "computed")
+    assert not premise.premise_contradicted(
+        "Was operations cash positive or negative in the quarter?", [result]
+    )
+    assert premise.premise_contradicted(
+        "Operating cash flow was positive, right? What was it?", [result]
+    )

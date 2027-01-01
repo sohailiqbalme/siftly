@@ -58,7 +58,14 @@ _COMPARISON_WORDS: tuple[str, ...] = (
     "peer",
     "peers",
     "median",
+    "similar companies",
+    "other companies",
+    "doosri companies",
+    "dusri companies",
+    "doosri companiyon",
     "موازنہ",
+    "ہم عصر",
+    "ساتھی کمپنیاں",
     # Roman Urdu: "muqabla" (comparison), "peers se compare karo".
     "muqabla",
     "muqabla karo",
@@ -156,6 +163,12 @@ _ANNUAL_WORDS = (
     "saalana",
     "poora saal",
     "mukammal saal",
+    "twelve months",
+    "12 months",
+    "barah mahine",
+    "barah mah",
+    "بارہ مہینے",
+    "بارہ ماہ",
 )
 _QUARTERLY_WORDS = (
     "quarter",
@@ -167,6 +180,10 @@ _QUARTERLY_WORDS = (
     "seh mahi",
     "teen mah",
     "teen mahine",
+    "3 months",
+    "latest quarter",
+    "آخری سہ ماہی",
+    "aakhri seh mahi",
 )
 
 _MONTHS: tuple[tuple[int, tuple[str, ...]], ...] = (
@@ -354,6 +371,53 @@ def _has_definition_word(lowered: str) -> bool:
     return False
 
 
+_MEANING_WORDS = (
+    "meaning of",
+    "what does",
+    "define",
+    "definition",
+    "formula",
+    "explain what",
+    "how do you calculate",
+    "how to calculate",
+    "calculated",
+    "کیا مطلب",
+    "مطلب کیا",
+    "فارمولا",
+    "ka matlab",
+    "matlab kya",
+    "kya hota hai",
+    "kya hoti hai",
+    "kaise calculate",
+    "calculate kaise",
+    "samjhao",
+    "samjha do",
+)
+_AMOUNT_WORDS = (
+    "how much",
+    "how many",
+    "kitna",
+    "kitni",
+    "کتنا",
+    "کتنی",
+    "value",
+    "worth",
+    "qeemat kitni",
+)
+
+
+def _has_meaning_word(lowered: str) -> bool:
+    """Explicit meaning/formula intent, distinct from bare "what is"."""
+    if any(_contains_word(lowered, word) for word in _MEANING_WORDS):
+        return True
+    return bool(re.search(r"\bwhat does\b.*\bmean\b", lowered))
+
+
+def _has_amount_word(lowered: str) -> bool:
+    """Amount/value intent ("how much", kitna, کتنا, worth)."""
+    return any(_contains_word(lowered, word) for word in _AMOUNT_WORDS)
+
+
 def classify_question(question: str) -> QuestionClassification:
     """Classify a question into an intent, answer kind and concepts.
 
@@ -418,6 +482,9 @@ def classify_question(question: str) -> QuestionClassification:
             if any(_contains_word(lowered, name) for name in names)
         }
         generic = {"revenue", "net_income", "cash", "cash_and_equivalents"}
+        if "dividends_per_share" in semantic:
+            # Per-share dividend is not also the total paid line.
+            generic.add("dividends_paid")
         line_concepts = tuple(c for c in line_concepts if c not in generic or c in explicit_lines)
         line_keys = tuple(k for k in line_keys if k not in generic or k in explicit_lines)
         for concept_id in semantic_lines:
@@ -433,7 +500,7 @@ def classify_question(question: str) -> QuestionClassification:
     # cash-flow metric: the flow and the balance are different things.
     if any(mid in metric_ids for mid in ("MET-014", "MET-015", "MET-016")):
         line_concepts = tuple(c for c in line_concepts if c != "cash")
-    concept_ids = tuple(dict.fromkeys([*metric_ids, *line_concepts]))
+    concept_ids = tuple(dict.fromkeys([*metric_ids, *line_concepts, *line_keys]))
 
     def make(intent: Intent, kind: AnswerKind, **overrides: object) -> QuestionClassification:
         fields: dict[str, object] = {
@@ -464,8 +531,37 @@ def classify_question(question: str) -> QuestionClassification:
             concept_ids=("net_income", "operating_cash_flow", "cash_and_equivalents"),
         )
     peer_wording = any(
-        _contains_word(lowered, word) for word in ("peer", "peers", "median", "موازنہ", "muqabla")
+        _contains_word(lowered, word)
+        for word in (
+            "peer",
+            "peers",
+            "median",
+            "similar companies",
+            "other companies",
+            "doosri companies",
+            "dusri companies",
+            "موازنہ",
+            "ہم عصر",
+            "muqabla",
+        )
     )
+    # Sibling margin qualifiers with a difference word name the two
+    # margins even when "margin" itself is omitted ("how is gross
+    # different from operating?"): a concept comparison, never a
+    # demand for a company.
+    if concepts.has_difference_wording(question) and not peer_wording and not metric_ids:
+        sibling = tuple(
+            metric_id
+            for metric_id, qualifiers in (
+                ("MET-003", ("gross", "majmooi", "مجموعی")),
+                ("MET-004", ("operating", "عملی", "آپریٹنگ")),
+                ("MET-005", ("net", "khalis", "خالص")),
+            )
+            if any(_contains_word(lowered, word) for word in qualifiers)
+        )
+        if len(sibling) >= 2:
+            metric_ids = sibling
+            concept_ids = tuple(dict.fromkeys([*sibling, *concept_ids]))
     named_concepts = [c for c in concept_ids if c != "cash"]
     pronoun_referent = bool(re.search(r"\b(?:it|that|this)\b", lowered))
     if (
@@ -488,11 +584,38 @@ def classify_question(question: str) -> QuestionClassification:
             line_item_keys=tuple(k for k in line_keys if k in named_concepts),
             concept_ids=tuple(named_concepts),
         )
-    if not metric_ids and concepts.ambiguous_derived_question(question):
-        # A derived-figure framing whose mechanism cannot be
-        # resolved: clarify/fail closed, never substitute the
-        # ingredient line (revenue, net income, cash balance).
-        return make("unmatched", "unmatched", metric_ids=(), line_item_keys=(), concept_ids=())
+    if concepts.ambiguous_derived_question(
+        question, resolved=(*metric_ids, *line_keys, *line_concepts)
+    ):
+        # Universal semantic gate: a derived-figure framing whose
+        # mechanism cannot be resolved exactly clarifies/fails
+        # closed, never an ingredient line (revenue, net income,
+        # cash balance) and never an unrelated named metric.
+        return make("unmatched", "clarification", metric_ids=(), line_item_keys=(), concept_ids=())
+    if _has_meaning_word(lowered) and (metric_ids or line_keys or line_concepts):
+        # Meaning/formula intent is a definition for metrics and
+        # reported-line concepts alike (inventory, DPS, depreciation,
+        # ROE by paraphrase), unless a company/period amount is also
+        # asked. Bare "what is <line>" stays a value with a company
+        # and a definition without one (standalone path).
+        company_or_period = (
+            period_year is not None
+            or period_type is not None
+            or period_month is not None
+            or concepts.has_possessive_value_wording(question)
+            or any(
+                _contains_word(lowered, word)
+                for word in ("for this company", "is company ke liye", "اس کمپنی کے لیے")
+            )
+        )
+        if not company_or_period:
+            targets = tuple(dict.fromkeys([*metric_ids, *[c for c in concept_ids if c != "cash"]]))
+            return make(
+                "definition",
+                "definition",
+                line_item_keys=tuple(k for k in line_keys if k in targets),
+                concept_ids=targets,
+            )
     if concepts.is_source_of_value(question) and (metric_ids or line_keys):
         intent: Intent = "metric" if metric_ids else "line_item"
         return make(intent, "source_of_value", line_item_keys=line_keys)
@@ -546,6 +669,15 @@ def classify_question(question: str) -> QuestionClassification:
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
         return make("comparison", "peer_comparison")
     if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):
+        if metric_ids and (
+            _has_amount_word(lowered)
+            or period_year is not None
+            or period_type is not None
+            or period_month is not None
+        ):
+            # "What is ROE in 2024 / how much is ROE" asks the value;
+            # bare "what is ROE" above stays the definition.
+            return make("metric", "value")
         phrases = tuple(phrase for phrase, mid in _metric_phrases() if mid in metric_ids)
         if metric_ids and concepts.has_possessive_value_wording(question, phrases):
             return make("metric", "value")

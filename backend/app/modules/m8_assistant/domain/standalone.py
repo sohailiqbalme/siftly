@@ -160,6 +160,21 @@ _ROMAN_WORDS: frozenset[str] = frozenset(
         "roz",
         "thi",
         "tha",
+        "mein",
+        "batao",
+        "bataein",
+        "barah",
+        "mahine",
+        "asal",
+        "banayi",
+        "banaya",
+        "tamam",
+        "kharchay",
+        "kharcha",
+        "nikaal",
+        "nikal",
+        "godam",
+        "maal",
         "se",
         "ko",
         "ka",
@@ -677,6 +692,14 @@ def _educational_answer(
     return _answer("\n".join(lines), language, claims=claims, cited_evidence=evidence)
 
 
+def definition_for_concept(
+    concept_id: str, language: AssistantLanguage, *, roman: bool = False
+) -> VerifiedExplanation:
+    """Catalogue/concept definition for one canonical concept."""
+    lines, evidence = _concept_definition_lines(concept_id, language, roman=roman)
+    return _educational_answer(lines, [evidence] if evidence else [], language)
+
+
 def answer_educational_question(
     question: str,
     language: AssistantLanguage,
@@ -697,9 +720,19 @@ def answer_educational_question(
     classification = classify_question(question)
     kind = classification.answer_kind
     concepts = list(classification.concept_ids)
+    if kind == "clarification":
+        return _answer(
+            templates.standalone_text(language, "derived_clarification", roman=roman),
+            language,
+        )
     if kind == "product_help":
         lowered = question.lower()
-        if any(word in lowered for word in ("export", "download", "pdf", "report", "رپورٹ")):
+        if any(
+            word in lowered
+            for word in ("spreadsheet", "excel", "xlsx", "csv", "اسپریڈشیٹ", "ایکسل")
+        ):
+            key = "product_help_export_spreadsheet"
+        elif any(word in lowered for word in ("export", "download", "pdf", "report", "رپورٹ")):
             key = "product_help_export_pdf"
         elif any(word in lowered for word in ("compare", "peer", "موازنہ", "muqabla")):
             key = "product_help_compare"
@@ -778,6 +811,22 @@ def answer_educational_question(
                 language,
             )
         return _concept_comparison_answer(targets[:2], language, roman=roman)
+    if kind == "definition" and any(not c.startswith("MET-") for c in concepts):
+        # Reported-line concept definitions (inventory, DPS,
+        # depreciation, total assets, ...) need no company and no
+        # saved metric run; metric targets in the same question keep
+        # their catalogue definition beside them.
+        line_def_lines: list[str] = []
+        line_def_evidence: list[Evidence] = []
+        for concept_id in concepts:
+            concept_lines, concept_evidence = _concept_definition_lines(
+                concept_id, language, roman=roman
+            )
+            line_def_lines.extend(concept_lines)
+            if concept_evidence is not None:
+                line_def_evidence.append(concept_evidence)
+        if line_def_lines:
+            return _educational_answer(line_def_lines, line_def_evidence, language)
     if kind == "definition" and "earnings_per_share" in concepts:
         lines, eps_evidence = _concept_definition_lines("earnings_per_share", language, roman=roman)
         return _educational_answer(lines, [eps_evidence] if eps_evidence else [], language)

@@ -538,6 +538,8 @@ def _answer_metrics(
     question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer a metric question from the latest persisted results."""
     results = _load_latest_metrics_or_none(db, company_id)
@@ -577,7 +579,7 @@ def _answer_metrics(
         return _not_available(
             language, reason="the retrieved evidence does not match the figure asked about"
         )
-    roman = standalone.detect_script(question) == "roman"
+    roman = roman or standalone.detect_script(question) == "roman"
     draft = draft_builder.draft_for_metrics("roman" if roman else language, selected)
     if len(selected) == 1 and concepts.has_possessive_value_wording(question):
         # "What is my net margin?" names the selected company and shows
@@ -715,6 +717,8 @@ def _answer_line_items(
     classification: QuestionClassification,
     language: AssistantLanguage,
     question: str = "",
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer a reported-line question (revenue, net income, ...) from Evidence."""
     results = _load_latest_metrics_or_none(db, company_id)
@@ -735,6 +739,50 @@ def _answer_line_items(
         )
         for key in classification.line_item_keys
     ]
+    # Quarterly cash-flow duration: a reported quarterly line whose
+    # recorded duration/bounds do not prove one standalone quarter is
+    # honestly unavailable for that reason — never relabelled as the
+    # quarter and never replaced by the cash balance. With a recorded
+    # quarterly duration or one-quarter bounds the value resolves
+    # above through the metric Evidence inputs.
+    if classification.period_type == "quarterly" and any(
+        answer.value is None
+        and answer.item.key
+        in (
+            "operating_cash_flow",
+            "capital_expenditure",
+            "depreciation_and_amortisation",
+            "dividends_paid",
+        )
+        for answer in answers
+    ):
+        try:
+            statements = list_valid_statements(db, company_id)
+        except Exception:
+            statements = []
+        reported = any(
+            row.period_type == "quarterly"
+            and (
+                classification.period_year is None
+                or row.period_end.year == classification.period_year
+            )
+            and (
+                classification.period_month is None
+                or row.period_end.month == classification.period_month
+            )
+            and any(answer.value is None and answer.item.key in row.items for answer in answers)
+            for row in statements
+        )
+        if reported:
+            effective_roman = roman or standalone.detect_script(question) == "roman"
+            return _not_available(
+                language,
+                reason=templates.plain_reason(
+                    "roman" if effective_roman else language,
+                    "quarterly cash-flow duration is not recorded",
+                ),
+                roman=effective_roman,
+            )
     # Semantic guard: a reported line's evidence must carry that line
     # (EPS: both of its verified inputs).
     for answer in answers:
@@ -752,7 +800,7 @@ def _answer_line_items(
                     language,
                     reason="the retrieved evidence does not match the figure asked about",
                 )
-    roman = standalone.detect_script(question) == "roman"
+    roman = roman or standalone.detect_script(question) == "roman"
     draft = draft_builder.draft_for_line_items("roman" if roman else language, answers)
     if len(answers) == 1:
         draft = _with_premise_correction(
@@ -810,6 +858,14 @@ def _answer_definitions(
     """
     if classification.rule_ids and not classification.metric_ids:
         return _answer_findings(db, company_id, question, classification, language)
+    educational = standalone.answer_educational_question(
+        question,
+        language,
+        roman=standalone.detect_script(question) == "roman",
+        company_selected=True,
+    )
+    if educational is not None:
+        return educational
     results = _load_latest_metrics_or_none(db, company_id)
     if not results:
         return _not_available(
@@ -1065,6 +1121,8 @@ def _answer_unmatched(
     question: str,
     classification: QuestionClassification,
     language: AssistantLanguage,
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer an unmatched stock question via LLM, else unmatched text.
 
@@ -1073,7 +1131,9 @@ def _answer_unmatched(
     must not be answered with an unrelated summary dump when the LLM
     is unavailable, exhausted, fails or is blocked.
     """
-    fallback = _unmatched_explanation(language, roman=standalone.detect_script(question) == "roman")
+    fallback = _unmatched_explanation(
+        language, roman=roman or standalone.detect_script(question) == "roman"
+    )
     if not has_llm_provider():
         return fallback
     metric_results, findings = _report_evidence_pack(db, company_id, classification.period_year)
@@ -1115,6 +1175,8 @@ def _answer_topic(
     classification: QuestionClassification,
     language: AssistantLanguage,
     topic: Topic,
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer one whole-topic company question from verified evidence.
 
@@ -1125,7 +1187,7 @@ def _answer_topic(
     traces to. A missing line or metric stays not available in the
     answer; nothing is derived or totalled by guess.
     """
-    roman = standalone.detect_script(question) == "roman"
+    roman = roman or standalone.detect_script(question) == "roman"
     draft_language = "roman" if roman else language
     intro = templates.topic_text(language, topic, roman=roman)
     if topic == "sources":
@@ -1372,6 +1434,7 @@ def _answer_question_inner(
     peer_company_ids: list[str] | None,
     tool_results: list[ToolResult] | None = None,
     scope_checked: bool = False,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer one classified question (guards first, then the intent).
 
@@ -1398,11 +1461,11 @@ def _answer_question_inner(
                 "a validated filing is needed before its figures can be answered"
             ),
         )
+    roman = roman or standalone.detect_script(question) == "roman"
     if declined is not None:
-        return _localize(declined, language, roman=standalone.detect_script(question) == "roman")
+        return _localize(declined, language, roman=roman)
     lowered_question = question.lower()
     if "psx" in lowered_question or "pakistan stock exchange" in lowered_question:
-        roman = standalone.detect_script(question) == "roman"
         return VerifiedExplanation(
             answer_text=templates.standalone_text(
                 language, "standalone_psx_not_available", roman=roman
@@ -1412,6 +1475,38 @@ def _answer_question_inner(
             claims=[],
             cited_evidence=[],
             generated_at=datetime.now(UTC),
+        )
+    if classification.answer_kind == "clarification":
+        # Derived-figure gate: clarify, never an ingredient line and
+        # never retrieved general text standing in for the figure.
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(language, "derived_clarification", roman=roman),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
+    if classification.intent in ("metric", "line_item", "comparison") and any(
+        phrase in lowered_question
+        for phrase in (
+            "next year",
+            "following year",
+            "agla saal",
+            "aglay saal",
+            "اگلے سال",
+            "آئندہ سال",
+        )
+    ):
+        # A future period has not been reported; say so plainly
+        # instead of "not reported for the period checked" and never
+        # predict the figure.
+        return _not_available(
+            language,
+            reason=(
+                "that future period has not been reported yet, and figures are not predicted here"
+            ),
+            roman=roman,
         )
     if _is_profit_change_question(question):
         return _answer_profit_reconciliation(db, company_id, classification, language, question)
@@ -1423,28 +1518,36 @@ def _answer_question_inner(
         # dividends", "show the sources") gets its own evidence-bound
         # answer, never a generic knowledge paragraph (P09-035). A
         # named metric keeps the metric path below.
-        return _answer_topic(db, company_id, question, classification, language, topic)
+        return _answer_topic(db, company_id, question, classification, language, topic, roman=roman)
     amount_question = any(
         word in lowered_question
         for word in ("how much", "how many", "kitna", "kitni", "کتنا", "کتنی")
+    )
+    company_figure_question = classification.intent == "unmatched" and (
+        amount_question
+        or classification.period_year is not None
+        or classification.period_type is not None
+        or any(
+            word in lowered_question
+            for word in ("its ", "this company", "the company", "is company", "اس کمپنی")
+        )
     )
     if (
         classification.intent in ("definition", "unmatched")
         and not classification.metric_ids
         and not amount_question
+        and not company_figure_question
     ):
         # An amount question about this company is a value question:
         # retrieved education text must never stand in for its figure
         # (or for an honest not-available).
-        knowledge = _knowledge_answer(
-            tool_results or [], language, roman=standalone.detect_script(question) == "roman"
-        )
+        knowledge = _knowledge_answer(tool_results or [], language, roman=roman)
         if knowledge is not None:
             return knowledge
     if classification.intent == "metric":
-        return _answer_metrics(db, company_id, question, classification, language)
+        return _answer_metrics(db, company_id, question, classification, language, roman=roman)
     if classification.intent == "line_item":
-        return _answer_line_items(db, company_id, classification, language, question)
+        return _answer_line_items(db, company_id, classification, language, question, roman=roman)
     if classification.intent == "finding":
         return _answer_findings(db, company_id, question, classification, language)
     if classification.intent == "comparison":
@@ -1455,10 +1558,12 @@ def _answer_question_inner(
         return _answer_definitions(db, company_id, question, classification, language)
     if classification.intent == "summary":
         return _answer_summary(db, company_id, question, classification, language)
-    return _answer_unmatched(db, company_id, question, classification, language)
+    return _answer_unmatched(db, company_id, question, classification, language, roman=roman)
 
 
-def _script_match(explanation: VerifiedExplanation, question: str) -> VerifiedExplanation:
+def _script_match(
+    explanation: VerifiedExplanation, question: str, *, roman: bool = False
+) -> VerifiedExplanation:
     """Roman Urdu question, Roman Urdu answer — never Urdu script.
 
     Draft answers already render Roman; this catches the plain
@@ -1466,7 +1571,7 @@ def _script_match(explanation: VerifiedExplanation, question: str) -> VerifiedEx
     received the stored language ("ur"). Only claim-free fallback
     text is replaced, so no verified figure or citation is touched.
     """
-    if standalone.detect_script(question) != "roman":
+    if not roman and standalone.detect_script(question) != "roman":
         return explanation
     if explanation.claims or not re.search(r"[\u0600-\u06FF]", explanation.answer_text):
         return explanation
@@ -1486,6 +1591,7 @@ def _answer_question(
     peer_company_ids: list[str] | None,
     tool_results: list[ToolResult] | None = None,
     scope_checked: bool = False,
+    roman: bool = False,
 ) -> VerifiedExplanation:
     """Answer one classified question, script-matched to the question."""
     return _script_match(
@@ -1498,8 +1604,10 @@ def _answer_question(
             peer_company_ids,
             tool_results=tool_results,
             scope_checked=scope_checked,
+            roman=roman,
         ),
         question,
+        roman=roman,
     )
 
 
@@ -2093,12 +2201,105 @@ def _is_referent_followup(question: str) -> bool:
         r"\b(?:for|in|quarter|year|company|now)\b", lowered
     ):
         return True
-    if any(phrase in question for phrase in ("اس کمپنی", "یہ کتنا", "یہ کتنی", "اس کا", "اس کی")):
+    if any(
+        phrase in question
+        for phrase in (
+            "اس کمپنی",
+            "اسی کمپنی",
+            "اسی کے لیے",
+            "اس کے لیے",
+            "اب اسی",
+            "یہ کتنا",
+            "یہ کتنی",
+            "اس کا",
+            "اس کی",
+            "یہی بتائیں",
+            "اب بتائیں",
+            "اب دکھائیں",
+        )
+    ):
         return True
-    return bool(
-        re.search(r"\b(?:yeh|ye|woh|wohi)\b.*\b(?:kitna|kitni|company)\b", lowered)
-        or "is company ke liye" in lowered
-    )
+    if re.search(r"\b(?:yeh|ye|woh|wohi)\b.*\b(?:kitna|kitni|company)\b", lowered):
+        return True
+    if any(
+        phrase in lowered
+        for phrase in (
+            "is company ke liye",
+            "isi company ke liye",
+            "ab is ke liye",
+            "yehi batao",
+            "is ka kitna",
+            "is ki kitni",
+            "ab batao",
+            "ab dikhao",
+            "aur batao",
+            "phir batao",
+        )
+    ):
+        # A bare tell/show follow-up only points back when it names
+        # no new topic of its own.
+        return detect_topic(question) is None
+    return False
+
+
+def _sibling_concept(question: str, carried: tuple[str, ...]) -> str | None:
+    """The sibling concept a short qualifier follow-up asks for.
+
+    "What about the operating one?" after a margin keeps the margin
+    family and swaps the qualifier; after a profit line it swaps the
+    profit line; after a cash-flow figure it swaps that flow. The
+    carried family decides, in English, Urdu script or Roman Urdu.
+    A substantive new question is not a sibling follow-up.
+    """
+    if not carried:
+        return None
+    lowered = question.lower()
+    words = re.findall(r"[a-z']+|[\u0600-\u06ff]+", lowered)
+    if len(words) > 9:
+        return None
+    if not any(
+        word in lowered
+        for word in ("one", "wala", "wali", "about", "aur", "والا", "والی", "اب", "what")
+    ):
+        return None
+    qualifier: str | None = None
+    for name, cues in (
+        ("gross", ("gross", "majmooi", "مجموعی")),
+        ("operating", ("operating", "amli", "عملی", "آپریٹنگ")),
+        ("net", ("net", "khalis", "خالص")),
+        ("free", ("free", "aazad", "آزاد")),
+        ("equity", ("equity", "owners", "malikan", "مالکان", "حصص دار")),
+        ("assets", ("assets", "asason", "اثاثوں", "اثاثے")),
+        ("invested", ("invested capital", "sarmaya", "سرمایہ کاری")),
+    ):
+        if any(cue in lowered for cue in cues):
+            qualifier = name
+            break
+    if qualifier is None:
+        return None
+    family = carried[0]
+    margins = {"MET-003", "MET-004", "MET-005", "MET-016"}
+    returns = {"MET-006", "MET-007", "MET-008"}
+    cash_flows = {"MET-014", "MET-015", "MET-016", "operating_cash_flow"}
+    profit_lines = {"net_income", "operating_income", "gross_profit"}
+    if family in margins:
+        return {
+            "gross": "MET-003",
+            "operating": "MET-004",
+            "net": "MET-005",
+            "free": "MET-016",
+        }.get(qualifier)
+    if family in returns:
+        return {"equity": "MET-006", "assets": "MET-007", "invested": "MET-008"}.get(qualifier)
+    if family in cash_flows:
+        return {"operating": "MET-014", "free": "MET-015"}.get(qualifier)
+    if family in profit_lines:
+        return {
+            "gross": "gross_profit",
+            "operating": "operating_income",
+            "net": "net_income",
+        }.get(qualifier)
+    return None
 
 
 def _answer_turn(
@@ -2120,6 +2321,42 @@ def _answer_turn(
             claims=[],
             cited_evidence=[],
             generated_at=datetime.now(UTC),
+        )
+    if turn.classification.answer_kind == "clarification":
+        return VerifiedExplanation(
+            answer_text=templates.standalone_text(language, "derived_clarification", roman=roman),
+            mode="deterministic_fallback",
+            language=language,
+            claims=[],
+            cited_evidence=[],
+            generated_at=datetime.now(UTC),
+        )
+    sibling = _sibling_concept(question, turn.carried_concepts)
+    if sibling is not None and sibling not in turn.carried_concepts:
+        if turn.company_id is None:
+            return standalone.definition_for_concept(sibling, language, roman=roman)
+        # The sibling becomes the carried topic for the next turn.
+        turn.conversation.focal_concepts = [sibling]
+        turn.conversation.topic = "metric" if sibling.startswith("MET-") else "line_item"
+        repository.save_conversation(db, turn.conversation)
+        followup = _replace(
+            turn.classification,
+            intent="metric" if sibling.startswith("MET-") else "line_item",
+            answer_kind="value",
+            metric_ids=(sibling,) if sibling.startswith("MET-") else (),
+            line_item_keys=() if sibling.startswith("MET-") else (sibling,),
+            concept_ids=(sibling,),
+        )
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            followup,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+            roman=roman,
         )
     # Scope and definition questions never need a stored company
     # (slice-3 black-box QA): an advice/prediction question naming an
@@ -2156,6 +2393,7 @@ def _answer_turn(
             turn.peer_company_ids or None,
             tool_results=turn.tool_results,
             scope_checked=scope_checked,
+            roman=roman,
         )
     # Referent follow-up: "What is it for the quarter ending
     # December 2024?" after a value answer, or "What is it for this
@@ -2286,6 +2524,7 @@ def _answer_turn(
             turn.peer_company_ids or None,
             tool_results=turn.tool_results,
             scope_checked=scope_checked,
+            roman=roman,
         )
     return standalone.answer_standalone_question(
         question, language, roman=roman, carried_concepts=turn.carried_concepts

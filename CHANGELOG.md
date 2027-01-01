@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Assistant semantic-gate fixes (2027-01-01, candidate 2f75dee QA): universal derived-figure clarification gate across EN/Urdu/Roman, quarterly cash-flow duration honesty, conversation referent/sibling/script retention, general-concept value-vs-definition routing, and spreadsheet export steps, with fresh-paraphrase regressions.
+
 - Assistant/evidence/peer fixes (2027-01-01, branch `fix/assistant-evidence-peer`): answer-kind routing and cash-flow/balance semantics, methodology-evidence definitions, conversation focal concepts (migration `0019`), peer gap/cohort, end-to-end source-link resolution with plain unresolved reasons, plain export labels, web/mobile evidence-drawer links; before/after QA transcripts in `docs/qa/assistant-fixes-2027-01-01/`.
 
 - Slice 4 overnight (2027-01-01, branch `overnight/2027-01-01`, local only, not pushed): QA-S3-02 flaky root fix (submit instead of real-debounce wait, no timeout inflation); QA-S3-06 search explicit states complete/no_match/degraded/degraded_no_match (503 only when nothing searchable); QA-S3-07 Altman Financials applicability + insufficient inputs EN/UR/Roman, ambiguous-ticker abstention wording, EV/EBITDA label; eval rerun 1,348/1,348 automated rubric v2 (template N=27, held-out non-pristine, human gate blocked); mobile parity report export/statements+filing-events/reset+verify/history export+retention/API keys/admin and web API keys (ingest operator documented not built, native/browser/screen-reader blocked); thesis Appendix I section/header/TOC in private slice-4 copy (110pp, originals preserved, nothing sent). Ledger counts unchanged 363/55/30.

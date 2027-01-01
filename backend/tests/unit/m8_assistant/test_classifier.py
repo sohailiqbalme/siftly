@@ -113,3 +113,24 @@ def test_urdu_intent_words_classify() -> None:
 def test_latest_filing_starter_classifies_as_summary() -> None:
     """The UI starter question about the latest filing routes to summary."""
     assert classify_question("What did the latest filing show?").intent == "summary"
+
+
+def test_derived_cues_resolve_or_clarify_never_ingredient() -> None:
+    """Fresh derived paraphrases resolve exactly; unresolved clarify."""
+    resolved = {
+        "Har sau rupay ki bikri mein aakhir mein kitna munafa reh gaya?": "MET-005",
+        "Munafa kul wasail par kitna banta hai?": "MET-007",
+        "Asal kaam kaj ne cash paida ki ya khatam ki?": "MET-014",
+    }
+    for question, metric_id in resolved.items():
+        result = classify_question(question)
+        assert result.answer_kind == "value", (question, result)
+        assert metric_id in result.metric_ids, (question, result)
+    for question in (
+        "Cash suppliers ko ada karne ke baad kitni bachi?",
+        "Revenue per share kitna hai?",
+        "What share of sales was left?",
+    ):
+        result = classify_question(question)
+        assert result.answer_kind == "clarification", (question, result)
+        assert result.metric_ids == () and result.line_item_keys == ()

@@ -110,7 +110,37 @@ def _clean(question: str) -> str:
     text = question.lower()
     for pattern in _STRIP_PATTERNS:
         text = pattern.sub(" ", text)
+    # Per-unit denominators ("out of every 100 rupees", "per 100") are
+    # the framing of a margin question, not a claimed figure.
+    text = re.sub(
+        r"\b(?:out of|per|every|each)\s+(?:100|one|1)\b"
+        r"(?:\s+(?:rupees|dollars|rs))?",
+        " ",
+        text,
+    )
     return text
+
+
+def _sign_asserted(text: str, sign: str) -> bool:
+    """True when `sign` is asserted, not asked as an alternative.
+
+    "Was operations cash positive or negative?" and "did it bring
+    cash in or push it out?" ask which sign; they assert neither.
+    "P/E was negative, right?" asserts the sign.
+    """
+    if sign not in text:
+        return False
+    other = "negative" if sign == "positive" else "positive"
+    if other in text:
+        return False
+    return bool(
+        re.search(
+            r"\b(?:was|is|were|are|remained|stayed|generated|produced|"
+            r"reported|turned)\b[^?]*\b" + sign + r"\b",
+            text,
+        )
+        or re.search(r"\b" + sign + r"\s+(?:operating\s+)?cash\s+flow\b", text)
+    )
 
 
 def _decimal(text: str) -> Decimal | None:
@@ -219,11 +249,19 @@ def _direction_contradicted(text: str, result: MetricResult, value: Decimal) -> 
             return True
         if value < 0 and any(word in text for word in _POSITIVE_DIRECTION):
             return True
-    if "negative" in text and value > 0 and metric_id not in ("MET-001", "MET-002"):
+    if (
+        _sign_asserted(text, "negative")
+        and value > 0
+        and metric_id
+        not in (
+            "MET-001",
+            "MET-002",
+        )
+    ):
         # "P/E was negative" and the like; growth metrics are handled
         # by the direction words above ("negative growth").
         return True
-    if "positive" in text and value < 0:
+    if _sign_asserted(text, "positive") and value < 0:
         return True
     if value > 0 and ("net loss" in text or "made a loss" in text):
         # A positive net margin, P/E or net-income growth cannot sit
@@ -290,9 +328,9 @@ def line_item_premise_contradicted(question: str, value: Decimal | None) -> bool
     text = _clean(question)
     if value is None:
         return _unavailable_premise(text, "USD") or bool(_EQUALITY_CLAIM.search(text))
-    if "negative" in text and value > 0:
+    if _sign_asserted(text, "negative") and value > 0:
         return True
-    if "positive" in text and value < 0:
+    if _sign_asserted(text, "positive") and value < 0:
         return True
     if value > 0 and ("net loss" in text or "made a loss" in text):
         return True

@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA re-test fixes (candidate 3f5ae9c)
+Last updated: 2027-01-01 by black-box QA semantic-gate fixes (candidate 2f75dee)
+
+## Black-box QA semantic-gate fixes 2027-01-01
+
+- Independent QA on 2f75dee (appendix 25/25) found 9 wrong-metric substitutions on regression/fresh paraphrases, quarterly cash-flow paraphrase substitution, conversation/script misses, and refused/definition-only general concepts. Fixed at the shared mechanism, no QA sentence hard-coded: universal derived-cue gate in EN/Urdu/Roman (percent/share left, per share, return on owners/assets, produce/burn/sign operations cash, cash-left-after) resolving the exact concept or clarifying, never revenue/net income/cash balance; quarterly cash flow answers with recorded duration/bounds and otherwise states the duration reason; Urdu/Roman referent and sibling-qualifier topic retention with Roman-script translation of carried values; inventory/DPS/depreciation/ROE value-vs-definition by intent; spreadsheet (Excel/CSV) export steps.
+- Regressions: fresh paraphrases (not QA wording) for the gate, general concepts, quarterly duration policy, conversation/script, peer paraphrase, future period and unstored topic in `test_m8_qa_paraphrase_periods.py`, plus classifier/premise unit tests. Ledger counts unchanged.
 
 ## Black-box QA re-test fixes 2027-01-01
 
