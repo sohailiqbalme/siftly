@@ -878,9 +878,8 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         ):
             add("MET-012")
     # Interest coverage: operating profit covering the interest bill.
-    if (
-        _has_any(lowered, ("interest", "sood", "سود"))
-        and _has_any(lowered, ("cover", "covers", "covered", "times", "daffa", "بار", "پورا"))
+    if _has_any(lowered, ("interest", "sood", "سود")) and _has_any(
+        lowered, ("cover", "covers", "covered", "times", "daffa", "بار", "پورا")
     ):
         add("MET-013")
     # Liquidity: short-term obligations covered by short-term assets;
