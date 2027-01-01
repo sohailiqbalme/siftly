@@ -75,6 +75,7 @@ def _bundle() -> EvidenceBundle:
 
 def test_bundle_statements_carry_three_link_cases() -> None:
     bundle = _bundle()
+    assert bundle.provenance is not None
     by_id = {s.statement_id: s for s in bundle.provenance.statements}
     assert by_id["stmt-url"].source_url == EXPLICIT_URL
     assert by_id["stmt-url"].link_status == "verified_url"
