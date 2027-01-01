@@ -103,6 +103,18 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   verifies instead of falling back to bare decimals). A bare "what
   is <metric>?" with a company selected answers that company's
   value; an explicit meaning/formula question stays a definition.
+  Qualified profit amounts are their reported lines (gross earnings
+  in dollars / before running costs is gross profit, accumulated
+  profit kept inside the business is retained earnings), never net
+  income; an Urdu profit rate (شرح) is that margin and a per-share
+  amount given/paid is dividends per share, never EPS. A negated
+  period is not requested ("annual, not the quarter" is annual).
+  A peer topic question anchors to its headline metric (profitability
+  to net margin) instead of dumping every compared metric, and cash
+  held versus cash generated in one question shows both distinct
+  figures. Line aliases (top line, COGS, tax charge, assets in
+  total, share count) and Urdu OCF/June-revenue/ROE-definition
+  wording resolve with the same parity as English/Roman Urdu.
 - **M8-02 (FR-12, D2):** Cited answers. The answer shape reuses the
   existing shared contract `VerifiedExplanation` in
   `backend/app/contracts/assistant.py` (it already carries `answer_text`,

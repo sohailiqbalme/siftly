@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Assistant line-item/Urdu/peer fixes (2027-01-01, candidate 8f23aa4 QA): qualified profit amounts (gross dollars, retained earnings) resolve or clarify, never net income; Urdu profit-rate margin and per-share given/paid DPS resolve; explicit annual-not-quarter negation honoured; peer answers anchor to the asked/headline metric instead of an all-metric dump; cash held vs generated shows both figures; top line/COGS/tax/assets/share-count aliases; Urdu OCF/June revenue/ROE definition parity, with fresh regressions.
+
 - Assistant EN fall-through/peer fixes (2027-01-01, candidate 53a0b4b QA): universal derived-framing gate in English as in Urdu/Roman (per-hundred/slice-of-sales, before-interest-and-tax, single-share, against-resources/owners, trading put/take cash, after-equipment-left FCF) resolving exact or clarifying; labelled peer median/range/gap in the question's language/script with signed growth gaps (no bare-decimal fallback); peer follow-up on the carried figure; bare what-is with a company answers the value; Urdu/Roman quarter-month parity, with fresh-paraphrase regressions.
 
 - Assistant semantic-gate fixes (2027-01-01, candidate 2f75dee QA): universal derived-figure clarification gate across EN/Urdu/Roman, quarterly cash-flow duration honesty, conversation referent/sibling/script retention, general-concept value-vs-definition routing, and spreadsheet export steps, with fresh-paraphrase regressions.

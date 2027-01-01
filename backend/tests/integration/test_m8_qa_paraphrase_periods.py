@@ -726,3 +726,116 @@ def test_urdu_roman_quarter_month_parity(qa_client: TestClient) -> None:
         text = _text(qa_client, question)
         assert "$200" in text, (question, text)
         assert "$300" not in text, (question, text)
+
+
+def test_qualified_profit_lines_and_urdu_rate_dps(qa_client: TestClient) -> None:
+    """Gross/retained amounts and Urdu margin-rate/DPS resolve exact.
+
+    Fixture annual: gross profit 400, retained earnings 300, net
+    income 120 (12.0%), DPS 3, EPS 12; December quarter margin 10.0%.
+    """
+    gross = _text(
+        qa_client,
+        "Gross earnings in dollars before day-to-day running expenses were how much?",
+    )
+    assert "$400" in gross and "$120" not in gross, gross
+    retained = _text(qa_client, "Accumulated earnings kept within the company total how much?")
+    assert "$300" in retained and "$120" not in retained, retained
+    urdu_margin = _text(qa_client, "مجموعی منافع کی شرح کتنی ہے؟")
+    assert "40.0%" in urdu_margin, urdu_margin
+    urdu_quarter_margin = _text(qa_client, "دسمبر والی سہ ماہی میں خالص منافع کی شرح کتنی رہی؟")
+    assert "10.0%" in urdu_quarter_margin and "12.0%" not in urdu_quarter_margin, (
+        urdu_quarter_margin
+    )
+    urdu_dps = _text(qa_client, "ہر حصے پر کتنا منافع دیا گیا؟")
+    assert "3" in urdu_dps and "$12" not in urdu_dps, urdu_dps
+    urdu_eps = _text(qa_client, "فی حصص آمدنی کتنی ہے؟")
+    assert "12" in urdu_eps, urdu_eps
+
+
+def test_period_negation_and_peer_anchor(qa_client: TestClient) -> None:
+    """Explicit annual-not-quarter wins; peer topic anchors one metric."""
+    annual = _text(
+        qa_client,
+        "Full-year net margin, rather than the quarterly figure, for 2024?",
+    )
+    assert "12.0%" in annual and "10.0%" not in annual, annual
+    quarter = _text(qa_client, "Quarterly net margin, not the annual figure?")
+    assert "10.0%" in quarter and "12.0%" not in quarter, quarter
+    peers = _text(
+        qa_client,
+        "Profitability versus rival companies?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in peers, peers
+    assert "Revenue growth" not in peers and "Gross margin" not in peers, peers
+    urdu_peers = _text(
+        qa_client,
+        "ہم عصر کمپنیوں کے مقابلے میں خالص منافع کی شرح کیسی ہے؟",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "10.0%" in urdu_peers, urdu_peers
+
+
+def test_cash_pair_and_line_aliases(qa_client: TestClient) -> None:
+    """Cash held vs generated both shown; line aliases resolve."""
+    pair = _text(
+        qa_client,
+        "Cash in the bank at period end compared with cash operations brought in - how much each?",
+    )
+    assert "$100" in pair and "$180" in pair, pair
+    assert "Cash and equivalents" in pair and "Operating cash flow" in pair, pair
+    cases = (
+        ("Top-line figure for the year?", "$1,000"),
+        ("COGS amount for the year?", "$600"),
+        ("Tax bill for the year?", "$40"),
+        ("Assets in total at year end?", "$1,500"),
+        ("Number of shares in issue?", "Shares outstanding"),
+    )
+    for question, expected in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+
+
+def test_urdu_ocf_june_revenue_roe_definition_parity(qa_client: TestClient) -> None:
+    """Urdu OCF/June revenue values; ROE definition needs no company."""
+    ocf = _text(qa_client, "کاروبار سے نقدی کتنی اندر آئی؟")
+    assert "180" in ocf and "100" not in ocf, ocf
+    june = _text(qa_client, "جون والی سہ ماہی کی آمدنی کتنی تھی؟")
+    assert "$200" in june and "$300" not in june, june
+    definition = qa_client.post(
+        "/api/v1/assistant/ask", json={"question": "ایکویٹی پر واپسی کیا ہوتا ہے؟"}
+    )
+    assert definition.status_code == 200, definition.text
+    text = definition.json()["answer"]["answer_text"]
+    assert "مالکان" in text, text
+    assert "دستیاب نہیں" not in text, text
+
+
+def test_peer_anchor_gate_gross_expenses_and_profit_bills(qa_client: TestClient) -> None:
+    """Fresh variants: peer topic resolves, gross-before-expenses and
+    the general profit-versus-bills mechanism never substitute."""
+    peers = _text(
+        qa_client,
+        "Profitability compared with peer companies?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in peers, peers
+    assert "Revenue growth" not in peers, peers
+    gross = _text(qa_client, "Earnings before day-to-day expenses, in money terms?")
+    assert "$400" in gross and "$120" not in gross, gross
+    cogs = _text(qa_client, "How much did goods sold cost the company?")
+    assert "$600" in cogs and "Inventory" not in cogs, cogs
+    pair = _text(
+        qa_client,
+        "Cash on hand versus cash from operations - both figures?",
+    )
+    assert "$100" in pair and "$180" in pair, pair
+    general = qa_client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "Can a firm earn a profit and still struggle to pay bills?"},
+    )
+    assert general.status_code == 200, general.text
+    text = general.json()["answer"]["answer_text"]
+    assert "cash" in text.lower(), text
+    assert "select" not in text.lower(), text

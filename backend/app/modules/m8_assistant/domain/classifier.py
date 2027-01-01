@@ -64,6 +64,8 @@ _COMPARISON_WORDS: tuple[str, ...] = (
     "dusri companies",
     "doosri companiyon",
     "موازنہ",
+    "کے مقابلے میں",
+    "مقابلے میں",
     "ہم عصر",
     "ساتھی کمپنیاں",
     # Roman Urdu: "muqabla" (comparison), "peers se compare karo".
@@ -105,6 +107,12 @@ _DEFINITION_WORDS: tuple[str, ...] = (
     "formula",
     "کیا ہے",
     "کیا مطلب ہے",
+    "کیا ہوتا ہے",
+    "کیا ہوتی ہے",
+    "کسے کہتے ہیں",
+    "تعریف",
+    "سمجھائیں",
+    "وضاحت کریں",
     "فارمولا",
     # Roman Urdu: "kya hai" (what is), "kya hota hai" (what is it),
     # "ka matlab" (meaning of), "kaise calculate hota hai" (how is it
@@ -257,13 +265,41 @@ def _period_month(question: str) -> int | None:
     return None
 
 
+_PERIOD_NEGATIONS = ("not", "no", "never", "rather than", "instead of", "نہیں", "نہ", "nahi", "na")
+
+
 def _period_type(question: str) -> str | None:
-    """The explicitly requested period type, or None when unspecified."""
+    """The explicitly requested period type, or None when unspecified.
+
+    A negated period is not requested: "annual, not the quarter" is
+    annual and "the quarter, not the full year" is quarterly, in
+    English, Urdu script (postposed نہیں) and Roman Urdu (nahi).
+    Only non-negated mentions decide; both types genuinely asked
+    keeps the established quarterly precedence.
+    """
     lowered = question.lower()
-    if any(_contains_word(lowered, word) for word in _QUARTERLY_WORDS):
+    mentions: list[tuple[int, str, bool]] = []
+    for period_type, words in (("quarterly", _QUARTERLY_WORDS), ("annual", _ANNUAL_WORDS)):
+        for word in words:
+            for match in re.finditer(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lowered):
+                before = lowered[: match.start()].strip().split()[-4:]
+                after = lowered[match.end() :].strip().split()[:2]
+                negated = (
+                    (
+                        any(token in _PERIOD_NEGATIONS for token in before[-3:])
+                        or "rather than" in " ".join(before)
+                        or "instead of" in " ".join(before)
+                    )
+                    and "only" not in before
+                ) or any(token.strip(".,؟?،") in ("نہیں", "nahi") for token in after[:1])
+                mentions.append((match.start(), period_type, negated))
+    asked = {period_type for _, period_type, negated in mentions if not negated}
+    if "quarterly" in asked and "annual" in asked:
+        # Contrast with one side negated is handled above; a genuine
+        # both-types question keeps quarterly precedence.
         return "quarterly"
-    if any(_contains_word(lowered, word) for word in _ANNUAL_WORDS):
-        return "annual"
+    if asked:
+        return next(iter(asked))
     return None
 
 
@@ -415,6 +451,12 @@ _MEANING_WORDS = (
     "calculated",
     "کیا مطلب",
     "مطلب کیا",
+    "کیا ہوتا ہے",
+    "کیا ہوتی ہے",
+    "کسے کہتے ہیں",
+    "تعریف",
+    "سمجھائیں",
+    "وضاحت کریں",
     "فارمولا",
     "ka matlab",
     "matlab kya",
@@ -434,6 +476,8 @@ _AMOUNT_WORDS = (
     "کتنی",
     "value",
     "worth",
+    "both figures",
+    "both amounts",
     "qeemat kitni",
 )
 
@@ -518,7 +562,19 @@ def classify_question(question: str) -> QuestionClassification:
             for key, names in (
                 ("revenue", ("revenue", "total revenue")),
                 ("net_income", ("net income", "net profit", "خالص آمدنی")),
-                ("cash_and_equivalents", ("cash balance", "cash on hand")),
+                (
+                    "cash_and_equivalents",
+                    (
+                        "cash balance",
+                        "cash on hand",
+                        "cash held",
+                        "held at year end",
+                        "cash in the bank",
+                        "cash in bank",
+                        "نقدی موجود",
+                        "بینک میں نقدی",
+                    ),
+                ),
             )
             if any(_contains_word(lowered, name) for name in names)
         }
@@ -589,6 +645,10 @@ def classify_question(question: str) -> QuestionClassification:
             "حریف کمپنیاں",
             "حریف کمپنیوں",
             "کمپنیوں کے مقابلے",
+            "کے مقابلے میں",
+            "مقابلے میں",
+            "ہم عصروں کے",
+            "ساتھیوں سے",
             "muqabla",
             "muqable mein",
             "ke muqable",
@@ -602,6 +662,17 @@ def classify_question(question: str) -> QuestionClassification:
             "ham asar",
         )
     )
+    # Anchor a peer topic question to its headline metric up front,
+    # so the derived-framing gate below sees the resolved metric
+    # ("profitability compared with peer companies") instead of
+    # clarifying, and the answer is never an all-metric dump.
+    if not metric_ids and (
+        peer_wording or any(_contains_word(lowered, word) for word in _COMPARISON_WORDS)
+    ):
+        anchor = concepts.peer_anchor_metric_ids(question)
+        if anchor:
+            metric_ids = anchor
+            concept_ids = tuple(dict.fromkeys([*anchor, *concept_ids]))
     # Sibling margin qualifiers with a difference word name the two
     # margins even when "margin" itself is omitted ("how is gross
     # different from operating?"): a concept comparison, never a
@@ -619,6 +690,14 @@ def classify_question(question: str) -> QuestionClassification:
         if len(sibling) >= 2:
             metric_ids = sibling
             concept_ids = tuple(dict.fromkeys([*sibling, *concept_ids]))
+    if (
+        ("operating_cash_flow" in line_concepts or "MET-014" in metric_ids)
+        and ("cash_and_equivalents" in line_concepts or "cash_and_equivalents" in line_keys)
+        and not peer_wording
+        and _has_amount_word(lowered)
+    ):
+        pair = ("cash_and_equivalents", "operating_cash_flow")
+        return make("line_item", "value", metric_ids=(), line_item_keys=pair, concept_ids=pair)
     named_concepts = [c for c in concept_ids if c != "cash"]
     pronoun_referent = bool(re.search(r"\b(?:it|that|this)\b", lowered))
     if (
@@ -676,6 +755,19 @@ def classify_question(question: str) -> QuestionClassification:
     if concepts.is_source_of_value(question) and (metric_ids or line_keys):
         intent: Intent = "metric" if metric_ids else "line_item"
         return make(intent, "source_of_value", line_item_keys=line_keys)
+    # Cash minimal pair: balance held and flow generated are two
+    # distinct figures; both are shown, neither duplicated.
+    if ("operating_cash_flow" in line_concepts or "MET-014" in metric_ids) and (
+        "cash_and_equivalents" in line_concepts or "cash_and_equivalents" in line_keys
+    ):
+        pair = ("cash_and_equivalents", "operating_cash_flow")
+        return make(
+            "line_item",
+            "value",
+            metric_ids=(),
+            line_item_keys=pair,
+            concept_ids=pair,
+        )
     # Cash semantics: action/meaning phrases win over the bare token.
     if "operating_cash_flow" in line_concepts and not any(
         mid in metric_ids for mid in ("MET-015", "MET-016")
@@ -724,6 +816,18 @@ def classify_question(question: str) -> QuestionClassification:
             concept_ids=tuple(dict.fromkeys(["earnings_per_share", *concept_ids])),
         )
     if any(_contains_word(lowered, word) for word in _COMPARISON_WORDS):
+        if not metric_ids:
+            # Anchor a topic peer question to its headline metric so
+            # the answer is that metric against peers, never an
+            # all-metric dump starting with an unrelated figure.
+            anchor = concepts.peer_anchor_metric_ids(question)
+            if anchor:
+                return make(
+                    "comparison",
+                    "peer_comparison",
+                    metric_ids=anchor,
+                    concept_ids=tuple(dict.fromkeys([*anchor, *concept_ids])),
+                )
         return make("comparison", "peer_comparison")
     if _has_definition_word(lowered) and (metric_ids or rule_ids or _has_rule_words(lowered)):
         if metric_ids and (

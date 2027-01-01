@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA EN fall-through/peer fixes (candidate 53a0b4b)
+Last updated: 2027-01-01 by black-box QA line-item/Urdu/peer fixes (candidate 8f23aa4)
+
+## Black-box QA line-item/Urdu/peer fixes 2027-01-01
+
+- Independent QA on 8f23aa4 (appendix 25/25, NO-GO: gross-profit/retained-earnings and Urdu margin/DPS substitutions, annual-not-quarter wrong period, all-metric peer dump, cash held-vs-generated duplication) fixed at the shared mechanism, no QA sentence hard-coded: qualified profit amounts resolve to gross profit / operating income / retained earnings or clarify via the qualified-profit gate, never net income; Urdu profit-rate (شرح) wording is that margin and per-share given/paid wording is DPS, never EPS; period negation is honoured in EN/Urdu/Roman (annual-not-quarter and the reverse); peer topic questions anchor to the headline metric (profitability to net margin) and an asked margin filters the peer answer to that metric; cash held and cash generated in one question show both distinct figures; top line/COGS/tax charge/assets-in-total/share-count line aliases resolve; Urdu OCF, June-quarter revenue (آمدنی) and ROE definition (کیا ہوتا ہے / واپسی / ایکویٹی) have EN/Roman parity.
+- Regressions: fresh qualified-line/Urdu-rate/DPS, period-negation/peer-anchor, cash-pair/line-alias and Urdu parity cases in `test_m8_qa_paraphrase_periods.py`. Ledger counts unchanged.
 
 ## Black-box QA EN fall-through/peer fixes 2027-01-01
 
