@@ -334,11 +334,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "definition": "{name}: {formula}.",
         "recorded_value": "The recorded value is {value}.",
         "comparison_target": "{name} for the period ended {period_end}: {target_value}.",
-        "comparison_median": "The peer median is {median}.",
-        "comparison_min": "The peer range minimum is {minimum}.",
-        "comparison_max": "The peer range maximum is {maximum}.",
+        "comparison_median": "The peer median {name} is {median}.",
+        "comparison_min": "The peer range minimum {name} is {minimum}.",
+        "comparison_max": "The peer range maximum {name} is {maximum}.",
         "comparison_citation": "Formula: {formula}. Source: {source}.",
-        "comparison_gap": "The gap to the peer median is {gap}.",
+        "comparison_gap": "The gap to the peer median {name} is {gap}.",
         "comparison_cohort": (
             "Peer group: similar companies with a comparable figure for "
             "the same period type. The median is the middle peer value "
@@ -776,11 +776,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "definition": "{name}: {formula}۔",
         "recorded_value": "ریکارڈ شدہ قدر {value} ہے۔",
         "comparison_target": "{name} برائے مدت اختتام {period_end}: {target_value}۔",
-        "comparison_median": "ہم عصر کمپنیوں کا وسط {median} ہے۔",
-        "comparison_min": "ہم عصر کمپنیوں کی حد کی کم سے کم قدر {minimum} ہے۔",
-        "comparison_max": "ہم عصر کمپنیوں کی حد کی زیادہ سے زیادہ قدر {maximum} ہے۔",
+        "comparison_median": "ہم عصر کمپنیوں کا وسط {name} {median} ہے۔",
+        "comparison_min": "ہم عصر کمپنیوں کی حد کی کم سے کم قدر {name} {minimum} ہے۔",
+        "comparison_max": "ہم عصر کمپنیوں کی حد کی زیادہ سے زیادہ قدر {name} {maximum} ہے۔",
         "comparison_citation": "فارمولا: {formula}۔ ماخذ: {source}۔",
-        "comparison_gap": "ہم عصروں کے وسط سے فرق {gap} ہے۔",
+        "comparison_gap": "ہم عصروں کے وسط {name} سے فرق {gap} ہے۔",
         "comparison_cohort": (
             "ہم عصر گروپ: ملتی جلتی کمپنیاں جن کا اسی مدت کی قسم کے لیے موازنہ "
             "کے قابل عدد ہو۔ وسط درمیانی ہم عصر قدر ہے اور حد کم سے کم سے زیادہ "
@@ -1131,11 +1131,11 @@ _TEMPLATES: dict[str, dict[str, str]] = {
         "definition": "{name}: {formula}.",
         "recorded_value": "Recorded value {value} hai.",
         "comparison_target": "{name} baraye period ended {period_end}: {target_value}.",
-        "comparison_median": "Peer median {median} hai.",
-        "comparison_min": "Peer range ki kam se kam value {minimum} hai.",
-        "comparison_max": "Peer range ki zyada se zyada value {maximum} hai.",
+        "comparison_median": "Peer median {name} {median} hai.",
+        "comparison_min": "Peer range ki kam se kam value {name} {minimum} hai.",
+        "comparison_max": "Peer range ki zyada se zyada value {name} {maximum} hai.",
         "comparison_citation": "Formula: {formula}. Source: {source}.",
-        "comparison_gap": "Peer median se farq {gap} hai.",
+        "comparison_gap": "Peer median {name} se farq {gap} hai.",
         "comparison_cohort": (
             "Peer group: milti julti companies jin ka usi period type ke "
             "liye muqable ke qaabil figure ho. Median darmiyani peer "
@@ -2050,21 +2050,24 @@ def comparison_target_line(
 def comparison_median_line(language: str, comparison: PeerMetricComparison, unit: str = "") -> str:
     """The number-statement line for the peer median, in plain form."""
     return _text(language, "comparison_median").format(
-        median=_formatted(language, comparison.metric_id, unit, comparison.peer_median)
+        name=metric_label(language, comparison.metric_id, comparison.name),
+        median=_formatted(language, comparison.metric_id, unit, comparison.peer_median),
     )
 
 
 def comparison_min_line(language: str, comparison: PeerMetricComparison, unit: str = "") -> str:
     """The number-statement line for the peer range minimum, in plain form."""
     return _text(language, "comparison_min").format(
-        minimum=_formatted(language, comparison.metric_id, unit, comparison.peer_min)
+        name=metric_label(language, comparison.metric_id, comparison.name),
+        minimum=_formatted(language, comparison.metric_id, unit, comparison.peer_min),
     )
 
 
 def comparison_max_line(language: str, comparison: PeerMetricComparison, unit: str = "") -> str:
     """The number-statement line for the peer range maximum, in plain form."""
     return _text(language, "comparison_max").format(
-        maximum=_formatted(language, comparison.metric_id, unit, comparison.peer_max)
+        name=metric_label(language, comparison.metric_id, comparison.name),
+        maximum=_formatted(language, comparison.metric_id, unit, comparison.peer_max),
     )
 
 
@@ -2100,13 +2103,19 @@ def comparison_gap_line(
     if target.unit == "ratio":
         points = (gap * 100).quantize(Decimal("0.1"))
         # Canonical percent form keeps one decimal (2.0%), which the
-        # claim verifier traces to the verified gap value.
-        shown = f"{points:.1f}% (percentage points)"
+        # claim verifier traces to the verified gap value. Growth
+        # metrics trace only in signed form (+20.0%); an unsigned
+        # growth gap blocked the whole peer draft and fell back to
+        # bare unlabeled decimals, so the sign is part of the form.
+        sign = "+" if comparison.metric_id in ("MET-001", "MET-002") and points > 0 else ""
+        shown = f"{sign}{points:.1f}% (percentage points)"
         if language == "ur":
-            shown = f"{points:.1f}% (فیصد پوائنٹس)"
+            shown = f"{sign}{points:.1f}% (فیصد پوائنٹس)"
     else:
         shown = _formatted(language, comparison.metric_id, target.unit, gap)
-    return _text(language, "comparison_gap").format(gap=shown)
+    return _text(language, "comparison_gap").format(
+        name=metric_label(language, comparison.metric_id, comparison.name), gap=shown
+    )
 
 
 def comparison_cohort_line(language: str) -> str:

@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Assistant EN fall-through/peer fixes (2027-01-01, candidate 53a0b4b QA): universal derived-framing gate in English as in Urdu/Roman (per-hundred/slice-of-sales, before-interest-and-tax, single-share, against-resources/owners, trading put/take cash, after-equipment-left FCF) resolving exact or clarifying; labelled peer median/range/gap in the question's language/script with signed growth gaps (no bare-decimal fallback); peer follow-up on the carried figure; bare what-is with a company answers the value; Urdu/Roman quarter-month parity, with fresh-paraphrase regressions.
+
 - Assistant semantic-gate fixes (2027-01-01, candidate 2f75dee QA): universal derived-figure clarification gate across EN/Urdu/Roman, quarterly cash-flow duration honesty, conversation referent/sibling/script retention, general-concept value-vs-definition routing, and spreadsheet export steps, with fresh-paraphrase regressions.
 
 - Assistant/evidence/peer fixes (2027-01-01, branch `fix/assistant-evidence-peer`): answer-kind routing and cash-flow/balance semantics, methodology-evidence definitions, conversation focal concepts (migration `0019`), peer gap/cohort, end-to-end source-link resolution with plain unresolved reasons, plain export labels, web/mobile evidence-drawer links; before/after QA transcripts in `docs/qa/assistant-fixes-2027-01-01/`.

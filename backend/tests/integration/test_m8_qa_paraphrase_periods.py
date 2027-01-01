@@ -593,3 +593,136 @@ def test_peer_paraphrase_future_and_unstored_topic(qa_client: TestClient) -> Non
     emissions = _text(qa_client, "What were its carbon emissions last year?")
     assert "$1,000" not in emissions and "12.0%" not in emissions, emissions
     assert "can't answer" in emissions or "not available" in emissions, emissions
+
+
+def test_derived_framing_families_resolve_or_clarify(qa_client: TestClient) -> None:
+    """Fresh derived framings resolve exact in EN/Urdu/Roman or clarify.
+
+    Per-hundred/slice-of-sales, before-interest-and-tax, single-share,
+    against-resources/owners and trading put/take-cash framings are
+    derived figures: the ingredient line inside them (net income,
+    revenue, cash balance) is never the answer.
+    """
+    cases = (
+        (
+            "Out of every hundred dollars customers paid in, how many "
+            "dollars remained as final earnings?",
+            "12.0%",
+            "$120",
+        ),
+        (
+            "Before interest and taxes, what portion of turnover does "
+            "the core business retain as operating profit?",
+            "20.0%",
+            "$120",
+        ),
+        ("What part of annual profit is attributable to one single share?", "$12", "$120"),
+        (
+            "Measured against the total resources under its control, "
+            "what percentage profit did it earn?",
+            "8.3%",
+            "$120",
+        ),
+        (
+            "Did ordinary trading take cash out of the business or put it in, and by how much?",
+            "$180",
+            "$100",
+        ),
+        ("ہر سو روپے کی فروخت میں سے آخر میں کتنا منافع بچا؟", "12.0%", "$120"),
+        ("Har sau rupay ki bikri mein se aakhir mein kitna munafa bacha?", "12.0%", "$120"),
+        ("Ek single share ko saal ke munafe mein se kitna milta hai?", "$12", "$120"),
+        ("ایک حصص کو سال کے منافع میں سے کتنا ملتا ہے؟", "12", "$120"),
+        (
+            "Malikan ke lagaye paisay ke against munafa kitna percent banta hai?",
+            "21.1%",
+            "$120",
+        ),
+        ("تمام وسائل کے مقابلے میں منافع کتنا فیصد بنا؟", "8.3%", "$120"),
+        ("Rozmarra tijarat ne naqdi andar dali ya bahar nikali, kitni?", "$180", "$100"),
+        ("روزمرہ تجارت نے نقدی اندر ڈالی یا باہر نکالی، کتنی؟", "180", "$100"),
+        ("Saz o saman ki khareed ke baad kitni raqam reh gayi?", "$120", "$100"),
+    )
+    for question, expected, forbidden in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+        assert forbidden not in text, (question, text)
+        assert "Verified figure" not in text, (question, text)
+    # Unresolved derived framings clarify like the Roman gate, in
+    # English too — never an ingredient line.
+    for question in (
+        "Out of every hundred units, how much profit survived?",
+        "What share of earnings was left over?",
+        "Before interest and tax, how much did it earn?",
+    ):
+        text = _text(qa_client, question)
+        assert "calculated figure" in text or "margin" in text, (question, text)
+        assert "$120" not in text and "$1,000" not in text and "$100" not in text, (
+            question,
+            text,
+        )
+
+
+def test_fcf_followup_and_value_with_company(qa_client: TestClient) -> None:
+    """After-equipment-left follow-up is FCF; bare what-is with a
+    company answers the FCF value, meaning stays a definition."""
+    first = _ask(qa_client, "What was the operating cash flow?")
+    assert "$180" in first["answer"]["answer_text"]
+    conversation_id = first["conversation"]["conversation_id"]
+    followup = _ask(
+        qa_client, "After paying for new machinery, what remained?", conversation_id=conversation_id
+    )
+    text = followup["answer"]["answer_text"]
+    assert "$120" in text and "$60" not in text, text
+    urdu = _ask(qa_client, "مشینری خریدنے کے بعد کتنا بچا؟", conversation_id=conversation_id)
+    assert "120" in urdu["answer"]["answer_text"], urdu
+    value = _text(qa_client, "What is free cash flow?")
+    assert "$120" in value, value
+    meaning = _text(qa_client, "What does free cash flow mean?")
+    assert "$120" not in meaning, meaning
+
+
+def test_peer_followup_urdu_roman_labelled(qa_client: TestClient) -> None:
+    """Peer follow-up compares the carried figure, labelled in the
+    question's language/script; no bare decimal dump in any script."""
+    first = _ask(qa_client, "What was the net margin in 2024?")
+    conversation_id = first["conversation"]["conversation_id"]
+    followup = _ask(
+        qa_client,
+        "How does that compare with peers?",
+        conversation_id=conversation_id,
+        peer_company_ids=list(PEER_IDS),
+    )
+    text = followup["answer"]["answer_text"]
+    assert "peer median Net margin is 10.0%" in text, text
+    assert "peer range minimum Net margin is 6.0%" in text, text
+    assert "peer range maximum Net margin is 20.0%" in text, text
+    assert "Verified figure" not in text, text
+    urdu = _text(qa_client, "ہم عصر کمپنیوں سے موازنہ کریں", peer_company_ids=list(PEER_IDS))
+    assert "Verified figure" not in urdu, urdu
+    assert "ہم عصر" in urdu and "وسط" in urdu, urdu
+    roman = _text(
+        qa_client,
+        "peer companies ke muqable mein net margin kaisa hai?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "Peer median" in roman and "10.0%" in roman, roman
+    assert not any("\u0600" <= char <= "\u06ff" for char in roman), roman
+    paraphrase = _text(
+        qa_client,
+        "How does it stack up against similar firms on net margin?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in paraphrase, paraphrase
+
+
+def test_urdu_roman_quarter_month_parity(qa_client: TestClient) -> None:
+    """Urdu/Roman June-quarter wording selects June, never December."""
+    for question in (
+        "جون والی سہ ماہی کی کل فروخت کتنی تھی؟",
+        "2024 کے جون والی سہ ماہی میں فروخت کتنی رہی؟",
+        "سہ ماہی جو جون میں ختم ہوئی اس کی فروخت کتنی تھی؟",
+        "June wali seh mahi ki farokht kitni thi?",
+    ):
+        text = _text(qa_client, question)
+        assert "$200" in text, (question, text)
+        assert "$300" not in text, (question, text)

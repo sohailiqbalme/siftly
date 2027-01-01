@@ -87,7 +87,12 @@ def test_comparison_draft_verifies_target_and_median() -> None:
     assert "10.0%" in explanation.answer_text
     assert "6.0%" in explanation.answer_text
     assert "20.0%" in explanation.answer_text
-    assert "gap to the peer median is 2.0% (percentage points)" in explanation.answer_text
+    assert (
+        "gap to the peer median Net margin is 2.0% (percentage points)" in explanation.answer_text
+    )
+    assert "peer median Net margin is 10.0%" in explanation.answer_text
+    assert "peer range minimum Net margin is 6.0%" in explanation.answer_text
+    assert "peer range maximum Net margin is 20.0%" in explanation.answer_text
 
 
 def test_comparison_draft_with_a_wrong_range_is_not_comparable() -> None:

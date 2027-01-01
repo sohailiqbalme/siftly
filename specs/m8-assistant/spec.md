@@ -67,9 +67,12 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   the cash balance), short-term cover is the current ratio, and
   customers still owing is trade receivables. The semantic gate is
   universal across the three scripts: every derived cue (percent or
-  share left, per share, return on owners/assets, cash produced/
-  burned or positive/negative from operations, cash left after
-  something, profit relative to a base) must resolve to that exact
+  share left, per-hundred and slice/share-of-sales framing, before
+  interest and tax, earnings belonging to a single share, return on
+  owners/assets/resources, cash produced/burned, trading putting or
+  taking cash, cash (or a follow-up amount) left after buying
+  equipment, profit relative to a base, ratio framing) must resolve
+  to that exact
   concept or fail closed with clarification — never an ingredient
   line (revenue, net income, cash balance), never an unrelated named
   metric, and never retrieved general text or a summary dump. An
@@ -92,6 +95,14 @@ NOT build UI screens (Step 11 / M9) or evaluation (Step 12 / M10).
   sibling qualifier such as "the operating one" after a margin) reuse
   or swap within the carried focal family, and an explicit Roman Urdu
   translation request re-states the carried value in Roman script.
+  Urdu/Roman quarter-month wording ("جون والی سہ ماہی", "June wali seh
+  mahi") selects that period end exactly like "June quarter". A peer
+  follow-up compares the carried figure; every peer median/range/gap
+  line is labelled with its metric name in the question's language
+  and script (growth gaps in signed percent form, so the draft
+  verifies instead of falling back to bare decimals). A bare "what
+  is <metric>?" with a company selected answers that company's
+  value; an explicit meaning/formula question stays a definition.
 - **M8-02 (FR-12, D2):** Cited answers. The answer shape reuses the
   existing shared contract `VerifiedExplanation` in
   `backend/app/contracts/assistant.py` (it already carries `answer_text`,

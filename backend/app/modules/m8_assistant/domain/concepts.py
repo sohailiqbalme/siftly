@@ -378,6 +378,10 @@ def has_possessive_value_wording(question: str, metric_phrases: tuple[str, ...] 
 # question, and a balance wording ("cash on hand") carries no flow
 # verb, so it can never be claimed as a flow.
 _CASH_WORDS = ("cash", "نقد", "نقدی", "کیش", "naqad", "naqdi", "naqad raqam")
+# Money wording that can stand for cash in a flow/balance mechanism
+# ("money flowed in from running the business", "money sitting in
+# the bank"); it never resolves on its own, only with the mechanism.
+_MONEY_WORDS = ("money", "paisa", "paisay", "پیسہ", "رقم", "raqam")
 _OPERATIONS_WORDS = (
     "operations",
     "operating",
@@ -389,6 +393,9 @@ _OPERATIONS_WORDS = (
     "core business",
     "everyday business",
     "roz ka karobar",
+    "roz ke karobar",
+    "rozmarra tijarat",
+    "aam tijarat",
     "normal business",
     "trading activities",
     "business itself",
@@ -399,6 +406,16 @@ _OPERATIONS_WORDS = (
     "asal kaam",
     "kaam kaj",
     "everyday trading",
+    "trading",
+    "daily operations",
+    "ordinary trading",
+    "roz ki tijarat",
+    "tijarat",
+    "تجارت",
+    "روزمرہ تجارت",
+    "معمول کی تجارت",
+    "main business",
+    "core trading",
     "daily trading",
     "bunyadi karobar",
     "aam kaam",
@@ -477,6 +494,34 @@ _FLOW_WORDS = (
     "manfi",
     "لائی",
     "لے گئی",
+    "put into",
+    "put in",
+    "puts into",
+    "take out",
+    "took out",
+    "taken out",
+    "takes out",
+    "drained",
+    "drain",
+    "flowed in",
+    "flowed out",
+    "flows in",
+    "flowing in",
+    "andar dala",
+    "bahar nikala",
+    "dala",
+    "nikala",
+    "ڈالا",
+    "نکالا",
+    "اندر ڈالی",
+    "باہر نکالی",
+    "ڈالی",
+    "نکالی",
+    "le gayi",
+    "le gaya",
+    "put",
+    "take",
+    "took",
 )
 _MARGIN_QUALIFIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("MET-016", ("free cash flow", "آزاد نقد بہاؤ")),
@@ -518,7 +563,7 @@ def action_concepts(question: str) -> tuple[str, ...]:
     lowered = question.lower()
     found: list[str] = []
     if (
-        _has_any(lowered, _CASH_WORDS)
+        (_has_any(lowered, _CASH_WORDS) or _has_any(lowered, _MONEY_WORDS))
         and _has_any(lowered, _OPERATIONS_WORDS)
         and _has_any(lowered, _FLOW_WORDS)
     ):
@@ -568,9 +613,17 @@ def action_concepts(question: str) -> tuple[str, ...]:
         "موجود ہے",
         "بینک میں ہے",
         "خزانے میں",
+        "sitting in the bank",
+        "bank mein",
+        "bank mein para",
+        "bank mein pari",
+        "بینک میں پڑا",
+        "بینک میں پڑی",
+        "at year end",
+        "saal ke aakhir mein mojood",
     )
     if (
-        _has_any(lowered, _CASH_WORDS)
+        (_has_any(lowered, _CASH_WORDS) or _has_any(lowered, _MONEY_WORDS))
         and _has_any(lowered, balance_cues)
         and "operating_cash_flow" not in found
         and not _has_any(lowered, _CAPEX_CUES)
@@ -606,6 +659,18 @@ _PROFIT_WORDS = (
     "kamaya",
     "kamayi",
     "کمایا",
+    "profitable",
+    "profitability",
+    "munafa bakhsh",
+    "منافع بخش",
+    "منافع کی شرح",
+    "surplus",
+    "bottom-line earnings",
+    "bottom line earnings",
+    "earn",
+    "earns",
+    "munafe",
+    "kamai",
 )
 _SALES_WORDS = (
     "sales",
@@ -620,6 +685,22 @@ _SALES_WORDS = (
     "bikri",
     "فروخت سے",
     "فروخت کی رقم",
+    "top line",
+    "topline",
+    "took in from customers",
+    "taken in from customers",
+    "money taken in",
+    "billed to customers",
+    "customer billings",
+    "aamdani",
+    "grahakon se aamdani",
+    "گاہکوں سے آمدنی",
+    "اوپر کی لائن",
+    "customers paid",
+    "paid in by customers",
+    "money from customers",
+    "grahakon se mili raqam",
+    "گاہکوں سے ملی رقم",
 )
 _SHARE_OF_WORDS = (
     "share of",
@@ -659,6 +740,25 @@ _SHARE_OF_WORDS = (
     "each sale",
     "per sale",
     "every sale",
+    "slice of",
+    "slice",
+    "portion",
+    "fraction",
+    "share",
+    "every hundred",
+    "each hundred",
+    "out of a hundred",
+    "in every hundred",
+    "per 100",
+    "every 100",
+    "each 100",
+    "out of 100 dollars",
+    "فی سو",
+    "سو روپے",
+    "سو ڈالر",
+    "har 100",
+    "fi sad",
+    "فیصد حصہ",
 )
 _LEFT_WORDS = (
     "left",
@@ -691,6 +791,20 @@ _LEFT_WORDS = (
     "بچ گیا",
     "bach gayi",
     "bach gaya",
+    "survived",
+    "survives",
+    "survive",
+    "keep",
+    "keeps",
+    "ended as",
+    "ended up",
+    "bach jata",
+    "bach jati",
+    "بچ جاتا",
+    "بچ جاتی",
+    "رہ جاتا",
+    "reh jata",
+    "reh jati",
 )
 _GROSS_CUES = (
     "gross",
@@ -737,6 +851,16 @@ _OPERATING_MARGIN_CUES = (
     "roz marra kharchay",
     "chalane ke kharchay",
     "aam kharchay",
+    "before interest and tax",
+    "before interest",
+    "ebit",
+    "main business",
+    "core business",
+    "asal karobar ka munafa",
+    "بنیادی کاروبار کا منافع",
+    "سود اور ٹیکس سے پہلے",
+    "sood aur tax se pehle",
+    "interest aur tax se pehle",
 )
 _NET_MARGIN_CUES = (
     "net",
@@ -795,6 +919,16 @@ _CAPEX_CUES = (
     "factory equipment",
     "new plant",
     "capital kharcha",
+    "machinein",
+    "machinon",
+    "machines khareedna",
+    "saz o saman khareedna",
+    "آلات خریدنا",
+    "مشینیں خریدنا",
+    "buying equipment",
+    "equipment purchases",
+    "plant purchases",
+    "new machinery",
 )
 _AFTER_WORDS = (
     "after",
@@ -835,6 +969,17 @@ _EQUITY_CUES = (
     "مالکوں",
     "مالکان کا پیسہ",
     "حصص داروں کا پیسہ",
+    "owners stake",
+    "owner stake",
+    "shareholders stake",
+    "shareholder stake",
+    "owners capital",
+    "malikon ka hissa",
+    "hissay daron ka hissa",
+    "مالکان کا حصہ",
+    "حصص داروں کا حصہ",
+    "malikan ke sarmaye",
+    "مالکان کے سرمائے",
 )
 _ASSET_CUES = (
     "total assets",
@@ -861,6 +1006,19 @@ _ASSET_CUES = (
     "وسائل",
     "جو کچھ کمپنی کے پاس ہے",
     "sab kuch jo company ke paas hai",
+    "resources it owns",
+    "resources owned",
+    "all the resources",
+    "total resources",
+    "resource base",
+    "resources it controls",
+    "tamam wasail",
+    "saaray wasail",
+    "تمام وسائل",
+    "سارے وسائل",
+    "وسائل جو کمپنی کے پاس ہیں",
+    "wasail jo company ke paas hain",
+    "everything owned",
 )
 _INVESTED_CAPITAL_CUES = (
     "invested capital",
@@ -911,6 +1069,21 @@ _PER_SHARE_CUES = (
     "hissay mein",
     "hisse mein",
     "حصے میں",
+    "single share",
+    "a single share",
+    "one single share",
+    "ek share",
+    "aik share",
+    "har ek share",
+    "ایک حصص",
+    "ایک شیئر",
+    "ایک حصے",
+    "share ko",
+    "حصص کو",
+    "belongs to a share",
+    "belongs to one share",
+    "fi hissay",
+    "فی حصے",
 )
 _SHORT_TERM_CUES = (
     "short-term",
@@ -1013,6 +1186,20 @@ def _margin_semantic(lowered: str) -> str | None:
         or percent_left
     ):
         return None
+    # "Before interest and tax" is the operating (EBIT) margin even
+    # though interest/tax words appear; it is never the net margin.
+    if _has_any(
+        lowered,
+        (
+            "before interest and tax",
+            "before interest",
+            "ebit",
+            "سود اور ٹیکس سے پہلے",
+            "sood aur tax se pehle",
+            "interest aur tax se pehle",
+        ),
+    ):
+        return "MET-004"
     if _has_any(lowered, _GROSS_CUES):
         return "MET-003"
     if _has_any(lowered, _NET_MARGIN_CUES):
@@ -1055,7 +1242,7 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
     # produce/burn framing with no operations word stays unresolved
     # for the gate below.
     if (
-        cash
+        (cash or _has_any(lowered, _MONEY_WORDS))
         and _has_any(lowered, _OPERATIONS_WORDS)
         and _has_any(lowered, _FLOW_WORDS)
         and not _has_any(lowered, ("free", "آزاد", "aazad"))
@@ -1086,12 +1273,26 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
     # Free cash flow: cash left/available after capital spending, or
     # operating cash with capex taken out. The capex cue is required,
     # so cash left after paying suppliers is never dressed as FCF.
-    if (
-        cash
-        and _has_any(lowered, _CAPEX_CUES)
-        and (
-            _has_any(lowered, _AFTER_WORDS + _LEFT_WORDS)
-            or _has_any(lowered, ("minus", "less", "ghata", "منہا"))
+    if _has_any(lowered, _CAPEX_CUES) and (
+        (
+            cash
+            and (
+                _has_any(lowered, _AFTER_WORDS + _LEFT_WORDS)
+                or _has_any(lowered, ("minus", "less", "ghata", "منہا"))
+            )
+        )
+        # Follow-up form with no cash word: "after buying equipment,
+        # how much was left" is the cash left after capex (FCF),
+        # never the capex amount itself. Both the after and the
+        # left/remained cue are required, so a plain capex amount
+        # question stays capital expenditure below.
+        or (
+            _has_any(lowered, _AFTER_WORDS)
+            and _has_any(lowered, _LEFT_WORDS)
+            and _has_any(
+                lowered,
+                ("how much", "kitna", "kitni", "کتنا", "کتنی", "what", "kya", "کیا"),
+            )
         )
     ):
         add("MET-015")
@@ -1228,6 +1429,26 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
         or _has_any(lowered, ("stock in warehouse", "stock held", "godam mein stock"))
     ):
         add("inventory")
+    # Unsold goods/stock held is inventory, never shares.
+    if _has_any(
+        lowered,
+        (
+            "unsold stock",
+            "unsold goods",
+            "unsold inventory",
+            "na bika maal",
+            "na biki",
+            "غیر فروخت شدہ مال",
+            "نہ بکا مال",
+        ),
+    ):
+        add("inventory")
+    # Amount billed to customers is revenue; customers still owing
+    # (above) is receivables. The billing verb decides.
+    if _has_any(lowered, _CUSTOMER_CUES) and _has_any(
+        lowered, ("billed", "billing", "bill kiya", "بل کیا", "invoiced")
+    ):
+        add("revenue")
     # Depreciation/amortisation charge by name or wear-and-tear
     # meaning. The stored line is depreciation *and* amortisation;
     # the answer labels it as that reported line, never as
@@ -1311,6 +1532,7 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
             ),
         )
         and not cash
+        and "MET-015" not in found
         and "depreciation_and_amortisation" not in found
     ):
         add("capital_expenditure")
@@ -1341,8 +1563,22 @@ def semantic_concepts(question: str) -> tuple[str, ...]:
 # profit, cash) or an unrelated named metric also appears. A plain
 # ingredient question carries no cue and is untouched.
 _DERIVED_COVERAGE: dict[str, frozenset[str]] = {
-    "percent_left": frozenset({"MET-003", "MET-004", "MET-005", "MET-016", "MET-001", "MET-002"}),
+    "percent_left": frozenset(
+        {
+            "MET-003",
+            "MET-004",
+            "MET-005",
+            "MET-006",
+            "MET-007",
+            "MET-008",
+            "MET-016",
+            "MET-001",
+            "MET-002",
+        }
+    ),
     "sales_share": frozenset({"MET-003", "MET-004", "MET-005", "MET-016", "MET-017"}),
+    "per_hundred": frozenset({"MET-003", "MET-004", "MET-005", "MET-016"}),
+    "before_interest_tax": frozenset({"MET-004", "operating_income", "pre_tax_income"}),
     "per_share": frozenset({"earnings_per_share", "dividends_per_share", "MET-020", "MET-023"}),
     "return_on_base": frozenset(
         {"MET-006", "MET-007", "MET-008", "MET-011", "MET-012", "MET-017", "MET-021"}
@@ -1352,18 +1588,35 @@ _DERIVED_COVERAGE: dict[str, frozenset[str]] = {
     "profit_relative": frozenset(
         {"MET-002", "MET-003", "MET-004", "MET-005", "MET-006", "MET-007", "MET-008"}
     ),
+    "ratio_framing": frozenset(
+        {f"MET-{number:03d}" for number in range(1, 27)}
+        | {"earnings_per_share", "dividends_per_share"}
+    ),
 }
 
 
 def derived_cues(question: str) -> frozenset[str]:
-    """Derived-figure framings present in the question, any script."""
+    """Derived-figure framings present in the question, any script.
+
+    The gate is universal: English derived framings (per hundred,
+    slice/share of sales, before interest and tax, earnings
+    belonging to a single share, profit measured against the
+    resources/owners, trading putting/taking cash, what is left
+    after buying equipment) are cues exactly like their Urdu and
+    Roman Urdu counterparts. A cue with no exact covering concept
+    clarifies; it never falls through to an ingredient line.
+    """
     lowered = question.lower()
     cues: set[str] = set()
-    cash = _has_any(lowered, _CASH_WORDS)
+    cash = _has_any(lowered, _CASH_WORDS) or _has_any(lowered, _MONEY_WORDS)
     profit = _has_any(lowered, _PROFIT_WORDS)
     sales = _has_any(lowered, _SALES_WORDS)
     percent = _has_any(lowered, ("percent", "percentage", "%", "فیصد"))
-    if percent and _has_any(lowered, _LEFT_WORDS + _SUBTRACT_WORDS + _COST_WORDS):
+    if percent and (
+        _has_any(lowered, _LEFT_WORDS + _SUBTRACT_WORDS + _COST_WORDS)
+        or profit
+        or _has_any(lowered, ("profitable", "profitability"))
+    ):
         cues.add("percent_left")
     if sales and (
         _has_any(lowered, _SHARE_OF_WORDS)
@@ -1377,7 +1630,42 @@ def derived_cues(question: str) -> frozenset[str]:
             and not _has_any(lowered, _LEFT_WORDS)
         ):
             cues.add("sales_share")
-    if _has_any(lowered, _PER_SHARE_CUES):
+    # Per-hundred framing is a margin framing even when the sales
+    # base is named by its mechanism (customers, money taken in).
+    if _has_any(
+        lowered,
+        (
+            "per hundred",
+            "every hundred",
+            "each hundred",
+            "out of a hundred",
+            "in every hundred",
+            "per 100",
+            "every 100",
+            "each 100",
+            "har sau",
+            "ہر سو",
+            "سو میں سے",
+            "فی سو",
+        ),
+    ) and (profit or sales or cash or _has_any(lowered, _CUSTOMER_CUES)):
+        cues.add("per_hundred")
+    if _has_any(
+        lowered,
+        (
+            "before interest and tax",
+            "before interest",
+            "ebit",
+            "سود اور ٹیکس سے پہلے",
+            "sood aur tax se pehle",
+            "interest aur tax se pehle",
+        ),
+    ) and (profit or sales or _has_any(lowered, _SHARE_OF_WORDS)):
+        cues.add("before_interest_tax")
+    if _has_any(lowered, _PER_SHARE_CUES) or (
+        _has_any(lowered, ("belongs", "belonging", "belong", "hisse mein aata", "حصے میں آتا"))
+        and _has_any(lowered, ("share", "hissay", "hisse", "حصص", "حصے", "شیئر"))
+    ):
         cues.add("per_share")
     base = (
         _has_any(lowered, _EQUITY_CUES)
@@ -1389,7 +1677,8 @@ def derived_cues(question: str) -> frozenset[str]:
         and base
         and _has_any(
             lowered,
-            _RELATIVE_WORDS + ("from", "earned from", "on", "par", "پر", "سے"),
+            _RELATIVE_WORDS
+            + ("from", "earned from", "on", "par", "پر", "سے", "measured", "percentage", "percent"),
         )
     ):
         cues.add("return_on_base")
@@ -1419,6 +1708,20 @@ def derived_cues(question: str) -> frozenset[str]:
             "bahar gayi",
             "اندر آئی",
             "باہر گئی",
+            "put into",
+            "put in",
+            "take out",
+            "took out",
+            "taken out",
+            "dala",
+            "nikala",
+            "ڈالا",
+            "نکالا",
+            "ڈالی",
+            "نکالی",
+            "flowed in",
+            "flowed out",
+            "drained",
         ),
     ):
         # An explicit balance framing ("cash on hand was positive")
@@ -1427,7 +1730,21 @@ def derived_cues(question: str) -> frozenset[str]:
             lowered, ("on hand", "in hand", "cash held", "cash balance", "bank mein", "بینک میں")
         ):
             cues.add("cash_action")
-    if cash and _has_any(lowered, _LEFT_WORDS) and _has_any(lowered, _AFTER_WORDS):
+    # Trading/operations putting or taking cash, in any word order:
+    # the mechanism is a flow even when put/take is separated from
+    # its direction word by the cash word itself.
+    if (
+        cash
+        and _has_any(lowered, _OPERATIONS_WORDS)
+        and _has_any(lowered, ("put", "take", "took", "dala", "nikala", "ڈالا", "نکالا"))
+        and not _has_any(lowered, ("on hand", "cash held", "cash balance"))
+    ):
+        cues.add("cash_action")
+    if (
+        _has_any(lowered, _LEFT_WORDS)
+        and _has_any(lowered, _AFTER_WORDS)
+        and (cash or _has_any(lowered, _CAPEX_CUES))
+    ):
         cues.add("cash_after")
     if profit and _has_any(
         lowered,
@@ -1441,7 +1758,24 @@ def derived_cues(question: str) -> frozenset[str]:
             "muqabla",
             "کے مقابلے",
             "ke muqable",
+            "measured against",
+            "against the",
+            "against all",
+            "against its",
+            "against what",
         ),
+    ):
+        cues.add("profit_relative")
+    if (profit or sales or cash) and _has_any(
+        lowered, ("ratio", "تناسب", "tanasub", "nisbat", "نسبت")
+    ):
+        cues.add("ratio_framing")
+    # A share/slice/portion of profit or earnings left over is a
+    # derived framing, never the profit line itself.
+    if (
+        profit
+        and _has_any(lowered, ("share of", "slice of", "portion of", "fraction of", "hissa", "حصہ"))
+        and (_has_any(lowered, _LEFT_WORDS) or percent)
     ):
         cues.add("profit_relative")
     return frozenset(cues)

@@ -545,7 +545,9 @@ def _answer_metrics(
     results = _load_latest_metrics_or_none(db, company_id)
     if not results:
         return _not_available(
-            language, reason="no metric results have been saved for this company yet"
+            language,
+            reason="no metric results have been saved for this company yet",
+            roman=roman,
         )
     period_types = _period_types_if_needed(
         db,
@@ -923,8 +925,15 @@ def _answer_comparison(
     classification: QuestionClassification,
     language: AssistantLanguage,
     peer_company_ids: list[str] | None,
+    *,
+    roman: bool = False,
 ) -> VerifiedExplanation:
-    """Answer a comparison question against named peers, or the first suggested peers."""
+    """Answer a comparison question against named peers, or the first suggested peers.
+
+    A Roman Urdu peer question answers in Roman Urdu (script is
+    part of the answer), with every median/range line labelled by
+    its metric name in that language.
+    """
     if peer_company_ids:
         peer_ids = list(peer_company_ids)
     else:
@@ -934,7 +943,9 @@ def _answer_comparison(
             raise AssistantDomainError(exc.code, exc.status_code) from exc
         peer_ids = [peer.company_id for peer in suggested[: _suggested_peer_count()]]
     if not peer_ids:
-        return _not_available(language, reason="no peer companies are available for comparison")
+        return _not_available(
+            language, reason="no peer companies are available for comparison", roman=roman
+        )
     comparison = None
     if not peer_company_ids and classification.period_type is None:
         persisted = _latest_persisted_comparison(db, company_id, peer_ids)
@@ -957,14 +968,14 @@ def _answer_comparison(
                     language,
                     reason="no statement of the requested period type is saved "
                     "for this company yet",
-                    roman=standalone.detect_script(question) == "roman",
+                    roman=roman or standalone.detect_script(question) == "roman",
                 )
             raise AssistantDomainError(exc.code, exc.status_code) from exc
     comparisons = comparison.comparisons
     if classification.metric_ids:
         comparisons = [item for item in comparisons if item.metric_id in classification.metric_ids]
     if not comparisons:
-        return _not_available(language, reason="no peer comparison is available")
+        return _not_available(language, reason="no peer comparison is available", roman=roman)
     results = _load_latest_metrics_or_none(db, company_id)
     if not results:
         return _not_available(
@@ -981,7 +992,9 @@ def _answer_comparison(
         for metric_id, group in grouped.items()
         if (picked := _latest_result(group, period_types, classification.period_type)) is not None
     }
-    draft = draft_builder.draft_for_comparison(language, comparisons, target_results)
+    draft = draft_builder.draft_for_comparison(
+        "roman" if roman else language, comparisons, target_results
+    )
     return _answer_with_llm_or_fallback(
         db,
         company_id,
@@ -1552,7 +1565,7 @@ def _answer_question_inner(
         return _answer_findings(db, company_id, question, classification, language)
     if classification.intent == "comparison":
         return _answer_comparison(
-            db, company_id, question, classification, language, peer_company_ids
+            db, company_id, question, classification, language, peer_company_ids, roman=roman
         )
     if classification.intent == "definition":
         return _answer_definitions(db, company_id, question, classification, language)
@@ -2439,6 +2452,69 @@ def _answer_turn(
                 tool_results=turn.tool_results,
                 scope_checked=scope_checked,
             )
+    # Peer follow-up: "How does that compare with peers?" compares
+    # the carried figure, labelled with its median/range — never
+    # every metric at once and never bare decimals.
+    if (
+        turn.company_id is not None
+        and turn.classification.intent == "comparison"
+        and not turn.classification.metric_ids
+        and any(c.startswith("MET-") for c in turn.carried_concepts)
+    ):
+        carried_metrics = tuple(c for c in turn.carried_concepts if c.startswith("MET-"))
+        followup = _replace(
+            turn.classification, metric_ids=carried_metrics, concept_ids=carried_metrics
+        )
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            followup,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+            roman=roman,
+        )
+    # Bare "what is <metric>?" with a company selected asks that
+    # company's figure (free cash flow included), not a definition
+    # alone. An explicit meaning/formula question stays a definition.
+    if (
+        turn.company_id is not None
+        and turn.classification.intent == "definition"
+        and turn.classification.metric_ids
+        and not any(
+            word in question.lower()
+            for word in (
+                "meaning",
+                "mean",
+                "meant",
+                "define",
+                "definition",
+                "formula",
+                "calculated",
+                "calculate",
+                "matlab",
+                "samjhao",
+                "samjha do",
+                "کیا مطلب",
+                "مطلب کیا",
+                "فارمولا",
+            )
+        )
+    ):
+        followup = _replace(turn.classification, intent="metric", answer_kind="value")
+        return _answer_question(
+            db,
+            turn.company_id,
+            question,
+            followup,
+            language,
+            turn.peer_company_ids or None,
+            tool_results=turn.tool_results,
+            scope_checked=scope_checked,
+            roman=roman,
+        )
     if query_guard.classify_non_stock_query(question) is None and (
         scope_checked or check_question_scope(question) is None
     ):

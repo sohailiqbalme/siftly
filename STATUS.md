@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA semantic-gate fixes (candidate 2f75dee)
+Last updated: 2027-01-01 by black-box QA EN fall-through/peer fixes (candidate 53a0b4b)
+
+## Black-box QA EN fall-through/peer fixes 2027-01-01
+
+- Independent QA on 53a0b4b (appendix 25/25, NO-GO: 6 fresh substitutions + unlabeled peer dump) fixed at the shared mechanism, no QA sentence hard-coded: the derived-figure gate is universal in English too — per-hundred/slice/share-of-sales, before-interest-and-tax (operating margin), earnings belonging to a single share (EPS), profit measured against resources/owners (ROA/ROE), trading putting/taking cash (OCF), and amount left after buying equipment with or without a cash word (FCF follow-up) resolve the exact concept in EN/Urdu/Roman or clarify, never net income/revenue/cash balance/capex; bare family words inside a paraphrase no longer ride along. Peer follow-up compares the carried figure; every peer median/range/gap line is labelled with its metric name in EN/Urdu/Roman (Roman peer answers stay Roman), and growth peer gaps use signed percent form so the all-metric peer draft verifies instead of falling back to bare decimals. Bare "what is <metric>?" with a company selected answers the value (FCF included); explicit meaning stays a definition. Urdu/Roman quarter-month wording selects that month exactly.
+- Regressions: fresh derived-framing families, FCF follow-up/value, peer follow-up/Urdu/Roman labelled, Urdu/Roman quarter-month parity in `test_m8_qa_paraphrase_periods.py`. Ledger counts unchanged.
 
 ## Black-box QA semantic-gate fixes 2027-01-01
 

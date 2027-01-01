@@ -69,6 +69,26 @@ _COMPARISON_WORDS: tuple[str, ...] = (
     # Roman Urdu: "muqabla" (comparison), "peers se compare karo".
     "muqabla",
     "muqabla karo",
+    "similar firms",
+    "rival companies",
+    "competitors",
+    "competitor companies",
+    "stack up",
+    "benchmark against",
+    "ham asar",
+    "muqable mein",
+    "ke muqable",
+    "doosri companiyon",
+    "dusri companiyan",
+    "ساتھی کمپنیاں",
+    "ساتھی کمپنیوں",
+    "حریف کمپنیاں",
+    "حریف کمپنیوں",
+    "مقابل کمپنیاں",
+    "مقابل کمپنیوں",
+    "کمپنیوں کے مقابلے",
+    "companiyon ke muqable",
+    "ہم عصروں",
 )
 
 _DEFINITION_WORDS: tuple[str, ...] = (
@@ -136,6 +156,7 @@ _YEAR_PATTERN = re.compile(
     # period just as plainly (Urdu questions carry both).
     r"|\b(19\d{2}|20\d{2})-\d{2}-\d{2}\b"
     r"|(?:مالی سال|سال)\s*(19\d{2}|20\d{2})\b"
+    r"|\b(19\d{2}|20\d{2})\s+(?:کے|کی)\s+\S+"
     # "year ended September 2024" / "quarter ended 31 December 2024":
     # the month (and optional day) sits between the period word and
     # the year, so the plain preposition rule above misses it.
@@ -219,6 +240,17 @@ def _period_month(question: str) -> int | None:
                 r"(?:\d{1,2}\s+)?" + re.escape(name) + r"(?!\w)"
                 r"|(?<!\w)" + re.escape(name) + r"\s+(?:quarter|\d{4}\b)"
                 r"|(?:ended|ending)\s+\d{1,2}\s+" + re.escape(name) + r"(?!\w)"
+                # Urdu parity: "جون والی سہ ماہی", "2024 کے جون والی",
+                # "سہ ماہی جو جون میں ختم ہوئی" name the same period
+                # end as "June quarter" and must select it exactly,
+                # never the latest (December) quarter.
+                r"|(?<!\w)" + re.escape(name) + r"\s+(?:والی|والا|میں|کی|کے|تک|پر)(?!\w)"
+                r"|(?:کے|کی|کا|سہ ماہی)\s+(?:\d{4}\s+)?" + re.escape(name) + r"(?!\w)"
+                r"|سہ ماہی\s+جو\s+" + re.escape(name) + r"(?!\w)"
+                # Roman Urdu parity: "June wali seh mahi", "June ki
+                # quarter", "seh mahi jo June mein khatam hui".
+                r"|(?<!\w)" + re.escape(name) + r"\s+(?:wali|wala|ki|ke|mein|tak)\b"
+                r"|(?:seh mahi|quarter)\s+(?:jo\s+)?" + re.escape(name) + r"(?!\w)"
             )
             if re.search(pattern, lowered):
                 return month
@@ -471,6 +503,15 @@ def classify_question(question: str) -> QuestionClassification:
     if semantic:
         semantic_metrics = tuple(c for c in semantic if c.startswith("MET-"))
         semantic_lines = tuple(c for c in semantic if not c.startswith("MET-"))
+        # A bare family word inside a paraphrase ("turnover" in a
+        # margin-by-turnover question) is not also asked: only
+        # metrics named by a catalogue phrase/alias/label survive
+        # beside the semantic resolution.
+        phrase_pairs = _metric_phrases()
+        explicitly_named = {
+            metric_id for phrase, metric_id in phrase_pairs if _contains_word(lowered, phrase)
+        }
+        metric_ids = tuple(m for m in metric_ids if m in explicitly_named)
         metric_ids = tuple(dict.fromkeys([*semantic_metrics, *metric_ids]))
         explicit_lines = {
             key
@@ -542,7 +583,23 @@ def classify_question(question: str) -> QuestionClassification:
             "dusri companies",
             "موازنہ",
             "ہم عصر",
+            "ہم عصروں",
+            "ساتھی کمپنیاں",
+            "ساتھی کمپنیوں",
+            "حریف کمپنیاں",
+            "حریف کمپنیوں",
+            "کمپنیوں کے مقابلے",
             "muqabla",
+            "muqable mein",
+            "ke muqable",
+            "similar firms",
+            "similar companies",
+            "rival companies",
+            "competitors",
+            "stack up",
+            "doosri companies",
+            "dusri companies",
+            "ham asar",
         )
     )
     # Sibling margin qualifiers with a difference word name the two
