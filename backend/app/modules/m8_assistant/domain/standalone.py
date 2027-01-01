@@ -581,7 +581,7 @@ def methodology_evidence(metric_id: str, formula: str, name: str) -> Evidence | 
     ]
     return Evidence(
         source=f"Methodology catalogue v{record.get('_catalogue_version', '')}",
-        filing_or_field=f"{metric_id} formula record",
+        filing_or_field=f"{name} formula record",
         formula=formula,
         inputs={
             "concept_id": metric_id,
@@ -684,7 +684,7 @@ def _line_concept_evidence(
         return None
     return Evidence(
         source=f"Methodology catalogue v{record.get('_catalogue_version', '')}",
-        filing_or_field=f"{concept_id} concept definition",
+        filing_or_field=f"{_concept_name(language, concept_id, roman=roman)} concept definition",
         formula="reported line definition",
         inputs={
             "concept_id": concept_id,

@@ -43,6 +43,9 @@ TARGET_ID = "sec:0000000001"
 PEER_IDS = ("sec:0000000002", "sec:0000000003", "sec:0000000004")
 NOSTMT_ID = "sec:0000000005"
 LEGACY_ID = "sec:0000000006"
+# Cash balance reported, no cash-flow lines: a flow question must
+# answer not available, never the balance.
+NOCF_ID = "sec:0000000007"
 # Annual peer net incomes on revenue 1000: margins 6%, 10%, 20%.
 PEER_NET_INCOME = {
     "sec:0000000002": Decimal("60"),
@@ -126,6 +129,7 @@ def _seed(db: Session) -> None:
         *((peer_id, True) for peer_id in PEER_IDS),
         (NOSTMT_ID, False),
         (LEGACY_ID, True),
+        (NOCF_ID, True),
     ):
         db.add(
             CompanyRow(
@@ -162,6 +166,13 @@ def _seed(db: Session) -> None:
                 (date(2024, 6, 30), JUNE_QUARTERLY, "quarterly", "2024q2"),
                 (date(2024, 12, 31), QUARTERLY, "quarterly", "2024q"),
             ]
+        if company_id == NOCF_ID:
+            no_cf = {
+                key: value
+                for key, value in annual_current.items()
+                if key not in ("operating_cash_flow", "capital_expenditure")
+            }
+            periods = [(date(2024, 9, 30), no_cf, "annual", "2024")]
         if company_id == LEGACY_ID:
             # Quarterly cash lines with no recorded duration and no
             # period bounds: one quarter vs year-to-date cannot be
@@ -232,7 +243,7 @@ def _seed(db: Session) -> None:
             )
         )
     db.commit()
-    for company_id in (TARGET_ID, *PEER_IDS, LEGACY_ID):
+    for company_id in (TARGET_ID, *PEER_IDS, LEGACY_ID, NOCF_ID):
         assert validate_company(db, company_id).passed is True
         calculate_and_persist_metrics(db, company_id)
     evaluate_and_persist_rules(db, TARGET_ID)
@@ -1126,3 +1137,176 @@ def test_june_quarter_fresh_phrasings(qa_client: TestClient) -> None:
     assert "5.0%" in margin and "10.0%" not in margin, margin
     receivables = _text(qa_client, "2024 جون سہ ماہی میں وصولیاں کتنی تھیں؟")
     assert "$88" in receivables and "$120" not in receivables, receivables
+
+
+def test_trading_cash_thrown_off_and_missing_flow_fresh(qa_client: TestClient) -> None:
+    """Cash thrown/churned/yielded by trading is OCF (180), never
+    the balance (100); with no cash-flow lines reported the same
+    framing is not available, never the cash balance."""
+    for question in (
+        "How much cash did ordinary trading throw off in the year?",
+        "Cash churned out by day-to-day business was how much?",
+        "What cash did the core business yield during the year?",
+        "Rozmarra tijarat ne kitni naqdi phenki?",
+    ):
+        text = _text(qa_client, question)
+        assert "$180" in text, (question, text)
+        assert "$100" not in text, (question, text)
+    missing = _text(
+        qa_client,
+        "How much cash did ordinary trading throw off in the year?",
+        company_id=NOCF_ID,
+    )
+    assert "not available" in missing.lower(), missing
+    assert "$100" not in missing, missing
+    legacy = _text(
+        qa_client,
+        "Cash thrown off by trading in the quarter ending December 2024?",
+        company_id=LEGACY_ID,
+    )
+    assert "not available" in legacy.lower(), legacy
+    assert "$77" not in legacy, legacy
+
+
+def test_obligations_horizon_is_current_liabilities_fresh(qa_client: TestClient) -> None:
+    """Obligation/bill nouns with a due horizon are current
+    liabilities (250) with or without "how much", in EN/Urdu/
+    Roman; only cover/ratio framing is the current ratio (2.0)."""
+    for question in (
+        "Obligations falling due in the next twelve months?",
+        "Bills to be paid in the coming year total what?",
+        "ایک سال میں ادا کرنے والے واجبات کتنے ہیں؟",
+        "Barah mahinon mein dene wale wajbat kitne hain?",
+        "Agle saal ada karne wale bill kitne hain?",
+    ):
+        text = _text(qa_client, question)
+        assert "$250" in text, (question, text)
+        assert "2.0" not in text, (question, text)
+    ratio = _text(qa_client, "Can short-term assets cover bills due within a year, ratio?")
+    assert "2.0" in ratio, ratio
+
+
+def test_cents_per_sales_dollar_margin_fresh(qa_client: TestClient) -> None:
+    """Per-unit-of-sales framing (cents, har dollar) is the net
+    margin (12.0%), never net income or revenue."""
+    for question in (
+        "Final profit was how many cents in every dollar of sales?",
+        "Bottom line per sales dollar, in cents?",
+        "Farokht ke har dollar mein se aakhri munafa kitna bacha?",
+        "فروخت کے ہر ڈالر میں حتمی منافع کتنا بچا؟",
+    ):
+        text = _text(qa_client, question)
+        assert "12.0%" in text, (question, text)
+        assert "$120" not in text and "$1,000" not in text, (question, text)
+
+
+def test_days_sales_dues_clarifies_customer_dues_resolve_fresh(
+    qa_client: TestClient,
+) -> None:
+    """No catalogue days-sales formula exists, so days-of-sales
+    dues clarifies (never revenue/receivables); plain customer
+    dues resolve to receivables for that exact quarter."""
+    days = _text(qa_client, "Sales ke kitne din grahakon ke dues mein phanse hain?")
+    assert "calculated figure" in days or "margin" in days, days
+    assert "$1,000" not in days and "$120" not in days, days
+    december = _text(qa_client, "Customer dues at the December 2024 quarter end?")
+    assert "$120" in december, december
+    june = _text(qa_client, "June quarter mein grahakon ke dues kitne thay?")
+    assert "$88" in june and "$120" not in june, june
+
+
+def test_peer_final_margins_spread_anchor_fresh(qa_client: TestClient) -> None:
+    """Spread wording leading a plural qualified margin anchors
+    that margin's peer cohort: final margins are net (median
+    10.0%, range 6.0-20.0%), gross margins are gross."""
+    final = _text(
+        qa_client,
+        "Lowest to highest spread across peer final margins?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "peer median Net margin is 10.0%" in final, final
+    assert "peer range minimum Net margin is 6.0%" in final, final
+    assert "peer range maximum Net margin is 20.0%" in final, final
+    assert "Gross margin" not in final, final
+    gross = _text(
+        qa_client,
+        "Spread across peer gross margins, lowest to highest?",
+        peer_company_ids=list(PEER_IDS),
+    )
+    assert "Gross margin" in gross, gross
+    assert "Net margin" not in gross, gross
+
+
+def test_balance_lines_urdu_roman_variants_fresh(qa_client: TestClient) -> None:
+    """Balance lines by meaning in Urdu/Roman variants: saman
+    held for sale is inventory (150), naqd wasail on a date is
+    cash (100), earlier-years profit kept with the company is
+    retained (300), customer baqaya is receivables (120), and
+    cash profit received per share is DPS (3), never EPS (12)."""
+    cases = (
+        ("Bikri ke liye rakha gaya saman kitni maliyat ka hai?", "$150", "$1,000"),
+        ("فروخت کے لیے رکھا گیا سامان کتنی مالیت کا ہے؟", "150", "1,000"),
+        ("Godam mein para stock kitna hai?", "$150", None),
+        ("گودام میں پڑا اسٹاک کتنا ہے؟", "150", None),
+        ("Balance sheet ki tareekh par naqd wasail kitne thay?", "$100", "$1,500"),
+        ("Pichle barson ka munafa company ke paas raha, kitna hai?", "$300", "$120"),
+        ("گزشتہ برسوں کا منافع کمپنی کے پاس رہا، کتنا ہے؟", "300", "120"),
+        ("Grahakon ka baqaya saal ke aakhir mein kitna tha?", "$120", "$100"),
+        ("گاہکوں نے سال کے آخر تک کتنا دینا تھا؟", "120", "100"),
+        ("Har share par naqd munafa kitna mila?", "$3", "$12"),
+        ("ہر حصے پر نقد منافع کتنا ملا؟", "3", "$12"),
+        ("Liquid resources sitting in the bank total how much?", "$100", "$1,500"),
+    )
+    for question, expected, forbidden in cases:
+        text = _text(qa_client, question)
+        assert expected in text, (question, text)
+        if forbidden is not None:
+            assert forbidden not in text, (question, text)
+
+
+def test_sales_minus_cogs_amount_urdu_roman_fresh(qa_client: TestClient) -> None:
+    """Sales minus cost of goods sold asked as an amount is
+    gross profit (400) in Urdu/Roman, never a COGS (600) plus
+    revenue (1,000) dump; gross money left is the same line."""
+    for question in (
+        "فروخت میں سے فروخت شدہ اشیا کی لاگت نکالنے کے بعد کتنا بچا؟",
+        "Farokht mein se maal ki laagat nikaal kar kitna bacha?",
+        "Gross money left after direct costs, how much?",
+        "Majmooi raqam kitni bachi?",
+    ):
+        text = _text(qa_client, question)
+        assert "$400" in text or "400" in text, (question, text)
+        assert "$600" not in text and "$1,000" not in text, (question, text)
+        assert "40.0%" not in text, (question, text)
+
+
+def test_fcf_after_machines_money_wording_fresh(qa_client: TestClient) -> None:
+    """Money left after buying machines is free cash flow (120),
+    with a money word or in a bare after-machines follow-up."""
+    text = _text(qa_client, "Machines khareedne ke baad kitna paisa bacha?")
+    assert "$120" in text and "$100" not in text, text
+    first = _ask(qa_client, "What was the operating cash flow?")
+    followup = _ask(
+        qa_client,
+        "After machines?",
+        conversation_id=first["conversation"]["conversation_id"],
+    )
+    followup_text = followup["answer"]["answer_text"]
+    assert "$120" in followup_text, followup_text
+
+
+def test_source_followup_no_internal_code_fresh(qa_client: TestClient) -> None:
+    """Source follow-up after a calculated figure names the
+    figure and filing in plain words; no internal catalogue
+    code appears in visible text."""
+    first = _ask(qa_client, "What was the operating margin?")
+    assert "20.0%" in first["answer"]["answer_text"], first
+    source = _ask(
+        qa_client,
+        "Which source supports that figure?",
+        conversation_id=first["conversation"]["conversation_id"],
+    )
+    text = source["answer"]["answer_text"]
+    assert "Operating margin" in text, text
+    assert "accn-stmt-2024-1" in text, text
+    assert "MET-" not in text, text

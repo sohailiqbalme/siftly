@@ -414,3 +414,16 @@ real-company seed data beyond the test fixtures.
   funds/receivables/tax/interest amounts, ungated profit-no-cash
   mechanism, and June-quarter month-year parity resolve the exact
   concept or clarify — never a neighbouring line or an invented cohort.
+
+- **Resolve-or-clarify (b99bc70 QA).** Cash thrown/churned/yielded by
+  everyday trading is operating cash flow and a missing cash-flow line
+  is not available, never the cash balance; obligations/bills with a
+  due horizon are current liabilities unless cover/ratio framing is
+  explicit; cents/har-dollar per-unit-of-sales framing is the margin;
+  days-of-sales dues clarifies (no catalogue days-sales formula) while
+  customer dues resolve to receivables for the exact period; plural
+  qualified peer margins anchor that margin's cohort; Urdu/Roman
+  inventory/cash/retained/receivables/dividends-per-share and
+  sales-minus-COGS amounts resolve by compositional meaning; source
+  follow-ups name figure/formula/filing in plain words, never an
+  internal catalogue code.

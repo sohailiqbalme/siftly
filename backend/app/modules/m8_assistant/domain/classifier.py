@@ -613,6 +613,14 @@ def classify_question(question: str) -> QuestionClassification:
             generic.add("dividends_paid")
         line_concepts = tuple(c for c in line_concepts if c not in generic or c in explicit_lines)
         line_keys = tuple(k for k in line_keys if k not in generic or k in explicit_lines)
+        if concepts.has_subtract_wording(question) and {"gross_profit", "net_income"} & set(
+            semantic
+        ):
+            # X-minus-Y arithmetic: the operand lines (sales, cost
+            # of goods sold) are ingredients, not also asked.
+            operands = {"revenue", "cost_of_goods_sold"}
+            line_concepts = tuple(c for c in line_concepts if c not in operands)
+            line_keys = tuple(k for k in line_keys if k not in operands)
         for concept_id in semantic_lines:
             if concept_id not in line_concepts:
                 line_concepts = (*line_concepts, concept_id)
@@ -673,11 +681,21 @@ def classify_question(question: str) -> QuestionClassification:
     # so the derived-framing gate below sees the resolved metric
     # ("profitability compared with peer companies") instead of
     # clarifying, and the answer is never an all-metric dump.
-    if not metric_ids and peer_wording:
+    if peer_wording and (
+        not metric_ids
+        or set(metric_ids) <= {"MET-003", "MET-004", "MET-005", "MET-016"}
+        and len(metric_ids) > 1
+    ):
+        # A bare margin-family match ("margins") is not an asked
+        # set of metrics in a peer question: the qualified anchor
+        # ("final margins" -> net) replaces the family.
         anchor = concepts.peer_anchor_metric_ids(question)
         if anchor:
+            family = set(metric_ids) - set(anchor)
             metric_ids = anchor
-            concept_ids = tuple(dict.fromkeys([*anchor, *concept_ids]))
+            concept_ids = tuple(
+                dict.fromkeys([*anchor, *[c for c in concept_ids if c not in family]])
+            )
     # Sibling margin qualifiers with a difference word name the two
     # margins even when "margin" itself is omitted ("how is gross
     # different from operating?"): a concept comparison, never a
@@ -695,6 +713,11 @@ def classify_question(question: str) -> QuestionClassification:
         if len(sibling) >= 2:
             metric_ids = sibling
             concept_ids = tuple(dict.fromkeys([*sibling, *concept_ids]))
+    if "days_sales" in concepts.derived_cues(question):
+        # A days-of-sales/dues figure has no catalogue formula; it
+        # clarifies before any two-figure numeric comparison can
+        # substitute the receivables/revenue lines inside it.
+        return make("unmatched", "clarification", metric_ids=(), line_item_keys=(), concept_ids=())
     if (
         ("operating_cash_flow" in line_concepts or "MET-014" in metric_ids)
         and ("cash_and_equivalents" in line_concepts or "cash_and_equivalents" in line_keys)

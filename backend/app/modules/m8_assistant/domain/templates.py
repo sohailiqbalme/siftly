@@ -685,6 +685,20 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "resolve to a permitted source link, so no link is shown "
             "rather than a guessed one."
         ),
+        # Calculated figures name the figure and its formula in
+        # plain words; internal catalogue codes never reach text.
+        "source_of_metric": (
+            "The {name} figure is calculated from the reported lines "
+            "for the period ended {period_end}, in filing "
+            "{filing_reference} from {source}. Formula: {formula}."
+        ),
+        "source_of_metric_unresolved": (
+            "The {name} figure is calculated from the reported lines "
+            "for the period ended {period_end} ({source}). Formula: "
+            "{formula}. The stored filing reference is "
+            "{filing_reference}; it does not resolve to a permitted "
+            "source link, so no link is shown rather than a guessed one."
+        ),
     },
     "ur": {
         "not_available": "اس سوال کے لیے تصدیق شدہ شواہد دستیاب نہیں ہیں۔",
@@ -1103,6 +1117,17 @@ _TEMPLATES: dict[str, dict[str, str]] = {
             "سطر سے آیا ہے ({source})۔ محفوظ فائلنگ حوالہ {filing_reference} "
             "ہے؛ یہ کسی مجاز ماخذ لنک میں نہیں بدلتا، اس لیے اندازے کے لنک کے "
             "بجائے کوئی لنک نہیں دکھایا جاتا۔"
+        ),
+        "source_of_metric": (
+            "{name} کا عدد مدت اختتام {period_end} کی رپورٹ شدہ سطروں سے "
+            "حساب کیا گیا ہے، فائلنگ {filing_reference} میں، ماخذ {source}۔ "
+            "فارمولا: {formula}۔"
+        ),
+        "source_of_metric_unresolved": (
+            "{name} کا عدد مدت اختتام {period_end} کی رپورٹ شدہ سطروں سے "
+            "حساب کیا گیا ہے ({source})۔ فارمولا: {formula}۔ محفوظ فائلنگ "
+            "حوالہ {filing_reference} ہے؛ یہ کسی مجاز ماخذ لنک میں نہیں "
+            "بدلتا، اس لیے اندازے کے لنک کے بجائے کوئی لنک نہیں دکھایا جاتا۔"
         ),
     },
     # Roman Urdu draft wording: same keys the draft builder needs,
@@ -1529,6 +1554,18 @@ _ROMAN_TEMPLATES: dict[str, str] = {
         "{filing_reference} hai; yeh kisi authorised source link mein "
         "nahi badalta, is liye andazay ke link ke bajaye koi link nahi "
         "dikhaya jata."
+    ),
+    "source_of_metric": (
+        "{name} ka figure period ended {period_end} ki reported lines "
+        "se calculate kiya gaya hai, filing {filing_reference} mein, "
+        "source {source}. Formula: {formula}."
+    ),
+    "source_of_metric_unresolved": (
+        "{name} ka figure period ended {period_end} ki reported lines "
+        "se calculate kiya gaya hai ({source}). Formula: {formula}. "
+        "Saved filing reference {filing_reference} hai; yeh kisi "
+        "authorised source link mein nahi badalta, is liye andazay ke "
+        "link ke bajaye koi link nahi dikhaya jata."
     ),
 }
 

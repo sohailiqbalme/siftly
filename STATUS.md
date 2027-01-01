@@ -1,6 +1,11 @@
 # STATUS
 
-Last updated: 2027-01-01 by black-box QA resolve-or-clarify fixes (candidate 7018856)
+Last updated: 2027-01-01 by black-box QA resolve-or-clarify fixes (candidate b99bc70)
+
+## Black-box QA resolve-or-clarify fixes 2027-01-01 (candidate b99bc70)
+
+- Independent QA on b99bc70 (appendix 25/25, NO-GO: 14 wrong-metric substitutions incl. cash balance for missing operating cash flow, current ratio for current liabilities, Urdu/Roman balance-line, cents-per-sales-dollar, days-of-sales dues, peer final-margin spread and an internal-code leak in a source turn) fixed at the shared mechanism, no QA sentence hard-coded: cash thrown/churned/yielded by everyday trading is operating cash flow and a missing cash-flow line answers not available, never the balance (cash beside operations/trading with no held/bank framing resolves to a flow or clarifies); obligations/bills with a due horizon are current liabilities in EN/Urdu/Roman, only explicit cover/ratio framing is the current ratio; cents/har-dollar per-unit-of-sales framing is the margin; days-of-sales dues clarifies (no catalogue days-sales formula) while plain customer dues resolve to receivables for the exact quarter; plural qualified peer margins anchor that margin's cohort under spread/range lead-ins; Urdu/Roman balance lines resolve by compositional meaning (saman/stock held for sale or in a warehouse = inventory, naqd wasail/liquid resources = cash, earlier-years profit kept with the company = retained earnings, customer baqaya/dues = receivables, cash profit received per share = dividends per share, sales minus cost of goods sold as an amount = gross profit, money left after machines = free cash flow); source follow-ups name the figure/formula/filing in plain words with no internal catalogue code in visible text.
+- Regressions: fresh trading-cash/missing-flow, obligations-horizon, cents-per-sales-dollar, days-dues/customer-dues, peer final/gross margins spread, Urdu/Roman balance-line variants, sales-minus-COGS amount, FCF-after-machines and source-no-internal-code cases in `test_m8_qa_paraphrase_periods.py` (incl. a no-cash-flow company fixture). Ledger counts unchanged.
 
 ## Black-box QA resolve-or-clarify fixes 2027-01-01 (candidate 7018856)
 

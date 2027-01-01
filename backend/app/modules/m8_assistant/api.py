@@ -1369,7 +1369,8 @@ def _answer_source_of_value(
         item = answer.item
         evidence_record = answer.source_result.evidence
         name = item.label("en" if roman else language)
-        field = evidence_record.inputs.get(f"current.{key}_source") or key.replace("_", " ")
+        field = evidence_record.inputs.get(f"current.{key}_source") or name
+        formula = ""
         period_end = answer.period_end
         value_text = templates.line_item_value_line(
             "roman" if roman else language, item, period_end, answer.value, answer.currency
@@ -1388,7 +1389,10 @@ def _answer_source_of_value(
         result = selected[0]
         evidence_record = result.evidence
         name = templates.metric_label(language, result.metric_id, result.name)
-        field = result.metric_id
+        # Plain figure name only: the internal catalogue code
+        # must never appear in visible answer text.
+        field = name
+        formula = templates.plain_formula(evidence_record.formula)
         period_end = result.period_end
         value_text = templates.metric_value_line(language, result)
     filing_reference = evidence_record.filing_or_field
@@ -1403,10 +1407,14 @@ def _answer_source_of_value(
         issuer_id=issuer_id,
     )
     resolvable = bool(source_url)
-    template_key = "source_of_value" if resolvable else "source_of_value_unresolved"
+    if classification.line_item_keys:
+        template_key = "source_of_value" if resolvable else "source_of_value_unresolved"
+    else:
+        template_key = "source_of_metric" if resolvable else "source_of_metric_unresolved"
     text = templates.standalone_text(language, template_key, roman=roman).format(
         name=name,
         field=field,
+        formula=formula,
         period_end=period_end.isoformat(),
         filing_reference=filing_reference,
         source=source,
@@ -1780,8 +1788,14 @@ def _knowledge_answer(
 
 
 def _is_profit_change_question(question: str) -> bool:
+    # Whole-phrase matching: a substring check reads "منافع کمپنی"
+    # (profit ... company) as "منافع کم" (profit fell) and would
+    # substitute a profit-change walk for a retained-earnings line.
     lowered = question.lower()
-    return any(word in lowered for word in _PROFIT_CHANGE_WORDS)
+    return any(
+        re.search(r"(?<!\w)" + re.escape(word).replace(r"\ ", r"[\s\-]+") + r"(?!\w)", lowered)
+        for word in _PROFIT_CHANGE_WORDS
+    )
 
 
 def _answer_profit_reconciliation(
@@ -2416,9 +2430,17 @@ def _is_after_capex_followup(question: str) -> bool:
             "capital spending",
             "equipment",
             "machinery",
+            "machine",
+            "machines",
+            "machinein",
+            "mashin",
             "مشینری",
+            "مشین",
+            "مشینیں",
+            "آلات",
             "سرمایہ جاتی",
             "saz o saman",
+            "plant",
         )
     )
     return after and capex
